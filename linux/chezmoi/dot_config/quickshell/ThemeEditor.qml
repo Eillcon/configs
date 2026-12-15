@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Controls as C
 import Quickshell
 import Quickshell.Io
+import "StyleDraft.js" as Style
 
 ColumnLayout {
     id: editor
@@ -25,6 +26,8 @@ ColumnLayout {
         worker.command = [Quickshell.env("HOME")+"/.local/bin/desktop-tool","action",kind].concat(args);
         worker.running = true;
     }
+    function styleValue(section,key,fallback){return Style.get(styleDraft.text,section,key,fallback)}
+    function styleEdit(section,key,value){try{styleDraft.text=Style.set(styleDraft.text,section,key,value);message="Style draft updated; preview only."}catch(e){message=String(e)}}
     function open(name) { archivePending=false; selected = name; locked = ({}); run("palette",[name]); }
     function luminance(color) {
         if (!/^#[0-9a-fA-F]{6}$/.test(color ?? "")) return 0;
@@ -128,6 +131,7 @@ ColumnLayout {
         BarButton {theme:editor.theme;label:"Import";enabled:!!newName.text&&!!asset.text&&!worker.running;onClicked:editor.run("theme-import",[newName.text,asset.text])}
         BarButton {theme:editor.theme;label:"Export selected";enabled:!!editor.selected&&!!asset.text&&!worker.running;onClicked:editor.run("theme-export",[editor.selected,asset.text])}
         BarButton {theme:editor.theme;label:"Archive selected";enabled:!!editor.selected&&editor.selected!==editor.theme.id&&!worker.running;onClicked:editor.archivePending=true}
+        BarButton {theme:editor.theme;label:"Export selected app themes";enabled:!!editor.selected&&!!asset.text&&!worker.running;onClicked:editor.run("theme-app-export",[editor.selected,asset.text])}
         BarButton {theme:editor.theme;label:"Edit shared style";enabled:!worker.running;onClicked:editor.run("theme-style",[])}
     }
     RowLayout {
@@ -139,6 +143,52 @@ ColumnLayout {
     ColumnLayout {
         Layout.fillWidth:true; visible:editor.styleOpen
         Label {text:"Shared style TOML · typography, geometry, effects, animation. Changes are validated by the native engine before applying."}
+        RowLayout {
+            Layout.fillWidth:true;spacing:12
+            Rectangle {
+                Layout.fillWidth:true;Layout.preferredHeight:135
+                radius:editor.styleValue("geometry","corner_radius",8)
+                color:editor.valid?editor.colors.background:editor.theme.background
+                border.color:editor.valid?editor.colors.muted:editor.theme.muted
+                ColumnLayout {
+                    anchors.fill:parent;anchors.margins:10
+                    Text {text:"Terminal preview";color:editor.valid?editor.colors.muted:editor.theme.muted;font.family:editor.theme.font}
+                    Text {text:"~/Projects/configs  ›";color:editor.valid?editor.colors.accent:editor.theme.accent;font.family:editor.styleValue("typography","monospace_font","monospace");font.pointSize:editor.styleValue("typography","terminal_size",10)}
+                    Text {text:"$ theme current\n"+(editor.selected||editor.theme.id);color:editor.valid?editor.colors.foreground:editor.theme.foreground;font.family:editor.styleValue("typography","monospace_font","monospace");font.pointSize:editor.styleValue("typography","terminal_size",10)}
+                    Item {Layout.fillHeight:true}
+                }
+            }
+            Rectangle {
+                Layout.fillWidth:true;Layout.preferredHeight:135
+                radius:editor.styleValue("geometry","corner_radius",8)
+                color:editor.valid?editor.colors.surface:editor.theme.surface
+                ColumnLayout {
+                    anchors.fill:parent;anchors.margins:12;spacing:8
+                    Text {text:"Quick settings";color:editor.valid?editor.colors.foreground:editor.theme.foreground;font.bold:true;font.family:editor.styleValue("typography","interface_font",editor.theme.font);font.pointSize:editor.styleValue("typography","interface_size",10)+1}
+                    Rectangle {Layout.fillWidth:true;height:6;radius:3;color:editor.valid?editor.colors.background:editor.theme.background;Rectangle{height:parent.height;width:parent.width*.65;radius:3;color:editor.valid?editor.colors.accent:editor.theme.accent}}
+                    Text {text:"Audio · Display · Network";color:editor.valid?editor.colors.muted:editor.theme.muted;font.family:editor.styleValue("typography","interface_font",editor.theme.font);font.pointSize:editor.styleValue("typography","interface_size",10)}
+                    Item{Layout.fillHeight:true}
+                }
+            }
+        }
+        GridLayout {
+            Layout.fillWidth:true;columns:2
+            Repeater {
+                model:[["typography","interface_size","Interface font size",7,32],["typography","terminal_size","Terminal font size",7,48],["typography","editor_size","Editor font size",7,48],["geometry","corner_radius","Corner radius",0,48],["geometry","gap","Window gaps",0,48],["geometry","padding","Padding",0,48],["geometry","border_width","Border width",0,12],["animations","duration_ms","Animation duration (ms)",0,1500]]
+                RowLayout {
+                    required property var modelData
+                    Layout.fillWidth:true
+                    Label {text:modelData[2]}
+                    C.SpinBox {from:modelData[3];to:modelData[4];value:editor.styleValue(modelData[0],modelData[1],from);onValueModified:editor.styleEdit(modelData[0],modelData[1],value)}
+                }
+            }
+        }
+        RowLayout {
+            Label {text:"Background opacity"}
+            C.Slider {Layout.fillWidth:true;from:0;to:1;value:editor.styleValue("effects","background_opacity",.8);onMoved:editor.styleEdit("effects","background_opacity",Math.round(value*100)/100)}
+            C.CheckBox {text:"Blur";checked:editor.styleValue("effects","blur",true);onToggled:editor.styleEdit("effects","blur",checked)}
+            C.CheckBox {text:"Animations";checked:editor.styleValue("animations","enabled",true);onToggled:editor.styleEdit("animations","enabled",checked)}
+        }
         C.ScrollView {
             Layout.fillWidth:true; Layout.preferredHeight:260
             C.TextArea {id:styleDraft; color:editor.theme.foreground; font.family:"monospace"; font.pointSize:editor.theme.size; wrapMode:TextEdit.NoWrap; background:Rectangle{color:editor.theme.surface;radius:editor.theme.radius}}

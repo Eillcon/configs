@@ -114,6 +114,10 @@ ShellRoot {
             dispatch("quit");
             break;
         case "sleep":
+            if(prefs.data.power?.allowSuspend!==true) {
+                Quickshell.execDetached(["notify-send","Suspend disabled","Enable suspend only after validating the machine's resume path."]);
+                break;
+            }
             Quickshell.execDetached(["systemctl", "suspend"]);
             break;
         case "reboot":
@@ -308,12 +312,10 @@ ShellRoot {
             WlrLayershell.namespace: "theme-wallpaper"
             mask: Region { }
             color: root.theme.background
-            Image {
-                anchors.fill: parent
-                source: "file://" + root.themeDir + "/" + root.theme.id + "/" + root.theme.wallpaper
-                fillMode: Image.PreserveAspectCrop
-                retainWhileLoading: true
-                asynchronous: true
+            WallpaperView {
+                anchors.fill:parent;theme:root.theme;themeDir:root.themeDir;now:clock.date
+                settings:prefs.data.wallpapers?.outputs?.[modelData.name]??prefs.data.wallpapers?.default??({})
+                suspended:mango.fullscreenOutputs.has(modelData.name)||desktopActivity.gaming
             }
             Loader {
                 active: prefs.data.controller?.background === true && !!controllers.dualsense && !mango.fullscreenOutputs.has(modelData.name)

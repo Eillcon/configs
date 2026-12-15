@@ -196,16 +196,34 @@ ShellRoot {
     }
     onVolumeLabelChanged: showAudioActivity(volumeLabel)
     onMicrophoneLabelChanged: showAudioActivity(microphoneLabel)
-    Component.onCompleted: audioReady = true
+    Component.onCompleted: { audioReady = true; refreshRecording(); }
     Timer {
         id: audioExpiry
         interval: Math.max(1000,Math.min(10000,Number(root.islandSettings.transientMs ?? 2500)))
         onTriggered: root.audioActivity = ""
     }
+    property var recordingState: ({active:false})
+    property bool recordingReady:false
+    function refreshRecording() { if(!recordingProbe.running) recordingProbe.running=true; }
+    Process {
+        id:recordingProbe
+        command:[Quickshell.env("HOME")+"/.local/bin/desktop-tool","action","recording-state"]
+        stdout:StdioCollector {id:recordingOutput}
+        onExited: {
+            try {root.recordingState=JSON.parse(JSON.parse(recordingOutput.text).message);}
+            catch(e) {root.recordingState=({active:false});}
+            root.recordingReady=true;
+        }
+    }
+    Timer {
+        interval:5000;repeat:true;running:root.recordingState.active===true
+        onTriggered:root.refreshRecording()
+    }
     function islandActivities(screen) {
         if (prefs.panel.showActivities === false) return [];
         const items = [];
         if (notificationPreview.current && previewScreen === screen) items.push({id:"notifications",label:notificationPreview.current.title || "Notification",action:"notes",transient:true});
+        if (recordingState.active) items.push({id:"recording",label:recordingState.mode==="replay"?"Replay buffer":"Recording",action:"recording",transient:true});
         if (audioActivity) items.push({id:"audio",label:audioActivity,action:"audio",transient:true});
         if (desktopActivity.remaining > 0) items.push({id:"timer",label:(desktopActivity.paused ? "Paused " : "Focus ") + desktopActivity.timerLabel(),action:"timer"});
         if (playingMedia) items.push({id:"media",label:"▶ " + (playingMedia.trackTitle || playingMedia.identity || "Media"),action:"media"});
@@ -590,7 +608,7 @@ ShellRoot {
                     visible: active
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    sourceComponent: DesktopTools { theme: root.theme; activity: desktopActivity; preferences: prefs; controller: controllers; page: root.toolPage; onResetRanking: desktopSession.ranks = ({}); onNavigate: page => root.toolPage = page; onDismiss: root.menu = "" }
+                    sourceComponent: DesktopTools { theme: root.theme; activity: desktopActivity; preferences: prefs; controller: controllers; page: root.toolPage; onResetRanking: desktopSession.ranks = ({}); onRecordingChanged: root.refreshRecording(); onNavigate: page => root.toolPage = page; onDismiss: root.menu = "" }
                 }
                 Loader {
                     id: calendar

@@ -147,3 +147,7 @@ The clock is now a rounded theme-coloured pill. Playing MPRIS metadata, active t
 ## Visual design pass
 
 Centred command palette with the demonstrated shorthand prefixes, wider themed display/settings dialogs, unified rounded popup surfaces and outside-click dismissal, a sidebar-based settings dashboard, and an expanded centred now-playing panel. No added packages. The look follows the earlier design's dark palette, pill shapes, compact surfaces and restrained accent; colours continue to follow the selected theme. Rendered visual matching and live controls remain unverified.
+
+## Workspace, capture and recording integration
+
+Workspace snapshots accept the actual Mango clients wrapper; preview and restore unambiguous existing windows on their original monitor using client-ID tagsilent dispatch. Configured presets can select layout before launching. Capture gallery previews images lazily, offers per-file copy, annotation and editable OCR output/language. Recording mode/status is exposed in the island with an activity-only status timer. Replay-save refuses non-replay recordings. Window restoration does not launch arbitrary saved processes or infer identity for duplicate windows; cross-monitor, multi-tag and fresh-session launching still require integration validation. External recording attribution and portal/encoder checks remain open.

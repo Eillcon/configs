@@ -203,9 +203,10 @@ def capture(kind, target=""):
         path.unlink(missing_ok=True)
         raise
     if shutil.which("wl-copy"):
-        run("wl-copy","--type","image/png",data=path.read_bytes())
+        with path.open("rb") as stream:
+            subprocess.run(["wl-copy","--type","image/png"],stdin=stream,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=True,timeout=8)
     if shutil.which("notify-send"):
-        spawn(["notify-send","Screenshot saved",str(path)])
+        spawn(["notify-send","--app-name=Desktop capture","Screenshot saved",str(path)])
     return str(path)
 
 def capture_rows():
@@ -330,19 +331,30 @@ def action(kind, args):
             tag = int(obj.get("workspace",1))
             if not 1 <= tag <= 9:
                 raise ValueError("Workspace outside 1–9")
-            run("mmsg","dispatch",f"view,{tag},0")
+            mango_dispatch(f"view,{tag},0")
+            layout=obj.get("layout")
+            if layout is not None:
+                if layout not in ("tile","scroller","grid","deck","monocle","center_tile","vertical_tile","vertical_scroller","dwindle","spiral"):
+                    raise ValueError("Unsupported preset layout")
+                mango_dispatch("setlayout,"+layout)
             for argv in obj.get("apps",[]):
                 spawn(argv)
     elif kind == "capture":
         return capture(args[0],args[1] if len(args)>1 else "")
-    elif kind in ("capture-open","annotate","ocr"):
+    elif kind in ("capture-open","annotate","ocr","capture-copy"):
         p = str(rooted(args[0] if args else latest_capture(),[capture_dir()]))
         if kind == "capture-open":
             spawn(["xdg-open",p])
         elif kind == "annotate":
             spawn(["swappy","-f",p])
+        elif kind == "capture-copy":
+            if not shutil.which("wl-copy"):
+                raise ValueError("Optional backend not installed: wl-copy")
+            with open(p,"rb") as stream:
+                subprocess.run(["wl-copy","--type","image/png"],stdin=stream,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=True,timeout=8)
+            return "Screenshot copied"
         else:
-            language = cfg["capture"].get("ocrLanguage","eng")
+            language = args[1] if len(args)>1 else cfg["capture"].get("ocrLanguage","eng")
             if not re.fullmatch(r"[a-zA-Z0-9_+]+",language):
                 raise ValueError("Invalid OCR language")
             return run("tesseract",p,"stdout","-l",language,timeout=60)
@@ -351,7 +363,11 @@ def action(kind, args):
         colour = run("hyprpicker",timeout=120).strip()
         if re.fullmatch(r"#[0-9a-fA-F]{6}",colour):
             run("wl-copy",data=colour.encode())
-        return colour
+            rgb=[int(colour[i:i+2],16) for i in (1,3,5)]
+            import colorsys
+            h,l,s=colorsys.rgb_to_hls(*(v/255 for v in rgb))
+            return f"{colour.upper()}\nrgb({rgb[0]}, {rgb[1]}, {rgb[2]})\nhsl({h*360:.0f}, {s*100:.0f}%, {l*100:.0f}%)"
+        return "Colour selection cancelled"
     elif kind == "phone-share":
         device,path = args
         ids = run("kdeconnect-cli","-a","--id-only").splitlines()
@@ -404,6 +420,8 @@ def action(kind, args):
         return preferences_save(args[0])
     elif kind == "recording":
         return recording(args[0])
+    elif kind == "recording-state":
+        return json.dumps(recording_info())
     elif kind == "history":
         return notification_history(args[0])
     elif kind == "shortcuts-load":
@@ -445,12 +463,16 @@ def action(kind, args):
         return save_workspace_snapshot()
     elif kind == "workspace-inspect":
         return inspect_workspace_snapshot()
+    elif kind == "workspace-restore-preview":
+        return restore_workspace_snapshot()
+    elif kind == "workspace-restore":
+        return restore_workspace_snapshot(True)
     elif kind == "session":
         return session_state(args[0])
     elif kind == "clipboard-copy-image":
         return copy_image()
     elif kind == "layout":
-        if args[0] not in ("monocle","tile","scroller","dwindle","spiral","deck","grid"):
+        if args[0] not in ("monocle","tile","scroller","dwindle","spiral","deck","grid","center_tile","vertical_tile","vertical_scroller"):
             raise ValueError("Unsupported layout name")
         run("mmsg","dispatch","setlayout,"+args[0])
     elif kind == "overview":
@@ -568,6 +590,23 @@ def extract(name,mode):
         result["surface"]="#"+''.join(f'{min(255,v+18):02X}' for v in rgb(result["background"]))
     return result
 
+def recording_info():
+    state=recording_status()
+    if state not in ("active","activating","deactivating"):
+        return {"active":False,"state":state}
+    # Inspect only the service we own. Do not infer capture by other applications.
+    details=run("systemctl","--user","show","configs-screen-capture.service",
+                "-p","ExecStart","-p","ActiveEnterTimestampMonotonic",check=False)
+    values=dict(line.split("=",1) for line in details.splitlines() if "=" in line)
+    mode="replay" if re.search(r"(?:^| )-r [0-9]+(?: |$)",values.get("ExecStart","")) else "record"
+    try:
+        elapsed=max(0,int(time.monotonic()-int(values.get("ActiveEnterTimestampMonotonic","0"))/1e6)) if state=="active" else 0
+        if not int(values.get("ActiveEnterTimestampMonotonic","0")):
+            elapsed=0
+    except ValueError:
+        elapsed=0
+    return {"active":True,"state":state,"mode":mode,"elapsed":elapsed}
+
 def recording_status():
     return run("systemctl","--user","is-active","configs-screen-capture.service",check=False).strip()
 
@@ -580,6 +619,8 @@ def recording(kind):
             raise ValueError("No desktop-managed recording is active")
         if kind=="stop":
             return run("systemctl","--user","stop",unit,timeout=30) or "Recording stopped"
+        if recording_info().get("mode")!="replay":
+            raise ValueError("Replay save is available only in replay mode")
         return run("systemctl","--user","kill","--kill-whom=main","--signal=SIGUSR1",unit) or "Replay save requested"
     if kind not in ("record","replay"):
         raise ValueError("Unknown recording mode")
@@ -1073,13 +1114,61 @@ def session_path():
 def workspace_snapshot_path():
     return session_path().with_name("workspaces.json")
 
+def mango_clients():
+    payload=json.loads(run("mmsg","get","all-clients"))
+    clients=payload.get("clients") if isinstance(payload,dict) else payload
+    if not isinstance(clients,list):
+        raise ValueError("Unexpected Mango client response")
+    return [c for c in clients if isinstance(c,dict)]
+
+def mango_dispatch(command):
+    result=json.loads(run("mmsg","dispatch",command))
+    if not isinstance(result,dict) or result.get("success") is not True:
+        raise ValueError("Mango dispatch failed: "+str(result))
+    return result
+
+def assignment_plan(saved, clients):
+    """Restore only unambiguous app identities, on their original monitor."""
+    result=[]
+    issues=[]
+    for item in saved:
+        app=item.get("appid")
+        monitor=item.get("monitor")
+        tags=item.get("tags")
+        if not isinstance(tags,list) or len(tags)!=1 or type(tags[0]) is not int or not 1<=tags[0]<=9:
+            issues.append(str(app)+": multiple/invalid tags; not moved")
+            continue
+        matches=[c for c in clients if c.get("appid")==app and c.get("monitor")==monitor and type(c.get("id")) is int and c["id"]>0]
+        if len(matches)!=1 or sum(1 for x in saved if x.get("appid")==app and x.get("monitor")==monitor)!=1:
+            issues.append(str(app)+": missing or ambiguous window; not moved")
+            continue
+        c=matches[0]
+        if c.get("tags")!=tags:
+            result.append((c["id"],tags[0],str(app)))
+    return result,issues
+
+def restore_workspace_snapshot(apply=False):
+    path=workspace_snapshot_path()
+    if not path.is_file() or path.is_symlink() or path.stat().st_uid!=os.getuid() or path.stat().st_mode&0o077 or path.stat().st_size>262144:
+        raise ValueError("No safe saved workspace snapshot")
+    entries=json.loads(path.read_text())["clients"]
+    plan,issues=assignment_plan(entries,mango_clients())
+    output=[]
+    for ident,tag,app in plan:
+        if apply:
+            try:
+                mango_dispatch(f"tagsilent,{tag},client,{ident}")
+            except (ValueError,OSError,subprocess.SubprocessError) as error:
+                output.append(f"{app}: {error}")
+                continue
+        output.append(f"{app} {'moved to' if apply else 'would move to'} workspace {tag}")
+    return "\n".join(output+issues) or "No changes required."
+
 def save_workspace_snapshot():
     path=workspace_snapshot_path()
     if path.is_symlink() or (path.exists() and (not path.is_file() or path.stat().st_uid!=os.getuid() or path.stat().st_mode&0o077)):
         raise ValueError("Unsafe workspace state file")
-    clients=json.loads(run("mmsg","get","all-clients"))
-    if not isinstance(clients,list):
-        raise ValueError("Unexpected Mango client response")
+    clients=mango_clients()
     entries=[]
     for c in clients[:300]:
         if not isinstance(c,dict):

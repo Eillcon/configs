@@ -37,6 +37,12 @@ class DesktopTests(unittest.TestCase):
         opts={"days":7,"maxEntries":2,"excludedApps":["Private"],"excludedPatterns":["password"]}
         items=[{"app":"Private","title":"Hidden","timestamp":999999}, {"app":"App","title":"password","timestamp":999999}, {"app":"App","title":"OK","timestamp":999999}, {"app":"App","title":"Transient","ephemeral":True,"timestamp":999999}]
         self.assertEqual([i["title"] for i in d.filter_notifications(items,opts,now=1000000)],["OK"])
+    def test_workspace_assignment_plan(self):
+        saved=[{"appid":"editor","monitor":"Virtual-1","tags":[2]}]
+        clients=[{"id":8,"appid":"editor","monitor":"Virtual-1","tags":[1]}]
+        self.assertEqual(d.assignment_plan(saved,clients), ([(8,2,"editor")],[]))
+        self.assertEqual(d.assignment_plan(saved,clients+clients)[0],[])
+        self.assertEqual(d.assignment_plan(saved,[dict(clients[0],monitor="other")])[0],[])
     def test_leader_conflict_expansion(self):
         text="var=system_leader,SUPER+CTRL\nbind=${system_leader},a,spawn,foot\nbind=ctrl+super,A,quit".replace("\\$","$")
         self.assertEqual(d.shortcut_conflicts(text),{"bind:ctrl+super:a":["spawn","quit"]})

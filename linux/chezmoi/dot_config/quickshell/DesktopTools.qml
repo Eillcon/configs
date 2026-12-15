@@ -14,6 +14,9 @@ ColumnLayout {
     signal dismiss()
     signal navigate(string page)
     signal resetRanking()
+    signal recordingChanged()
+    property string inFlightAction:""
+    property string captureSelection:""
     property bool ready: false
     property var rows: []
     property string message: ""
@@ -31,12 +34,13 @@ ColumnLayout {
     readonly property bool externalPage: ["workspace","capture","games","phone","system","packages","theme","storage","recovery"].includes(page)
     function request(op, kind, args) {
         if (worker.running) return;
+        inFlightAction=kind;
         worker.command = [helper, op, kind].concat(args ?? []);
         worker.running = true;
     }
     function refresh() { if (externalPage) request("list",page,page === "packages" ? [filter] : []); }
     function action(kind,args) {
-        if (["capture","colour","overview"].includes(kind)) {
+        if (["capture","overview"].includes(kind)) {
             Quickshell.execDetached([helper,"action",kind].concat(args ?? []));
             dismiss();
         } else request("action",kind,args);
@@ -57,6 +61,7 @@ ColumnLayout {
                 if (result.rows) rows = result.rows;
                 message = result.error ?? result.message ?? "";
             } catch(error) { message = qsTr("No valid response from desktop backend"); }
+            if(tools.inFlightAction==="recording")tools.recordingChanged();
         }
     }
     component Label: Text {
@@ -206,13 +211,21 @@ ColumnLayout {
             Flow {
                 Layout.fillWidth: true; spacing: 4; visible: tools.page === "workspace"
                 Repeater {
-                    model: ["monocle","tile","scroller","dwindle","spiral","deck","grid"]
+                    model: ["monocle","tile","scroller","dwindle","spiral","deck","grid","center_tile","vertical_tile","vertical_scroller"]
                     BarButton { required property string modelData; theme: tools.theme; label: modelData; onClicked: tools.action("layout",[modelData]) }
                 }
                 BarButton { theme: tools.theme; label: "Workspace overview"; onClicked: tools.action("overview",["toggleworkspaceoverview,all"]) }
                 BarButton { theme: tools.theme; label: "Window overview"; onClicked: { Quickshell.execDetached(["mmsg","dispatch","toggleoverview"]); tools.dismiss(); } }
                 BarButton { theme: tools.theme; label: "Save assignments"; onClicked: tools.action("workspace-save") }
                 BarButton { theme: tools.theme; label: "Saved assignments"; onClicked: tools.action("workspace-inspect") }
+                BarButton { theme:tools.theme;label:"Preview restore";onClicked:tools.action("workspace-restore-preview") }
+                BarButton { theme:tools.theme;label:"Restore matching windows";onClicked:tools.pendingAction="workspace-restore" }
+            }
+            RowLayout {
+                visible:tools.page==="workspace"&&tools.pendingAction==="workspace-restore"
+                Label {text:"Move unambiguous existing windows to saved workspaces? Missing or duplicate applications are skipped."}
+                BarButton {theme:tools.theme;label:"Cancel";onClicked:tools.pendingAction=""}
+                BarButton {theme:tools.theme;label:"Restore";onClicked:{tools.pendingAction="";tools.action("workspace-restore")}}
             }
             Flow {
                 Layout.fillWidth: true; spacing: 4; visible: tools.page === "capture"
@@ -223,6 +236,17 @@ ColumnLayout {
                 BarButton { theme: tools.theme; label: "Annotate latest"; onClicked: tools.action("annotate") }
                 BarButton { theme: tools.theme; label: "OCR latest"; onClicked: tools.action("ocr") }
                 BarButton { theme: tools.theme; label: "Colour picker"; onClicked: tools.action("colour") }
+            }
+            ColumnLayout {
+                Layout.fillWidth:true;visible:tools.page==="capture"&&!!tools.captureSelection
+                Image {Layout.fillWidth:true;Layout.preferredHeight:220;source:parent.visible?"file://"+tools.captureSelection:"";sourceSize.width:640;sourceSize.height:360;fillMode:Image.PreserveAspectFit;asynchronous:true}
+                RowLayout {
+                    Input {id:ocrLanguage;text:tools.preferences.data.capture?.ocrLanguage??"eng";placeholderText:"OCR language"}
+                    BarButton {theme:tools.theme;label:"Open";onClicked:tools.action("capture-open",[tools.captureSelection])}
+                    BarButton {theme:tools.theme;label:"Annotate";onClicked:tools.action("annotate",[tools.captureSelection])}
+                    BarButton {theme:tools.theme;label:"OCR";onClicked:tools.action("ocr",[tools.captureSelection,ocrLanguage.text])}
+                    BarButton {theme:tools.theme;label:"Copy";onClicked:tools.action("capture-copy",[tools.captureSelection])}
+                }
             }
             Flow {
                 Layout.fillWidth: true; spacing: 4; visible: tools.page === "system"
@@ -286,13 +310,13 @@ ColumnLayout {
                             Label { text: modelData.label; color: tools.theme.accent }
                             Label { text: modelData.detail; color: tools.theme.muted; visible: !!text }
                         }
-                        BarButton { theme: tools.theme; label: tools.page === "games" ? "Launch" : "Open"; visible: !!modelData.action; enabled: !worker.running; onClicked: tools.action(modelData.action,modelData.args) }
+                        BarButton { theme: tools.theme; label: tools.page === "games" ? "Launch" : tools.page==="capture" ? "Preview" : "Open"; visible: !!modelData.action; enabled: !worker.running; onClicked: {if(tools.page==="capture")tools.captureSelection=modelData.args[0];else tools.action(modelData.action,modelData.args)} }
                     }
                 }
             }
             Label { visible: tools.page==="storage"; text:"Read-only bounded scans. Shared Btrfs extents and inaccessible files limit estimates. Nothing is deleted." }
             Label { visible: tools.page==="recovery"; text:"Checkpoints contain tracked Linux changes only. Review diffs before recovery. Snapshots are not backups." }
-            Label { visible: !!tools.message; text: tools.message; color: tools.theme.accent }
+            C.TextArea {Layout.fillWidth:true;visible:!!tools.message;text:tools.message;readOnly:tools.inFlightAction!=="ocr";selectByMouse:true;wrapMode:TextEdit.Wrap;color:tools.theme.foreground;font.family:tools.theme.font;background:Rectangle{color:tools.theme.surface;radius:8};onTextChanged:if(visible&&tools.inFlightAction==="ocr")tools.message=text}
             BarButton { theme: tools.theme; visible: !!tools.message; label: "Copy result"; onClicked: Quickshell.clipboardText = tools.message }
         }
     }

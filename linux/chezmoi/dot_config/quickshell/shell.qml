@@ -11,7 +11,7 @@ ShellRoot {
     id: root
     readonly property string configDir: Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")
     readonly property string themeDir: configDir + "/themes"
-    property var theme: ({ id: "pantheon", wallpaper: "wallpaper.webp", background: "#141414", surface: "#242424", foreground: "#e8e8e8", accent: "#c4c4c4", muted: "#929292", font: "Noto Sans", size: 10, radius: 2, padding: 10 })
+    property var theme: ({ id: "pantheon", wallpaper: "wallpaper.webp", background: "#141414", surface: "#242424", foreground: "#e8e8e8", accent: "#c4c4c4", muted: "#929292", font: "Noto Sans", size: 10, radius: 2, padding: 10, backgroundOpacity: 0.8, blurEnabled: true })
     property string menu: ""
     property var menuScreen: null
     property string controlSection: "audio"
@@ -22,6 +22,9 @@ ShellRoot {
     ActivityState { id: desktopActivity; session: desktopSession; preferences: prefs; now: clock.date; clients: mango.allClients; focused: mango.focusedClient; networkStatus:systemState.networkStatus; bluetoothStatus:systemState.bluetoothStatus; onTimerFinished: Quickshell.execDetached(["notify-send","Pomodoro","Focus session complete"]) }
     function openTools(page) { toolPage = page; menu = "tools"; }
     readonly property bool panelBottom:prefs.panel.position==="bottom"
+    readonly property real backgroundOpacity: Math.max(0, Math.min(1, Number(theme.backgroundOpacity ?? 0.8)))
+    readonly property color backgroundColor: theme.background
+    readonly property color translucentBackground: Qt.rgba(backgroundColor.r, backgroundColor.g, backgroundColor.b, backgroundOpacity)
     readonly property var panelGroups:PanelLayout.groups(prefs.panel)
     readonly property int panelHeight: Math.max(24, Math.min(64, Number(prefs.panel.height ?? 30)))
     readonly property var catalog: Array.from(DesktopEntries.applications.values).map(app => ({
@@ -424,7 +427,7 @@ ShellRoot {
                 visible:panel.expanded
                 property color base:root.theme.background
                 readonly property bool floatingGroups: prefs.panel.floatingGroups !== false
-                readonly property color groupColor: Qt.rgba(base.r,base.g,base.b,Math.max(0,Math.min(1,Number(prefs.panel.opacity??1))))
+                readonly property color groupColor: Qt.rgba(base.r,base.g,base.b,root.backgroundOpacity)
                 readonly property int groupPadding: Math.max(0,Math.min(12,Number(prefs.panel.groupPadding??6)))
                 color: floatingGroups ? "transparent" : groupColor
                 radius:Math.max(0,Math.min(height/2,Number(prefs.panel.radius??0)))
@@ -586,7 +589,7 @@ ShellRoot {
             height: overlay.clickAway ? Math.min(parent.height, overlay.popupHeight) : parent.height
             x: overlay.calendarOpen ? 10 : overlay.centered || overlay.topCentered ? (parent.width-width)/2 : Math.max(0,parent.width-width-10)
             y: overlay.centered ? Math.max(root.panelBottom?6:root.panelHeight+6,(parent.height-height)/2) : root.panelBottom?Math.max(0,parent.height-height-root.panelHeight-8):root.panelHeight+8
-            color: root.theme.background
+            color: root.translucentBackground
             border.color: root.theme.muted
             border.width: 1
             radius: Math.max(0,Math.min(28,Number(prefs.panel.popupRadius ?? 14)))

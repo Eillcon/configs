@@ -10,6 +10,8 @@
     "size": {{ typography.interface_size }},
     "radius": {{ geometry.corner_radius }},
     "padding": {{ geometry.padding }},
+    "backgroundOpacity": {{ effects.background_opacity }},
+    "blurEnabled": {{ effects.blur:bool }},
     "animationEnabled": {{ animations.enabled:bool }},
     "animationDuration": {{ animations.duration_ms }}
 }

@@ -36,7 +36,8 @@ RowLayout {
             Layout.preferredWidth: Math.min(modelData.limit, Math.max(44, caption.implicitWidth + 20))
             Layout.preferredHeight: Math.max(20, Math.min(36, Number(island.settings.height ?? 24)))
             radius: height / 2
-            color: modelData.transient ? island.theme.accent : island.theme.surface
+            // The surrounding floating group already supplies the shared translucent background.
+            color: modelData.transient ? island.theme.accent : "transparent"
             Behavior on color {
                 enabled: !!island.theme.animationEnabled
                 ColorAnimation { duration: Math.max(0, Math.min(500, Number(island.theme.animationDuration ?? 150))) }

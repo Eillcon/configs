@@ -30,7 +30,6 @@
     "popupPadding": 16,
     "position": "top",
     "widthPercent": 100,
-    "opacity": 1,
     "radius": 16,
     "groups": {
       "left": [

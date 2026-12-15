@@ -39,8 +39,7 @@ ColumnLayout {
         C.SpinBox {from:24;to:64;value:Number(preferences.panel.height??30);onValueModified:editor.editPanel("height",value)}
     }
     RowLayout {
-        Label {text:"Opacity"}
-        C.Slider {Layout.fillWidth:true;from:0;to:1;value:Number(preferences.panel.opacity??1);onMoved:editor.editPanel("opacity",value)}
+        Label {text:"Opacity follows the shared theme appearance settings."}
         Label {text:"Corner radius"}
         C.SpinBox {from:0;to:32;value:Number(preferences.panel.radius??0);onValueModified:editor.editPanel("radius",value)}
     }

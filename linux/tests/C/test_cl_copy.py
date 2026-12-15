@@ -31,6 +31,13 @@ class TranscriptTests(unittest.TestCase):
     def test_control_sequences(self):
         self.assertEqual(cl.clean_output(b"\x1b]52;c;secret\x07\x1b]0;title\x07aX\bB\r\n0%\r100%\r\n"), "aB\n100%")
 
+    def test_prompt(self):
+        m = self.marker
+        prompts = "\x1b[32meillcon in arch on branch\x1b[0m\n❯ \0".encode()
+        self.assertEqual(cl.records(m("S", 1) + b"hello\r\n" + m("E", 1),
+                                    b"echo hello\0", "cl.test", prompts),
+                         ["eillcon in arch on branch\n❯ echo hello\nhello"])
+
     def test_fullscreen(self):
         self.assertEqual(cl.clean_output(b"\x1b[?1049hstuff\x1b[?1049l"),
                          "[Full-screen terminal application output omitted]")

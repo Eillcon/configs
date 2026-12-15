@@ -12,6 +12,7 @@ if [[ -o interactive && -z ${ZSH_EXECUTION_STRING:-} && -t 0 && -t 1 &&
             umask 077
             trap 'rm -rf -- "$CL_SESSION"' EXIT
             : > "$CL_SESSION/commands"
+            : > "$CL_SESSION/prompts"
             : > "$CL_SESSION/output"
             # Do not log raw keyboard input (including non-echoed passwords).
             # Restore the caller's umask for the actual interactive shell.
@@ -44,12 +45,16 @@ if [[ -n ${CL_SESSION:-} && -z ${CL_OWNER_PID:-} && -d $CL_SESSION ]]; then
         local clear_pattern='^[[:space:]]*(c|clear)[[:space:]]*$'
         if [[ $1 =~ $clear_pattern ]]; then
             : > "$CL_SESSION/commands"
+            : > "$CL_SESSION/prompts"
             : > "$CL_SESSION/output"
             _cl_index=0
             _cl_active=0
             return 0
         fi
         print -rn -- "$1"$'\0' >> "$CL_SESSION/commands" || return 0
+        # Expand the configured prompt while still in the command's original directory.
+        # Store separately so prompt escape codes cannot interfere with transcript markers.
+        { print -Pn -- "$PROMPT"; printf '\0'; } >> "$CL_SESSION/prompts"
         (( ++_cl_index ))
         _cl_active=1
         printf '\033]9999;CL:%s:S:%d\a' "$_cl_token" "$_cl_index"

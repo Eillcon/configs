@@ -39,9 +39,10 @@ def clean_output(raw):
     return "\n".join(lines).strip("\n")
 
 
-def records(raw, commands, token):
+def records(raw, commands, token, prompts=b""):
     marker = re.compile(rb"\x1b\]9999;CL:" + re.escape(token.encode()) + rb":([SE]):([0-9]+)\x07")
     names = commands.split(b"\0")
+    labels = prompts.split(b"\0")
     active = None
     result = []
     for match in marker.finditer(raw):
@@ -52,7 +53,10 @@ def records(raw, commands, token):
             if 1 <= index < len(names):
                 command = names[index - 1].decode("utf-8", errors="replace")
                 output = clean_output(raw[active[1]:match.start()])
-                result.append("$ " + command + ("\n" + output if output else ""))
+                prompt = clean_output(labels[index - 1]) if index <= len(labels) else ""
+                # clean_output strips trailing spaces; restore a separator.
+                prefix = prompt + " " if prompt else "$ "
+                result.append(prefix + command + ("\n" + output if output else ""))
             active = None
     return result
 
@@ -101,7 +105,8 @@ def main():
     folder = Path(session)
     try:
         blocks = records((folder / "output").read_bytes(),
-                         (folder / "commands").read_bytes(), folder.name)
+                         (folder / "commands").read_bytes(), folder.name,
+                         (folder / "prompts").read_bytes() if (folder / "prompts").exists() else b"")
         if not blocks:
             raise ValueError("No completed commands captured yet")
         selected = blocks if args.count == "a" else blocks[-int(args.count):]

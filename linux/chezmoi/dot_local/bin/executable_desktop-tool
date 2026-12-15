@@ -681,12 +681,20 @@ def shortcut_source():
 
 def shortcut_conflicts(text):
     bindings={}
+    variables={}
+    def expand(value):
+        return re.sub(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)",
+                      lambda m:variables.get(m[1] or m[2],m[0]),value)
     for line in text.splitlines():
+        var=re.fullmatch(r"\s*var\s*=\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*(.*?)\s*",line)
+        if var:
+            variables[var[1]]=expand(var[2])
+            continue
         m=re.match(r"\s*(bindr?)\s*=\s*([^,]*),([^,]+),([^,]+)",line)
         if not m:
             continue
         mode,mods,key,action=m.groups()
-        mods="+".join(sorted(s.strip().lower() for s in mods.split("+") if s.strip().lower() not in ("","none")))
+        mods="+".join(sorted({s.strip().lower() for s in expand(mods).split("+") if s.strip().lower() not in ("","none")}))
         ident=(mode,mods,key.strip().casefold())
         bindings.setdefault(ident,[]).append(action.strip())
     return {":".join(k):v for k,v in bindings.items() if len(v)>1}

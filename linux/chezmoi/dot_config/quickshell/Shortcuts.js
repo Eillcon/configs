@@ -3,6 +3,8 @@
 function readBindings(text) {
     const results = [];
     const seen = new Set();
+    const variables = Object.create(null);
+    const expand = value => value.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)/g, (whole,a,b) => variables[a ?? b] ?? whole);
     const names = {
         view: "Switch to workspace",
         tag: "Move window to workspace",
@@ -19,6 +21,8 @@ function readBindings(text) {
     };
 
     for (const line of text.split("\n")) {
+        const variable = /^\s*var\s*=\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*(.*?)\s*$/.exec(line);
+        if (variable) { variables[variable[1]] = expand(variable[2]); continue; }
         const binding = /^\s*bind(r?)\s*=\s*([^,]*),([^,]+),([^,]+)(?:,(.*))?\s*$/.exec(line);
         if (!binding) continue;
         const [, release, rawModifiers, rawKey, rawAction, rawArgument] = binding;
@@ -26,9 +30,9 @@ function readBindings(text) {
         const argument = (rawArgument ?? "").trim();
         const normalized = { super: "Super", ctrl: "Ctrl", alt: "Alt", shift: "Shift" };
         const key = rawKey.trim();
-        const modifiers = rawModifiers.trim().split("+")
+        const modifiers = [...new Set(expand(rawModifiers).trim().split("+")
             .map(value => value.trim().toLowerCase()).filter(value => value && value !== "none")
-            .map(value => normalized[value] ?? value);
+            .map(value => normalized[value] ?? value))];
         const modifierTap = release && /^Super_[LR]$/.test(key) && modifiers.join("+") === "Super";
         const chord = modifierTap ? "Tap Super"
             : modifiers.concat(key.length === 1 ? key.toUpperCase() : key).join("+") + (release ? " (release)" : "");

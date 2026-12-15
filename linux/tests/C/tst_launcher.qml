@@ -83,6 +83,12 @@ Item {
             compare(launcher.results.length, 0);
         }
 
+        function test_modifier_groups() {
+            const input = "var=system_leader,SUPER+CTRL\nbind="+ "$"+"{system_leader},d,spawn,quickshell ipc call desktop display";
+            compare(Shortcuts.readBindings(input)[0].detail,"Super+Ctrl+D");
+            compare(Shortcuts.readBindings(input.replace("SUPER+CTRL","ALT"))[0].detail,"Alt+D");
+        }
+
         function test_direct_desktop_shortcut_reference() {
             const direct = Shortcuts.readBindings("bind=SUPER+CTRL,d,spawn,quickshell ipc call desktop display\nbind=SUPER+CTRL,c,spawn,quickshell ipc call desktop tool clipboard\nbind=SUPER+SHIFT,Tab,toggleoverview");
             compare(direct.length, 3);

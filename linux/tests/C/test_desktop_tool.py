@@ -37,6 +37,10 @@ class DesktopTests(unittest.TestCase):
         opts={"days":7,"maxEntries":2,"excludedApps":["Private"],"excludedPatterns":["password"]}
         items=[{"app":"Private","title":"Hidden","timestamp":999999}, {"app":"App","title":"password","timestamp":999999}, {"app":"App","title":"OK","timestamp":999999}, {"app":"App","title":"Transient","ephemeral":True,"timestamp":999999}]
         self.assertEqual([i["title"] for i in d.filter_notifications(items,opts,now=1000000)],["OK"])
+    def test_leader_conflict_expansion(self):
+        text="var=system_leader,SUPER+CTRL\nbind=${system_leader},a,spawn,foot\nbind=ctrl+super,A,quit".replace("\\$","$")
+        self.assertEqual(d.shortcut_conflicts(text),{"bind:ctrl+super:a":["spawn","quit"]})
+        self.assertEqual(d.shortcut_conflicts(text.replace("SUPER+CTRL","ALT")), {})
     def test_conflicts(self):
         self.assertEqual(d.shortcut_conflicts('bind=CTRL+ALT,a,spawn,foot\nbind=alt+ctrl,A,quit'),{'bind:alt+ctrl:a':['spawn','quit']})
     def test_package_name(self):

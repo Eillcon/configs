@@ -10,6 +10,19 @@ ColumnLayout {
     property string message:""
     property string loaded:""
     property string operation:""
+    property var leaders: []
+    readonly property var leaderNames: [{"id":"system_leader","label":"System menus"},{"id":"window_leader","label":"Window commands"},{"id":"window_extra_leader","label":"Extra window commands"},{"id":"navigation_leader","label":"Layouts and overview"},{"id":"workspace_leader","label":"Workspace selection"}]
+    function readLeaders() {
+        leaders=leaderNames.map(item=>{const match=source.text.split("\n").find(line=>line.startsWith("var="+item.id+","));return {id:item.id,label:item.label,value:match?match.slice(("var="+item.id+",").length):""};});
+    }
+    function draftLeader(name,value) {
+        const tokens=value.trim().toUpperCase().split("+").map(s=>s.trim());
+        if(!tokens.length||tokens.some(t=>!["SUPER","CTRL","ALT","SHIFT","NONE"].includes(t))||new Set(tokens).size!==tokens.length||(tokens.includes("NONE")&&tokens.length!==1)){message="Use Super, Ctrl, Alt, Shift or a combination; NONE alone is allowed.";return;}
+        const prefix="var="+name+",";
+        const lines=source.text.split("\n");const index=lines.findIndex(line=>line.startsWith(prefix));
+        if(index<0){message="Leader definition missing in the draft.";return;}
+        lines[index]=prefix+tokens.join("+");source.text=lines.join("\n");readLeaders();message="Draft updated. Validate & save to apply.";
+    }
     function request(kind,args) {
         if(worker.running)return;
         operation=kind;
@@ -24,7 +37,7 @@ ColumnLayout {
             try {
                 const r=JSON.parse(output.text);
                 if(r.error){editor.message=r.error;return;}
-                if(editor.operation==="shortcuts-load"){editor.loaded=r.message;source.text=r.message;}
+                if(editor.operation==="shortcuts-load"){editor.loaded=r.message;source.text=r.message;editor.readLeaders();}
                 else if(editor.operation==="shortcuts-save"){editor.loaded=source.text;}
                 editor.message=editor.operation==="shortcuts-load"?"":r.message;
             }catch(error){editor.message=String(error);}
@@ -35,6 +48,17 @@ ColumnLayout {
     }
     Label { text:"Mango keybindings · authoritative source"; color:editor.theme.accent; font.bold:true }
     Label { text:"Add a direct binding to the draft or edit existing bindings. New conflicts and parser errors are rejected. Existing keymap is unchanged until Save." }
+    Label { text:"Modifier groups · change an entire group without editing every binding."; color:editor.theme.accent; font.bold:true }
+    Repeater {
+        model:editor.leaders
+        RowLayout {
+            required property var modelData
+            Label { text:modelData.label }
+            C.TextField { id:leaderValue; Layout.preferredWidth:160; text:modelData.value; placeholderText:"SUPER+CTRL"; onAccepted:editor.draftLeader(modelData.id,text) }
+            BarButton {theme:editor.theme; label:"Set draft"; onClicked:editor.draftLeader(modelData.id,leaderValue.text)}
+        }
+    }
+    Label { text:"The existing defaults are preserved. Conflicting expanded key combinations are rejected on Save. Tap Super is independent." }
     RowLayout {
         C.TextField { id:mods; Layout.fillWidth:true; placeholderText:"ALT+SHIFT" }
         C.TextField { id:key; Layout.fillWidth:true; placeholderText:"Key" }
@@ -57,7 +81,7 @@ ColumnLayout {
         }
     }
     RowLayout {
-        BarButton {theme:editor.theme; label:"Reset draft"; onClicked:source.text=editor.loaded}
+        BarButton {theme:editor.theme; label:"Reset draft"; onClicked:{source.text=editor.loaded;editor.readLeaders();}}
         BarButton {theme:editor.theme; label:"Reload"; enabled:!worker.running;onClicked:editor.request("shortcuts-load")}
         Item {Layout.fillWidth:true}
         BarButton {theme:editor.theme;label:"Validate & save";selected:true;enabled:!worker.running&&source.text!==editor.loaded;onClicked:editor.request("shortcuts-save",[source.text])}

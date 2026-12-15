@@ -135,3 +135,7 @@ All existing bindings are preserved. The following direct navigation keys use th
 | Super+Ctrl+T | Theme picker (existing) |
 
 Source chords checked for conflicts; live IPC and VM regression still required. No new dependencies or privileged actions.
+
+## Configurable modifier groups
+
+The native Mango `var=` declarations near Key Bindings in `config.conf` control the shortcut groups. The Shortcut editor exposes these definitions as editable drafts and checks conflicts after variable expansion. Existing default chords are unchanged, including tap Super. Set a group to a different modifier or combination, then validate/save; overlapping groups may need individual binding changes before saving. `system_leader` controls the entire former Super+Ctrl desktop menu group. `window_leader` and `window_extra_leader` preserve the existing Alt and Super window commands; `navigation_leader` and `workspace_leader` retain Super overview/layout and Ctrl workspace selection. This is a transitional grouping, not a final Super/Alt decision. Native variable expansion is documented upstream; the installed Mango parser and live shortcuts still need validation. This is a modifier chord, not a modal prefix sequence or physical key remapper.

@@ -23,7 +23,29 @@ ColumnLayout {
     component Label: Text {
         Layout.fillWidth:true; color:editor.theme.foreground; font.family:editor.theme.font; font.pointSize:editor.theme.size; wrapMode:Text.Wrap
     }
-    Label { text:"Rule builder · Do Not Disturb"; color:editor.theme.accent; font.bold:true }
+    function editPanel(key,value) {
+        try {const data=JSON.parse(source.text);data.panel[key]=value;source.text=JSON.stringify(data,null,2);message="Panel draft updated; save to apply.";}catch(error){message=String(error)}
+    }
+    Label {text:"Panel layout and appearance";color:editor.theme.accent;font.bold:true;font.pointSize:editor.theme.size+2}
+    RowLayout {
+        Label {text:"Position"}
+        BarButton {theme:editor.theme;label:"Top";onClicked:editor.editPanel("position","top")}
+        BarButton {theme:editor.theme;label:"Bottom";onClicked:editor.editPanel("position","bottom")}
+    }
+    RowLayout {
+        Label {text:"Width (%)"}
+        C.SpinBox {from:40;to:100;value:Number(preferences.panel.widthPercent??100);onValueModified:editor.editPanel("widthPercent",value)}
+        Label {text:"Height"}
+        C.SpinBox {from:24;to:64;value:Number(preferences.panel.height??30);onValueModified:editor.editPanel("height",value)}
+    }
+    RowLayout {
+        Label {text:"Opacity"}
+        C.Slider {Layout.fillWidth:true;from:0;to:1;value:Number(preferences.panel.opacity??1);onMoved:editor.editPanel("opacity",value)}
+        Label {text:"Corner radius"}
+        C.SpinBox {from:0;to:32;value:Number(preferences.panel.radius??0);onValueModified:editor.editPanel("radius",value)}
+    }
+    Label {text:"Widget order and monitor selection are editable in the JSON panel.groups / panel.outputs fields below."}
+    Label { text:"Rule builder · Reversible desktop effects"; color:editor.theme.accent; font.bold:true }
     Label { text:"Add a draft rule, inspect the JSON, then Save. All specified conditions must match. Higher priority wins. Manual DND is independent." }
     RowLayout {
         C.TextField { id: app; Layout.fillWidth:true; placeholderText:"Exact application ID (optional)" }
@@ -33,6 +55,8 @@ ColumnLayout {
     RowLayout {
         C.CheckBox { id: gaming; text:"Gaming only" }
         C.CheckBox { id: dnd; text:"Enable DND"; checked:true }
+        C.CheckBox {id:hidePanel;text:"Hide panel"}
+        C.CheckBox {id:hideActivities;text:"Hide activities"}
         C.SpinBox { id: priority; from: -100; to:100; value:10 }
         BarButton {
             theme:editor.theme; label:"Add rule to draft"
@@ -46,7 +70,8 @@ ColumnLayout {
                     }
                     if(gaming.checked) when.gaming=true;
                     if(!Object.keys(when).length) throw Error("Add at least one condition");
-                    data.rules=(data.rules??[]).concat([{enabled:true,priority:priority.value,when,dnd:dnd.checked}]);
+                    const effects={dnd:dnd.checked};if(hidePanel.checked)effects.panelVisible=false;if(hideActivities.checked)effects.activitiesVisible=false;
+                    data.rules=(data.rules??[]).concat([{enabled:true,priority:priority.value,when,effects}]);
                     source.text=JSON.stringify(data,null,2);
                 } catch(error) {editor.message=String(error);}
             }

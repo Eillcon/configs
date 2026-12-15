@@ -18,7 +18,23 @@ Scope {
     readonly property bool automaticGaming: Rules.gameActive(preferences.data.gamingMatch ?? [], clients)
     readonly property bool gaming: automaticGaming || modifiers.some(m => m.name === "Gaming")
     readonly property var profile: preferences.profiles.find(p => p.name === baseProfile) ?? preferences.profiles[0] ?? ({})
-    readonly property bool quiet: Rules.resolve(profile.dnd === true, preferences.rules, {now: now, focused: focused, gaming: gaming}) || modifiers.some(m => m.dnd === true)
+    property string networkStatus:"unavailable"
+    property string bluetoothStatus:"unavailable"
+    readonly property var context:({now:now,focused:focused,gaming:gaming,network:networkStatus,bluetooth:bluetoothStatus,timer:remaining>0&&!paused})
+    readonly property var effects:Rules.resolveEffects(profile,preferences.rules,context,modifiers)
+    readonly property bool quiet:effects.dnd
+    property var effectHistory:[]
+    property string lastEffects:""
+    onEffectsChanged:{
+        const value=JSON.stringify(effects);
+        if(lastEffects&&lastEffects!==value)effectHistory=[{at:new Date().toISOString(),state:value}].concat(effectHistory).slice(0,50);
+        lastEffects=value;
+    }
+    function toggleModifier(name) {
+        const definition=(preferences.data.modifiers??[]).find(m=>m.name===name);
+        if(!definition)return;
+        modifiers=modifiers.some(m=>m.name===name)?modifiers.filter(m=>m.name!==name):modifiers.concat([definition]);
+    }
     property int remaining: 0
     property double deadline: 0
     property bool paused: false

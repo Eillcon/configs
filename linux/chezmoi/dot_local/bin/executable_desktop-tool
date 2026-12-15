@@ -649,8 +649,25 @@ def preferences_save(payload):
             raise ValueError(key+" must be an array")
     if not new.get("profiles") or new["profiles"][0].get("name")!="General":
         raise ValueError("General must remain the first base profile")
-    if any(not isinstance(rule,dict) or not isinstance(rule.get("when"),dict) or type(rule.get("dnd")) is not bool for rule in new.get("rules",[])):
-        raise ValueError("Rules require when conditions and a boolean dnd")
+    allowed_effects={"dnd","panelVisible","activitiesVisible"}
+    for rule in new.get("rules",[]):
+        if not isinstance(rule,dict) or not isinstance(rule.get("when"),dict) or not rule["when"]:
+            raise ValueError("Rules require nonempty when conditions")
+        effects=rule.get("effects",{"dnd":rule.get("dnd")})
+        if not isinstance(effects,dict) or not effects or any(k not in allowed_effects or type(v) is not bool for k,v in effects.items()):
+            raise ValueError("Unsupported rule effect")
+    groups=new["panel"].get("groups")
+    if groups is not None:
+        if not isinstance(groups,dict) or set(groups)!={"left","center","right"} or any(not isinstance(v,list) for v in groups.values()):
+            raise ValueError("Panel groups require left, center and right arrays")
+        widgets=[x for items in groups.values() for x in items]
+        if any(x not in ("launcher","workspaces","title","island","tray","status","notes") for x in widgets) or len(widgets)!=len(set(widgets)):
+            raise ValueError("Unknown or duplicate panel widget")
+    if new["panel"].get("position","top") not in ("top","bottom"):
+        raise ValueError("Panel position must be top or bottom")
+    mods=new.get("modifiers",[])
+    if not isinstance(mods,list) or any(not isinstance(m,dict) or not isinstance(m.get("name"),str) or not m["name"] or not isinstance(m.get("effects"),dict) or any(k not in allowed_effects or type(v) is not bool for k,v in m["effects"].items()) for m in mods):
+        raise ValueError("Invalid modifier definitions")
     source=CHECKOUT/"quickshell/desktop.json"
     if not source.is_file() or PREFS.resolve()!=source.resolve():
         raise ValueError("The preferences file must link to the standard checkout")

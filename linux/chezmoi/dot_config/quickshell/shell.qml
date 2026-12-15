@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Mpris
 import "Shortcuts.js" as Shortcuts
+import "PanelLayout.js" as PanelLayout
 
 ShellRoot {
     id: root
@@ -18,8 +19,10 @@ ShellRoot {
     DesktopPreferences { id: prefs }
     ControllerState { id: controllers; enabled: (root.menu === "tools" && root.toolPage === "controller") || (prefs.data.controller?.background === true && Quickshell.screens.some(s=>!mango.fullscreenOutputs.has(s.name))) }
     DesktopSession { id: desktopSession }
-    ActivityState { id: desktopActivity; session: desktopSession; preferences: prefs; now: clock.date; clients: mango.allClients; focused: mango.focusedClient; onTimerFinished: Quickshell.execDetached(["notify-send","Pomodoro","Focus session complete"]) }
+    ActivityState { id: desktopActivity; session: desktopSession; preferences: prefs; now: clock.date; clients: mango.allClients; focused: mango.focusedClient; networkStatus:systemState.networkStatus; bluetoothStatus:systemState.bluetoothStatus; onTimerFinished: Quickshell.execDetached(["notify-send","Pomodoro","Focus session complete"]) }
     function openTools(page) { toolPage = page; menu = "tools"; }
+    readonly property bool panelBottom:prefs.panel.position==="bottom"
+    readonly property var panelGroups:PanelLayout.groups(prefs.panel)
     readonly property int panelHeight: Math.max(24, Math.min(64, Number(prefs.panel.height ?? 30)))
     readonly property var catalog: Array.from(DesktopEntries.applications.values).map(app => ({
         app: app,
@@ -220,7 +223,7 @@ ShellRoot {
         onTriggered:root.refreshRecording()
     }
     function islandActivities(screen) {
-        if (prefs.panel.showActivities === false) return [];
+        if (prefs.panel.showActivities === false || desktopActivity.effects.activitiesVisible===false) return [];
         const items = [];
         if (notificationPreview.current && previewScreen === screen) items.push({id:"notifications",label:notificationPreview.current.title || "Notification",action:"notes",transient:true});
         if (recordingState.active) items.push({id:"recording",label:recordingState.mode==="replay"?"Replay buffer":"Recording",action:"recording",transient:true});
@@ -271,8 +274,8 @@ ShellRoot {
         id: bannerWindow
         screen: root.previewScreen
         visible: notificationPreview.current !== null
-        anchors.top: true
-        margins.top: root.panelHeight + 6
+        anchors {top:!root.panelBottom;bottom:root.panelBottom}
+        margins {top:root.panelBottom?0:root.panelHeight+6;bottom:root.panelBottom?root.panelHeight+6:0}
         implicitWidth: Math.max(1, Math.min(375, (screen?.width ?? 395) - 20))
         implicitHeight: banner.implicitHeight
         color: "transparent"
@@ -323,96 +326,96 @@ ShellRoot {
         }
     }
     Variants {
-        model: Quickshell.screens
+        model:Quickshell.screens
         PanelWindow {
             required property var modelData
-            screen: modelData
-            anchors { top: true; left: true; right: true }
-            id: panel
-            visible: prefs.panel.hideFullscreen === false || !mango.fullscreenOutputs.has(modelData.name)
-            readonly property bool compact: width < 68 * root.theme.size
-            readonly property bool narrow: width < 50 * root.theme.size
-            implicitHeight: root.panelHeight
-            WlrLayershell.namespace: "theme-panel"
-            color: root.theme.background
-            Item {
-                anchors.fill: parent
-                anchors.leftMargin: Math.max(0,Math.min(24,Number(prefs.panel.padding ?? 8)))
-                anchors.rightMargin: anchors.leftMargin
+            id:panel
+            screen:modelData
+            anchors {top:!root.panelBottom;bottom:root.panelBottom;left:true;right:true}
+            visible:desktopActivity.effects.panelVisible!==false && (prefs.panel.hideFullscreen===false || !mango.fullscreenOutputs.has(modelData.name))
+                && (!Array.isArray(prefs.panel.outputs) || !prefs.panel.outputs.length || prefs.panel.outputs.includes(modelData.name))
+            readonly property bool compact:width<68*root.theme.size
+            readonly property bool narrow:width<50*root.theme.size
+            readonly property var widgets:({launcher:launcherWidget,workspaces:workspaceWidget,title:titleWidget,island:islandWidget,tray:trayWidget,status:statusWidget,notes:notesWidget})
+            implicitHeight:root.panelHeight
+            WlrLayershell.namespace:"theme-panel"
+            color:"transparent"
+            Rectangle {
+                id:panelSurface
+                anchors.centerIn:parent
+                width:Math.min(parent.width,Math.max(Math.min(parent.width,420),parent.width*Math.max(.4,Math.min(1,Number(prefs.panel.widthPercent??100)/100))))
+                height:parent.height
+                property color base:root.theme.background
+                color:Qt.rgba(base.r,base.g,base.b,Math.max(0,Math.min(1,Number(prefs.panel.opacity??1))))
+                radius:Math.max(0,Math.min(height/2,Number(prefs.panel.radius??0)))
+                Item {
+                    id:panelContent
+                    anchors.fill:parent
+                    anchors.leftMargin:Math.max(0,Math.min(24,Number(prefs.panel.padding??8)))
+                    anchors.rightMargin:anchors.leftMargin
+                    PanelStrip {id:leftGroup;anchors.left:parent.left;anchors.verticalCenter:parent.verticalCenter;widgets:root.panelGroups.left;components:panel.widgets;zone:"left";spacing:Number(prefs.panel.spacing??4)}
+                    PanelStrip {id:rightGroup;anchors.right:parent.right;anchors.verticalCenter:parent.verticalCenter;widgets:root.panelGroups.right;components:panel.widgets;zone:"right";spacing:Number(prefs.panel.spacing??4)}
+                    PanelStrip {
+                        id:centerGroup
+                        anchors.centerIn:parent
+                        widgets:root.panelGroups.center;components:panel.widgets;zone:"center";spacing:Number(prefs.panel.spacing??4)
+                        visible:x>=leftGroup.width+4 && x+width<=rightGroup.x-4
+                    }
+                }
+            }
+            Component {
+                id:launcherWidget
+                BarButton {theme:root.theme;visible:prefs.panel.showLauncher!==false;label:"▦";Accessible.name:qsTr("Applications");selected:root.menu==="apps";onClicked:root.toggleMenu("apps",panel.screen)}
+            }
+            Component {
+                id:workspaceWidget
                 RowLayout {
-                    id: leftGroup
-                    anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: Math.max(0,Math.min(12,Number(prefs.panel.spacing ?? 4)))
-                    BarButton { theme: root.theme; visible: prefs.panel.showLauncher !== false; label: "▦"; Accessible.name: qsTr("Applications"); selected: root.menu === "apps"; onClicked: root.toggleMenu("apps", panel.screen) }
+                    spacing:3
                     Repeater {
-                        model: mango.visibleTags(panel.modelData.name)
-                        delegate: BarButton {
+                        model:mango.visibleTags(panel.modelData.name)
+                        BarButton {
                             required property var modelData
-                            theme: root.theme
-                            pill: true
-                            selected: modelData.is_active ?? false
-                            occupied: (modelData.client_count ?? 0) > 0
-                            label: String(modelData.index)
-                            onClicked: root.dispatch("view," + modelData.index + ",0")
+                            theme:root.theme;pill:true;selected:modelData.is_active??false;occupied:(modelData.client_count??0)>0
+                            label:String((prefs.panel.workspaceNames??({}))[String(modelData.index)]??modelData.index)
+                            onClicked:root.dispatch("view,"+modelData.index+",0")
                         }
                     }
                 }
+            }
+            Component {
+                id:titleWidget
+                Text {
+                    visible:prefs.panel.showTitle!==false && !panel.compact && !!text
+                    width:Math.min(160,Math.max(40,panelSurface.width*.10));implicitWidth:width
+                    text:mango.focusedClient?.monitor===panel.modelData.name?(mango.focusedClient.title??""):""
+                    elide:Text.ElideRight;clip:true;color:root.theme.muted;font.family:root.theme.font;font.pointSize:root.theme.size;textFormat:Text.PlainText
+                }
+            }
+            Component {
+                id:islandWidget
                 ActivityIsland {
-                    id: centerClock
-                    anchors.centerIn: parent
-                    theme:root.theme
-                    settings:root.islandSettings
-                    idleLabel:Qt.formatDateTime(clock.date, String(settings.dateFormat ?? (panel.width < 860 ? "HH:mm" : "ddd d MMM  HH:mm")))
-                    availableWidth:Math.max(0,2*Math.min(parent.width/2-leftGroup.width-8,rightGroup.x-parent.width/2-8))
-                    activities:panel.visible ? root.islandActivities(panel.screen) : []
-                    visible:availableWidth >= 52 && shown.length > 0
+                    theme:root.theme;settings:root.islandSettings
+                    idleLabel:Qt.formatDateTime(clock.date,String(settings.dateFormat??(panel.width<860?"HH:mm":"ddd d MMM  HH:mm")))
+                    availableWidth:parent?.widgetZone==="center"?Math.max(0,2*Math.min(panelContent.width/2-leftGroup.width-8,rightGroup.x-panelContent.width/2-8)):Math.max(52,panelContent.width*.26)
+                    activities:panel.visible?root.islandActivities(panel.screen):[]
+                    visible:availableWidth>=52&&shown.length>0
                     onRequested:action=>root.openIsland(action,panel.screen)
                 }
-                Text {
-                    anchors.left: leftGroup.right
-                    anchors.right: centerClock.left
-                    anchors.leftMargin: 8
-                    anchors.rightMargin: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: prefs.panel.showTitle !== false && centerClock.visible && width > 16
-                    text: mango.focusedClient?.monitor === panel.modelData.name ? (mango.focusedClient.title ?? "") : ""
-                    elide: Text.ElideRight
-                    clip: true
-                    color: root.theme.muted
-                    font.family: root.theme.font
-                    font.pointSize: root.theme.size
-                    textFormat: Text.PlainText
-                }
-                RowLayout {
-                    id: rightGroup
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: Math.max(0,Math.min(12,Number(prefs.panel.spacing ?? 4)))
-                    Tray {
-                        visible: prefs.panel.showTray !== false
-                        theme: root.theme
-                        menuWindow: panel
-                        showEmptyButton: true
-                        inlineLimit: panel.compact ? 1 : 3
-                        emptySelected: root.menu === "tray" && root.menuScreen === panel.screen
-                        onEmptyClicked: root.toggleMenu("tray", panel.screen)
-                    }
-                    PanelStatus {
-                        visible: prefs.panel.showStatus !== false
-                        theme: root.theme
-                        system: systemState
-                        compact: panel.compact
-                        onRequested: section => root.openControls(section, panel.screen)
-                    }
-                    BarButton {
-                        theme: root.theme
-                        visible: prefs.panel.showNotes !== false && !panel.narrow
-                        label: notificationPreview.quiet ? (notices.unread ? "DND " + notices.unread : "DND")
-                            : notices.unread ? "Notes " + notices.unread : "Notes"
-                        selected: root.menu === "notes"
-                        onClicked: root.toggleMenu("notes", panel.screen)
-                    }
+            }
+            Component {
+                id:trayWidget
+                Tray {visible:prefs.panel.showTray!==false;theme:root.theme;menuWindow:panel;showEmptyButton:true;inlineLimit:panel.compact?1:3;emptySelected:root.menu==="tray"&&root.menuScreen===panel.screen;onEmptyClicked:root.toggleMenu("tray",panel.screen)}
+            }
+            Component {
+                id:statusWidget
+                PanelStatus {visible:prefs.panel.showStatus!==false;theme:root.theme;system:systemState;compact:panel.compact;onRequested:section=>root.openControls(section,panel.screen)}
+            }
+            Component {
+                id:notesWidget
+                BarButton {
+                    theme:root.theme;visible:prefs.panel.showNotes!==false&&!panel.narrow
+                    label:notificationPreview.quiet?(notices.unread?"DND "+notices.unread:"DND"):notices.unread?"Notes "+notices.unread:"Notes"
+                    selected:root.menu==="notes";onClicked:root.toggleMenu("notes",panel.screen)
                 }
             }
         }
@@ -464,7 +467,7 @@ ShellRoot {
             width: overlay.clickAway ? overlay.minWidth() : parent.width
             height: overlay.clickAway ? Math.min(parent.height, overlay.popupHeight) : parent.height
             x: overlay.centered || overlay.topCentered ? (parent.width-width)/2 : Math.max(0,parent.width-width-10)
-            y: overlay.centered ? Math.max(root.panelHeight+6,(parent.height-height)/2) : root.panelHeight+8
+            y: overlay.centered ? Math.max(root.panelBottom?6:root.panelHeight+6,(parent.height-height)/2) : root.panelBottom?Math.max(0,parent.height-height-root.panelHeight-8):root.panelHeight+8
             color: root.theme.background
             border.color: root.theme.muted
             border.width: 1

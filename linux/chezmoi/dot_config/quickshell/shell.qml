@@ -117,7 +117,7 @@ ShellRoot {
         target: "desktop"
         function launcher(): void { root.openShortcut("apps"); }
         function notifications(): void { root.openShortcut("notes"); }
-        function setDoNotDisturb(enabled: bool): void { notificationPreview.quiet = enabled; }
+        function setDoNotDisturb(enabled: bool): void { notificationPreferences.quiet = enabled; }
         function doNotDisturb(): bool { return notificationPreview.quiet; }
         function themes(): void { root.openShortcut("themes"); }
         function controls(): void {
@@ -144,9 +144,15 @@ ShellRoot {
             if (notificationPreview.current === entry) notificationPreview.clear();
         }
     }
+    PersistentProperties {
+        id: notificationPreferences
+        reloadableId: "notification-preferences"
+        property bool quiet: false
+    }
     property var previewScreen: null
     NotificationPreview {
         id: notificationPreview
+        quiet: notificationPreferences.quiet
         allowed: mango.clientsReady && !!root.previewScreen && root.menu === "" && !mango.fullscreenOutputs.has(root.previewScreen.name)
     }
 
@@ -154,8 +160,8 @@ ShellRoot {
         id: bannerWindow
         screen: root.previewScreen
         visible: notificationPreview.current !== null
-        anchors { top: true; right: true }
-        margins { top: root.panelHeight + 6; right: 6 }
+        anchors.top: true
+        margins.top: root.panelHeight + 6
         implicitWidth: Math.max(1, Math.min(375, (screen?.width ?? 395) - 20))
         implicitHeight: banner.implicitHeight
         color: "transparent"
@@ -316,6 +322,7 @@ ShellRoot {
             else if (calendarOpen) calendar.item?.forceActiveFocus();
             else if (root.menu === "power") powerMenu.item?.focusFirst();
             else if (root.menu === "controls") controls.item?.focusSection();
+            else if (root.menu === "notes") notificationList.item?.focusSearch();
             else if (root.menu === "themes") themeTiles.focusTile(Math.max(0, themeTiles.model.indexOf(root.theme.id)));
             else frame.forceActiveFocus();
         }
@@ -492,14 +499,16 @@ ShellRoot {
                     visible: root.menu === "notes"
                     label: notificationPreview.quiet ? qsTr("Do Not Disturb on") : qsTr("Do Not Disturb off")
                     selected: notificationPreview.quiet
-                    onClicked: notificationPreview.quiet = !notificationPreview.quiet
+                    onClicked: notificationPreferences.quiet = !notificationPreferences.quiet
                 }
-                NotificationList {
-                    visible: root.menu === "notes"
+                Loader {
+                    id: notificationList
+                    active: root.menu === "notes"
+                    visible: active
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    theme: root.theme
-                    history: notices
+                    onLoaded: Qt.callLater(overlay.focusMenu)
+                    sourceComponent: NotificationList { theme: root.theme; history: notices }
                 }
                 BarButton {
                     theme: root.theme

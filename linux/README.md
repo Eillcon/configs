@@ -80,9 +80,11 @@ The panel volume meter opens Audio and scroll adjusts output in 5-point steps. T
 
 Use the Audio slider or buttons for output volume, choose input or output if several devices are available, and toggle microphone mute. NetworkManager and BlueZ supply the radio states. Where adapters are available, quick settings can switch among saved Wi-Fi networks exposed by NetworkManager and connect or disconnect paired Bluetooth devices. Switching or disabling active Wi-Fi asks for confirmation. New credentials and Bluetooth pairing use the existing system tools.
 
-Notifications show a short banner without moving keyboard focus. The Notifications centre has a manual Do Not Disturb toggle that resets when the shell reloads. Do Not Disturb, fullscreen and an open shell menu suppress banners while entries still go to history. A suppressed banner does not replay when the condition clears.
+Notifications show a short banner under the clock without moving keyboard focus. The Notifications centre has a manual Do Not Disturb toggle that survives Quickshell configuration reloads. Do Not Disturb, fullscreen and an open shell menu suppress banners while entries still go to history. A suppressed banner does not replay when the condition clears.
 
-Notification history holds up to 30 entries in memory. Actions are available while the sender's notification is live. Expired transient notifications disappear. Normal expired messages remain until dismissed, cleared or evicted. The count indicates unread messages.
+Notification history holds up to 30 entries in memory. Search matches the app, title and body. From search, use Up and Down to select a result, then Enter to focus its actions. Left and Right move between its actions. Actions are available while the sender's notification is live. Expired transient notifications disappear. Normal expired messages remain until dismissed, cleared or evicted. The count indicates unread messages.
+
+The optional `./tests/C/notification-burst.sh` check uses `notify-send` on a private D-Bus session. It exercises the history limit, the latest banner and Do Not Disturb across a reload.
 
 Set `effects.lock_blur_passes` in themes/style.toml to 2 to restore the previous lock blur, then deploy the file and run `theme reload`. This is independent of Mango blur. Lock startup and authentication require a separate approved console test.
 

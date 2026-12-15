@@ -129,7 +129,15 @@ Offscreen tests covered result ranking and filtering, workspace activation, shor
 
 The existing notification server now supplies transient banners with no keyboard focus. The Notifications centre has a manual Do Not Disturb toggle. The latest eligible notification replaces the banner. Fullscreen, a shell menu and Do Not Disturb suppress previews without emptying history. The banner clears when closed or expired, and suppressed banners are not replayed.
 
-Offscreen tests verified replacement, expiration and suppression. Live transient notifications appeared and expired while Foot retained focus. A quiet notification appeared in the centre without a banner, and fullscreen suppressed a banner without replay after exit. Quickshell reloaded in place. Manual Do Not Disturb resets on reload. Persistent searchable history, retention and exclusions, scheduled or profile-controlled Do Not Disturb, and multi-monitor policy remain open.
+Offscreen tests verified replacement, expiration and suppression. Live transient notifications appeared and expired while Foot retained focus. A quiet notification appeared in the centre without a banner, and fullscreen suppressed a banner without replay after exit. Quickshell reloaded in place. At this stage manual Do Not Disturb reset on reload. Persistent searchable history, retention and exclusions, scheduled or profile-controlled Do Not Disturb, and multi-monitor policy remain open.
+
+### Dynamic Island · notification presentation
+
+The first slice shares a theme-aware notification card between the centred banner and the notification centre. App actions are available while the sender's notification is live. Banners show up to two app actions and leave keyboard focus with the current app. The centre searches the existing 30 in-memory entries by app, title and body. Keyboard navigation covers the results and their actions. Manual Do Not Disturb now survives shell configuration reloads.
+
+Offscreen tests passed for search, result and action navigation, dismissal, replacement and suppression. The private D-Bus burst test sent 40 notifications, verified the 30-entry cap and latest banner, and verified Do Not Disturb after an actual reload. In the VM a three-notification burst showed the last banner while Foot kept focus. The searchable centre showed a notification sent during Do Not Disturb, and fullscreen suppressed previews without replay. A timestamp-only change did not trigger a reload, so the first validation rolled back. The retry used a temporary comment, restored the exact source and confirmed that Do Not Disturb persisted through both reloads.
+
+A 30-second F40 sample after deployment, with one 1280×800 output, no windows and no menu, measured 0.273% system busy CPU. Mango, Quickshell and both readers accrued zero CPU ticks. End Quickshell PSS was 510.2 MiB. The sample followed reloads and live tests. Repeat comparable sessions before attributing any resource change. Multi-activity pills, multiple monitors, scheduled Do Not Disturb and persistent history with retention and exclusions remain open.
 
 | Wave and requirements | Parallel components and acceptance |
 |---|---|

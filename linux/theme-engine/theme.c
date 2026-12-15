@@ -563,6 +563,20 @@ static int publish(Output *files, size_t count)
     return 1;
 }
 
+/* Check the complete path length before appending either suffix. */
+static int yazi_theme_enabled(void)
+{
+    char path[PATH_MAX];
+    static const char suffix[] = "/../yazi/.configs-theme";
+    size_t len = strlen(theme_dir);
+    if (len > sizeof(path) - sizeof(suffix)) return 0;
+    memcpy(path, theme_dir, len);
+    memcpy(path + len, "/../yazi", sizeof("/../yazi"));
+    if (!directory(path)) return 0;
+    memcpy(path + len, suffix, sizeof(suffix));
+    return regular_file(path);
+}
+
 static int apply_theme(const char *name)
 {
     Config config = {0};
@@ -592,10 +606,7 @@ static int apply_theme(const char *name)
     Output outputs[COUNT] = {0};
     size_t count = 0;
     int failed = 1;
-    n = snprintf(path, sizeof(path), "%s/../yazi", theme_dir);
-    int yazi_enabled = n >= 0 && n < (int)sizeof(path) && directory(path);
-    n = snprintf(path, sizeof(path), "%s/../yazi/.configs-theme", theme_dir);
-    yazi_enabled = yazi_enabled && n >= 0 && n < (int)sizeof(path) && regular_file(path);
+    int yazi_enabled = yazi_theme_enabled();
     for (size_t i = 0; i < COUNT; ++i) {
         if (!yazi_enabled && !strcmp(files[i].target, "yazi/theme.toml")) continue;
         if (stage(&outputs[count++], files[i].target, files[i].source, &config, name)) {

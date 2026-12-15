@@ -8,7 +8,17 @@ for query in 'watch all-tags' 'watch all-monitors' 'watch all-clients' 'watch fo
     grep -Fq "$query" <<< "$help"
 done
 config=../../chezmoi/dot_config/mango/config.conf
-grep -q '^tag_num=9$' "$config"
+# The workspace limit is user-configurable; check a positive integer instead of a fixed default.
+awk -F= '
+    /^[[:space:]]*tag_num[[:space:]]*=/ {
+        count++
+        value=$2
+        sub(/[[:space:]]*#.*/, "", value)
+        gsub(/^[[:space:]]+|[[:space:]]+$/, "", value)
+        if (value !~ /^[1-9][0-9]*$/) invalid=1
+    }
+    END { exit !(count == 1 && !invalid) }
+' "$config" || { echo "Expected one positive tag_num setting" >&2; exit 1; }
 grep -q '^bind=.*toggleworkspaceoverview,all$' "$config"
 grep -q '^bind=.*switch_layout$' "$config"
 grep -q '^bind=.*restore_minimized$' "$config"

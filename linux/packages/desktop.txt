@@ -18,6 +18,7 @@ quickshell
 starship
 ttf-jetbrains-mono-nerd
 wireplumber
+zed
 zoxide
 zsh
 zsh-autosuggestions

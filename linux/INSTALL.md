@@ -17,6 +17,20 @@ cd "$HOME/Projects/configs/linux"
 xargs -ra packages/desktop.txt sudo pacman -Syu --needed
 ```
 
+This installs Zed from Arch's official `extra` repository. Brave is `brave-bin` in the AUR, not an official repository package ([Brave's Arch instructions](https://brave.com/linux/), [AUR package](https://aur.archlinux.org/packages/brave-bin)). Build and install it directly from the AUR without adding an AUR helper. Review the PKGBUILD and run `makepkg` as your regular user:
+
+```sh
+sudo pacman -S --needed base-devel
+mkdir -p "$HOME/Projects/aur"
+git clone https://aur.archlinux.org/brave-bin.git "$HOME/Projects/aur/brave-bin"
+cd "$HOME/Projects/aur/brave-bin"
+cat PKGBUILD
+makepkg -si
+cd "$HOME/Projects/configs/linux"
+```
+
+`packages/aur-apps.txt` records the AUR package separately. `bootstrap.sh` checks the official package manifest but does not install packages or build AUR packages.
+
 Use NetworkManager on the trial if it owns networking. Enable `NetworkManager.service` for boot and connect with `nmtui` locally. Avoid running multiple network managers on the same device. A normal PAM login provides the user service manager and session bus. PipeWire, WirePlumber and the PulseAudio-compatible socket should be available in that session. Check them with `systemctl --user status pipewire.socket pipewire-pulse.socket wireplumber.service`.
 
 The existing file-picker and screen-sharing integration uses `xdg-desktop-portal-gtk` and `xdg-desktop-portal-wlr`. Install those when your browser or work applications need portals, then test those applications. The packaged Mango supplies the session entry and portal preferences. Bluetooth hardware needs `bluez` and `bluetooth.service`. Add `bluez-utils` only if you want its command-line tools. Keep application installations and their independent configuration separate.

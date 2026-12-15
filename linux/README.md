@@ -4,7 +4,7 @@ The current target is a daily-use v0.1. Start with the [stock Arch installation 
 
 ## First login setup
 
-Start with a bootable Arch installation, a regular account, graphics drivers, a working user bus, networking and a way to start Mango. Review `packages/desktop.txt` for the tools used by the configuration and checks. Package availability depends on the repositories configured on the machine. The VM uses CachyOS packages. The native, foreign (aur) and versioned installed lists are inventory snapshots produced by `pkg-save`. Do not replay them as installation instructions.
+Start with a bootable Arch installation, a regular account, graphics drivers, a working user bus, networking and a way to start Mango. Review `packages/desktop.txt` for official repository packages and `packages/aur-apps.txt` for the AUR app. Package availability depends on the repositories configured on the machine. The VM uses CachyOS packages. The native, foreign (aur) and versioned installed lists are inventory snapshots produced by `pkg-save`. Do not replay those snapshots as installation instructions.
 
 Run `./check.sh` from this directory to deploy into a temporary home, compile the engine with strict warnings, parse QML and Zsh, render all five templates for each palette and check Mango, Foot and JSON output. This uses the installed packages and does not start a desktop.
 
@@ -25,6 +25,7 @@ The current bootstrap checks every entry in `packages/desktop.txt` with pacman. 
 | Deployment and checks | git and chezmoi for source and deployment, gcc and make for the C build, jq for JSON checks, qt6-declarative for qmlformat |
 | Graphical session | mangowm includes mmsg, quickshell hosts the desktop, qt6-imageformats decodes WebP, foot and hyprlock provide terminal and lock, noto-fonts and ttf-jetbrains-mono-nerd supply typography |
 | System controls | pipewire, pipewire-pulse and wireplumber serve native and PulseAudio clients. NetworkManager provides networking. Bluetooth requires a working BlueZ service and hardware. The QML controls use native Quickshell modules. |
+| Applications | Zed is in the official package manifest. Brave uses the `brave-bin` AUR package listed separately in `packages/aur-apps.txt`; review its PKGBUILD and build it with `makepkg`. |
 | Interactive shell | zsh, zsh-autosuggestions, zsh-completions, zsh-syntax-highlighting, starship, fzf, zoxide and eza |
 
 Review the VM's repository order and package availability before reconstructing another machine. Check the login session, portal selection, audio routing and network separately. The shell respects your existing editor environment, then checks for an installed terminal editor. The ff, disk and usage aliases depend on fastfetch, duf and dust respectively. Those tools are outside the manifest. The optional Quickshell rebuild has separate build requirements below.

@@ -7,7 +7,6 @@ ColumnLayout {
     required property var system
     property string section: "audio"
     property Component displayComponent: null
-    signal menuRequested(string name)
     signal sectionRequested(string section)
     spacing: 8
 
@@ -63,14 +62,6 @@ ColumnLayout {
                 : controls.section === "bluetooth" ? bluetooth : controls.section === "display" ? controls.displayComponent : audio
             onLoaded: body.contentY = 0
         }
-    }
-
-    RowLayout {
-        Layout.fillWidth: true
-        BarButton { theme: controls.theme; label: qsTr("Themes"); onClicked: controls.menuRequested("themes") }
-        BarButton { theme: controls.theme; label: qsTr("Power"); onClicked: controls.menuRequested("power") }
-        BarButton { theme: controls.theme; label: qsTr("Notifications"); onClicked: controls.menuRequested("notes") }
-        BarButton { theme: controls.theme; label: qsTr("Tools"); onClicked: controls.menuRequested("tools") }
     }
 
     Component {

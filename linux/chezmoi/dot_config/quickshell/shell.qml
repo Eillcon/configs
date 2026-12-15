@@ -397,7 +397,7 @@ ShellRoot {
                 && (!Array.isArray(prefs.panel.outputs) || !prefs.panel.outputs.length || prefs.panel.outputs.includes(modelData.name))
             readonly property bool compact:width<68*root.theme.size
             readonly property bool narrow:width<50*root.theme.size
-            readonly property var widgets:({launcher:prefs.panel.showLauncher!==false?launcherWidget:null,workspaces:workspaceWidget,title:prefs.panel.showTitle!==false&&!compact&&mango.focusedClient?.monitor===modelData.name&&!!mango.focusedClient?.title?titleWidget:null,island:islandWidget,tray:prefs.panel.showTray!==false?trayWidget:null,status:prefs.panel.showStatus!==false?statusWidget:null,notes:prefs.panel.showNotes!==false&&!narrow?notesWidget:null})
+            readonly property var widgets:({clock:clockWidget,launcher:prefs.panel.showLauncher!==false?launcherWidget:null,workspaces:workspaceWidget,title:prefs.panel.showTitle!==false&&!compact&&mango.focusedClient?.monitor===modelData.name&&!!mango.focusedClient?.title?titleWidget:null,island:islandWidget,tray:prefs.panel.showTray!==false?trayWidget:null,status:prefs.panel.showStatus!==false?statusWidget:null,notes:prefs.panel.showNotes!==false&&!narrow?notesWidget:null})
             implicitHeight: expanded ? root.panelHeight : 3
             WlrLayershell.namespace:"theme-panel"
             color:"transparent"
@@ -451,6 +451,15 @@ ShellRoot {
                         radius: Math.min(height/2,Number(prefs.panel.radius??16))
                         color: panelSurface.groupColor
                     }
+                    Rectangle {
+                        visible: panelSurface.floatingGroups && centerGroup.width > 0 && centerGroup.opacity > 0
+                        x: centerGroup.x - panelSurface.groupPadding
+                        width: centerGroup.width + 2 * panelSurface.groupPadding
+                        height: Math.min(parent.height - 4, Math.max(28,centerGroup.height + 6))
+                        anchors.verticalCenter: parent.verticalCenter
+                        radius: Math.max(0,Math.min(height/2,Number(prefs.panel.radius??16)))
+                        color: panelSurface.groupColor
+                    }
                     PanelStrip {id:leftGroup;anchors.left:parent.left;anchors.verticalCenter:parent.verticalCenter;widgets:root.panelGroups.left;components:panel.widgets;zone:"left";spacing:Number(prefs.panel.spacing??4)}
                     PanelStrip {id:rightGroup;anchors.right:parent.right;anchors.verticalCenter:parent.verticalCenter;widgets:root.panelGroups.right;components:panel.widgets;zone:"right";spacing:Number(prefs.panel.spacing??4)}
                     PanelStrip {
@@ -460,6 +469,16 @@ ShellRoot {
                         opacity:x>=leftGroup.width+panelSurface.groupPadding+4 && x+width<=rightGroup.x-panelSurface.groupPadding-4?1:0
                         enabled:opacity>0
                     }
+                }
+            }
+            Component {
+                id:clockWidget
+                BarButton {
+                    theme:root.theme
+                    label:Qt.formatDateTime(clock.date,String(root.islandSettings.dateFormat??"ddd d MMM  HH:mm"))
+                    Accessible.name:qsTr("Date and time, open calendar")
+                    selected:root.menu==="calendar"
+                    onClicked:root.toggleMenu("calendar",panel.screen)
                 }
             }
             Component {
@@ -493,9 +512,9 @@ ShellRoot {
             Component {
                 id:islandWidget
                 ActivityIsland {
-                    theme:root.theme;settings:root.islandSettings
+                    theme:root.theme;settings:Object.assign({},root.islandSettings,{showClock:!root.panelGroups.left.concat(root.panelGroups.center,root.panelGroups.right).includes("clock") && root.islandSettings.showClock!==false})
                     idleLabel:Qt.formatDateTime(clock.date,String(settings.dateFormat??(panel.width<860?"HH:mm":"ddd d MMM  HH:mm")))
-                    availableWidth:parent?.widgetZone==="center"?Math.max(0,2*Math.min(panelContent.width/2-leftGroup.width-8,rightGroup.x-panelContent.width/2-8)):Math.max(52,panelContent.width*.26)
+                    availableWidth:parent?.widgetZone==="center"?Math.max(0,2*Math.min(panelContent.width/2-leftGroup.width-8,rightGroup.x-panelContent.width/2-8)):Math.max(0,Math.min(panelContent.width*.20,panelContent.width/2-centerGroup.width/2-220))
                     activities:panel.visible?root.islandActivities(panel.screen):[]
                     visible:availableWidth>=52&&shown.length>0
                     onRequested:action=>root.openIsland(action,panel.screen)
@@ -527,7 +546,7 @@ ShellRoot {
         readonly property bool calendarOpen: root.menu === "calendar"
         readonly property bool clickAway: true
         readonly property bool centered: launcherOpen || root.menu === "themes" || root.menu === "tools" || (root.menu === "controls" && root.controlSection === "display")
-        readonly property bool topCentered: calendarOpen || root.menu === "media" || root.menu==="privacy"
+        readonly property bool topCentered: root.menu === "media" || root.menu==="privacy"
         readonly property int popupHeight: Math.max(1, Math.min((screen?.height ?? 800) - root.panelHeight - 12,
             root.menu === "themes" ? 440 : launcherOpen ? 430 : calendarOpen ? 276 : root.menu === "media" ? 300 : root.menu === "privacy" ? 320 : root.menu === "notes" ? 410
             : root.menu === "controls" ? Math.max(118, Math.min(root.controlSection === "display" ? 660 : 292, (controls.item?.implicitHeight ?? 100) + root.theme.padding * 2 + 34))
@@ -565,7 +584,7 @@ ShellRoot {
             id: frame
             width: overlay.clickAway ? overlay.minWidth() : parent.width
             height: overlay.clickAway ? Math.min(parent.height, overlay.popupHeight) : parent.height
-            x: overlay.centered || overlay.topCentered ? (parent.width-width)/2 : Math.max(0,parent.width-width-10)
+            x: overlay.calendarOpen ? 10 : overlay.centered || overlay.topCentered ? (parent.width-width)/2 : Math.max(0,parent.width-width-10)
             y: overlay.centered ? Math.max(root.panelBottom?6:root.panelHeight+6,(parent.height-height)/2) : root.panelBottom?Math.max(0,parent.height-height-root.panelHeight-8):root.panelHeight+8
             color: root.theme.background
             border.color: root.theme.muted
@@ -582,7 +601,6 @@ ShellRoot {
                     visible: !overlay.launcherOpen && !overlay.calendarOpen && root.menu !== "themes"
                     Layout.fillWidth: true
                     Text { Layout.fillWidth: true; text: ({ themes:"Themes", controls:root.controlSection==="display"?"Display settings":"Quick settings", notes:"Notifications", power:"Power", tray:"System tray", tools:"Desktop settings", media:"Now playing",privacy:"Privacy activity"})[root.menu] || ""; color: root.theme.accent; font.family: root.theme.font; font.pointSize: root.theme.size + 2 }
-                    BarButton { theme: root.theme; label: "Close"; onClicked: root.menu = "" }
                 }
                 Loader {
                     active: root.menu === "tray"
@@ -749,7 +767,6 @@ ShellRoot {
                         system: systemState
                         section: root.controlSection
                         onSectionRequested: section => root.controlSection = section
-                        onMenuRequested: name => root.toggleMenu(name, root.menuScreen)
                     }
                 }
                 BarButton {

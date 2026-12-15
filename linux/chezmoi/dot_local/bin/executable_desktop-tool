@@ -967,7 +967,7 @@ def preferences_save(payload):
         if not isinstance(groups,dict) or set(groups)!={"left","center","right"} or any(not isinstance(v,list) for v in groups.values()):
             raise ValueError("Panel groups require left, center and right arrays")
         widgets=[x for items in groups.values() for x in items]
-        if any(x not in ("launcher","workspaces","title","island","tray","status","notes") for x in widgets) or len(widgets)!=len(set(widgets)):
+        if any(x not in ("clock","launcher","workspaces","title","island","tray","status","notes") for x in widgets) or len(widgets)!=len(set(widgets)):
             raise ValueError("Unknown or duplicate panel widget")
     if new["panel"].get("position","top") not in ("top","bottom"):
         raise ValueError("Panel position must be top or bottom")

@@ -12,7 +12,7 @@
     "padding": 8,
     "spacing": 4,
     "island": {
-      "showClock": true,
+      "showClock": false,
       "media": true,
       "timer": true,
       "gaming": true,
@@ -34,17 +34,18 @@
     "radius": 16,
     "groups": {
       "left": [
-        "workspaces",
-        "launcher",
-        "title"
+        "clock"
       ],
       "center": [
-        "island"
+        "workspaces"
       ],
       "right": [
+        "island",
         "tray",
         "status",
-        "notes"
+        "notes",
+        "launcher",
+        "title"
       ]
     },
     "outputs": [],

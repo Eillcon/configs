@@ -1,7 +1,7 @@
 .pragma library
 
 function groups(settings) {
-    const defaults={left:["launcher","workspaces","title"],center:["island"],right:["tray","status","notes"]};
+    const defaults={left:["clock"],center:["workspaces"],right:["island","tray","status","notes","launcher","title"]};
     const source=settings?.groups;
     if (!source || !["left","center","right"].every(zone=>Array.isArray(source[zone]))) return defaults;
     const used=new Set(), allowed=defaults.left.concat(defaults.center,defaults.right);

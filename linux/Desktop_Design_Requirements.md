@@ -18,10 +18,11 @@ Priority order when requirements conflict: reliability, performance, workflow ef
 ## 2. Panel and common interaction
 
 - Minimal top panel, pill-based visual grouping; retain date/time, Wi-Fi, Bluetooth, graphical volume bar and system tray. Remove Apps text (optional launcher icon), theme name and redundant dedicated power/system buttons. Active window title optional. Hide panel during fullscreen applications and games.
-- Default four visible workspace pills; active pill elongated in theme accent; distinguish occupied and empty. Additional workspaces appear dynamically. Configurable indicators may combine numbers, icons and names, with pills as default.
+- Date/time left, workspaces centered, activity indicators, tray, quick settings and notifications right, in separate floating groups. Launcher icon and window title hidden by default.
+- Ten configured workspaces, accessible with Ctrl+1–9/0 and Alt+1–9/0; default four visible workspace pills; active pill elongated in theme accent; distinguish occupied and empty. Additional workspaces appear dynamically. Configurable indicators may combine numbers, icons and names, with pills as default.
 - Network and Bluetooth indicators distinguish connected, disconnected and disabled; open device/network selection. Volume scroll adjusts output; expose input/output selection and mute/microphone status. Tray supports application icons; collapsible tray is an optional design candidate.
 - Date/time opens calendar. Provide contextual media, notification centre, CPU/RAM/GPU/VRAM/temperature/storage, clipboard, capture, laptop battery and keyboard-layout information through popups or dedicated widgets, not permanent clutter.
-- Quick settings consolidate common controls, including power, network, Bluetooth, audio and supported display controls. Power actions: shutdown, restart, logout, sleep, lock.
+- Quick settings contain network, Bluetooth, audio and supported display controls only. Themes, notifications, tools and power remain separate; power actions are accessible through the launcher. Popups dismiss through Escape or outside click, without visible close buttons.
 - Escape closes active widget; outside click dismisses; relevant element automatically focused. Full keyboard and mouse operation. Avoid unnecessary confirmations for reversible actions; safeguard destructive operations. Consistent popup placement, spacing, typography and animations.
 - Configure widget visibility, placement, order, actions, panel position/height/width, padding, icon/font sizes, popup appearance, animation type/duration, transparency, blur, fullscreen/auto-hide, contextual visibility and multi-monitor behaviour in files. Disable unused modules and their processing.
 

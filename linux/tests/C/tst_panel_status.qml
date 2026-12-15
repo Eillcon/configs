@@ -180,6 +180,11 @@ Item {
             tryVerify(() => findChild(controls, "mockDisplayPage") === null);
         }
 
+        function test_no_redundant_menu_actions() {
+            for (const label of ["Themes","Power","Notifications","Tools","Close"])
+                verify(findButton(controls,label) === null);
+        }
+
         function test_controls_sections() {
             controls.focusSection();
             compare(controls.Window.window.activeFocusItem.label, "Audio");

@@ -952,7 +952,13 @@ def preferences_save(payload):
             value=rule.get(key,0)
             if type(value) is not int or not 0<=value<=86400000:
                 raise ValueError("Invalid rule delay/cooldown")
-    groups=new["panel"].get("groups")
+    panel=new["panel"]
+    if type(panel.get("autoHide",False)) is not bool:
+        raise ValueError("Panel autoHide must be boolean")
+    delay=panel.get("autoHideDelayMs",350)
+    if type(delay) is not int or not 0<=delay<=3000:
+        raise ValueError("Panel auto-hide delay must be 0–3000 ms")
+    groups=panel.get("groups")
     if groups is not None:
         if not isinstance(groups,dict) or set(groups)!={"left","center","right"} or any(not isinstance(v,list) for v in groups.values()):
             raise ValueError("Panel groups require left, center and right arrays")

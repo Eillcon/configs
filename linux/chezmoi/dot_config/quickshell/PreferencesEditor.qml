@@ -44,6 +44,12 @@ ColumnLayout {
         Label {text:"Corner radius"}
         C.SpinBox {from:0;to:32;value:Number(preferences.panel.radius??0);onValueModified:editor.editPanel("radius",value)}
     }
+    RowLayout {
+        C.CheckBox {text:"Auto-hide panel";checked:preferences.panel.autoHide===true;onToggled:editor.editPanel("autoHide",checked)}
+        Label {text:"Hide delay (ms)"}
+        C.SpinBox {from:0;to:3000;stepSize:50;value:Number(preferences.panel.autoHideDelayMs??350);onValueModified:editor.editPanel("autoHideDelayMs",value)}
+    }
+    Label {text:"Auto-hide reveals the panel at its screen edge without reserving desktop space."}
     Label {text:"Widget order and monitor selection are editable in the JSON panel.groups / panel.outputs fields below."}
     Label { text:"Rule builder · Reversible desktop effects"; color:editor.theme.accent; font.bold:true }
     Label { text:"Add a draft rule, inspect the JSON, then Save. All specified conditions must match. Higher priority wins. Manual DND is independent." }

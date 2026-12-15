@@ -48,7 +48,9 @@
       ]
     },
     "outputs": [],
-    "workspaceNames": {}
+    "workspaceNames": {},
+    "autoHide": false,
+    "autoHideDelayMs": 350
   },
   "search": {
     "roots": [],

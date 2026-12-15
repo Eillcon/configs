@@ -373,20 +373,44 @@ ShellRoot {
             required property var modelData
             id:panel
             screen:modelData
-            anchors {top:!root.panelBottom;bottom:root.panelBottom;left:true;right:true}
+            anchors {top:!root.panelBottom;bottom:root.panelBottom;left:panel.fullWidth;right:panel.fullWidth}
+            readonly property int desiredWidth: PanelLayout.panelWidth(screen?.width ?? 1, prefs.panel.widthPercent)
+            readonly property bool fullWidth: desiredWidth >= (screen?.width ?? 1)
+            readonly property bool autoHide: prefs.panel.autoHide === true
+            readonly property bool menuHere: root.menu !== "" && root.menuScreen === screen
+            readonly property bool expanded: !autoHide || pointer.hovered || menuHere || hideDelay.running
+            implicitWidth: desiredWidth
+            exclusionMode: autoHide ? ExclusionMode.Ignore : ExclusionMode.Auto
+            WlrLayershell.layer: autoHide ? WlrLayer.Overlay : WlrLayer.Top
             visible:desktopActivity.effects.panelVisible!==false && (prefs.panel.hideFullscreen===false || !mango.fullscreenOutputs.has(modelData.name))
                 && (!Array.isArray(prefs.panel.outputs) || !prefs.panel.outputs.length || prefs.panel.outputs.includes(modelData.name))
             readonly property bool compact:width<68*root.theme.size
             readonly property bool narrow:width<50*root.theme.size
             readonly property var widgets:({launcher:prefs.panel.showLauncher!==false?launcherWidget:null,workspaces:workspaceWidget,title:prefs.panel.showTitle!==false&&!compact&&mango.focusedClient?.monitor===modelData.name&&!!mango.focusedClient?.title?titleWidget:null,island:islandWidget,tray:prefs.panel.showTray!==false?trayWidget:null,status:prefs.panel.showStatus!==false?statusWidget:null,notes:prefs.panel.showNotes!==false&&!narrow?notesWidget:null})
-            implicitHeight:root.panelHeight
+            implicitHeight: expanded ? root.panelHeight : 3
             WlrLayershell.namespace:"theme-panel"
             color:"transparent"
+            HoverHandler {
+                id: pointer
+                onHoveredChanged: {
+                    if (hovered) hideDelay.stop();
+                    else if (panel.autoHide) hideDelay.restart();
+                }
+            }
+            Timer {
+                id: hideDelay
+                interval: PanelLayout.hideDelay(prefs.panel.autoHideDelayMs)
+                repeat: false
+            }
+            onMenuHereChanged: {
+                if (!menuHere && autoHide && !pointer.hovered) hideDelay.restart();
+            }
             Rectangle {
                 id:panelSurface
                 anchors.centerIn:parent
-                width:Math.min(parent.width,Math.max(Math.min(parent.width,420),parent.width*Math.max(.4,Math.min(1,Number(prefs.panel.widthPercent??100)/100))))
+                width:parent.width
                 height:parent.height
+                visible:panel.expanded
                 property color base:root.theme.background
                 color:Qt.rgba(base.r,base.g,base.b,Math.max(0,Math.min(1,Number(prefs.panel.opacity??1))))
                 radius:Math.max(0,Math.min(height/2,Number(prefs.panel.radius??0)))

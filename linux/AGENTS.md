@@ -91,7 +91,7 @@ linux/
     └── Makefile
 ```
 
-The tree is a guide, not an exhaustive inventory. Inspect the actual files first. Keep `theme-engine/` outside the Chezmoi source root, as it is program source, not a home-directory configuration. Do not create duplicate application config directories at the repository root. Keep Linux-specific configuration here; independent application projects (e.g. the user's separate editor configuration project) should not be absorbed without approval.
+The tree is a guide, not an exhaustive inventory. Inspect the actual files first. Keep `theme-engine/` outside the Chezmoi source root, as it is program source, not a home-directory configuration. Keep Linux-specific configuration here. Independent applications belong in sibling modules at the repository root (for example `zed/`, `brave/` and `ai/`), with their own installation instructions and configuration ownership. Do not make these applications required by the Linux bootstrap. Do not absorb independent application settings or create duplicate configuration owners.
 
 ### Ownership and reproducibility
 

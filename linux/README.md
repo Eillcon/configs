@@ -4,7 +4,7 @@ The current target is a daily-use v0.1. Start with the [stock Arch installation 
 
 ## First login setup
 
-Start with a bootable Arch installation, a regular account, graphics drivers, a working user bus, networking and a way to start Mango. Review `packages/desktop.txt` for official repository packages and `packages/aur-apps.txt` for the AUR app. Package availability depends on the repositories configured on the machine. The VM uses CachyOS packages. The native, foreign (aur) and versioned installed lists are inventory snapshots produced by `pkg-save`. Do not replay those snapshots as installation instructions.
+Start with a bootable Arch installation, a regular account, graphics drivers, a working user bus, networking and a way to start Mango. Review `packages/desktop.txt` for required official repository packages. Optional applications are installed from their own modules. Package availability depends on the repositories configured on the machine. The VM uses CachyOS packages. The native, foreign (aur) and versioned installed lists are inventory snapshots produced by `pkg-save`. Do not replay those snapshots as installation instructions.
 
 Run `./check.sh` from this directory to deploy into a temporary home, compile the engine with strict warnings, parse QML and Zsh, render all five templates for each palette and check Mango, Foot and JSON output. This uses the installed packages and does not start a desktop.
 
@@ -25,7 +25,7 @@ The current bootstrap checks every entry in `packages/desktop.txt` with pacman. 
 | Deployment and checks | git and chezmoi for source and deployment, gcc and make for the C build, jq for JSON checks, qt6-declarative for qmlformat |
 | Graphical session | mangowm includes mmsg, quickshell hosts the desktop, qt6-imageformats decodes WebP, foot and hyprlock provide terminal and lock, noto-fonts and ttf-jetbrains-mono-nerd supply typography |
 | System controls | pipewire, pipewire-pulse and wireplumber serve native and PulseAudio clients. NetworkManager provides networking. Bluetooth requires a working BlueZ service and hardware. The QML controls use native Quickshell modules. |
-| Applications | Zed is in the official package manifest. Brave uses the `brave-bin` AUR package listed separately in `packages/aur-apps.txt`; review its PKGBUILD and build it with `makepkg`. |
+| Optional applications | [Zed](../zed/) and [Brave](../brave/) are independent modules, not bootstrap dependencies. |
 | Interactive shell | zsh, zsh-autosuggestions, zsh-completions, zsh-syntax-highlighting, starship, fzf, zoxide and eza |
 
 Review the VM's repository order and package availability before reconstructing another machine. Check the login session, portal selection, audio routing and network separately. The shell respects your existing editor environment, then checks for an installed terminal editor. The ff, disk and usage aliases depend on fastfetch, duf and dust respectively. Those tools are outside the manifest. The optional Quickshell rebuild has separate build requirements below.
@@ -102,6 +102,10 @@ KVM, 1280×800 Virtual-1, Mango 0.19.15, Quickshell 0.3.2, Qt 6.12.1, Foot 1.28.
 2. Verify physical shortcut forwarding, mouse chords, narrow layouts and multiple monitors. Test Wi-Fi and Bluetooth controls on suitable hardware. Avoid disconnecting SSH. Review the Nano editor default once a VM-side editor is chosen.
 3. Measure frame latency, sustained idle use, GPU and fullscreen performance under controlled conditions. Quickshell PSS snapshots went from 416234 to 410772 KiB, excluding the two new mmsg watchers. The two-second process launch timer is gone. These samples cannot establish a net saving. Compare cold sessions before drawing conclusions.
 4. Test the bootstrap on clean Arch, including repository availability, session startup, optional Bluetooth and audio routing. Test GTK and Qt adapters against installed applications. Keep independent editor settings separate. Physical deployment remains a separate decision.
+
+## Component boundaries
+
+Mango, Quickshell, Foot, Hyprlock and Starship are the selected v0.1 desktop components. The shared appearance inputs are `themes/style.toml` and each palette; the engine renders component-specific templates. Quickshell's `MangoState.qml` and `MangoWatch.qml` provide Mango state, with remaining `mmsg` calls in `shell.qml` for dispatch and pointer position. The launcher shortcut reader and the theme engine also have component-specific integration. A future compositor replacement needs equivalent workspace, focus, fullscreen, dispatch, shortcut and appearance integration; it does not require reinstalling Arch. Keep this working backend until a replacement is explicitly chosen and tested. Independent application settings and future theme adapters belong with their respective modules; do not overwrite application-owned configuration from the Linux bootstrap.
 
 ## Quickshell compatibility
 

@@ -17,19 +17,7 @@ cd "$HOME/Projects/configs/linux"
 xargs -ra packages/desktop.txt sudo pacman -Syu --needed
 ```
 
-This installs Zed from Arch's official `extra` repository. Brave is `brave-bin` in the AUR, not an official repository package ([Brave's Arch instructions](https://brave.com/linux/), [AUR package](https://aur.archlinux.org/packages/brave-bin)). Build and install it directly from the AUR without adding an AUR helper. Review the PKGBUILD and run `makepkg` as your regular user:
-
-```sh
-sudo pacman -S --needed base-devel
-mkdir -p "$HOME/Projects/aur"
-git clone https://aur.archlinux.org/brave-bin.git "$HOME/Projects/aur/brave-bin"
-cd "$HOME/Projects/aur/brave-bin"
-cat PKGBUILD
-makepkg -si
-cd "$HOME/Projects/configs/linux"
-```
-
-`packages/aur-apps.txt` records the AUR package separately. `bootstrap.sh` checks the official package manifest but does not install packages or build AUR packages.
+This installs only the required desktop packages. `bootstrap.sh` checks this manifest but does not install packages. Install optional applications independently, for example by running `../zed/install.sh` or following [Brave's module](../brave/README.md). Neither application is required for bootstrap or desktop validation.
 
 Use NetworkManager on the trial if it owns networking. Enable `NetworkManager.service` for boot and connect with `nmtui` locally. Avoid running multiple network managers on the same device. A normal PAM login provides the user service manager and session bus. PipeWire, WirePlumber and the PulseAudio-compatible socket should be available in that session. Check them with `systemctl --user status pipewire.socket pipewire-pulse.socket wireplumber.service`.
 
@@ -68,7 +56,7 @@ Consider replacing CachyOS only after a clean Arch trial passes the essentials a
 ## 5. Manual v0.1 release checks
 
 1. **Cold boot and graphical login.** Reboot the trial, select Mango in the display manager, or log in on a TTY and start `mango`. Expected: the desktop, wallpaper and panel appear; `Alt+Enter` opens Foot. Diagnose with `journalctl -b --no-pager -p warning`, `pgrep -a 'mango|quickshell'` and `quickshell log --tail 100 --no-color`.
-2. **Lock and unlock.** From Mango press **Super+Shift+L**, wait for the lock screen, then enter the account password. Expected: the screen locks and returns to the same session only after successful authentication. Diagnose with `pgrep -a hyprlock` and `journalctl -b --no-pager | rg -i 'hyprlock|pam|lock'`. Keep the TTY or another recovery route available during this check.
-3. **TTY recovery.** Switch to a local TTY with **Ctrl+Alt+F3**, log in, and run `mango -c "$HOME/.config/mango/rescue.conf"`. Expected: a minimal session starts without Quickshell or a generated theme; **Alt+Enter** opens Foot, **Ctrl+1–4** changes workspaces, and **Super+M** exits. Diagnose startup errors in the TTY output and with `journalctl -b --no-pager | rg -i 'mango|drm|wayland'`.
+2. **Lock and unlock.** From Mango press **Super+Shift+L**, wait for the lock screen, then enter the account password. Expected: the screen locks and returns to the same session only after successful authentication. Diagnose with `pgrep -a hyprlock` and `journalctl -b --no-pager | grep -Ei 'hyprlock|pam|lock'`. Keep the TTY or another recovery route available during this check.
+3. **TTY recovery.** Switch to a local TTY with **Ctrl+Alt+F3**, log in, and run `mango -c "$HOME/.config/mango/rescue.conf"`. Expected: a minimal session starts without Quickshell or a generated theme; **Alt+Enter** opens Foot, **Ctrl+1–4** changes workspaces, and **Super+M** exits. Diagnose startup errors in the TTY output and with `journalctl -b --no-pager | grep -Ei 'mango|drm|wayland'`.
 4. **Fresh-login memory.** After a reboot, log into Mango and leave menus and applications closed for one minute. Run `ps -C mango,quickshell -o pid,rss,cmd` and, for each listed PID, `awk '/^(Name|Pid|Pss|Rss):/{print}' /proc/PID/smaps_rollup` (replace `PID`). Expected: the processes remain present and memory is stable across repeated samples; record RSS and PSS without applying a VM-derived threshold. Diagnose growth with `quickshell log --tail 100 --no-color`, `journalctl -b --user --no-pager` and `cat /proc/PID/status`.
 5. **Clean Arch reproducibility.** On a separate stock Arch installation, follow sections 1–3 exactly and record `git rev-parse HEAD`, `pacman -Q`, and the output of `./check.sh --all`. Expected: packages resolve from stock repositories, bootstrap completes for a new account, and all checks pass. Diagnose package resolution with `pacman -Si PACKAGE`, deployment conflicts with `chezmoi diff`, and runtime startup with the commands in step 1. Keep this clean installation separate from the working OS until the trial passes.

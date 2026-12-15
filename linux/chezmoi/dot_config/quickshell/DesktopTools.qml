@@ -356,7 +356,24 @@ ColumnLayout {
             }
             Label { visible: tools.page==="storage"; text:"Read-only bounded scans. Shared Btrfs extents and inaccessible files limit estimates. Nothing is deleted." }
             Label { visible: tools.page==="recovery"; text:"Checkpoints contain tracked Linux changes only. Review diffs before recovery. Snapshots are not backups." }
-            C.TextArea {Layout.fillWidth:true;visible:!!tools.message;text:tools.message;readOnly:tools.inFlightAction!=="ocr";selectByMouse:true;wrapMode:TextEdit.Wrap;color:tools.theme.foreground;font.family:tools.theme.font;background:Rectangle{color:tools.theme.surface;radius:8};onTextChanged:if(visible&&tools.inFlightAction==="ocr")tools.message=text}
+            C.TextArea {
+                Layout.fillWidth: true
+                visible: !!tools.message
+                text: tools.message
+                readOnly: tools.inFlightAction !== "ocr"
+                selectByMouse: true
+                wrapMode: TextEdit.Wrap
+                color: tools.theme.foreground
+                font.family: tools.theme.font
+                background: Rectangle {
+                    color: tools.theme.surface
+                    radius: 8
+                }
+                onTextChanged: {
+                    if (visible && tools.inFlightAction === "ocr")
+                        tools.message = text;
+                }
+            }
             BarButton { theme: tools.theme; visible: !!tools.message; label: "Copy result"; onClicked: Quickshell.clipboardText = tools.message }
         }
     }

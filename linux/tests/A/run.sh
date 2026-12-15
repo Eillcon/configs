@@ -7,7 +7,8 @@ export HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/home/.config" XDG_STATE_HOME="$tmp
 export XDG_CACHE_HOME="$HOME/.cache" THEME_OFFLINE=1
 unset WAYLAND_DISPLAY DISPLAY MANGO_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS
 mkdir -p "$tmp/project" "$HOME/.local/bin"
-cp -a bootstrap.sh check.sh chezmoi packages theme-engine "$tmp/project"
+export CONFIGS_COPY_MODE=1
+cp -a bootstrap.sh link-configs.sh check.sh chezmoi packages theme-engine "$tmp/project"
 cd "$tmp/project"
 grep -q THEME_OFFLINE theme-engine/theme.c
 reject() {
@@ -82,3 +83,17 @@ cmp chezmoi/dot_config/mango/config.conf "$HOME/.config/mango/config.conf"
 [[ $("$bin/theme" current) == iss ]]
 sha256sum --quiet -c "$tmp/generated"
 echo 'Preview, cancellation, backups, file, component and full restore passed'
+
+unset CONFIGS_COPY_MODE
+source ./link-configs.sh
+link_configs "$HOME/.zshrc" "$HOME/.config/mango/config.conf" "$HOME/.config/foot/foot.ini"
+[[ -L $HOME/.zshrc && -L $HOME/.config/mango/config.conf && -L $HOME/.config/foot/foot.ini ]]
+[[ ! -L $HOME/.config/themes/style.toml && ! -L $HOME/.config/mango/theme.conf ]]
+./bootstrap.sh
+[[ -L $HOME/.zshrc && -L $HOME/.config/quickshell/shell.qml && ! -L $HOME/.config/themes/style.toml ]]
+echo "# link test" >> chezmoi/dot_zshrc
+grep -qx "# link test" "$HOME/.zshrc"
+./bootstrap.sh restore .zshrc <<< restore
+[[ -L $HOME/.zshrc ]]
+[[ $(readlink "$HOME/.zshrc") == "$PWD/chezmoi/dot_zshrc" ]]
+echo "Static link deployment and restore passed"

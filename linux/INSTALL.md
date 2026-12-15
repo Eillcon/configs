@@ -17,11 +17,11 @@ cd "$HOME/Projects/configs/linux"
 xargs -ra packages/desktop.txt sudo pacman -Syu --needed
 ```
 
-This installs only the required desktop packages. `bootstrap.sh` checks this manifest but does not install packages. Install optional applications independently, for example by running `../zed/install.sh` or following [Brave's module](../brave/README.md). Neither application is required for bootstrap or desktop validation.
+This installs only the required desktop packages. `bootstrap.sh` checks this manifest but does not install packages. Install optional applications independently, for example by running `../zed/install.sh` or following [Brave's module](../brave/README.md). Neither application is required for bootstrap or desktop validation. To install the selected everyday apps together, run `../default-apps/install.sh`.
 
 Use NetworkManager on the trial if it owns networking. Enable `NetworkManager.service` for boot and connect with `nmtui` locally. Avoid running multiple network managers on the same device. A normal PAM login provides the user service manager and session bus. PipeWire, WirePlumber and the PulseAudio-compatible socket should be available in that session. Check them with `systemctl --user status pipewire.socket pipewire-pulse.socket wireplumber.service`.
 
-The existing file-picker and screen-sharing integration uses `xdg-desktop-portal-gtk` and `xdg-desktop-portal-wlr`. Install those when your browser or work applications need portals, then test those applications. The packaged Mango supplies the session entry and portal preferences. Bluetooth hardware needs `bluez` and `bluetooth.service`. Add `bluez-utils` only if you want its command-line tools. Keep application installations and their independent configuration separate.
+The existing file-picker and screen-sharing integration uses `xdg-desktop-portal-gtk` and `xdg-desktop-portal-wlr`. The GTK portal and GSettings schema are required for the dark preference; install the WLR portal when screen sharing is needed, then test those applications. The packaged Mango supplies the session entry and portal preferences. Bluetooth hardware needs `bluez` and `bluetooth.service`. Add `bluez-utils` only if you want its command-line tools. Keep application installations and their independent configuration separate.
 
 ## 2. NVIDIA on the physical trial
 
@@ -38,11 +38,11 @@ Run as the new regular user from `~/Projects/configs/linux`, before starting Man
 ./check.sh --all
 ```
 
-Bootstrap checks the manifest, validates the config, applies Chezmoi, builds the theme engine and generates the first theme offline. It refuses to take over conflicting files on a first run. Reruns preserve the selected theme. It leaves package management, services and the login shell alone. Use the default `~/.config` on this release.
+Bootstrap checks the manifest, validates the config, applies Chezmoi, builds the theme engine and generates the first theme offline. It then links compatible static desktop files to the checkout. Theme inputs, generated outputs and runtime state remain real files. It refuses to take over conflicting files on a first run. Reruns preserve the selected theme. It leaves package management, services and the login shell alone. Use the default `~/.config` on this release.
 
-For later unqualified `chezmoi` commands, set `sourceDir` in the user's `~/.config/chezmoi/chezmoi.toml` to the absolute path of the **repository root**, for example `sourceDir = "/home/eillcon/Projects/configs"`. Keep other existing settings in that file. The repo's `.chezmoiroot` selects `linux/chezmoi`. Verify the result with `chezmoi source-path`.
+For later targeted Chezmoi commands, set `sourceDir` in the user's `~/.config/chezmoi/chezmoi.toml` to the absolute path of the **repository root**, for example `sourceDir = "/home/eillcon/Projects/configs"`. Keep other existing settings in that file. The repo's `.chezmoiroot` selects `linux/chezmoi`. Verify the result with `chezmoi source-path`. Do not use an unqualified `chezmoi apply` or global symlink mode: it would undo selected links or break theme safety. Use `./link-configs.sh` for existing VM conversion and static link repair; deploy copied theme files with targeted `chezmoi --mode file apply` commands. Edit the checkout, not generated files.
 
-Choose **Mango** on a display manager you already use, or start it with `mango` from a local, logged-in TTY. Mango starts the Quickshell wrapper. Foot, workspace switching, the lock binding and Mango exit are direct bindings. A matching Qt build is important. From a normal session test `~/.local/bin/quickshell --private-check-compat` and read the startup log. If it reports a mismatch after a full upgrade, see the [Quickshell compatibility notes](README.md#quickshell-compatibility). Keep a recovery login available when trying a rebuilt shell.
+Choose **Mango** on a display manager you already use, or start it with `mango` from a local, logged-in TTY. Mango sets the GSettings dark preference and starts the Quickshell wrapper. GTK settings are deployed for GTK3 and GTK4. Check `gsettings get org.gnome.desktop.interface color-scheme` in the logged-in session; it should return `'prefer-dark'`. Apps may need reopening and can override the preference. Foot, workspace switching, the lock binding and Mango exit are direct bindings. A matching Qt build is important. From a normal session test `~/.local/bin/quickshell --private-check-compat` and read the startup log. If it reports a mismatch after a full upgrade, see the [Quickshell compatibility notes](README.md#quickshell-compatibility). Keep a recovery login available when trying a rebuilt shell.
 
 ## 4. Recovery and acceptance
 

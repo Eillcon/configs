@@ -34,7 +34,21 @@ alias gl='git log --oneline --graph --all'
 
 # Chezmoi
 alias cm='chezmoi'
-alias cma='chezmoi apply'
+cma() {
+    if (( $# == 0 )); then
+        print -u2 'Specify copied targets, or use cml for static symlinks.'
+        return 2
+    fi
+    local target
+    for target in "$@"; do
+        if [[ -L $target || -d $target || $target == -* ]]; then
+            print -u2 "Use cml for static links; specify individual copied files: $target"
+            return 2
+        fi
+    done
+    chezmoi --mode file apply "$@"
+}
+alias cml='~/Projects/configs/linux/link-configs.sh'
 alias cmd='chezmoi diff'
 alias cme='chezmoi edit'
 alias cms='chezmoi status'

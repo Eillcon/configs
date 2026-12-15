@@ -4,6 +4,8 @@ foot
 fzf
 gcc
 git
+glib2
+gsettings-desktop-schemas
 hyprlock
 jq
 make
@@ -12,12 +14,13 @@ networkmanager
 noto-fonts
 pipewire
 pipewire-pulse
-qt6-imageformats
 qt6-declarative
+qt6-imageformats
 quickshell
 starship
 ttf-jetbrains-mono-nerd
 wireplumber
+xdg-desktop-portal-gtk
 zoxide
 zsh
 zsh-autosuggestions

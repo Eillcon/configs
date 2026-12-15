@@ -12,9 +12,9 @@ Run `./check.sh --all` for the additional recovery, engine and measurement tests
 
 Run `./tests/C/sample.sh 30` from the guest session to sample desktop PSS, private dirty memory, CPU ticks, system memory, process count and root storage. Pass explicit PIDs after the duration to restrict the sample. Record theme, output size and scale, client count, menu state and session age when comparing samples. The sampler needs visibility into the guest desktop processes and reads their `/proc` data without session IPC.
 
-On an empty account with the dependencies installed, run `./bootstrap.sh` as that user before starting Mango. It checks dependencies, deploys Chezmoi sources, builds the engine and generates the Pantheon appearance files offline. The next session reads those files. Subsequent runs use a marker under the user's state directory and preserve the selected theme. First installation refuses conflicting files. Use the default ~/.config location for now. The script does not set the login shell, configure services or repositories, install packages or alter boot settings.
+On an empty account with the dependencies installed, run `./bootstrap.sh` as that user before starting Mango. It checks dependencies, deploys Chezmoi sources, builds the engine and generates the Pantheon appearance files offline. The next session reads those files. Subsequent runs use a marker under the user's state directory and preserve the selected theme. First installation refuses conflicting files. Successful bootstrap links static Mango, Foot, Quickshell, GTK and Zsh files into the checkout. Theme inputs and generated outputs stay real files for the engine's validation and atomic publication. Use the default ~/.config location for now. The script does not set the login shell, configure services or repositories, install packages or alter boot settings.
 
-The existing VM predates the bootstrap marker. Use targeted Chezmoi updates there. The parent checkout's .chezmoiroot selects linux/chezmoi. For a standalone checkout pass `--source "$PWD/chezmoi"` to Chezmoi.
+The existing VM predates the bootstrap marker. After installing new manifest packages, run `./link-configs.sh` to migrate its static files. Differing local files require explicit confirmation and are backed up. Use targeted Chezmoi updates for copied theme inputs there. The parent checkout's .chezmoiroot selects linux/chezmoi. For a standalone checkout pass `--source "$PWD/chezmoi"` to Chezmoi.
 
 ### Prerequisite roles
 
@@ -36,7 +36,7 @@ Before recovery, inspect the checkout and choose the source revision you intend 
 
 After an interrupted first installation, retry `./bootstrap.sh` with the same source and toolchain. If a target differs from the staged result, preserve the file and review the difference before continuing. An existing account without an installation marker should keep using targeted deployment.
 
-From the checkout, review `git status --short`, `git diff` and `git diff --cached` before deploying. Check `chezmoi source-path` points to the intended source. For a Mango edit, run `./check.sh`, inspect `chezmoi diff ~/.config/mango/config.conf` and apply only that target with `chezmoi apply ~/.config/mango/config.conf` when ready. Keep generated files and runtime state out of commits. Stage reviewed sources explicitly. Commit and push manually. On another machine preserve local edits before a fast-forward pull, then repeat the checks and targeted deployment.
+From the checkout, review `git status --short`, `git diff` and `git diff --cached` before deploying. Check `chezmoi source-path` points to the intended source. For a linked Mango edit, run `./check.sh` and reload the compositor when ready; the target already points to the checkout. Use `./link-configs.sh` to repair or create links, and targeted `chezmoi --mode file apply` only for copied targets such as theme inputs. Do not run a global Chezmoi apply or enable global symlink mode. Keep generated files and runtime state out of commits. Stage reviewed sources explicitly. Commit and push manually. On another machine preserve local edits before a fast-forward pull, then repeat the checks and targeted deployment.
 
 For an offline theme render and publication in a disposable home use `THEME_OFFLINE=1` with the newly built engine. This skips compositor IPC and terminal updates. It still writes the configured destinations, so isolate HOME and XDG_CONFIG_HOME first. Older builds may ignore this variable.
 
@@ -102,6 +102,12 @@ KVM, 1280×800 Virtual-1, Mango 0.19.15, Quickshell 0.3.2, Qt 6.12.1, Foot 1.28.
 2. Verify physical shortcut forwarding, mouse chords, narrow layouts and multiple monitors. Test Wi-Fi and Bluetooth controls on suitable hardware. Avoid disconnecting SSH. Review the Nano editor default once a VM-side editor is chosen.
 3. Measure frame latency, sustained idle use, GPU and fullscreen performance under controlled conditions. Quickshell PSS snapshots went from 416234 to 410772 KiB, excluding the two new mmsg watchers. The two-second process launch timer is gone. These samples cannot establish a net saving. Compare cold sessions before drawing conclusions.
 4. Test the bootstrap on clean Arch, including repository availability, session startup, optional Bluetooth and audio routing. Test GTK and Qt adapters against installed applications. Keep independent editor settings separate. Physical deployment remains a separate decision.
+
+## Dark appearance and link ownership
+
+The system requests dark appearance through GTK settings and Mango login GSettings commands. The GTK settings portal exposes the preference to supporting applications. Application-specific themes and Qt platform styling may still need their own settings. No global GTK_THEME override or KDE stack is introduced.
+
+Linked static files are edited in the checkout. Use Git to review or restore their content; bootstrap restore repairs missing links and backs up local copies but does not revert source edits. Git pulls can update live configuration, so validate before pulling into a running desktop and reload affected applications if their file watchers do not follow a replaced symlink target. Theme inputs are copied with Chezmoi because the C engine rejects symlinked inputs; apply changes to those inputs explicitly and run `theme reload`. Generated appearance and user data never belong in Git.
 
 ## Component boundaries
 

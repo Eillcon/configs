@@ -2,6 +2,7 @@
 # User configuration only. Run before starting a new desktop session.
 set -euo pipefail
 cd "$(dirname "$0")"
+source ./link-configs.sh
 fail() { echo "$*" >&2; exit 1; }
 [[ $HOME == /* && $HOME != / && $HOME == "$(realpath -es "$HOME")" ]] || fail "Use an absolute, normalized HOME"
 export THEME_OFFLINE=1
@@ -10,7 +11,7 @@ export THEME_OFFLINE=1
 [[ $# == 0 || ( $1 == restore && $# -le 2 ) ]] ||
     fail 'Usage: bootstrap.sh [restore [HOME-relative managed path]]'
 
-cm=(chezmoi --source "$PWD/chezmoi" --destination "$HOME" --no-pager)
+cm=(chezmoi --mode file --source "$PWD/chezmoi" --destination "$HOME" --no-pager)
 state="${XDG_STATE_HOME:-$HOME/.local/state}/linux-desktop"
 [[ ! -L $state && ! -L $state/installed && ! -L $state/installing ]] ||
     fail 'Unexpected symlink in bootstrap state'
@@ -37,18 +38,31 @@ preflight() {
             parent=${parent%/*}
         done
         if [[ -L $file ]]; then
-            [[ $file == "$HOME/.local/bin/qs" && $(readlink "$file") == quickshell ]] ||
+            if [[ $file == "$HOME/.local/bin/qs" && $(readlink "$file") == quickshell ]]; then
+                :
+            elif src=$(link_source "$file") && [[ $(readlink "$file") == "$src" && -f $src && ! -L $src ]]; then
+                :
+            else
                 fail "Unexpected symlink: $file"
+            fi
         elif [[ -e $file && ! -f $file ]]; then
             fail "Unexpected file type: $file"
         fi
     done
 }
 preflight "${targets[@]}"
+copy_targets=()
+for file in "${targets[@]}"; do
+    if [[ -L $file ]] && link_source "$file" >/dev/null; then
+        continue
+    fi
+    copy_targets+=("$file")
+done
 
 if [[ ${1:-} == restore ]]; then
     # Restore static files only. Never reset the checkout or copy generated state.
-    "${cm[@]}" diff "${targets[@]}"
+    if (( ${#copy_targets[@]} )); then "${cm[@]}" diff "${copy_targets[@]}"; fi
+    echo "Already-linked files follow the checkout and will not be overwritten."
     read -r -p 'Type restore to back up and apply these targets: ' answer
     [[ $answer == restore ]] || fail 'Cancelled'
     preflight "${targets[@]}"
@@ -60,8 +74,11 @@ if [[ ${1:-} == restore ]]; then
             (cd "$HOME" && cp -a --parents -- "${file#"$HOME"/}" "$backup")
         fi
     done
-    "${cm[@]}" --force apply --parent-dirs "${targets[@]}"
-    "${cm[@]}" verify "${targets[@]}"
+    if (( ${#copy_targets[@]} )); then
+        "${cm[@]}" --force apply --parent-dirs "${copy_targets[@]}"
+        "${cm[@]}" verify "${copy_targets[@]}"
+    fi
+    if [[ ${CONFIGS_COPY_MODE:-0} != 1 ]]; then link_configs "${targets[@]}"; fi
     exit
 fi
 
@@ -97,7 +114,9 @@ if [[ ! -f $state/installed ]]; then
     touch "$state/installing"
     "${cm[@]}" --force apply
 else
-    "${cm[@]}" --error-on-conflict apply
+    if (( ${#copy_targets[@]} )); then
+        "${cm[@]}" --error-on-conflict apply --parent-dirs "${copy_targets[@]}"
+    fi
 fi
 new=$(mktemp "$theme.XXXXXXXX")
 install -m755 "$stage/.local/bin/theme" "$new"
@@ -108,3 +127,6 @@ else
     "$theme" apply pantheon
     mv "$state/installing" "$state/installed"
 fi
+
+# Link static files only after a successful copy deployment and theme generation.
+if [[ ${CONFIGS_COPY_MODE:-0} != 1 ]]; then link_configs "${targets[@]}"; fi

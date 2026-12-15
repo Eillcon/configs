@@ -4,8 +4,9 @@ Modular, independently installable configurations for Arch Linux. Clone once, th
 
 | Module | Install | Scope |
 | --- | --- | --- |
+| [default-apps](default-apps/README.md) | `./default-apps/install.sh` | Selected optional applications |
 | [linux](linux/INSTALL.md) | Follow the installation guide | OS and desktop configuration |
 | [zed](zed/README.md) | `./zed/install.sh` | Optional editor |
 | [brave](brave/README.md) | `./brave/install.sh` | Optional browser |
 
-Run commands from the repository root. Review the Linux hardware and backup requirements before migration. App installers currently install packages only; custom app settings must be added separately from verified, sanitised source files. Never commit credentials, browser profiles, private history or generated runtime data. Arch package versions follow the rolling repositories, not a version lockfile.
+Run commands from the repository root. Review the Linux hardware and backup requirements before migration. Linux bootstrap automatically links compatible static settings; copied theme inputs and generated files remain separate. Zed links reviewed settings when supplied in its module; Brave currently installs only its package. Custom app settings must be added separately from verified, sanitised source files. Never commit credentials, browser profiles, private history or generated runtime data. Arch package versions follow the rolling repositories, not a version lockfile.

@@ -18,6 +18,8 @@ Suspend, replay, advanced audio processing, automation, persistent history and v
 
 Zed and Brave are now optional independent modules. The original clean-VM results below refer to the tested release revision; the current Linux manifest no longer requires Zed. Rerun the checks after updating the checkout. Compositor substitution and full cross-application theme adapters remain future work, not v0.1 release gates.
 
+The later dark preference, default-app profile and static link deployment require a fresh VM regression run. Do not treat the earlier clean-install evidence as validation of these new changes.
+
 ### v0.1 VM checks
 
 - The dependency list resolves against the local stock Arch `core` and `extra` sync metadata. The clean Arch trial booted to Mango, launched Foot, started the rescue configuration from a TTY, and passed lock/unlock; unlock was slightly delayed. All 25 packages in the trial manifest were installed. `./check.sh --all` passed, including rescue configuration validation without a generated theme, stock Foot config validation, disabled Mango watchers, recovery/restore coverage, theme isolation and the Quickshell suites (32 passed).

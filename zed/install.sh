@@ -5,3 +5,4 @@ if (( EUID == 0 )); then
     exit 1
 fi
 sudo pacman -Syu --needed zed
+"$(dirname -- "${BASH_SOURCE[0]}")/link-configs.sh"

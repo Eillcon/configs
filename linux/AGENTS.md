@@ -95,7 +95,7 @@ The tree is a guide, not an exhaustive inventory. Inspect the actual files first
 
 ### Ownership and reproducibility
 
-- Chezmoi owns declarative source files and deploys static configurations, theme source assets and templates to the appropriate home-directory locations.
+- Chezmoi owns declarative source files and deploys theme source assets and templates as real files. Bootstrap and link-configs.sh link compatible static desktop files into the checkout. Do not use a global Chezmoi apply or symlink mode; use targeted copy deployment for the theme files and the link helper for static configuration.
 - The native theme engine owns generated runtime appearance files. Establish exactly which paths it writes; avoid having Chezmoi also overwrite those same files. Use static config includes where supported (e.g. Mango's generated `theme.conf`). If an app needs its entire config generated, keep its complete source template in the repository and exclude the generated output from conflicting management.
 - Edit source files, not just deployed copies. Verify `chezmoi diff` and apply the intended targets. Do not use `chezmoi re-add` indiscriminately to import generated output.
 - Keep runtime state, compiled binaries, logs, caches, user credentials, machine-specific secrets and temporary backups out of Git. Inspect existing ignore rules before adding them. The installed theme executable is `~/.local/bin/theme`.

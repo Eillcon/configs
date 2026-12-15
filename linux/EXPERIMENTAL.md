@@ -70,3 +70,14 @@ The VM's first full regression run passed bootstrap, theme isolation, display an
 ## System controls test compatibility fix
 
 The next VM run passed the launcher (including external search), calendar and tray tests. Standalone Qt could not load DisplaySettings through SystemControls. The display page is now injected lazily by shell.qml; the Qt test uses a mock component and checks loading, focus and unloading. The real display backend remains unchanged. Full regression and live shell validation remain required.
+
+## Fourth implementation slice — maintenance and local integrations
+
+- On-demand bounded storage scan, same-filesystem and no symlinks/hardlink double counts; shared extents and permission omissions prevent a reliable recoverable-space estimate. Nothing deleted.
+- Package repository and installed info, explicit list, dependencies, history; explicit install/remove in Foot with native sudo and pacman confirmation. Full upgrade requires installed Snapper and successful root pre-snapshot; user must review notices and avoid critical work. No automatic upgrades or AUR builds. checkupdates errors distinguished from no updates.
+- Read-only diagnostics, tracked Linux Git diff, private tracked-patch checkpoint, snapshot listing. Untracked files excluded from checkpoints; no automatic restore or snapshot rollback. Verify boot layout before system rollback.
+- Provider-generated desktop shortcuts recognized for Lutris/Heroic and matching Faugus entries; no provider database scraping or execution on discovery. Gio delegates launch. Provider coverage is not guaranteed without exported shortcuts.
+- Optional local .lrc/.txt lyrics in media.lyricsDirectory (Artist - Title filenames); no network metadata disclosure. Synchronized line display while media page open. Explicit sleep with confirmation.
+- Offline unit cases added for package validation, storage, lyrics and provider shortcuts. Tests and runtime must still be run in VM. No new required packages installed; optional pactree/checkupdates, Snapper and Gio checked on invocation.
+
+Still open: workspace/session restore, automatic image clipboard, persistent ranking/base profile, full panel/island settings and activities, DSP/routing, theme adapters/animated wallpaper, privacy attribution/advanced capture, rule actions, automatic game capture/full providers/per-game support, phone remote/history, scheduled updates/cleanup/rollback/backup, key recording/context/remapping, performance and physical acceptance. Do not mark these complete.

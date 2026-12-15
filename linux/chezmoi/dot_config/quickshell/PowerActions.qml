@@ -31,8 +31,15 @@ ColumnLayout {
             label: qsTr("Lock")
             Accessible.name: qsTr("Lock screen")
             KeyNavigation.backtab: power.searchInput
-            KeyNavigation.right: logoutButton
+            KeyNavigation.right: sleepButton
             onClicked: power.requested("lock")
+        }
+        BarButton {
+            id: sleepButton
+            theme:power.theme
+            label:qsTr("Sleep")
+            KeyNavigation.right:logoutButton
+            onClicked:power.confirm("sleep")
         }
         BarButton {
             id: logoutButton
@@ -63,7 +70,7 @@ ColumnLayout {
         Keys.onEscapePressed: power.cancel()
         Text {
             Layout.fillWidth: true
-            text: ({ logout: qsTr("Log out?"), reboot: qsTr("Restart?"), poweroff: qsTr("Shut down?") })[power.pending] ?? ""
+            text: ({ sleep: qsTr("Suspend the system?"), logout: qsTr("Log out?"), reboot: qsTr("Restart?"), poweroff: qsTr("Shut down?") })[power.pending] ?? ""
             color: power.theme.foreground
             font.family: power.theme.font
             font.pointSize: power.theme.size

@@ -43,6 +43,8 @@ ShellRoot {
         { action: "tool-phone", label: "Phone integration", name: "phone integration", words: "phone integration" },
         { action: "tool-system", label: "System diagnostics resources", name: "system diagnostics resources", words: "system diagnostics resources" },
         { action: "tool-packages", label: "Package management", name: "package management", words: "package management" },
+        { action: "tool-storage", label: "Storage analysis", name: "storage analysis", words: "storage large files disk cache shader prefixes" },
+        { action: "tool-recovery", label: "Configuration recovery", name: "configuration recovery", words: "configuration recovery checkpoint git diff snapshots backup" },
         { action: "tool-theme", label: "Visual theme editor", name: "visual theme editor", words: "visual theme editor wallpaper extraction colours palette" },
         { action: "tool-settings", label: "Automation and preferences", name: "automation and preferences", words: "automation preferences rule editor shortcuts configuration" },
         { action: "tool-shortcuts", label:"Shortcut editor", name:"shortcut editor", words:"shortcut editor keybindings conflict raw config" },
@@ -84,6 +86,9 @@ ShellRoot {
             break;
         case "logout":
             dispatch("quit");
+            break;
+        case "sleep":
+            Quickshell.execDetached(["systemctl", "suspend"]);
             break;
         case "reboot":
         case "poweroff":

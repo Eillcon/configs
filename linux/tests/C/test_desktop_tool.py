@@ -39,6 +39,35 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual([i["title"] for i in d.filter_notifications(items,opts,now=1000000)],["OK"])
     def test_conflicts(self):
         self.assertEqual(d.shortcut_conflicts('bind=CTRL+ALT,a,spawn,foot\nbind=alt+ctrl,A,quit'),{'bind:alt+ctrl:a':['spawn','quit']})
+    def test_package_name(self):
+        self.assertEqual(d.package_name("linux-cachyos"),"linux-cachyos")
+        for name in ("--noconfirm","-Sy","foo bar","/tmp/pkg"):
+            with self.assertRaises(ValueError): d.package_name(name)
+    def test_storage_no_symlink_or_double_count(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/"a").write_bytes(b"x"*4096)
+            (root/"link").symlink_to("/etc")
+            import os
+            os.link(root/"a",root/"hard")
+            sizes,large,count,complete=d.scan_storage(root)
+            self.assertTrue(complete)
+            self.assertEqual(sum(sizes.values()),(root/"a").stat().st_blocks*512)
+            self.assertNotIn("link",sizes)
+    def test_lyrics_local(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/"Artist - Track.lrc").write_text("[00:01.50]First\n[00:03]Second\n")
+            with patch.object(d,"config",return_value={"media":{"lyricsDirectory":tmp}}):
+                self.assertEqual(d.local_lyrics("Artist","Track")["lines"],[{"at":1.5,"text":"First"},{"at":3,"text":"Second"}])
+    def test_provider_shortcut_no_exec(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)/"applications"; folder.mkdir()
+            (folder/"game.desktop").write_text("[Desktop Entry]\nType=Application\nName=Example\nExec=lutris lutris:rungame/example\n")
+            with patch.dict("os.environ",{"XDG_DATA_HOME":tmp}):
+                games=d.provider_shortcuts()
+                self.assertEqual(games[0]["provider"],"Lutris")
+                self.assertEqual(games[0]["argv"],["gio","launch",str(folder/"game.desktop")])
     def test_disabled_search(self):
         with patch.object(d,"config",return_value={"search":{"roots":[]}}):
             self.assertEqual(d.files("sample"),[])

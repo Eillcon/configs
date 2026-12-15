@@ -18,15 +18,17 @@ ColumnLayout {
     property var rows: []
     property string message: ""
     property string filter: ""
+    property string pendingAction: ""
+    property string pendingPackage: ""
     readonly property string helper: Quickshell.env("HOME") + "/.local/bin/desktop-tool"
     readonly property var sections: [
         {id:"workspace",name:"Workspaces"}, {id:"media",name:"Media"}, {id:"mixer",name:"Mixer"},
         {id:"clipboard",name:"Clipboard"}, {id:"capture",name:"Capture"}, {id:"timer",name:"Pomodoro"},
         {id:"profiles",name:"Profiles"}, {id:"games",name:"Games"}, {id:"controller",name:"Controller"},
-        {id:"phone",name:"Phone"}, {id:"system",name:"Diagnostics"}, {id:"packages",name:"Packages"},
+        {id:"phone",name:"Phone"}, {id:"system",name:"Diagnostics"}, {id:"packages",name:"Packages"}, {id:"storage",name:"Storage"}, {id:"recovery",name:"Recovery"},
         {id:"theme",name:"Theme editor"}, {id:"settings",name:"Automation / preferences"}, {id:"shortcuts",name:"Shortcuts"}, {id:"recording",name:"Recording"}
     ]
-    readonly property bool externalPage: ["workspace","capture","games","phone","system","packages","theme"].includes(page)
+    readonly property bool externalPage: ["workspace","capture","games","phone","system","packages","theme","storage","recovery"].includes(page)
     function request(op, kind, args) {
         if (worker.running) return;
         worker.command = [helper, op, kind].concat(args ?? []);
@@ -40,7 +42,7 @@ ColumnLayout {
         } else request("action",kind,args);
     }
     function reset() {
-        rows = []; filter = ""; message = "";
+        rows = []; filter = ""; message = ""; pendingAction = ""; pendingPackage = "";
         if (worker.running) { worker.running = false; Qt.callLater(refresh); }
         else refresh();
     }
@@ -199,6 +201,10 @@ ColumnLayout {
                 Layout.fillWidth: true; spacing: 4; visible: tools.page === "system"
                 BarButton { theme: tools.theme; label: "Warnings"; onClicked: tools.action("logs") }
                 BarButton { theme: tools.theme; label: "Failed services"; onClicked: tools.action("services") }
+                Repeater {
+                    model:["hardware","network","processes","startup","kernel","filesystem","cpu","snapshots"]
+                    BarButton { required property string modelData; theme:tools.theme; label:modelData; onClicked:tools.action("diagnostic-report",[modelData]) }
+                }
             }
             ColumnLayout {
                 visible: tools.page === "packages"; Layout.fillWidth: true
@@ -207,6 +213,23 @@ ColumnLayout {
                     BarButton { theme: tools.theme; label: "Search installed"; onClicked: tools.refresh() }
                     BarButton { theme: tools.theme; label: "Package information"; enabled: tools.filter.length > 0; onClicked: tools.action("package-info",[tools.filter]) }
                     BarButton { theme: tools.theme; label: "Check updates"; onClicked: tools.action("updates") }
+                }
+                Flow {
+                    Layout.fillWidth:true; spacing:4
+                    Repeater {
+                        model:[{name:"Search repositories",kind:"package-search",argument:true},{name:"Installed details",kind:"package-installed-info",argument:true},{name:"Dependencies",kind:"package-dependencies",argument:true},{name:"Explicit packages",kind:"package-explicit"},{name:"History",kind:"package-history"}]
+                        BarButton { required property var modelData; theme:tools.theme; label:modelData.name; enabled:!worker.running&&(!modelData.argument||tools.filter.length>0); onClicked:tools.action(modelData.kind,modelData.argument?[tools.filter]:[]) }
+                    }
+                    Repeater {
+                        model:[{name:"Install",kind:"package-install"},{name:"Remove",kind:"package-remove"},{name:"Full upgrade",kind:"package-upgrade"}]
+                        BarButton { required property var modelData; theme:tools.theme; label:modelData.name; enabled:!worker.running&&(modelData.kind==="package-upgrade"||tools.filter.length>0); onClicked:{tools.pendingPackage=tools.filter;tools.pendingAction=modelData.kind;} }
+                    }
+                }
+                Label { visible:!!tools.pendingAction; text:tools.pendingAction==="package-upgrade"?"Review Arch/CachyOS notices, stop critical work and verify a root Snapper configuration. Continue to native full-upgrade confirmation?":tools.pendingAction+" "+tools.pendingPackage+"? Review the native transaction before confirming." }
+                RowLayout {
+                    visible:!!tools.pendingAction
+                    BarButton { theme:tools.theme; label:"Cancel"; onClicked:tools.pendingAction="" }
+                    BarButton { theme:tools.theme; label:"Open terminal"; enabled:!worker.running; onClicked:{const kind=tools.pendingAction; const name=tools.pendingPackage; tools.pendingAction=""; tools.action(kind,kind==="package-upgrade"?[]:[name]);} }
                 }
             }
             ColumnLayout {
@@ -240,6 +263,8 @@ ColumnLayout {
                     }
                 }
             }
+            Label { visible: tools.page==="storage"; text:"Read-only bounded scans. Shared Btrfs extents and inaccessible files limit estimates. Nothing is deleted." }
+            Label { visible: tools.page==="recovery"; text:"Checkpoints contain tracked Linux changes only. Review diffs before recovery. Snapshots are not backups." }
             Label { visible: !!tools.message; text: tools.message; color: tools.theme.accent }
             BarButton { theme: tools.theme; visible: !!tools.message; label: "Copy result"; onClicked: Quickshell.clipboardText = tools.message }
         }

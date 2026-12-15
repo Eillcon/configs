@@ -40,6 +40,34 @@ if [[ -n ${CL_SESSION:-} && -z ${CL_OWNER_PID:-} && -d $CL_SESSION ]]; then
     typeset -gi _cl_index=0 _cl_active=0
     typeset -g _cl_token="${CL_SESSION:t}"
     _cl_preexec() {
+        # Clearing the terminal starts a new transcript, not a new Zsh history.
+        if [[ $1 =~ '^[[:space:]]*(c|clear)[[:space:]]*
+        if [[ $1 =~ '^[[:space:]]*cl([[:space:]]|$)' ]]; then
+            return 0
+        fi
+        print -rn -- "$1"$'\0' >> "$CL_SESSION/commands" || return 0
+        (( ++_cl_index ))
+        _cl_active=1
+        printf '\033]9999;CL:%s:S:%d\a' "$_cl_token" "$_cl_index"
+    }
+    _cl_precmd() {
+        if (( _cl_active )); then
+            printf '\033]9999;CL:%s:E:%d\a' "$_cl_token" "$_cl_index"
+            _cl_active=0
+        fi
+        return 0
+    }
+    autoload -Uz add-zsh-hook
+    add-zsh-hook preexec _cl_preexec
+    add-zsh-hook precmd _cl_precmd
+fi
+ ]]; then
+            : > "$CL_SESSION/commands"
+            : > "$CL_SESSION/output"
+            _cl_index=0
+            _cl_active=0
+            return 0
+        fi
         # cl requests do not consume a history slot.
         if [[ $1 =~ '^[[:space:]]*cl([[:space:]]|$)' ]]; then
             return 0

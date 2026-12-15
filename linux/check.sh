@@ -11,7 +11,7 @@ trap 'rm -rf -- "$tmp"' EXIT
 export HOME="$tmp" XDG_CONFIG_HOME="$tmp/.config" XDG_STATE_HOME="$tmp/.local/state" XDG_CACHE_HOME="$tmp/.cache"
 chezmoi --mode file --source "$PWD/chezmoi" --destination "$HOME" apply
 chezmoi --mode file --source "$PWD/chezmoi" --destination "$HOME" verify
-python -B -c 'import ast, sys; [ast.parse(open(p).read()) for p in sys.argv[1:]]' "$HOME/.local/bin/display-settings" "$HOME/.local/bin/desktop-tool" "$HOME/.local/bin/controller-stream"
+python -B -c 'import ast, sys; [ast.parse(open(p).read()) for p in sys.argv[1:]]' "$HOME/.local/bin/display-settings" "$HOME/.local/bin/desktop-tool" "$HOME/.local/bin/controller-stream" "$HOME/.local/bin/cl-copy"
 python -m json.tool "$XDG_CONFIG_HOME/quickshell/desktop.json" >/dev/null
 cc -std=c17 -O2 -Wall -Wextra -Wpedantic -Werror theme-engine/theme.c -o "$tmp/theme"
 for file in "$XDG_CONFIG_HOME"/quickshell/*.qml; do

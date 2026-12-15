@@ -1,5 +1,7 @@
 # Environment
 export PATH="$HOME/.local/bin:$PATH"
+# Start capture before prompt and plugin initialisation.
+[[ ! -r ~/.config/zsh/copy-last.zsh ]] || source ~/.config/zsh/copy-last.zsh
 if [[ -z ${EDITOR:-} ]]; then
     for desktop_editor in nvim vim vi nano; do
         if (( $+commands[$desktop_editor] )); then

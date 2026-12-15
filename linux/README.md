@@ -1,5 +1,7 @@
 # Arch desktop
 
+The current target is a daily-use v0.1. Start with the [stock Arch installation and recovery guide](INSTALL.md). The [roadmap](ROADMAP.md) tracks the release checks and the longer-term backlog.
+
 ## First login setup
 
 Start with a bootable Arch installation, a regular account, graphics drivers, a working user bus, networking and a way to start Mango. Review `packages/desktop.txt` for the tools used by the configuration and checks. Package availability depends on the repositories configured on the machine. The VM uses CachyOS packages. The native, foreign (aur) and versioned installed lists are inventory snapshots produced by `pkg-save`. Do not replay them as installation instructions.
@@ -20,12 +22,12 @@ The current bootstrap checks every entry in `packages/desktop.txt` with pacman. 
 
 | Role | Packages and purpose |
 |---|---|
-| Deployment and checks | git and chezmoi for source and deployment, base-devel for the C compiler and make, jq for JSON checks, qt6-declarative for qmlformat |
+| Deployment and checks | git and chezmoi for source and deployment, gcc and make for the C build, jq for JSON checks, qt6-declarative for qmlformat |
 | Graphical session | mangowm includes mmsg, quickshell hosts the desktop, qt6-imageformats decodes WebP, foot and hyprlock provide terminal and lock, noto-fonts and ttf-jetbrains-mono-nerd supply typography |
-| System controls | pipewire and wireplumber provide audio and wpctl, networkmanager provides networking. The manifest also checks bluez-utils. Bluetooth requires a working BlueZ service and hardware. The QML controls use native Quickshell modules. |
+| System controls | pipewire, pipewire-pulse and wireplumber serve native and PulseAudio clients. NetworkManager provides networking. Bluetooth requires a working BlueZ service and hardware. The QML controls use native Quickshell modules. |
 | Interactive shell | zsh, zsh-autosuggestions, zsh-completions, zsh-syntax-highlighting, starship, fzf, zoxide and eza |
 
-Review the VM's repository order and package availability before reconstructing another machine. Check the login session, portal selection, audio routing and network separately. Nano is the current editor default. The ff, disk and usage aliases depend on fastfetch, duf and dust respectively. Those tools are outside the manifest. The optional Quickshell rebuild has separate build requirements below.
+Review the VM's repository order and package availability before reconstructing another machine. Check the login session, portal selection, audio routing and network separately. The shell respects your existing editor environment, then checks for an installed terminal editor. The ff, disk and usage aliases depend on fastfetch, duf and dust respectively. Those tools are outside the manifest. The optional Quickshell rebuild has separate build requirements below.
 
 ## Configuration and recovery
 
@@ -54,6 +56,9 @@ Concurrent selections take a directory lock. Linux file exchanges retain the old
 
 | Shortcut | Action |
 | --- | --- |
+| Alt+Enter | Open Foot |
+| Super+Shift+L | Lock with Hyprlock |
+| Ctrl+1–9 / Alt+1–9 | Switch workspace / move the focused window |
 | Super alone or Alt+Space | Search desktop entries by name, ID, generic name, keywords or description |
 | Up, Down, Page Up, Page Down | Move the launcher selection |
 | Enter or Escape | Activate the launcher selection or dismiss the launcher |

@@ -30,7 +30,7 @@ ShellRoot {
     // Mouse clicks already identify their output. Resolve keyboard requests only
     // on multi-output desktops, without a persistent pointer watcher.
     function openShortcut(name) {
-        if (menu === name || Quickshell.screens.length < 2) {
+        if (!mango.available || menu === name || Quickshell.screens.length < 2) {
             toggleMenu(name);
             return;
         }
@@ -82,7 +82,7 @@ ShellRoot {
         toggleMenu("controls", output);
     }
     function dispatch(action) {
-        Quickshell.execDetached(["mmsg", "dispatch", action]);
+        if (mango.available) Quickshell.execDetached(["mmsg", "dispatch", action]);
     }
     function applyTheme(name) {
         if (themeProc.running) return;
@@ -130,7 +130,7 @@ ShellRoot {
         function tray(): void { root.openShortcut("tray"); }
         function reloadCompositor(): void { root.dispatch("reload_config"); }
     }
-    MangoState { id: mango }
+    MangoState { id: mango; available: !!Quickshell.env("MANGO_INSTANCE_SIGNATURE") }
     SystemState { id: systemState }
     NotificationHistory {
         id: notices
@@ -153,7 +153,7 @@ ShellRoot {
     NotificationPreview {
         id: notificationPreview
         quiet: notificationPreferences.quiet
-        allowed: mango.clientsReady && !!root.previewScreen && root.menu === "" && !mango.fullscreenOutputs.has(root.previewScreen.name)
+        allowed: (!mango.available || mango.clientsReady) && !!root.previewScreen && root.menu === "" && !mango.fullscreenOutputs.has(root.previewScreen.name)
     }
 
     PanelWindow {
@@ -472,7 +472,16 @@ ShellRoot {
                             ColumnLayout {
                                 anchors.fill: parent
                                 anchors.margins: 4
-                                Image { Layout.fillWidth: true; Layout.fillHeight: true; sourceSize.width: 400; source: "file://" + root.themeDir + "/" + tile.modelData + "/wallpaper.webp"; fillMode: Image.PreserveAspectCrop; clip: true; asynchronous: true }
+                                Image {
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    sourceSize.width: 400
+                                    source: root.menu === "themes" ? "file://" + root.themeDir + "/" + tile.modelData + "/wallpaper.webp" : ""
+                                    cache: false
+                                    fillMode: Image.PreserveAspectCrop
+                                    clip: true
+                                    asynchronous: true
+                                }
                                 Text { Layout.alignment: Qt.AlignHCenter; text: tile.modelData.toUpperCase(); color: root.theme.id === tile.modelData ? root.theme.accent : root.theme.foreground; font.family: root.theme.font; font.pointSize: root.theme.size }
                             }
                             MouseArea { anchors.fill: parent; onClicked: tile.choose() }

@@ -2,6 +2,26 @@
 
 The current target is the Arch KVM guest. Keep Mango, Quickshell, Foot and the C theme engine. The confirmed design requirements define scope. No new application, background service, key layout or hardware migration is assumed.
 
+## Immediate release · v0.1 daily desktop
+
+The release target is a bootable, reproducible Arch desktop with Mango, Quickshell, Foot, Hyprlock and the existing theme engine. Retain the current keyboard layout and bindings. The full [design specification](Desktop_Design_Requirements.md) remains the future backlog. The historical implementation waves below do not gate this release.
+
+| Area | v0.1 expectation | Evidence and release gate |
+|---|---|---|
+| Session and recovery | Boot into a usable desktop or recover from a TTY. Foot, workspace controls and lock work independently of the shell. | Normal VM session and disposable-home bootstrap have been exercised. Verify new recovery session start, real lock/unlock and cold or repeat login on the trial installation. |
+| Everyday workflow | Keyboard launcher, workspaces, terminal, application windows, sound, microphone, networking and file selection. | Existing features are in place. Verify physical keys, real applications, available Wi-Fi or Bluetooth, portal dialogs and required work or study workflows. |
+| Footprint | Event-driven shell with lazy previews and no new background services. | Prior VM samples show low idle CPU but warm Quickshell memory varies. Compare like-for-like cold and warm sessions on the trial. |
+| Installation | Stock Arch packages, a fresh-account bootstrap and documented recovery. | Core prerequisites resolve against stock core/extra metadata. A boot-to-login clean Arch trial remains required. See [installation](INSTALL.md). |
+| Physical hardware | RTX 4060 Ti with working DRM KMS, display modes, XWayland and a real game. | Requires an independent physical trial. Keep CachyOS and a tested external backup until the trial passes. |
+
+Suspend, replay, advanced audio processing, automation, persistent history and visual editors are backlog features for v0.1. If a specific deferred workflow turns out to be essential for daily use, add it to the release gate based on the trial.
+
+### v0.1 VM checks
+
+- The dependency list resolves against the local stock Arch `core` and `extra` sync metadata. A fresh temporary home bootstrapped with the cached stock Arch Mango executable and the VM's existing userspace. The full suite passed, including rescue configuration validation without a generated theme, stock Foot config validation, disabled Mango watchers and the private notification burst. This does not replace a fresh stock Arch boot.
+- Targeted deployment verified the workspace round trip, launcher, all three previews on demand, and the PulseAudio endpoint provided by PipeWire. The FileChooser portal exposed its interface. The physical lock shortcut and recovery session have not been exercised. A private nested stock Mango trial failed to allocate DRM buffers in the VM.
+- A 30-second ISS idle sample at 1280×800, with no clients and menus closed, recorded 0.258% busy system CPU across 16 vCPUs. Mango, Quickshell and both Mango readers accrued zero ticks. End PSS was 134.0 MiB for Mango, 682.7 MiB for Quickshell and 3.4 MiB for the two readers combined. This Quickshell process had undergone many reloads. Measure a fresh login and repeated use before setting a memory target or attributing the difference to the latest changes.
+
 ## Working-session baseline · 15 December 2026
 
 A 30-second sample with F40, one 1280×800 output at scale 1, two clients on the active workspace and no menu open at either endpoint. The Quickshell process had already loaded several configuration revisions. This is a warm development session.
@@ -139,7 +159,7 @@ Offscreen tests passed for search, result and action navigation, dismissal, repl
 
 A 30-second F40 sample after deployment, with one 1280×800 output, no windows and no menu, measured 0.273% system busy CPU. Mango, Quickshell and both readers accrued zero CPU ticks. End Quickshell PSS was 510.2 MiB. The sample followed reloads and live tests. Repeat comparable sessions before attributing any resource change. Multi-activity pills, multiple monitors, scheduled Do Not Disturb and persistent history with retention and exclusions remain open.
 
-| Wave and requirements | Parallel components and acceptance |
+| Earlier long-term waves and requirements | Parallel components and acceptance |
 |---|---|
 | 1 · Foundation (§1,12,15) | Close A–C findings. Prove offline TTY recovery and an independent fallback session, review Btrfs subvolumes and boot recovery, and test reconstruction in a separate approved VM. Verify session startup, portal registration and service prerequisites. Keep risky live operations blocked until recovery is proven. |
 | 2 · Core (§2,3,7,13,14) | Panel.qml owns configurable pills, tray, calendar, status and fullscreen behaviour. Workspaces.qml owns output-aware selection, moves, layouts and distinct overviews. Lead integrates central theme fields, app adapters and shortcut definitions. Check reachable tags, focus, HJKL proposal, conflicts, existing chords, terminal artwork and visible changes across palettes. |

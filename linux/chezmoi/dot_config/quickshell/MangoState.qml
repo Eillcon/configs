@@ -2,6 +2,7 @@ import Quickshell
 
 Scope {
     id: state
+    property bool available: true
     readonly property bool clientsReady: clients.snapshot !== null
     readonly property var tagsByOutput: {
         const outputs = Object.create(null);
@@ -22,13 +23,14 @@ Scope {
     readonly property var focusedClient: clients.snapshot?.find(client => client?.is_focused) ?? null
 
     function visibleTags(monitor) {
-        const available = tagsByOutput[monitor] ?? [];
+        if (!available) return [];
+        const outputTags = tagsByOutput[monitor] ?? [];
         const permanent = [1, 2, 3, 4].map(index =>
-            available.find(tag => tag?.index === index) ?? { index });
-        const extra = available.filter(tag => tag?.index > 4 && (tag.is_active || tag.client_count > 0));
+            outputTags.find(tag => tag?.index === index) ?? { index });
+        const extra = outputTags.filter(tag => tag?.index > 4 && (tag.is_active || tag.client_count > 0));
         return permanent.concat(extra.sort((left, right) => left.index - right.index));
     }
 
-    MangoWatch { id: tags; topic: "all-tags"; snapshotKey: "all_tags" }
-    MangoWatch { id: clients; topic: "all-clients"; snapshotKey: "clients" }
+    MangoWatch { id: tags; available: state.available; topic: "all-tags"; snapshotKey: "all_tags" }
+    MangoWatch { id: clients; available: state.available; topic: "all-clients"; snapshotKey: "clients" }
 }

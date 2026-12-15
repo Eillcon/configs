@@ -16,6 +16,9 @@ for file in "$XDG_CONFIG_HOME"/quickshell/*.qml; do
     /usr/lib/qt6/bin/qmlformat "$file" >/dev/null
 done
 for file in "$HOME/.zshrc" "$XDG_CONFIG_HOME"/zsh/*.zsh; do zsh -n "$file"; done
+# This must validate before a theme has been generated in the temporary home.
+mango -p -c "$XDG_CONFIG_HOME/mango/rescue.conf"
+foot --check-config --config=/dev/null
 for name in f40 iss pantheon; do
     for file in "$XDG_CONFIG_HOME"/themes/templates/*; do
         "$tmp/theme" render "$name" "$file" > "$tmp/${file##*/}"

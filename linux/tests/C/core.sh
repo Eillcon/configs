@@ -13,6 +13,9 @@ set -euo pipefail
 [[ $1 == watch ]]
 attempt="$HOME/$2.started"
 case "$2" in
+disabled-test)
+    touch "$attempt"
+    ;;
 all-tags)
     if [[ ! -f $attempt ]]; then
         touch "$attempt"
@@ -45,3 +48,4 @@ if ! grep -F 'PASS: workspace, fullscreen and watcher recovery' "$scratch/log"; 
     cat "$scratch/log"
     exit 1
 fi
+[[ ! -e $scratch/disabled-test.started ]]

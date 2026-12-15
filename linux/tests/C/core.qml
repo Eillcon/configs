@@ -3,6 +3,8 @@ import Quickshell
 
 ShellRoot {
     MangoState { id: mango }
+    MangoState { id: unavailable; available: false }
+    MangoWatch { available: false; topic: "disabled-test"; snapshotKey: "unused" }
     BarButton {
         id: pill
         theme: ({ accent: "#dddddd", background: "#222222", surface: "#333333",
@@ -20,7 +22,8 @@ ShellRoot {
         onTriggered: {
             const initialTags = mango.visibleTags("A").map(tag => tag.index).join(",");
             const secondTags = mango.visibleTags("B").map(tag => tag.index).join(",");
-            if (stage === 0 && initialTags === "1,2,3,4,6,8"
+            if (stage === 0 && !unavailable.clientsReady && unavailable.visibleTags("A").length === 0
+                    && initialTags === "1,2,3,4,6,8"
                     && mango.focusedClient?.monitor === "A"
                     && !mango.fullscreenOutputs.has("A")
                     && mango.fullscreenOutputs.has("B")

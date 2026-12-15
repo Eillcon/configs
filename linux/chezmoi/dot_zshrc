@@ -1,7 +1,17 @@
 # Environment
-export EDITOR=nano
-export VISUAL="$EDITOR"
 export PATH="$HOME/.local/bin:$PATH"
+if [[ -z ${EDITOR:-} ]]; then
+    for desktop_editor in nvim vim vi nano; do
+        if (( $+commands[$desktop_editor] )); then
+            export EDITOR="$desktop_editor"
+            break
+        fi
+    done
+    unset desktop_editor
+fi
+if [[ -z ${VISUAL:-} && -n ${EDITOR:-} ]]; then
+    export VISUAL="$EDITOR"
+fi
 
 # History
 HISTFILE=~/.zsh_history

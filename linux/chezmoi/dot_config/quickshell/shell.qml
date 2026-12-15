@@ -37,6 +37,7 @@ ShellRoot {
         { action: "themes", label: "Choose a theme", name: "choose a theme", words: "choose a theme wallpaper appearance" },
         { action: "calendar", label: "Calendar", name: "calendar", words: "calendar date day month today" },
         { action:"privacy",label:"Privacy activity",name:"privacy activity",words:"privacy camera microphone screen recording capture applications" },
+        {action:"tool-energy",label:"Power and brightness",name:"power and brightness",words:"power brightness battery backlight"},
         { action: "tool-workspace", label: "Workspace layouts and presets", name: "workspace layouts and presets", words: "workspace layouts and presets" },
         { action: "tool-media", label: "Media player", name: "media player", words: "media player" },
         { action: "tool-mixer", label: "Application audio mixer", name: "application audio mixer", words: "application audio mixer" },
@@ -214,6 +215,7 @@ ShellRoot {
     MangoState { id: mango; permanentCount: Math.max(1, Math.min(9, Number(prefs.panel.permanentWorkspaces ?? 4))); available: !!Quickshell.env("MANGO_INSTANCE_SIGNATURE") }
     SystemState { id: systemState; preferences:prefs.data.audio??({}) }
     PrivacyState {id:privacy;enabled:prefs.data.privacy?.enabled!==false}
+    Loader {id:batteryMonitor;active:prefs.data.power?.battery===true;source:"PowerBattery.qml"}
     readonly property var islandSettings: prefs.panel.island ?? ({})
     readonly property var playingMedia: islandSettings.media === false || prefs.panel.showActivities === false ? null
         : Array.from(Mpris.players.values).find(player => player.playbackState === MprisPlaybackState.Playing) ?? null
@@ -267,6 +269,7 @@ ShellRoot {
         const items = [];
         if (notificationPreview.current && previewScreen === screen) items.push({id:"notifications",label:notificationPreview.current.title || "Notification",action:"notes",transient:true});
         if (privacy.captures.length) items.push({id:"privacy",label:privacy.captures.length===1?privacy.captures[0].kind:"Capture ×"+privacy.captures.length,action:"privacy",transient:true});
+        if(batteryMonitor.item?.available)items.push({id:"battery",label:(batteryMonitor.item.discharging?"Battery ":"Charging ")+batteryMonitor.item.percent+"%",action:"energy"});
         if (recordingState.active) items.push({id:"recording",label:recordingState.mode==="replay"?"Replay buffer":"Recording",action:"recording",transient:true});
         if (audioActivity) items.push({id:"audio",label:audioActivity,action:"audio",transient:true});
         if (desktopActivity.remaining > 0) items.push({id:"timer",label:(desktopActivity.paused ? "Paused " : "Focus ") + desktopActivity.timerLabel(),action:"timer"});

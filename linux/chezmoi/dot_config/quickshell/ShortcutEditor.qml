@@ -11,6 +11,16 @@ ColumnLayout {
     property string loaded:""
     property string operation:""
     property var leaders: []
+    property bool recording:false
+    function recordKey(event) {
+        if(event.key===Qt.Key_Escape){recording=false;event.accepted=true;return;}
+        if([Qt.Key_Control,Qt.Key_Shift,Qt.Key_Alt,Qt.Key_Meta].includes(event.key)){event.accepted=true;return;}
+        const special={};special[Qt.Key_Left]="Left";special[Qt.Key_Right]="Right";special[Qt.Key_Up]="Up";special[Qt.Key_Down]="Down";special[Qt.Key_Return]="Return";special[Qt.Key_Enter]="Return";special[Qt.Key_Space]="space";special[Qt.Key_Tab]="Tab";special[Qt.Key_Backspace]="BackSpace";special[Qt.Key_Delete]="Delete";special[Qt.Key_Home]="Home";special[Qt.Key_End]="End";
+        const symbol=special[event.key]??(event.key>=Qt.Key_A&&event.key<=Qt.Key_Z?String.fromCharCode(event.key).toLowerCase():event.key>=Qt.Key_0&&event.key<=Qt.Key_9?String.fromCharCode(event.key):event.key>=Qt.Key_F1&&event.key<=Qt.Key_F12?"F"+(event.key-Qt.Key_F1+1):"");
+        if(!symbol){message="This key needs its XKB keysym entered manually.";event.accepted=true;return;}
+        const flags=[];if(event.modifiers&Qt.MetaModifier)flags.push("SUPER");if(event.modifiers&Qt.ControlModifier)flags.push("CTRL");if(event.modifiers&Qt.AltModifier)flags.push("ALT");if(event.modifiers&Qt.ShiftModifier)flags.push("SHIFT");
+        mods.text=flags.join("+")||"NONE";key.text=symbol;recording=false;message="Captured chord; choose an action and add to draft.";dispatch.forceActiveFocus();event.accepted=true;
+    }
     readonly property var leaderNames: [{"id":"system_leader","label":"System menus"},{"id":"window_leader","label":"Window commands"},{"id":"window_extra_leader","label":"Extra window commands"},{"id":"navigation_leader","label":"Layouts and overview"},{"id":"workspace_leader","label":"Workspace selection"}]
     function readLeaders() {
         leaders=leaderNames.map(item=>{const match=source.text.split("\n").find(line=>line.startsWith("var="+item.id+","));return {id:item.id,label:item.label,value:match?match.slice(("var="+item.id+",").length):""};});
@@ -63,6 +73,7 @@ ColumnLayout {
         C.TextField { id:mods; Layout.fillWidth:true; placeholderText:"ALT+SHIFT" }
         C.TextField { id:key; Layout.fillWidth:true; placeholderText:"Key" }
         C.TextField { id:dispatch; Layout.fillWidth:true; placeholderText:"Action,argument" }
+        BarButton{theme:editor.theme;label:"Record chord";selected:editor.recording;onClicked:{editor.recording=true;recorder.forceActiveFocus()}}
         BarButton {
             theme:editor.theme; label:"Add"
             enabled:!!key.text.trim()&&!!dispatch.text.trim()
@@ -72,6 +83,13 @@ ColumnLayout {
             }
         }
     }
+    Rectangle {
+        id:recorder
+        Layout.fillWidth:true;Layout.preferredHeight:visible?36:0;visible:editor.recording;color:editor.theme.surface;radius:6
+        focus:true;Keys.onPressed:event=>editor.recordKey(event)
+        Text {anchors.centerIn:parent;text:"Press a chord · Escape cancels";color:editor.theme.foreground;font.family:editor.theme.font}
+    }
+    Label {text:"Existing compositor shortcuts may be intercepted before the recorder receives them. You can always enter the keysym manually."}
     C.ScrollView {
         Layout.fillWidth:true; Layout.preferredHeight:300
         C.TextArea {
@@ -82,6 +100,8 @@ ColumnLayout {
     }
     RowLayout {
         BarButton {theme:editor.theme; label:"Reset draft"; onClicked:{source.text=editor.loaded;editor.readLeaders();}}
+        BarButton {theme:editor.theme;label:"Copy draft";onClicked:Quickshell.clipboardText=source.text}
+        BarButton {theme:editor.theme;label:"Import clipboard draft";onClicked:{source.text=Quickshell.clipboardText;editor.readLeaders();editor.message="Imported as a draft only; inspect before saving."}}
         BarButton {theme:editor.theme; label:"Reload"; enabled:!worker.running;onClicked:editor.request("shortcuts-load")}
         Item {Layout.fillWidth:true}
         BarButton {theme:editor.theme;label:"Validate & save";selected:true;enabled:!worker.running&&source.text!==editor.loaded;onClicked:editor.request("shortcuts-save",[source.text])}

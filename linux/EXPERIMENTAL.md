@@ -175,3 +175,7 @@ The shared style editor has visual terminal and quick-settings previews with typ
 ## Opt-in automation lifecycle
 
 Rules support bounded activation delay/cooldown using one deadline timer and reversible theme selection alongside DND/panel effects. Theme rules remember the prior theme and do not deliberately override a subsequent manual choice on expiry. A configured startup preset may launch reviewed apps in a selected layout; default disabled. Automatic gaming replay is opt-in and restricted to exact configured game matching; the backend records a systemd invocation ID and stops only the capture it owns. Portal selection may still require interaction; this is not a verified silent recording path. Both automatic workflows are disabled by default. Full display/audio/input/power automation and hardware validation remain incomplete.
+
+## Final source coverage update
+
+Added chord capture and clipboard draft import/export, optional UPower battery and on-demand brightness controls. Battery and suspend default disabled until the relevant backend/hardware is verified. See REQUIREMENTS_STATUS.md for the consolidated checklist and exact remaining limitations. Source-level JavaScript/config checks passed (16), but the latest branch has not run on the VM. No mandatory dependencies added and no automatic privileged actions enabled.

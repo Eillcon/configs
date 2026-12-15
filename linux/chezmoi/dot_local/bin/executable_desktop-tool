@@ -612,6 +612,10 @@ def action(kind, args):
         return action("preset",[preset]) if preset else "Automatic preset restoration disabled"
     elif kind == "audio-routes":
         return json.dumps(audio_routes())
+    elif kind == "brightness-list":
+        return json.dumps(brightness_devices())
+    elif kind == "brightness-set":
+        return brightness_set(args[0],args[1])
     elif kind == "audio-route":
         return audio_route(args[0],args[1],args[2])
     elif kind == "history":
@@ -798,6 +802,23 @@ def extract(name,mode):
         result["surface"]="#"+''.join(f'{min(255,v+18):02X}' for v in rgb(result["background"]))
     return result
 
+def brightness_devices():
+    lines=run("brightnessctl","-m","-c","backlight").splitlines()
+    result=[]
+    for line in lines:
+        fields=line.split(",")
+        if len(fields)==5 and fields[1]=="backlight" and re.fullmatch(r"[0-9]+%",fields[3]):
+            result.append({"name":fields[0],"percent":int(fields[3][:-1])})
+    return result
+
+def brightness_set(device,percent):
+    if not percent.isdecimal() or not 5<=int(percent)<=100:
+        raise ValueError("Choose brightness between 5 and 100 percent")
+    if not any(d["name"]==device for d in brightness_devices()):
+        raise ValueError("Backlight device no longer available")
+    run("brightnessctl","-c","backlight","-d",device,"set",percent+"%")
+    return json.dumps(brightness_devices())
+
 def audio_routes():
     """Use Pulse-compatible stream IDs, not PipeWire object IDs."""
     def objects(kind):
@@ -851,7 +872,12 @@ def gaming_replay(operation):
         if recording_status() in ("active","activating"):
             recording("stop")
         raise ValueError("Cannot verify automatic capture ownership")
-    atomic_text(owner,token+"\n")
+    try:
+        atomic_text(owner,token+"\n")
+    except Exception:
+        if invocation()==token and recording_status() in ("active","activating"):
+            recording("stop")
+        raise
     return result
 
 def recording_info():

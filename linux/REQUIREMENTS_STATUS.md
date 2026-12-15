@@ -1,31 +1,43 @@
 # Requirements coverage — experimental/full-desktop
 
-Against Desktop_Design_Requirements.md. Candidate code exists, not proof of acceptance. Earlier regression success at 0faacbf does not validate the later commits.
+Against Desktop_Design_Requirements.md, including the visual design examples. Source implementations are candidates, not proof of live acceptance. The last confirmed complete VM suite was 1a43534, followed by successful deployment of 13dfec9. Subsequent commits have not been tested on the VM. Sixteen source-level JavaScript/configuration checks ran successfully in the connector runtime; this does not establish Python, Qt, Mango or hardware compatibility.
 
-| Section | Implemented or partially implemented | Outstanding |
+| Section | Candidate source coverage | Remaining / blocked |
 |---|---|---|
-| Foundation, architecture | Arch/Mango/Quickshell/Foot/chezmoi, existing C theme engine, modular pages and scripts | Reproducibility on fresh physical install |
-| Panel and desktop | Workspace pills, tray, controls, calendar, central activity pills, configurable panel padding/spacing | Full panel layout, every configurable widget and activity |
-| Windows and workspaces | Layouts, overview, explicit launch presets, save/inspect assignments | Accurate restoration and automatic session restore |
-| Launcher | Apps, actions, bounded file/project search, calculator, units, symbols, game search, persistent rank | Full end-to-end keyboard/accessibility and provider coverage |
-| Notifications and island | Notification history, DND and profile rules, central clock/media/Pomodoro/gaming/volume/mic/notification activity pills | Remaining event providers (capture, transfers, recording, battery, brightness, USB, updates, privacy), hover expansion and visual acceptance |
-| Audio and media | MPRIS, stream mixer, optional local lyrics | Per-app routing, DSP, EQ and full controls |
-| Theme | Central engine, dynamic picker, create/import/export/archive, palette editing/extraction and style | All app adapters, animated/per-output wallpapers and schedules |
-| Capture and privacy | Screenshots, gallery, optional annotation/OCR/color picker, recording controls | Isolated-window capture, advanced annotation/redaction, privacy attribution, replay validation |
-| Profiles and automation | Base/modifier state, DND rules, gaming detection | General action engine, delays, reversible rules and schedules |
-| Gaming | Steam/manual/exported shortcuts, optional launch flags, controller UI | Complete provider discovery, automatic replay/overlay lifecycle, per-game compatibility |
-| Phone | Paired-device list, explicit file/text share | Remote controls, transfer history, platform capability tests |
-| Maintenance | Queries, confirmed native package operations, pre-upgrade snapshot gate, storage estimates, diagnostics, Git patches | Scheduled updates, retention, cleanup, safe restore/backup |
-| Input | Shortcut editor, provisional direct test shortcuts, configurable modifier groups and conflict checks | Physical remap, contextual keys, final modifier decision |
-| Terminal and apps | Existing terminal appearance and core theme adapters | Remaining application adapters, art customization |
-| Acceptance | Existing offline suites and added unit cases | Rerun on latest revision, live validation and physical benchmarking |
+| Foundation | Arch/Mango/Quickshell/Foot/chezmoi; C theme engine; modular pages; guarded bootstrap | Fresh physical installation and full reproducibility |
+| Panel | Reorderable left/center/right modules; workspace names, top/bottom, width, height, opacity, radius, output filter, fullscreen; unified popup placement and sidebar | True narrow exclusive-zone placement, arbitrary module actions, full auto-hide/hover and animations; rendered validation |
+| Workspaces | Layout selection, overview, presets, save/inspect/preview/restore exact existing app assignments; optional startup preset | Multi-monitor/multi-tag/duplicate window restoration; automatic capture of complete app launch/layout state |
+| Launcher | Apps, actions, file/project/game/unit/symbol/web/command/preset search, clipboard, shortcut reference, ranking, shorthand demo prefixes | General cross-category external search, full contextual result operations and accessibility validation |
+| Island & notifications | Clock/media/timer/gaming/audio/notification/recording/privacy/battery pills; expanded media popup; persistent opt-in history, DND | Hover expansion, notification action previews inside island, direct brightness/USB/transfer/update lifecycle, battery hardware and timing checks |
+| Audio & media | MPRIS metadata/art/controls, seek/repeat/shuffle/local lyrics; mixer, Pulse-compatible routing, shell volume caps | DSP/AutoEQ/compressor/limiter/noise gate/suppression, balance and persistent route profiles; select and test DSP/lyrics backends |
+| Themes | Native coordinated engine, visual palette and style controls, import/export/archive, wallpaper collections/rotation/per-output/animation, profile/time rules, app export drafts | Supported live Zed/Brave/GTK/Qt adapters, login manager, icon/cursor/effects expansion, sunrise/sunset; app compatibility and rendering |
+| Capture & privacy | Region/output/window rectangle, gallery, native annotation with crop/redaction/undo, OCR language/editable result, colour formats, recording/replay, PipeWire capture link attribution | Isolated-window capture, complete colour history/magnifier, accurate blur preview, recording quality/source/pause variants, direct device attribution; renderer/portal/encoder verification |
+| Profiles & automation | Base + stackable modifiers; priority, reversible DND/panel/theme, delay/cooldown, app/time/workspace/network/Bluetooth/timer conditions and session history | All requested trigger/action types, manual test UI, privileged or disruptive operations; solar/device/idle/power/display/audio/input rule validation |
+| Gaming | Steam/exported provider shortcuts/manual games; per-game args/environment, GameMode/MangoHud/FPS presets; opt-in owned replay lifecycle; controller background and test UI | Full provider databases, running-game optimization and overlay control, vibration/deadzones/compatibility, physical gaming/encoder validation |
+| Phone | Reachable paired device selection, multiple file/text share, optional private share-request metadata | Incoming/progress/history completion, remote controls, iOS limitations and actual pairing |
+| Maintenance | Package queries/orphans/cache preview, guarded native operations, opt-in scheduled read-only checks, storage estimates, checkpoint/diff, native restore, manual snapshot request, committed config export | Full update scheduling/retention, cleanup/duplicate recovery, system rollback and external personal-data backup; explicit storage and bootloader configuration |
+| Input | Provisional shortcuts, configurable modifier groups, searchable reference, raw editor, chord recording and clipboard draft import/export | Final keyboard scheme, native modal/contextual shortcuts, game whitelist, physical remapping backend |
+| Power & devices | Guarded suspend, optional UPower battery and brightnessctl controls | Physical resume, monitor DDC, device/transfer lifecycle |
+| Terminal & apps | Existing Foot/Starship/Fastfetch and central theme adapters | Full custom ASCII/animated artwork editor and unsupported app appearance |
+| Acceptance | Existing regression suite plus new source tests | Current revision's complete VM regression, live rendering, all feature checks, measurements, physical NVIDIA and 180 Hz testing |
 
-## Consolidated acceptance
+## Single consolidated validation pass
 
-1. Snapshot VM if available. Log out of Mango before updating the linked checkout. Do not update the physical host.
-2. In the VM SSH session, inspect git status, then run `git pull --ff-only`, `./check.sh --all`, and only if successful `./bootstrap.sh` from linux/.
-3. Log in to Mango and run `quickshell log --tail 100 --no-color` from Foot (not an SSH shell without Wayland environment). Run the existing performance sampler `./tests/C/sample.sh 30` from linux/.
-4. In one live pass: keyboard-only launcher/shortcuts; workspace overview and layouts; panel/tray/calendar; display rollback/confirm; theme switch/editor; notification/DND/timer; media/audio; clipboard opt-in and clearing; capture/gallery/OCR; game list/controller; phone; diagnostics/package queries/recovery read-only. Check logs after the pass. Optional packages and hardware absence are recorded as blocked, not passed. Do not perform a package upgrade, rollback or deletion merely to test UI.
-5. Physical-only checks include NVIDIA/VRR, real monitor layouts, Bluetooth/Wi-Fi, controller, actual games, encoder and iPhone compatibility. Compare idle CPU/RAM and gaming performance with a controlled baseline before migration.
+1. Preserve the VM snapshot and review the checkout for local edits. Log out of Mango before pulling linked QML files. Main and the physical host remain untouched.
+2. From the VM SSH session:
 
-No fixed performance result or complete acceptance is asserted.
+```sh
+cd ~/Projects/configs/linux
+git status --short
+git pull --ff-only && ./check.sh --all && ./bootstrap.sh
+```
+
+If any step fails, do not deploy or migrate. Keep the full error output and fix the batch together.
+
+3. Log into Mango and check the actual running instance (Quickshell logs may otherwise show a dead instance). Run the 30-second sampler once after idle. Test with the provisional direct shortcuts and settings sidebar. Validate each row above as a batch rather than requiring individual approvals. Optional package/hardware absence is blocked, not passed.
+4. Do not test shutdown, suspend, privileged updates, recording, destructive cleanup, snapshots, pairing or external backups without explicit choice and appropriate safeguards. Automatic replay, startup preset, suspend, update timer and battery integration default disabled. Verify the actual portal and encoder before starting capture.
+5. In the final grilling session compare visual appearance at normal/narrow sizes and each theme, responsiveness, keyboard workflow, actual functionality, process/memory/CPU/GPU costs, and source ownership. Then test on physical NVIDIA hardware and a fresh machine before considering migration.
+
+## Technical limits and decisions
+
+No DSP stack, physical input remapper, display manager, new backup daemon or mandatory dependencies were selected without approval. The repository contains optional backend integrations and explicit native workflows rather than simulated functionality. Some of the requested features cannot be considered complete until these decisions and hardware checks are made. The branch is not migration-ready.

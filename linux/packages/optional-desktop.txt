@@ -9,3 +9,7 @@
 # Gaming: gamemode mangohud (provider installation separate)
 # Wallpaper color extraction: imagemagick
 # Recording/replay: gpu-screen-recorder (verify portal and encoder support first)
+
+# Laptop brightness: brightnessctl; battery: upower (enable power.battery in desktop.json)
+# Per-stream audio routing: libpulse (pactl); uses existing PipeWire-Pulse server
+# Native capture annotation: imagemagick (same optional dependency as palette extraction), suitable installed font

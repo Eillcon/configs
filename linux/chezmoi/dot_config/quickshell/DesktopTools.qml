@@ -27,7 +27,7 @@ ColumnLayout {
     property string pendingPackage: ""
     readonly property string helper: Quickshell.env("HOME") + "/.local/bin/desktop-tool"
     readonly property var sections: [
-        {id:"workspace",name:"Workspaces"}, {id:"media",name:"Media"}, {id:"mixer",name:"Mixer"},
+        {id:"workspace",name:"Workspaces"}, {id:"media",name:"Media"}, {id:"mixer",name:"Mixer"}, {id:"energy",name:"Power & brightness"},
         {id:"clipboard",name:"Clipboard"}, {id:"capture",name:"Capture"}, {id:"timer",name:"Pomodoro"},
         {id:"profiles",name:"Profiles"}, {id:"games",name:"Games"}, {id:"controller",name:"Controller"},
         {id:"phone",name:"Phone"}, {id:"system",name:"Diagnostics"}, {id:"packages",name:"Packages"}, {id:"storage",name:"Storage"}, {id:"recovery",name:"Recovery"},
@@ -114,6 +114,7 @@ ColumnLayout {
             id: body; width: parent.width; spacing: 12
             Label {text:tools.sections.find(section=>section.id===tools.page)?.name??"";font.pointSize:tools.theme.size+6;font.bold:true}
             Rectangle {Layout.fillWidth:true;Layout.preferredHeight:1;color:tools.theme.surface}
+            Loader {Layout.fillWidth:true;active:tools.page==="energy";visible:active;sourceComponent:EnergyPage{theme:tools.theme}}
             Loader {
                 Layout.fillWidth: true
                 active: tools.page === "theme"

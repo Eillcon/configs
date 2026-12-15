@@ -50,6 +50,11 @@ ColumnLayout {
         C.SpinBox {from:0;to:3000;stepSize:50;value:Number(preferences.panel.autoHideDelayMs??350);onValueModified:editor.editPanel("autoHideDelayMs",value)}
     }
     Label {text:"Auto-hide reveals the panel at its screen edge without reserving desktop space."}
+    RowLayout {
+        C.CheckBox {text:"Floating groups";checked:preferences.panel.floatingGroups!==false;onToggled:editor.editPanel("floatingGroups",checked)}
+        C.CheckBox {text:"Launcher icon";checked:preferences.panel.showLauncher!==false;onToggled:editor.editPanel("showLauncher",checked)}
+        C.CheckBox {text:"Window title";checked:preferences.panel.showTitle!==false;onToggled:editor.editPanel("showTitle",checked)}
+    }
     Label {text:"Panel click actions (launcher, title and notifications)"}
     Repeater {
         model:["launcher","title","notes"]

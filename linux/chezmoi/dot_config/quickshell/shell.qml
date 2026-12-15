@@ -423,20 +423,41 @@ ShellRoot {
                 height:parent.height
                 visible:panel.expanded
                 property color base:root.theme.background
-                color:Qt.rgba(base.r,base.g,base.b,Math.max(0,Math.min(1,Number(prefs.panel.opacity??1))))
+                readonly property bool floatingGroups: prefs.panel.floatingGroups !== false
+                readonly property color groupColor: Qt.rgba(base.r,base.g,base.b,Math.max(0,Math.min(1,Number(prefs.panel.opacity??1))))
+                readonly property int groupPadding: Math.max(0,Math.min(12,Number(prefs.panel.groupPadding??6)))
+                color: floatingGroups ? "transparent" : groupColor
                 radius:Math.max(0,Math.min(height/2,Number(prefs.panel.radius??0)))
                 Item {
                     id:panelContent
                     anchors.fill:parent
-                    anchors.leftMargin:Math.max(0,Math.min(24,Number(prefs.panel.padding??8)))
+                    anchors.leftMargin:Math.max(0,Math.min(24,Number(prefs.panel.padding??8))) + (panelSurface.floatingGroups ? panelSurface.groupPadding : 0)
                     anchors.rightMargin:anchors.leftMargin
+                    Rectangle {
+                        visible: panelSurface.floatingGroups && leftGroup.width > 0
+                        x: leftGroup.x - panelSurface.groupPadding
+                        width: leftGroup.width + 2 * panelSurface.groupPadding
+                        height: Math.min(parent.height - 4, Math.max(28,leftGroup.height + 6))
+                        anchors.verticalCenter: parent.verticalCenter
+                        radius: Math.min(height/2,Number(prefs.panel.radius??16))
+                        color: panelSurface.groupColor
+                    }
+                    Rectangle {
+                        visible: panelSurface.floatingGroups && rightGroup.width > 0
+                        x: rightGroup.x - panelSurface.groupPadding
+                        width: rightGroup.width + 2 * panelSurface.groupPadding
+                        height: Math.min(parent.height - 4, Math.max(28,rightGroup.height + 6))
+                        anchors.verticalCenter: parent.verticalCenter
+                        radius: Math.min(height/2,Number(prefs.panel.radius??16))
+                        color: panelSurface.groupColor
+                    }
                     PanelStrip {id:leftGroup;anchors.left:parent.left;anchors.verticalCenter:parent.verticalCenter;widgets:root.panelGroups.left;components:panel.widgets;zone:"left";spacing:Number(prefs.panel.spacing??4)}
                     PanelStrip {id:rightGroup;anchors.right:parent.right;anchors.verticalCenter:parent.verticalCenter;widgets:root.panelGroups.right;components:panel.widgets;zone:"right";spacing:Number(prefs.panel.spacing??4)}
                     PanelStrip {
                         id:centerGroup
                         anchors.centerIn:parent
                         widgets:root.panelGroups.center;components:panel.widgets;zone:"center";spacing:Number(prefs.panel.spacing??4)
-                        opacity:x>=leftGroup.width+4 && x+width<=rightGroup.x-4?1:0
+                        opacity:x>=leftGroup.width+panelSurface.groupPadding+4 && x+width<=rightGroup.x-panelSurface.groupPadding-4?1:0
                         enabled:opacity>0
                     }
                 }

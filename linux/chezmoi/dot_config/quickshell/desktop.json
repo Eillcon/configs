@@ -1,9 +1,9 @@
 {
   "panel": {
-    "height": 30,
+    "height": 38,
     "permanentWorkspaces": 4,
-    "showLauncher": true,
-    "showTitle": true,
+    "showLauncher": false,
+    "showTitle": false,
     "showTray": true,
     "showStatus": true,
     "showNotes": true,
@@ -31,11 +31,11 @@
     "position": "top",
     "widthPercent": 100,
     "opacity": 1,
-    "radius": 0,
+    "radius": 16,
     "groups": {
       "left": [
-        "launcher",
         "workspaces",
+        "launcher",
         "title"
       ],
       "center": [
@@ -51,7 +51,9 @@
     "workspaceNames": {},
     "autoHide": false,
     "autoHideDelayMs": 350,
-    "actions": {}
+    "actions": {},
+    "floatingGroups": true,
+    "groupPadding": 6
   },
   "search": {
     "roots": [],

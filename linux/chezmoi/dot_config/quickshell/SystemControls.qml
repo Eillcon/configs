@@ -11,7 +11,7 @@ ColumnLayout {
     spacing: 8
 
     function focusSection() {
-        const index = ["audio", "network", "bluetooth"].indexOf(section);
+        const index = ["audio", "network", "bluetooth", "display"].indexOf(section);
         sections.itemAt(Math.max(0, index))?.forceActiveFocus();
     }
 
@@ -31,7 +31,8 @@ ColumnLayout {
             model: [
                 { name: "audio", label: qsTr("Audio") },
                 { name: "network", label: qsTr("Network") },
-                { name: "bluetooth", label: qsTr("Bluetooth") }
+                { name: "bluetooth", label: qsTr("Bluetooth") },
+                { name: "display", label: qsTr("Display") }
             ]
             BarButton {
                 theme: controls.theme
@@ -52,13 +53,13 @@ ColumnLayout {
         clip: true
         contentWidth: width
         contentHeight: sectionBody.implicitHeight
-        implicitHeight: Math.min(202, contentHeight)
+        implicitHeight: Math.min(controls.section === "display" ? 570 : 202, contentHeight)
         boundsBehavior: Flickable.StopAtBounds
         Loader {
             id: sectionBody
             width: body.width
             sourceComponent: controls.section === "network" ? networks
-                : controls.section === "bluetooth" ? bluetooth : audio
+                : controls.section === "bluetooth" ? bluetooth : controls.section === "display" ? displays : audio
             onLoaded: body.contentY = 0
         }
     }
@@ -68,6 +69,11 @@ ColumnLayout {
         BarButton { theme: controls.theme; label: qsTr("Themes"); onClicked: controls.menuRequested("themes") }
         BarButton { theme: controls.theme; label: qsTr("Power"); onClicked: controls.menuRequested("power") }
         BarButton { theme: controls.theme; label: qsTr("Notifications"); onClicked: controls.menuRequested("notes") }
+    }
+
+    Component {
+        id: displays
+        DisplaySettings { theme: controls.theme }
     }
 
     Component {

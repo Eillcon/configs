@@ -11,6 +11,7 @@ trap 'rm -rf -- "$tmp"' EXIT
 export HOME="$tmp" XDG_CONFIG_HOME="$tmp/.config" XDG_STATE_HOME="$tmp/.local/state" XDG_CACHE_HOME="$tmp/.cache"
 chezmoi --mode file --source "$PWD/chezmoi" --destination "$HOME" apply
 chezmoi --mode file --source "$PWD/chezmoi" --destination "$HOME" verify
+python -B -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "$HOME/.local/bin/display-settings"
 cc -std=c17 -O2 -Wall -Wextra -Wpedantic -Werror theme-engine/theme.c -o "$tmp/theme"
 for file in "$XDG_CONFIG_HOME"/quickshell/*.qml; do
     /usr/lib/qt6/bin/qmlformat "$file" >/dev/null

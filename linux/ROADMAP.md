@@ -22,6 +22,8 @@ The later dark preference, default-app profile and static link deployment requir
 
 Middle-click interception has been removed; Bluetooth and display tools are now declared. The optional Yazi palette adapter and updated manifest require new regression testing. Physical Bluetooth pairing, 180 Hz, gaming and comparable bare-metal idle measurements remain unverified.
 
+Native display controls now replace Wdisplays in the manifest. Offline backend tests cover transaction and validation logic; live mode switching, rollback, multi-output layout and persistence need a new VM/physical trial. Do not remove the installed Wdisplays until the new page is verified.
+
 ### v0.1 VM checks
 
 - The dependency list resolves against the local stock Arch `core` and `extra` sync metadata. The clean Arch trial booted to Mango, launched Foot, started the rescue configuration from a TTY, and passed lock/unlock; unlock was slightly delayed. All 25 packages in the trial manifest were installed. `./check.sh --all` passed, including rescue configuration validation without a generated theme, stock Foot config validation, disabled Mango watchers, recovery/restore coverage, theme isolation and the Quickshell suites (32 passed).

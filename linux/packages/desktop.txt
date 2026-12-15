@@ -16,12 +16,12 @@ networkmanager
 noto-fonts
 pipewire
 pipewire-pulse
+python
 qt6-declarative
 qt6-imageformats
 quickshell
 starship
 ttf-jetbrains-mono-nerd
-wdisplays
 wireplumber
 wlr-randr
 xdg-desktop-portal-gtk

@@ -22,6 +22,7 @@ ShellRoot {
     })).sort((a, b) => a.name.localeCompare(b.name))
     readonly property var launcherActions: [
         { action: "controls", label: "System controls", name: "system controls", words: "system controls settings audio network bluetooth" },
+        { action: "display", label: "Display settings", name: "display settings", words: "display settings monitor resolution refresh rate scale orientation" },
         { action: "notes", label: "Notifications", name: "notifications", words: "notifications history" },
         { action: "themes", label: "Choose a theme", name: "choose a theme", words: "choose a theme wallpaper appearance" },
         { action: "calendar", label: "Calendar", name: "calendar", words: "calendar date day month today" }
@@ -126,6 +127,7 @@ ShellRoot {
         }
         function network(): void { root.controlSection = "network"; root.openShortcut("controls"); }
         function bluetooth(): void { root.controlSection = "bluetooth"; root.openShortcut("controls"); }
+        function display(): void { root.controlSection = "display"; root.openShortcut("controls"); }
         function calendar(): void { root.openShortcut("calendar"); }
         function tray(): void { root.openShortcut("tray"); }
         function reloadCompositor(): void { root.dispatch("reload_config"); }
@@ -301,14 +303,14 @@ ShellRoot {
         readonly property bool clickAway: launcherOpen || calendarOpen
         readonly property int popupHeight: Math.max(1, Math.min((screen?.height ?? 800) - root.panelHeight - 12,
             root.menu === "themes" ? 218 : launcherOpen ? 400 : calendarOpen ? 276 : root.menu === "notes" ? 330
-            : root.menu === "controls" ? Math.max(118, Math.min(292, (controls.item?.implicitHeight ?? 100) + root.theme.padding * 2 + 34))
+            : root.menu === "controls" ? Math.max(118, Math.min(root.controlSection === "display" ? 660 : 292, (controls.item?.implicitHeight ?? 100) + root.theme.padding * 2 + 34))
             : root.menu === "tray" ? 118 : 180))
         anchors { top: true; right: true; left: overlay.clickAway; bottom: overlay.clickAway }
         margins { top: overlay.clickAway ? 0 : root.panelHeight + 6; right: overlay.clickAway ? 0 : 6 }
         implicitWidth: minWidth()
         implicitHeight: popupHeight
         function minWidth() {
-            const preferred = root.menu === "themes" ? 640 : calendarOpen ? 344 : root.menu === "tray" ? 300 : 480;
+            const preferred = root.menu === "themes" ? 640 : calendarOpen ? 344 : root.menu === "tray" ? 300 : root.menu === "controls" && root.controlSection === "display" ? 610 : 480;
             return Math.max(1, Math.min(preferred, (screen?.width ?? preferred + 20) - 20));
         }
         exclusionMode: ExclusionMode.Ignore
@@ -424,6 +426,7 @@ ShellRoot {
                                 root.dispatch("view," + result.workspace + ",0");
                                 root.menu = "";
                             } else if (result.action === "controls") root.openControls("audio", root.menuScreen);
+                            else if (result.action === "display") root.openControls("display", root.menuScreen);
                             else root.toggleMenu(result.action, root.menuScreen);
                         }
                         onDismissed: root.menu = ""

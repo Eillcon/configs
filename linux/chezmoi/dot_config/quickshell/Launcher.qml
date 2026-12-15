@@ -12,7 +12,13 @@ FocusScope {
     property var clipboardEntries: []
     property var ranking: ({})
     property var externalResults: []
-    readonly property var externalQuery: /^(file|project|game|symbol|unit|web|command|preset):\s*(.*)$/i.exec(search.text.trim())
+    readonly property string normalizedQuery: {
+        const input=search.text.trim();
+        const match=/^([\/>@#.:?])\s+(.*)$/.exec(input);
+        if(!match)return input;
+        return ({"/":"file",">":"action","@":"project","#":"game",".":"symbol",":":"clipboard","?":"workspace"})[match[1]]+": "+match[2];
+    }
+    readonly property var externalQuery: /^(file|project|game|symbol|unit|web|command|preset):\s*(.*)$/i.exec(normalizedQuery)
     readonly property string externalRequest: externalQuery ? search.text.trim() : ""
     signal searchRequested(string kind, string query, string request)
     onExternalRequestChanged: {
@@ -37,7 +43,7 @@ FocusScope {
     signal powerRequested(string action)
 
     readonly property var results: {
-        const input = search.text.trim();
+        const input = normalizedQuery;
         if (externalQuery) return externalResults;
         if (/^clipboard:/i.test(input)) {
             const query = input.slice(10).trim().toLowerCase();
@@ -80,9 +86,9 @@ FocusScope {
         spacing: 8
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 34
+            implicitHeight: 44
             color: launcher.theme.surface
-            radius: launcher.theme.radius
+            radius: Math.max(8,launcher.theme.radius)
             border.color: launcher.theme.accent
             border.width: search.activeFocus ? 1 : 0
             TextInput {
@@ -116,13 +122,19 @@ FocusScope {
                 anchors.left: search.left
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !search.text
-                text: qsTr("Search apps, actions, file:, game:, symbol:, unit:…")
+                text: qsTr("Search apps, files, settings and commands…")
                 color: launcher.theme.muted
                 font.family: launcher.theme.font
                 font.pointSize: launcher.theme.size
             }
         }
 
+        Text {
+            Layout.fillWidth:true
+            text: " / Files    > Actions    = Calculate    @ Projects    # Games    : Clipboard    ? Workspaces"
+            font.family:launcher.theme.font;font.pointSize:Math.max(8,launcher.theme.size-1)
+            color:launcher.theme.muted;elide:Text.ElideRight
+        }
         ListView {
             id: list
             Layout.fillWidth: true
@@ -145,7 +157,8 @@ FocusScope {
                 required property var modelData
                 required property int index
                 width: list.width
-                height: 30
+                height: 36
+                radius:6
                 color: list.currentIndex === index || mouse.containsMouse ? launcher.theme.surface : "transparent"
                 Rectangle {
                     width: 3

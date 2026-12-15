@@ -205,7 +205,7 @@ ShellRoot {
     function islandActivities(screen) {
         if (prefs.panel.showActivities === false) return [];
         const items = [];
-        if (notificationPreview.current && previewScreen === screen) items.push({id:"notifications",label:notificationPreview.current.summary || "Notification",action:"notes",transient:true});
+        if (notificationPreview.current && previewScreen === screen) items.push({id:"notifications",label:notificationPreview.current.title || "Notification",action:"notes",transient:true});
         if (audioActivity) items.push({id:"audio",label:audioActivity,action:"audio",transient:true});
         if (desktopActivity.remaining > 0) items.push({id:"timer",label:(desktopActivity.paused ? "Paused " : "Focus ") + desktopActivity.timerLabel(),action:"timer"});
         if (playingMedia) items.push({id:"media",label:"▶ " + (playingMedia.trackTitle || playingMedia.identity || "Media"),action:"media"});
@@ -214,7 +214,7 @@ ShellRoot {
     }
     function openIsland(action,screen) {
         if (action === "audio") { openControls("audio",screen); return; }
-        if (action === "calendar" || action === "notes") { toggleMenu(action,screen); return; }
+        if (action === "calendar" || action === "notes" || action === "media") { toggleMenu(action,screen); return; }
         menuScreen=screen;
         if (menu === "tools" && toolPage === action) menu="";
         else openTools(action);
@@ -405,17 +405,19 @@ ShellRoot {
         visible: root.menu !== ""
         readonly property bool launcherOpen: root.menu === "apps"
         readonly property bool calendarOpen: root.menu === "calendar"
-        readonly property bool clickAway: launcherOpen || calendarOpen || root.menu === "themes"
+        readonly property bool clickAway: true
+        readonly property bool centered: launcherOpen || root.menu === "themes" || root.menu === "tools" || (root.menu === "controls" && root.controlSection === "display")
+        readonly property bool topCentered: calendarOpen || root.menu === "media"
         readonly property int popupHeight: Math.max(1, Math.min((screen?.height ?? 800) - root.panelHeight - 12,
-            root.menu === "themes" ? 400 : launcherOpen ? 400 : calendarOpen ? 276 : root.menu === "notes" ? 330
+            root.menu === "themes" ? 440 : launcherOpen ? 430 : calendarOpen ? 276 : root.menu === "media" ? 300 : root.menu === "notes" ? 410
             : root.menu === "controls" ? Math.max(118, Math.min(root.controlSection === "display" ? 660 : 292, (controls.item?.implicitHeight ?? 100) + root.theme.padding * 2 + 34))
-            : root.menu === "tools" ? 650 : root.menu === "tray" ? 118 : 180))
+            : root.menu === "tools" ? 720 : root.menu === "tray" ? 118 : 180))
         anchors { top: true; right: true; left: overlay.clickAway; bottom: overlay.clickAway }
         margins { top: overlay.clickAway ? 0 : root.panelHeight + 6; right: overlay.clickAway ? 0 : 6 }
         implicitWidth: minWidth()
         implicitHeight: popupHeight
         function minWidth() {
-            const preferred = root.menu === "themes" ? 640 : calendarOpen ? 344 : root.menu === "tray" ? 300 : root.menu === "tools" ? 760 : root.menu === "controls" && root.controlSection === "display" ? 610 : 480;
+            const preferred = root.menu === "themes" ? 720 : launcherOpen ? 620 : calendarOpen ? 344 : root.menu === "media" ? 420 : root.menu === "tray" ? 300 : root.menu === "tools" ? 980 : root.menu === "controls" && root.controlSection === "display" ? 780 : 480;
             return Math.max(1, Math.min(preferred, (screen?.width ?? preferred + 20) - 20));
         }
         exclusionMode: ExclusionMode.Ignore
@@ -443,24 +445,23 @@ ShellRoot {
             id: frame
             width: overlay.clickAway ? overlay.minWidth() : parent.width
             height: overlay.clickAway ? Math.min(parent.height, overlay.popupHeight) : parent.height
-            x: overlay.clickAway ? (parent.width - width) / 2 : 0
-            y: overlay.launcherOpen || root.menu === "themes" ? Math.max(0, (parent.height - height) / 2)
-                : overlay.calendarOpen ? root.panelHeight + 6 : 0
+            x: overlay.centered || overlay.topCentered ? (parent.width-width)/2 : Math.max(0,parent.width-width-10)
+            y: overlay.centered ? Math.max(root.panelHeight+6,(parent.height-height)/2) : root.panelHeight+8
             color: root.theme.background
-            border.color: root.theme.accent
+            border.color: root.theme.muted
             border.width: 1
-            radius: root.theme.radius
+            radius: Math.max(0,Math.min(28,Number(prefs.panel.popupRadius ?? 14)))
             focus: true
             Keys.onEscapePressed: root.menu = ""
             MouseArea { anchors.fill: parent; enabled: overlay.clickAway }
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: root.theme.padding
-                spacing: 8
+                anchors.margins: Math.max(8,Math.min(24,Number(prefs.panel.popupPadding ?? 16)))
+                spacing: 12
                 RowLayout {
-                    visible: !overlay.clickAway
+                    visible: !overlay.launcherOpen && !overlay.calendarOpen && root.menu !== "themes"
                     Layout.fillWidth: true
-                    Text { Layout.fillWidth: true; text: ({ themes:"Themes", controls:"System", notes:"Notifications", power:"Power", tray:"System tray", tools:"Desktop tools"})[root.menu] || ""; color: root.theme.accent; font.family: root.theme.font; font.pointSize: root.theme.size + 2 }
+                    Text { Layout.fillWidth: true; text: ({ themes:"Themes", controls:root.controlSection==="display"?"Display settings":"Quick settings", notes:"Notifications", power:"Power", tray:"System tray", tools:"Desktop settings", media:"Now playing"})[root.menu] || ""; color: root.theme.accent; font.family: root.theme.font; font.pointSize: root.theme.size + 2 }
                     BarButton { theme: root.theme; label: "Close"; onClicked: root.menu = "" }
                 }
                 Loader {
@@ -577,6 +578,12 @@ ShellRoot {
                         onDismissed: root.menu = ""
                         onPowerRequested: action => root.runPower(action)
                     }
+                }
+                Loader {
+                    active:root.menu==="media"
+                    visible:active
+                    Layout.fillWidth:true;Layout.fillHeight:true
+                    sourceComponent:MediaPage {theme:root.theme;compact:true}
                 }
                 Loader {
                     active: root.menu === "tools"

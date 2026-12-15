@@ -143,3 +143,7 @@ The native Mango `var=` declarations near Key Bindings in `config.conf` control 
 ## Central activity island
 
 The clock is now a rounded theme-coloured pill. Playing MPRIS metadata, active timers, gaming state, notification summaries and transient output/mic changes appear as adjacent contextual pills, with click-to-open associated pages. Existing notifications still use the same preview/history and banner backend. `panel.island` in desktop.json controls individual sources, clock, date format, pill count, height, spacing and transient duration. `panel.padding`/`spacing` adjust panel geometry. Activity pills respect fullscreen panel visibility and space available between workspace and status groups. No additional process, dependencies or recurring polling; the only new timer runs once for an audio change. Still missing hover expansion, capture/recording/transfer/brightness/battery/privacy and other event sources, and live validation. This is a partial visual improvement, not a full panel replacement.
+
+## Visual design pass
+
+Centred command palette with the demonstrated shorthand prefixes, wider themed display/settings dialogs, unified rounded popup surfaces and outside-click dismissal, a sidebar-based settings dashboard, and an expanded centred now-playing panel. No added packages. The look follows the earlier design's dark palette, pill shapes, compact surfaces and restrained accent; colours continue to follow the selected theme. Rendered visual matching and live controls remain unverified.

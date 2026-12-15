@@ -22,7 +22,9 @@
       "spacing": 4,
       "height": 24,
       "transientMs": 2500
-    }
+    },
+    "popupRadius": 14,
+    "popupPadding": 16
   },
   "search": {
     "roots": [],

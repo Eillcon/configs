@@ -14,6 +14,7 @@ grep -q '^bind=.*switch_layout$' "$config"
 grep -q '^bind=.*restore_minimized$' "$config"
 
 # Parse only. Recognition does not prove overview scope or rendered results.
+mango -p -c <(printf 'var=test_leader,SUPER+CTRL\nbind=${test_leader},u,toggleoverview\n')
 for action in toggleoverview toggleworkspaceoverview,all setlayout,monocle restore_minimized; do
     mango -p -c <(printf 'bind=SUPER,u,%s\n' "$action")
 done

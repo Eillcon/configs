@@ -83,6 +83,17 @@ Item {
             compare(launcher.results.length, 0);
         }
 
+        function test_demo_prefixes() {
+            enterQuery("> audio");
+            compare(launcher.results.length,1);
+            compare(launcher.results[0].action,"controls");
+            enterQuery("? 5");
+            compare(launcher.results[0].workspace,5);
+            enterQuery(". omega");
+            tryCompare(requested,"count",1);
+            compare(requested.signalArguments[0][0],"symbol");
+        }
+
         function test_modifier_groups() {
             const input = "var=system_leader,SUPER+CTRL\nbind="+ "$"+"{system_leader},d,spawn,quickshell ipc call desktop display";
             compare(Shortcuts.readBindings(input)[0].detail,"Super+Ctrl+D");

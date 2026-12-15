@@ -70,23 +70,43 @@ ColumnLayout {
         color: tools.theme.foreground; placeholderTextColor: tools.theme.muted
         background: Rectangle { color: tools.theme.surface; radius: tools.theme.radius; border.color: tools.theme.accent; border.width: parent.activeFocus ? 1 : 0 }
     }
-    Flow {
-        Layout.fillWidth: true; spacing: 3
-        Repeater {
-            model: tools.sections
-            BarButton {
-                required property var modelData
-                theme: tools.theme; label: modelData.name; selected: tools.page === modelData.id
-                onClicked: tools.navigate(modelData.id)
+    RowLayout {
+        Layout.fillWidth:true;Layout.fillHeight:true;spacing:16
+        Rectangle {
+            Layout.preferredWidth:tools.width>=650?190:125
+            Layout.fillHeight:true
+            radius:10;color:tools.theme.surface
+            Flickable {
+                anchors.fill:parent;anchors.margins:8;clip:true;contentWidth:width;contentHeight:navigation.implicitHeight
+                ColumnLayout {
+                    id:navigation;width:parent.width;spacing:4
+                    Repeater {
+                        model:tools.sections
+                        Rectangle {
+                            required property var modelData
+                            Layout.fillWidth:true;implicitHeight:31;radius:6
+                            color:tools.page===modelData.id?tools.theme.accent:pointer.containsMouse?tools.theme.background:"transparent"
+                            activeFocusOnTab:true
+                            border.width:activeFocus?1:0;border.color:tools.theme.foreground
+                            Accessible.role:Accessible.Button;Accessible.name:modelData.name
+                            Accessible.onPressAction:tools.navigate(modelData.id)
+                            Keys.onReturnPressed:tools.navigate(modelData.id)
+                            Keys.onSpacePressed:tools.navigate(modelData.id)
+                            Text {anchors.fill:parent;anchors.leftMargin:9;anchors.rightMargin:5;verticalAlignment:Text.AlignVCenter;text:modelData.name;elide:Text.ElideRight;color:tools.page===modelData.id?tools.theme.background:tools.theme.foreground;font.family:tools.theme.font;font.pointSize:tools.theme.size}
+                            MouseArea {id:pointer;anchors.fill:parent;hoverEnabled:true;onClicked:tools.navigate(modelData.id)}
+                        }
+                    }
+                }
             }
         }
-    }
     Flickable {
         Layout.fillWidth: true; Layout.fillHeight: true; clip: true
         contentWidth: width; contentHeight: body.implicitHeight
         boundsBehavior: Flickable.StopAtBounds
         ColumnLayout {
-            id: body; width: parent.width; spacing: 8
+            id: body; width: parent.width; spacing: 12
+            Label {text:tools.sections.find(section=>section.id===tools.page)?.name??"";font.pointSize:tools.theme.size+6;font.bold:true}
+            Rectangle {Layout.fillWidth:true;Layout.preferredHeight:1;color:tools.theme.surface}
             Loader {
                 Layout.fillWidth: true
                 active: tools.page === "theme"
@@ -258,7 +278,7 @@ ColumnLayout {
                     required property var modelData
                     Layout.fillWidth: true
                     implicitHeight: detail.implicitHeight + 12
-                    radius: tools.theme.radius; color: tools.theme.surface
+                    radius: 8; color: tools.theme.surface
                     RowLayout {
                         id: detail; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 6
                         ColumnLayout {
@@ -275,6 +295,7 @@ ColumnLayout {
             Label { visible: !!tools.message; text: tools.message; color: tools.theme.accent }
             BarButton { theme: tools.theme; visible: !!tools.message; label: "Copy result"; onClicked: Quickshell.clipboardText = tools.message }
         }
+    }
     }
     RowLayout {
         Layout.fillWidth: true

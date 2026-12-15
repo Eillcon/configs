@@ -1,4 +1,5 @@
-#define _POSIX_C_SOURCE 200809L
+#define _GNU_SOURCE
+#include <sys/file.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -31,13 +32,32 @@ static int init_paths(void)
     else
         return 1;
 
-    return length < 0 || length >= (int)sizeof(theme_dir);
+    return length < 0 || length >= (int)sizeof(theme_dir) || theme_dir[0] != '/';
+}
+
+static int valid_name(const char *name)
+{
+    return *name && strlen(name) <= NAME_MAX &&
+        strspn(name, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") == strlen(name);
+}
+
+static int regular_file(const char *path)
+{
+    struct stat st;
+    return !lstat(path, &st) && S_ISREG(st.st_mode) && st.st_size > 0;
+}
+
+static int directory(const char *path)
+{
+    struct stat st;
+    return !lstat(path, &st) && S_ISDIR(st.st_mode);
 }
 
 /* Theme discovery */
 
 static int list_themes(void)
 {
+    if (!directory(theme_dir)) return 1;
     struct dirent **entries;
     int count = scandir(theme_dir, &entries, NULL, alphasort);
 
@@ -49,17 +69,14 @@ static int list_themes(void)
     for (int i = 0; i < count; i++) {
         const char *name = entries[i]->d_name;
 
-        if (name[0] != '.') {
+        if (valid_name(name)) {
             char path[PATH_MAX];
-            struct stat info;
-            int length = snprintf(path, sizeof(path),
-                "%s/%s/palette.toml", theme_dir, name);
-
-            if (length >= 0 &&
-                length < (int)sizeof(path) &&
-                stat(path, &info) == 0 &&
-                S_ISREG(info.st_mode))
-                puts(name);
+            int length = snprintf(path, sizeof(path), "%s/%s", theme_dir, name);
+            if (length >= 0 && length < (int)sizeof(path) && directory(path)) {
+                length = snprintf(path, sizeof(path), "%s/%s/palette.toml", theme_dir, name);
+                if (length >= 0 && length < (int)sizeof(path) && regular_file(path))
+                    puts(name);
+            }
         }
         free(entries[i]);
     }
@@ -95,8 +112,49 @@ static char *trim(char *text)
     return text;
 }
 
-static int read_config(const char *path, Config *config)
+/* The templates interpolate values directly. Allow only a common safe subset
+ * of text for JSON, Hyprlock and Foot. Escaped TOML strings are unsupported. */
+static int valid_setting(const Setting *entry, int palette, int quoted)
 {
+    const char *key = entry->key, *v = entry->value;
+    if (!*v) return 0;
+    if (palette && (!strncmp(key, "colors.", 7) || !strncmp(key, "semantic.", 9)))
+        return quoted && v[0] == '#' && strlen(v) == 7 &&
+            strspn(v + 1, "0123456789abcdefABCDEF") == 6;
+    if (palette && !strcmp(key, "wallpaper"))
+        return quoted && strcmp(v, ".") && strcmp(v, "..") &&
+            strspn(v, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-") == strlen(v);
+    if (palette ? !strcmp(key, "name") :
+        (!strcmp(key, "typography.interface_font") || !strcmp(key, "typography.monospace_font"))) {
+        if (!quoted || strspn(v, " ") == strlen(v) || strpbrk(v, "\"\\:{}#$")) return 0;
+        for (const unsigned char *p = (const unsigned char *)v; *p; ++p)
+            if (iscntrl(*p)) return 0;
+        return 1;
+    }
+    if (palette || quoted) return 0;
+    if (!strcmp(key, "effects.blur") || !strcmp(key, "effects.shadows") ||
+        !strcmp(key, "animations.enabled"))
+        return !strcmp(v, "true") || !strcmp(v, "false");
+    if (!strcmp(key, "effects.background_opacity")) {
+        if (*v != '0' && *v != '1') return 0;
+        if (!v[1]) return 1;
+        return v[1] == '.' && v[2] && strspn(v + 2, *v == '1' ? "0" : "0123456789") == strlen(v + 2);
+    }
+    if ((v[0] == '0' && v[1]) || strspn(v, "0123456789") != strlen(v) ||
+        strtol(v, NULL, 10) > INT_MAX) return 0;
+    if (!strcmp(key, "typography.interface_size") || !strcmp(key, "typography.terminal_size") ||
+        !strcmp(key, "typography.editor_size")) return *v != '0';
+    return !strcmp(key, "geometry.gap") || !strcmp(key, "geometry.padding") ||
+        !strcmp(key, "geometry.corner_radius") || !strcmp(key, "geometry.border_width") ||
+        !strcmp(key, "effects.lock_blur_passes") || !strcmp(key, "animations.duration_ms");
+}
+
+static int read_config(const char *path, Config *config, int palette)
+{
+    if (!regular_file(path)) {
+        fprintf(stderr, "Missing or invalid configuration: %s\n", path);
+        return 1;
+    }
     FILE *file = fopen(path, "r");
     if (!file) {
         perror(path);
@@ -138,7 +196,8 @@ static int read_config(const char *path, Config *config)
         if (!*key || !*value)
             goto invalid;
 
-        if (*value == '"') {
+        int quoted = *value == '"';
+        if (quoted) {
             size_t n = strlen(value);
             if (n < 2 || value[n - 1] != '"')
                 goto invalid;
@@ -154,6 +213,9 @@ static int read_config(const char *path, Config *config)
             goto invalid;
 
         strcpy(entry->value, value);
+        if (!valid_setting(entry, palette, quoted)) goto invalid;
+        for (size_t i = 0; i < config->count; ++i)
+            if (!strcmp(entry->key, config->entries[i].key)) goto invalid;
         config->count++;
     }
 
@@ -176,23 +238,29 @@ static int load_config(const char *name, Config *config)
     char path[PATH_MAX];
     int n;
 
-    if (!*name || strspn(name,
-        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-")
-        != strlen(name)) {
+    if (!directory(theme_dir) || !valid_name(name)) {
         fprintf(stderr, "Invalid theme name\n");
         return 1;
     }
 
     n = snprintf(path, sizeof(path), "%s/style.toml", theme_dir);
-    if (n < 0 || n >= (int)sizeof(path) || read_config(path, config))
+    if (n < 0 || n >= (int)sizeof(path) || read_config(path, config, 0))
         return 1;
 
+    n = snprintf(path, sizeof(path), "%s/%s", theme_dir, name);
+    if (n < 0 || n >= (int)sizeof(path) || !directory(path)) {
+        fprintf(stderr, "Missing or invalid theme directory: %s\n", name);
+        return 1;
+    }
     n = snprintf(path, sizeof(path), "%s/%s/palette.toml", theme_dir, name);
     if (n < 0 || n >= (int)sizeof(path))
         return 1;
 
-    if (read_config(path, config)) return 1;
-    if (config->count >= MAX_SETTINGS || strlen(name) >= sizeof(config->entries[0].value)) return 1;
+    if (read_config(path, config, 1)) return 1;
+    if (config->count >= MAX_SETTINGS) {
+        fprintf(stderr, "Too many theme settings (maximum %d)\n", MAX_SETTINGS - 1);
+        return 1;
+    }
     Setting *entry = &config->entries[config->count++];
     strcpy(entry->key, "theme_id");
     strcpy(entry->value, name);
@@ -224,11 +292,13 @@ static int render_stream(FILE *input, FILE *output, const Config *config)
 {
     int c;
     while ((c = fgetc(input)) != EOF) {
+        if (!c) goto invalid;
         if (c != '{') {
             fputc(c, output);
             continue;
         }
         c = fgetc(input);
+        if (!c) goto invalid;
         if (c != '{') {
             fputc('{', output);
             if (c != EOF) ungetc(c, input);
@@ -237,7 +307,7 @@ static int render_stream(FILE *input, FILE *output, const Config *config)
         char key[128];
         size_t n = 0;
         while ((c = fgetc(input)) != EOF && c != '}') {
-            if (n == sizeof(key) - 1) goto invalid;
+            if (!c || n == sizeof(key) - 1) goto invalid;
             key[n++] = (char)c;
         }
         if (c != '}' || fgetc(input) != '}') goto invalid;
@@ -287,25 +357,6 @@ static int render_theme(const char *name, const char *path)
     return result;
 }
 
-/* Apply: stage output beside destination, then atomically replace it. */
-static int write_atomic(const char *path, FILE *input, const Config *config,
-                        const char *literal)
-{
-    char tmp[PATH_MAX];
-    int n = snprintf(tmp, sizeof(tmp), "%s.XXXXXX", path);
-    if (n < 0 || n >= (int)sizeof(tmp)) return 1;
-    int fd = mkstemp(tmp);
-    if (fd < 0) { perror(tmp); return 1; }
-    FILE *out = fdopen(fd, "w");
-    if (!out) { perror("fdopen"); close(fd); unlink(tmp); return 1; }
-    int failed = input ? render_stream(input, out, config) :
-                         (fprintf(out, "%s\n", literal) < 0);
-    if (fclose(out) == EOF) failed = 1;
-    if (!failed && rename(tmp, path) != 0) { perror(path); failed = 1; }
-    if (failed) unlink(tmp);
-    return failed;
-}
-
 static int active_path(char *path, size_t size)
 {
     int n = snprintf(path, size, "%s/current", theme_dir);
@@ -316,13 +367,16 @@ static int read_current(char *name, size_t size)
 {
     char path[PATH_MAX];
     if (active_path(path, sizeof(path))) return 1;
+    if (!regular_file(path)) return 1;
     FILE *in = fopen(path, "r");
     if (!in) { perror(path); return 1; }
-    int failed = !fgets(name, (int)size, in);
+    size_t length = fread(name, 1, size, in);
+    int failed = ferror(in) || length == size || memchr(name, '\0', length);
     fclose(in);
     if (failed) return 1;
-    name[strcspn(name, "\r\n")] = '\0';
-    return !*name;
+    if (length && name[length - 1] == '\n') --length;
+    name[length] = '\0';
+    return !valid_name(name);
 }
 
 /* Live appearance: send only validated colour OSCs to PTYs owned by Foot. */
@@ -437,68 +491,141 @@ static int reload_compositor(void)
     return result != child || !WIFEXITED(status) || WEXITSTATUS(status) != 0;
 }
 
-/* Stage every generated file before replacing any destination. */
+/* Exchange keeps the old inode at the temporary path until every output
+ * has been published. Roll back reported errors, including a failed current
+ * update. The set of files is not crash-atomic across multiple renames. */
+typedef struct {
+    char target[PATH_MAX];
+    char staged[PATH_MAX];
+    int existed;
+} Output;
+
+static int stage(Output *file, const char *target, const char *source,
+                 const Config *config, const char *name)
+{
+    char path[PATH_MAX];
+    int n = snprintf(file->target, sizeof(file->target), "%s/../%s", theme_dir, target);
+    if (n < 0 || n >= (int)sizeof(file->target)) return 1;
+    strcpy(path, file->target);
+    *strrchr(path, '/') = '\0';
+    if ((mkdir(path, 0755) && errno != EEXIST) || !directory(path)) return 1;
+    struct stat st;
+    file->existed = !lstat(file->target, &st);
+    if (file->existed ? !S_ISREG(st.st_mode) : errno != ENOENT) return 1;
+
+    n = snprintf(path, sizeof(path), "%s.XXXXXX", file->target);
+    if (n < 0 || n >= (int)sizeof(path)) return 1;
+    int fd = mkstemp(path);
+    if (fd < 0) { perror(path); return 1; }
+    strcpy(file->staged, path);
+    FILE *out = fdopen(fd, "w");
+    if (!out) { perror("fdopen"); close(fd); return 1; }
+    int failed = 1;
+    if (source) {
+        n = snprintf(path, sizeof(path), "%s/templates/%s", theme_dir, source);
+        if (n >= 0 && n < (int)sizeof(path) && regular_file(path)) {
+            FILE *in = fopen(path, "r");
+            if (in) {
+                failed = render_stream(in, out, config);
+                fclose(in);
+            }
+        }
+    } else {
+        failed = fprintf(out, "%s\n", name) < 0;
+    }
+    if (fclose(out) == EOF) failed = 1;
+    return failed;
+}
+
+static int publish(Output *files, size_t count)
+{
+    size_t i = 0;
+    for (; i < count; ++i) {
+        Output *f = &files[i];
+        if (renameat2(AT_FDCWD, f->staged, AT_FDCWD, f->target,
+                      f->existed ? RENAME_EXCHANGE : RENAME_NOREPLACE)) {
+            perror(f->target);
+            break;
+        }
+        if (!f->existed) f->staged[0] = '\0';
+    }
+    if (i == count) return 0;
+    while (i > 0) {
+        Output *f = &files[--i];
+        if (f->existed ? rename(f->staged, f->target) : unlink(f->target)) {
+            perror(f->target);
+            fprintf(stderr, "theme: rollback failed for %s", f->target);
+            if (f->existed) fprintf(stderr, ", original saved at %s", f->staged);
+            fputc('\n', stderr);
+        }
+        f->staged[0] = '\0';
+    }
+    return 1;
+}
+
 static int apply_theme(const char *name)
 {
     Config config = {0};
     if (load_config(name, &config)) return 1;
     const char *wallpaper = get_value(&config, "wallpaper");
-    char wallpath[PATH_MAX], current[PATH_MAX];
-    if (!wallpaper || !*wallpaper || strspn(wallpaper,
-        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-") != strlen(wallpaper) ||
-        !strcmp(wallpaper, ".") || !strcmp(wallpaper, "..")) {
-        fprintf(stderr, "Invalid wallpaper filename\n"); return 1;
+    char path[PATH_MAX];
+    int n = snprintf(path, sizeof(path), "%s/%s/%s", theme_dir, name, wallpaper ? wallpaper : "");
+    if (n < 0 || n >= (int)sizeof(path) || !regular_file(path) || access(path, R_OK)) {
+        fprintf(stderr, "Missing wallpaper or invalid path\n");
+        return 1;
     }
-    int n = snprintf(wallpath, sizeof(wallpath), "%s/%s/%s", theme_dir, name, wallpaper);
-    if (n < 0 || n >= (int)sizeof(wallpath) || access(wallpath, R_OK) ||
-        active_path(current, sizeof(current))) { fprintf(stderr, "Missing wallpaper or invalid path\n"); return 1; }
-
+    n = snprintf(path, sizeof(path), "%s/templates", theme_dir);
+    if (n < 0 || n >= (int)sizeof(path) || !directory(path)) {
+        fprintf(stderr, "Missing or invalid template directory\n");
+        return 1;
+    }
     const struct { const char *source, *target; } files[] = {
         {"mango.conf", "mango/theme.conf"},
         {"foot.ini", "foot/theme.ini"},
         {"starship.toml", "starship.toml"},
         {"hyprlock.conf", "hypr/hyprlock.conf"},
-        {"quickshell.json", "themes/active.json"}
+        {"quickshell.json", "themes/active.json"},
+        {NULL, "themes/current"}
     };
     enum { COUNT = sizeof(files) / sizeof(files[0]) };
-    char destinations[COUNT][PATH_MAX], staged[COUNT][PATH_MAX] = {{0}};
+    Output outputs[COUNT] = {0};
     int failed = 1;
     for (size_t i = 0; i < COUNT; ++i) {
-        char source[PATH_MAX], parent[PATH_MAX];
-        int a = snprintf(source, sizeof(source), "%s/templates/%s", theme_dir, files[i].source);
-        int b = snprintf(destinations[i], sizeof(destinations[i]), "%s/../%s", theme_dir, files[i].target);
-        if (a < 0 || a >= (int)sizeof(source) || b < 0 || b >= (int)sizeof(destinations[i])) goto cleanup;
-        strcpy(parent, destinations[i]);
-        *strrchr(parent, '/') = '\0';
-        if (mkdir(parent, 0755) && access(parent, W_OK)) { perror(parent); goto cleanup; }
-        FILE *in = fopen(source, "r");
-        if (!in) { perror(source); goto cleanup; }
-        char temp[PATH_MAX];
-        n = snprintf(temp, sizeof(temp), "%s.XXXXXX", destinations[i]);
-        if (n < 0 || n >= (int)sizeof(temp)) { fclose(in); goto cleanup; }
-        int fd = mkstemp(temp);
-        if (fd < 0) { perror(temp); fclose(in); goto cleanup; }
-        strcpy(staged[i], temp);
-        FILE *out = fdopen(fd, "w");
-        if (!out) { perror("fdopen"); close(fd); fclose(in); goto cleanup; }
-        int bad = render_stream(in, out, &config);
-        fclose(in);
-        if (fclose(out) == EOF) bad = 1;
-        if (bad) goto cleanup;
+        if (stage(&outputs[i], files[i].target, files[i].source, &config, name)) {
+            fprintf(stderr, "theme: could not stage %s\n", files[i].target);
+            goto cleanup;
+        }
     }
-    for (size_t i = 0; i < COUNT; ++i) {
-        if (rename(staged[i], destinations[i])) { perror(destinations[i]); goto cleanup; }
-        staged[i][0] = '\0';
+    failed = publish(outputs, COUNT);
+cleanup:
+    for (size_t i = 0; i < COUNT; ++i)
+        if (outputs[i].staged[0] && unlink(outputs[i].staged)) perror(outputs[i].staged);
+    if (failed) return 1;
+    const char *offline = getenv("THEME_OFFLINE");
+    if (offline && !strcmp(offline, "1")) {
+        printf("Applied theme: %s (offline)\n", name);
+        return 0;
     }
-    if (write_atomic(current, NULL, NULL, name)) goto cleanup;
     if (reload_compositor())
         fprintf(stderr, "theme: files applied, but Mango reload unavailable; use Super+R in Mango\n");
     int terminals = foot_colors(&config);
     if (terminals < 0) fprintf(stderr, "theme: live Foot update unavailable\n");
     printf("Applied theme: %s (Foot terminals updated: %d)\n", name, terminals < 0 ? 0 : terminals);
-    failed = 0;
-cleanup:
-    for (size_t i = 0; i < COUNT; ++i) if (staged[i][0]) unlink(staged[i]);
+    return 0;
+}
+
+/* Lock before reading current so a waiting reload cannot undo an apply. */
+static int select_theme(const char *name)
+{
+    int fd = open(theme_dir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (fd < 0) { perror(theme_dir); return 1; }
+    int failed = 1;
+    char current[NAME_MAX + 2];
+    if (flock(fd, LOCK_EX)) perror("theme lock");
+    else if (name) failed = apply_theme(name);
+    else if (read_current(current, sizeof(current))) fprintf(stderr, "Missing or invalid current theme\n");
+    else failed = apply_theme(current);
+    close(fd);
     return failed;
 }
 
@@ -509,11 +636,11 @@ int main(int argc, char *argv[])
     if (argc == 3 && strcmp(argv[1], "show") == 0) return show_theme(argv[2]);
     if ((argc == 3 || argc == 4) && strcmp(argv[1], "render") == 0)
         return render_theme(argv[2], argc == 4 ? argv[3] : NULL);
-    if (argc == 3 && strcmp(argv[1], "apply") == 0) return apply_theme(argv[2]);
-    if (argc == 2 && (!strcmp(argv[1], "current") || !strcmp(argv[1], "reload"))) {
-        char name[128];
+    if (argc == 3 && strcmp(argv[1], "apply") == 0) return select_theme(argv[2]);
+    if (argc == 2 && !strcmp(argv[1], "reload")) return select_theme(NULL);
+    if (argc == 2 && !strcmp(argv[1], "current")) {
+        char name[NAME_MAX + 2];
         if (read_current(name, sizeof(name))) return 1;
-        if (!strcmp(argv[1], "reload")) return apply_theme(name);
         puts(name); return 0;
     }
     fprintf(stderr, "Usage: theme list | show NAME | render NAME [FILE] | apply NAME | current | reload\n");

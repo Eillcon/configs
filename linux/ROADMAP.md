@@ -1,6 +1,6 @@
 # Desktop roadmap
 
-The current target is the Arch KVM guest. Keep Mango, Quickshell, Foot and the C theme engine. The feature ideas below are options for discussion. No new application, background service, key layout or hardware migration is assumed.
+The current target is the Arch KVM guest. Keep Mango, Quickshell, Foot and the C theme engine. The confirmed design requirements define scope. No new application, background service, key layout or hardware migration is assumed.
 
 ## Working-session baseline · 15 December 2026
 
@@ -38,7 +38,7 @@ Second 30-second warm VM sample, Pantheon, 1280×800 at scale 1, tag 1 empty, wa
 
 Lead ran ./check.sh successfully in its temporary home. Chezmoi verification, strict C compilation, QML and Zsh parsing, five templates across three palettes, JSON, Mango, Foot and invalid-input checks passed. This does not validate application, runtime QML behaviour, actual login or clean reconstruction.
 
-## Architecture proposal · awaiting approval
+## Approved architecture
 
 The confirmed specification in Desktop_Design_Requirements.md governs scope. Section numbers below refer to it. Preserve current workflows until replacements pass their checks. Resolve trade-offs in order of reliability, performance, workflow, maintainability, consistency and completeness. Security and correctness always apply. Record unsupported capabilities and seek approval for scope changes.
 
@@ -52,9 +52,9 @@ The confirmed specification in Desktop_Design_Requirements.md governs scope. Sec
 
 ## Implementation sequence and ownership
 
-Only the roadmap is changing now. At audit time main has no commit and 40 paths already staged. Preserve that index. Obtain permission for a reviewed initial commit before parallel worktrees. Use one isolated worktree per approved task from that common revision, with temporary homes and no session IPC. Review diffs and integrate one at a time. Only the lead coordinates shared files, deployment, live tests and rollback. No commits or pushes without permission.
+Baseline 0583306 is the approved starting point for A–C. Use one isolated worktree per task, temporary homes and no live session IPC. Review diffs and integrate one at a time. Only the lead coordinates shared files, deployment, live tests and rollback. Further commits or pushes require permission.
 
-Paths below are relative to linux/, with QML files under chezmoi/dot_config/quickshell/. New paths are proposals. Start A–C concurrently after baseline approval. Agree on test inputs and expected outputs first. Each owner supplies isolated tests in its own tests/<task>/ directory.
+Paths below are relative to linux/, with QML files under chezmoi/dot_config/quickshell/. New paths are proposals. Agree on test inputs and expected outputs first. Each owner supplies isolated tests in its own tests/<task>/ directory.
 
 | Task | Exclusive ownership | Evidence required before integration |
 |---|---|---|
@@ -64,6 +64,16 @@ Paths below are relative to linux/, with QML files under chezmoi/dot_config/quic
 | Lead · integration | ROADMAP.md, README.md, check.sh, manifests, Chezmoi metadata, wrappers, rebuild script, Mango config, shell.qml, shared QML, style, palettes and templates | Review package roles, console access and rollback before live trials. Run isolated checks, inspect targeted diffs, verify complete reload and original behaviours. Restore affected targets on regression. |
 
 After A–C, the lead publishes only the shared fields, actions and test fixtures needed by the next tasks. Assign one owner per listed component. Keep shared changes with the lead. Later waves depend on verified interfaces from preceding waves, with independent tasks within each wave.
+
+### Initial implementation results
+
+| Task | Verified from baseline 0583306 plus the integrated changes | Still open |
+|---|---|---|
+| A · Bootstrap and restore | Disposable-home first install, conflict refusal, retry after interruption, preserved selection on rerun, and previewed file, component and full static restore with private backups. Restore preserves checkout edits and generated theme files. | Clean Arch reconstruction, independent fallback session, TTY drill, Btrfs and external restore. |
+| B · Theme reliability | All 15 renders matched the baseline byte for byte. Isolated tests covered malformed input, 30 competing applies, injected final publication failure with and without previous files, and simulated live-update failures. | Live Mango, Quickshell and Foot propagation. A process crash or power loss can interrupt publication. |
+| C · Measurements and Mango | The read-only sampler passed its smoke test. Local help exposes tag, monitor, client and focus watch streams. Mango's parser accepted separate overview actions, layout selection and minimized-window restore. Synthetic fixtures exercise output identity, focus versus fullscreen and state replacement after stream loss. | Real client payloads, output routing, stream recovery and rendered behaviour. No documented dynamic tag creation or generic session restore was found for this version. |
+
+`./check.sh --all` passed the integrated offline suites. A private Mango probe reported two output names and nine tags per output, but DRM buffer allocation failed, outputs were 0×0 and the test compositor crashed during dispatch probing. The sandboxed software-renderer retry failed because Mango still required a DRM device. This leaves multi-output behaviour, the scope of both overview actions and frame latency open. Use real event samples before defining the shell's client fields.
 
 | Wave and requirements | Parallel components and acceptance |
 |---|---|
@@ -82,7 +92,7 @@ For each task record revision, environment, test, result, resource delta and rem
 
 Use the baseline method above with the same output, clients, theme and session age. Separate cold login, steady idle, repeated open/close, theme cycles and QML reloads. Track PSS, private memory, CPU deltas, wakeups where measurable, processes, storage, startup and first usable frames for launcher, settings and coordinated theme changes. Report sample counts, median and tail latency. Compare effects, animated wallpaper, DSP, overlay and replay independently. Measure GPU, VRAM, FPS, frame pacing and input responsiveness on supported hardware. Investigate regressions before setting budgets.
 
-- **Now** approve the architecture, reviewed Git baseline and scope of A–C separately from live deployment.
+- **Approved** architecture, initial Git baseline and isolated implementation of A–C. Live deployment remains separate.
 - **Before UI changes** approve final panel geometry, keymap and modifier. Preserve current shortcuts meanwhile. Confirm search roots, history exclusions and retention before collecting personal data.
 - **Before backend changes** review capability evidence and costs for remapping, DSP, lyrics, recording/replay, phone, snapshots, backups and updates. Decide destinations, schedules, retention, software and service changes explicitly.
 - **Separate safety gates** require permission for privileged changes, host access, session restart, lock, suspend, reboot, shutdown or hardware migration. Keep suspend absent until VM console recovery and SSH persistence are verified and testing is explicitly approved. Never automate lock or suspend tests.

@@ -2,6 +2,10 @@
 # Test source templates without touching session IPC or live terminals.
 set -euo pipefail
 cd "$(dirname "$0")"
+if (( $# > 1 )) || [[ $# == 1 && $1 != --all ]]; then
+    echo 'Usage: ./check.sh [--all]' >&2
+    exit 2
+fi
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 export HOME="$tmp" XDG_CONFIG_HOME="$tmp/.config" XDG_STATE_HOME="$tmp/.local/state" XDG_CACHE_HOME="$tmp/.cache"
@@ -28,3 +32,14 @@ for invalid in '{{ missing }}' '{{ colors.accent'; do
     if "$tmp/theme" render f40 <<< "$invalid" 2>/dev/null; then exit 1; fi
 done
 echo 'Invalid input rejected'
+
+# Bootstrap calls the default checks, so only run the extended suites explicitly.
+if [[ ${1:-} == --all ]]; then
+    export THEME_OFFLINE=1 XDG_RUNTIME_DIR="$tmp/runtime"
+    mkdir -m 700 "$XDG_RUNTIME_DIR"
+    unset WAYLAND_DISPLAY DISPLAY MANGO_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS
+    for suite in A B C; do
+        echo "Running tests/$suite"
+        bash "tests/$suite/run.sh"
+    done
+fi

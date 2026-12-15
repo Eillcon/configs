@@ -6,11 +6,44 @@ Start with a bootable Arch installation, a regular account, graphics drivers, a 
 
 Run `./check.sh` from this directory to deploy into a temporary home, compile the engine with strict warnings, parse QML and Zsh, render all five templates for each palette and check Mango, Foot and JSON output. This uses the installed packages and does not start a desktop.
 
-On an empty account with the dependencies installed, run `./bootstrap.sh` as that user before starting Mango. It checks dependencies, deploys Chezmoi sources, builds the engine and applies Pantheon. A compositor reload warning is expected before login. Subsequent runs use a marker under the user's state directory and preserve the selected theme. First installation refuses conflicting files. Use the default ~/.config location for now. The script does not set the login shell, configure services or repositories, install packages or alter boot settings.
+Run `./check.sh --all` for the additional recovery, engine and measurement tests. The default checks stay independent so bootstrap can run them without recursion.
+
+Run `./tests/C/sample.sh 30` from the guest session to sample desktop PSS, private dirty memory, CPU ticks, system memory, process count and root storage. Pass explicit PIDs after the duration to restrict the sample. Record theme, output size and scale, client count, menu state and session age when comparing samples. The sampler needs visibility into the guest desktop processes and reads their `/proc` data without session IPC.
+
+On an empty account with the dependencies installed, run `./bootstrap.sh` as that user before starting Mango. It checks dependencies, deploys Chezmoi sources, builds the engine and generates the Pantheon appearance files offline. The next session reads those files. Subsequent runs use a marker under the user's state directory and preserve the selected theme. First installation refuses conflicting files. Use the default ~/.config location for now. The script does not set the login shell, configure services or repositories, install packages or alter boot settings.
 
 The existing VM predates the bootstrap marker. Use targeted Chezmoi updates there. The parent checkout's .chezmoiroot selects linux/chezmoi. For a standalone checkout pass `--source "$PWD/chezmoi"` to Chezmoi.
 
+### Prerequisite roles
+
+The current bootstrap checks every entry in `packages/desktop.txt` with pacman. These roles describe why they are present. No package is installed by the scripts.
+
+| Role | Packages and purpose |
+|---|---|
+| Deployment and checks | git and chezmoi for source and deployment, base-devel for the C compiler and make, jq for JSON checks, qt6-declarative for qmlformat |
+| Graphical session | mangowm includes mmsg, quickshell hosts the desktop, qt6-imageformats decodes WebP, foot and hyprlock provide terminal and lock, noto-fonts and ttf-jetbrains-mono-nerd supply typography |
+| System controls | pipewire and wireplumber provide audio and wpctl, networkmanager provides networking. The manifest also checks bluez-utils. Bluetooth requires a working BlueZ service and hardware. The QML controls use native Quickshell modules. |
+| Interactive shell | zsh, zsh-autosuggestions, zsh-completions, zsh-syntax-highlighting, starship, fzf, zoxide and eza |
+
+Review the VM's repository order and package availability before reconstructing another machine. Check the login session, portal selection, audio routing and network separately. Nano is the current editor default. The ff, disk and usage aliases depend on fastfetch, duf and dust respectively. Those tools are outside the manifest. The optional Quickshell rebuild has separate build requirements below.
+
 ## Configuration and recovery
+
+Before recovery, inspect the checkout and choose the source revision you intend to deploy. From `linux/`, use `./bootstrap.sh restore .config/mango/config.conf` for one file, `./bootstrap.sh restore .config/quickshell` for a component or `./bootstrap.sh restore` for all managed static files. Inspect the preview before typing `restore`. Existing targets are backed up under `${XDG_STATE_HOME:-$HOME/.local/state}/linux-desktop/restore.*`. Protect those copies since they can contain local edits. This operation leaves checkout edits, generated theme outputs and the compiled engine alone. A running application may still notice changed files.
+
+After an interrupted first installation, retry `./bootstrap.sh` with the same source and toolchain. If a target differs from the staged result, preserve the file and review the difference before continuing. An existing account without an installation marker should keep using targeted deployment.
+
+From the checkout, review `git status --short`, `git diff` and `git diff --cached` before deploying. Check `chezmoi source-path` points to the intended source. For a Mango edit, run `./check.sh`, inspect `chezmoi diff ~/.config/mango/config.conf` and apply only that target with `chezmoi apply ~/.config/mango/config.conf` when ready. Keep generated files and runtime state out of commits. Stage reviewed sources explicitly. Commit and push manually. On another machine preserve local edits before a fast-forward pull, then repeat the checks and targeted deployment.
+
+For an offline theme render and publication in a disposable home use `THEME_OFFLINE=1` with the newly built engine. This skips compositor IPC and terminal updates. It still writes the configured destinations, so isolate HOME and XDG_CONFIG_HOME first. Older builds may ignore this variable.
+
+### Theme source limits
+
+The engine reads a restricted TOML subset with up to 63 user entries across style and palette. Keep the existing style keys. Duplicate keys and palette overrides of style settings are rejected. Use quoted `#RRGGBB` colours, lowercase booleans, nonnegative integers (positive font sizes) and decimal opacity from 0 to 1. Names and font strings must be quoted and cannot contain embedded quotes, backslashes, control characters or `:{}#$`. Theme directory IDs accept ASCII letters, digits, underscores and hyphens. Wallpaper filenames may also contain dots. Use regular files and real directories for themes, templates and generated outputs.
+
+Concurrent selections take a directory lock. Linux file exchanges retain the old outputs until all five replacements and the current selection succeed. On a reported publication failure the engine attempts rollback and reports failures. A crash or power loss can still interrupt this sequence. Inspect the generated files and reapply a known-good theme before restarting the graphical session.
+
+### Everyday changes
 
 - Change shortcuts and layout in `chezmoi/dot_config/mango/config.conf`. Validate with `mango -p -c "$PWD/chezmoi/dot_config/mango/config.conf"`. Apply only the edited targets. Super+R reloads Mango. Tap Super or press Alt+Space for applications. Ctrl+1–9 switches tags and Alt+1–9 moves the focused window.
 - Change fonts, spacing and effects in `themes/style.toml` under dot_config. Each theme owns its palette and wallpaper. The thumbnail list is currently explicit in Quickshell. Deploy the changed sources and run `theme reload` in Mango. Use `theme apply pantheon` to return to the default.

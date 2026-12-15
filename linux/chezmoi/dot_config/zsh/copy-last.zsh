@@ -49,10 +49,6 @@ if [[ -n ${CL_SESSION:-} && -z ${CL_OWNER_PID:-} && -d $CL_SESSION ]]; then
             _cl_active=0
             return 0
         fi
-        # cl requests do not consume a history slot.
-        if [[ $1 =~ '^[[:space:]]*cl([[:space:]]|$)' ]]; then
-            return 0
-        fi
         print -rn -- "$1"$'\0' >> "$CL_SESSION/commands" || return 0
         (( ++_cl_index ))
         _cl_active=1

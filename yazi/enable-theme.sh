@@ -28,4 +28,4 @@ else
     THEME_OFFLINE=1 "$theme" reload
     cmp -s "$file" <("$theme" render "$("$theme" current)" "$config/themes/templates/yazi.toml") || { echo "Update the installed theme engine." >&2; exit 1; }
 fi
-echo "Desktop palette enabled. Reopen Yazi to read the generated theme."
+echo "Desktop palette enabled. Reopen Yazi once to load the updated ANSI-based theme."

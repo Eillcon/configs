@@ -1,30 +1,47 @@
-# Generated from the active desktop palette. Do not edit.
+# Generated desktop integration. Named ANSI colors follow Foot's live palette.
+# magenta = accent, black = surface, white = foreground, darkgray = muted.
 [mgr]
-cwd = { fg = "{{ colors.accent }}", bold = true }
-find_keyword = { fg = "{{ semantic.warning }}", bold = true }
-find_position = { fg = "{{ colors.muted }}" }
-symlink_target = { fg = "{{ colors.muted }}" }
-border_style = { fg = "{{ colors.muted }}" }
-marker_selected = { fg = "{{ colors.accent }}", bg = "{{ colors.accent }}" }
-marker_copied = { fg = "{{ semantic.success }}", bg = "{{ semantic.success }}" }
-marker_cut = { fg = "{{ semantic.error }}", bg = "{{ semantic.error }}" }
+cwd = { fg = "magenta", bold = true }
+find_keyword = { fg = "yellow", bold = true }
+find_position = { fg = "darkgray" }
+symlink_target = { fg = "darkgray" }
+border_style = { fg = "darkgray" }
+marker_selected = { fg = "magenta", bg = "magenta" }
+marker_copied = { fg = "green", bg = "green" }
+marker_cut = { fg = "red", bg = "red" }
 
 [indicator]
-current = { fg = "{{ colors.background }}", bg = "{{ colors.accent }}", bold = true }
-parent = { fg = "{{ colors.foreground }}", bg = "{{ colors.surface }}" }
-preview = { fg = "{{ colors.foreground }}", bg = "{{ colors.surface }}" }
+current = { fg = "black", bg = "magenta", bold = true }
+parent = { fg = "white", bg = "black" }
+preview = { fg = "white", bg = "black" }
 
 [tabs]
-active = { fg = "{{ colors.background }}", bg = "{{ colors.accent }}", bold = true }
-inactive = { fg = "{{ colors.muted }}", bg = "{{ colors.surface }}" }
+active = { fg = "black", bg = "magenta", bold = true }
+inactive = { fg = "darkgray", bg = "black" }
+
+[mode]
+normal_main = { fg = "black", bg = "magenta", bold = true }
+normal_alt = { fg = "magenta", bg = "black" }
+select_main = { fg = "black", bg = "green", bold = true }
+select_alt = { fg = "green", bg = "black" }
+unset_main = { fg = "black", bg = "red", bold = true }
+unset_alt = { fg = "red", bg = "black" }
 
 [status]
-overall = { fg = "{{ colors.foreground }}", bg = "{{ colors.surface }}" }
+overall = { fg = "white", bg = "black" }
+perm_type = { fg = "magenta" }
+perm_read = { fg = "green" }
+perm_write = { fg = "yellow" }
+perm_exec = { fg = "red" }
+perm_sep = { fg = "darkgray" }
+progress_label = { fg = "white", bold = true }
+progress_normal = { fg = "magenta", bg = "black" }
+progress_error = { fg = "red", bg = "black" }
 
 [input]
-border = { fg = "{{ colors.accent }}" }
+border = { fg = "magenta" }
 
 [notify]
-title_info = { fg = "{{ semantic.info }}" }
-title_warn = { fg = "{{ semantic.warning }}" }
-title_error = { fg = "{{ semantic.error }}" }
+title_info = { fg = "cyan" }
+title_warn = { fg = "yellow" }
+title_error = { fg = "red" }

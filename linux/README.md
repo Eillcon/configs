@@ -111,7 +111,7 @@ Linked static files are edited in the checkout. Use Git to review or restore the
 
 ## Hardware and application integration
 
-Middle click is left to applications; Alt+F retains fullscreen. `wdisplays` provides on-demand display configuration without another resident service. `wlr-randr` lists supported modes. Bluetooth requires the BlueZ service and actual hardware. Run `./audit-hardware.sh` from a local graphical session for a read-only inventory and idle CPU sample. The optional [Yazi module](../yazi/) opts into palette generation using a marker in its own configuration directory; the engine stages its output with the other appearance files. Reopen Yazi after theme changes.
+Middle click is left to applications; Alt+F retains fullscreen. `wdisplays` provides on-demand display configuration without another resident service. `wlr-randr` lists supported modes. Bluetooth requires the BlueZ service and actual hardware. Run `./audit-hardware.sh` from a local graphical session for a read-only inventory and idle CPU sample. The optional [Yazi module](../yazi/) opts into palette generation using a marker in its own configuration directory; the engine stages its output with the other appearance files. Yazi uses the named ANSI colors already updated live by the Foot integration; reopen existing instances once after deploying the updated template. Live rendering still requires verification.
 
 ## Component boundaries
 

@@ -8,6 +8,9 @@ ColumnLayout {
     id: editor
     required property var theme
     required property var rows
+    signal refreshRequested()
+    property bool archivePending: false
+    property bool styleOpen: false
     property string selected: ""
     property var colors: ({})
     property var locked: ({})
@@ -22,7 +25,7 @@ ColumnLayout {
         worker.command = [Quickshell.env("HOME")+"/.local/bin/desktop-tool","action",kind].concat(args);
         worker.running = true;
     }
-    function open(name) { selected = name; locked = ({}); run("palette",[name]); }
+    function open(name) { archivePending=false; selected = name; locked = ({}); run("palette",[name]); }
     function luminance(color) {
         if (!/^#[0-9a-fA-F]{6}$/.test(color ?? "")) return 0;
         const c = [1,3,5].map(i => parseInt(color.slice(i,i+2),16)/255).map(v => v <= .04045 ? v/12.92 : Math.pow((v+.055)/1.055,2.4));
@@ -43,7 +46,11 @@ ColumnLayout {
                     const draft=JSON.parse(data.message), merged=Object.assign({},editor.colors);
                     for(const k of editor.keys) if(!editor.locked[k]) merged[k]=draft[k];
                     editor.colors=merged; editor.message="Preview only — save to apply.";
-                } else editor.message=data.message ?? "";
+                } else if (editor.operation==="theme-style") {styleDraft.text=data.message;editor.styleOpen=true;editor.message="";}
+                else {
+                    editor.message=data.message??"";
+                    if(["theme-create","theme-import","theme-archive"].includes(editor.operation)){editor.selected="";editor.colors=({});editor.archivePending=false;editor.refreshRequested();}
+                }
             } catch(e) { editor.message=String(e); }
         }
     }
@@ -109,6 +116,38 @@ ColumnLayout {
         BarButton { theme:editor.theme; label:"Raw source"; enabled:!worker.running; onClicked:editor.run("theme-open",[editor.selected]) }
         BarButton { theme:editor.theme; label:"Apply existing"; enabled:!worker.running; onClicked:editor.run("theme-apply",[editor.selected]) }
         BarButton { theme:editor.theme; label:"Save & apply"; selected:true; enabled:editor.valid&&!worker.running; onClicked:editor.run("palette-save",[editor.selected,JSON.stringify(editor.colors)]) }
+    }
+    Label { text:"Manage theme files"; color:editor.theme.accent; font.bold:true }
+    RowLayout {
+        C.TextField {id:newName; Layout.fillWidth:true; placeholderText:"New theme ID"}
+        C.TextField {id:asset; Layout.fillWidth:true; placeholderText:"Wallpaper file / import folder / export folder"}
+    }
+    Flow {
+        Layout.fillWidth:true; spacing:4
+        BarButton {theme:editor.theme;label:"Create from selected";enabled:!!editor.selected&&!!newName.text&&!!asset.text&&!worker.running;onClicked:editor.run("theme-create",[newName.text,editor.selected,asset.text])}
+        BarButton {theme:editor.theme;label:"Import";enabled:!!newName.text&&!!asset.text&&!worker.running;onClicked:editor.run("theme-import",[newName.text,asset.text])}
+        BarButton {theme:editor.theme;label:"Export selected";enabled:!!editor.selected&&!!asset.text&&!worker.running;onClicked:editor.run("theme-export",[editor.selected,asset.text])}
+        BarButton {theme:editor.theme;label:"Archive selected";enabled:!!editor.selected&&editor.selected!==editor.theme.id&&!worker.running;onClicked:editor.archivePending=true}
+        BarButton {theme:editor.theme;label:"Edit shared style";enabled:!worker.running;onClicked:editor.run("theme-style",[])}
+    }
+    RowLayout {
+        visible:editor.archivePending
+        Label {text:"Archive "+editor.selected+"? Source and deployed files will be preserved in private recovery storage."}
+        BarButton {theme:editor.theme;label:"Cancel";onClicked:editor.archivePending=false}
+        BarButton {theme:editor.theme;label:"Archive";enabled:!!editor.selected&&!worker.running;onClicked:editor.run("theme-archive",[editor.selected])}
+    }
+    ColumnLayout {
+        Layout.fillWidth:true; visible:editor.styleOpen
+        Label {text:"Shared style TOML · typography, geometry, effects, animation. Changes are validated by the native engine before applying."}
+        C.ScrollView {
+            Layout.fillWidth:true; Layout.preferredHeight:260
+            C.TextArea {id:styleDraft; color:editor.theme.foreground; font.family:"monospace"; font.pointSize:editor.theme.size; wrapMode:TextEdit.NoWrap; background:Rectangle{color:editor.theme.surface;radius:editor.theme.radius}}
+        }
+        RowLayout {
+            BarButton {theme:editor.theme;label:"Reset draft";onClicked:editor.run("theme-style",[])}
+            BarButton {theme:editor.theme;label:"Close style";onClicked:editor.styleOpen=false}
+            BarButton {theme:editor.theme;label:"Validate & apply style";selected:true;enabled:!worker.running;onClicked:editor.run("theme-style-save",[styleDraft.text])}
+        }
     }
     Label { visible:!!editor.message; text:editor.message; color:editor.theme.accent }
 }

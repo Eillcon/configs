@@ -91,7 +91,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 active: tools.page === "theme"
                 visible: active
-                sourceComponent: ThemeEditor { theme: tools.theme; rows: tools.rows }
+                sourceComponent: ThemeEditor { theme: tools.theme; rows: tools.rows; onRefreshRequested: tools.refresh() }
             }
             Loader {
                 Layout.fillWidth:true

@@ -349,9 +349,9 @@ ShellRoot {
         visible: root.menu !== ""
         readonly property bool launcherOpen: root.menu === "apps"
         readonly property bool calendarOpen: root.menu === "calendar"
-        readonly property bool clickAway: launcherOpen || calendarOpen
+        readonly property bool clickAway: launcherOpen || calendarOpen || root.menu === "themes"
         readonly property int popupHeight: Math.max(1, Math.min((screen?.height ?? 800) - root.panelHeight - 12,
-            root.menu === "themes" ? 218 : launcherOpen ? 400 : calendarOpen ? 276 : root.menu === "notes" ? 330
+            root.menu === "themes" ? 400 : launcherOpen ? 400 : calendarOpen ? 276 : root.menu === "notes" ? 330
             : root.menu === "controls" ? Math.max(118, Math.min(root.controlSection === "display" ? 660 : 292, (controls.item?.implicitHeight ?? 100) + root.theme.padding * 2 + 34))
             : root.menu === "tools" ? 650 : root.menu === "tray" ? 118 : 180))
         anchors { top: true; right: true; left: overlay.clickAway; bottom: overlay.clickAway }
@@ -374,7 +374,7 @@ ShellRoot {
             else if (root.menu === "power") powerMenu.item?.focusFirst();
             else if (root.menu === "controls") controls.item?.focusSection();
             else if (root.menu === "notes") notificationList.item?.focusSearch();
-            else if (root.menu === "themes") themeTiles.focusTile(Math.max(0, themeTiles.model.indexOf(root.theme.id)));
+            else if (root.menu === "themes") themePicker.item?.focusCurrent();
             else frame.forceActiveFocus();
         }
         onVisibleChanged: if (visible) Qt.callLater(overlay.focusMenu)
@@ -388,7 +388,7 @@ ShellRoot {
             width: overlay.clickAway ? overlay.minWidth() : parent.width
             height: overlay.clickAway ? Math.min(parent.height, overlay.popupHeight) : parent.height
             x: overlay.clickAway ? (parent.width - width) / 2 : 0
-            y: overlay.launcherOpen ? Math.max(0, (parent.height - height) / 2)
+            y: overlay.launcherOpen || root.menu === "themes" ? Math.max(0, (parent.height - height) / 2)
                 : overlay.calendarOpen ? root.panelHeight + 6 : 0
             color: root.theme.background
             border.color: root.theme.accent
@@ -538,53 +538,15 @@ ShellRoot {
                     onLoaded: Qt.callLater(overlay.focusMenu)
                     sourceComponent: CalendarPopup { theme: root.theme; today: clock.date }
                 }
-                RowLayout {
-                    visible: root.menu === "themes"
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    spacing: 8
-                    Repeater {
-                        id: themeTiles
-                        model: ["pantheon", "f40", "iss"]
-                        function focusTile(index) {
-                            if (count) itemAt((index + count) % count)?.forceActiveFocus();
-                        }
-                        delegate: Rectangle {
-                            id: tile
-                            activeFocusOnTab: true
-                            required property int index
-                            Keys.onLeftPressed: themeTiles.focusTile(index - 1)
-                            Keys.onUpPressed: themeTiles.focusTile(index - 1)
-                            Keys.onRightPressed: themeTiles.focusTile(index + 1)
-                            Keys.onDownPressed: themeTiles.focusTile(index + 1)
-                            Keys.onEnterPressed: choose()
-                            Keys.onReturnPressed: choose()
-                            Keys.onSpacePressed: choose()
-                            function choose() { root.applyTheme(modelData); root.menu = ""; }
-                            required property string modelData
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            color: root.theme.surface
-                            border.color: activeFocus ? root.theme.foreground : root.theme.id === modelData ? root.theme.accent : root.theme.surface
-                            border.width: activeFocus ? 2 : 1
-                            radius: root.theme.radius
-                            ColumnLayout {
-                                anchors.fill: parent
-                                anchors.margins: 4
-                                Image {
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    sourceSize.width: 400
-                                    source: root.menu === "themes" ? "file://" + root.themeDir + "/" + tile.modelData + "/wallpaper.webp" : ""
-                                    cache: false
-                                    fillMode: Image.PreserveAspectCrop
-                                    clip: true
-                                    asynchronous: true
-                                }
-                                Text { Layout.alignment: Qt.AlignHCenter; text: tile.modelData.toUpperCase(); color: root.theme.id === tile.modelData ? root.theme.accent : root.theme.foreground; font.family: root.theme.font; font.pointSize: root.theme.size }
-                            }
-                            MouseArea { anchors.fill: parent; onClicked: tile.choose() }
-                        }
+                Loader {
+                    id:themePicker
+                    active:root.menu==="themes"
+                    visible:active
+                    Layout.fillWidth:true;Layout.fillHeight:true
+                    sourceComponent:ThemePicker {
+                        theme:root.theme
+                        onChosen:name=>{root.applyTheme(name);root.menu="";}
+                        onEditRequested:root.openTools("theme")
                     }
                 }
                 Loader {

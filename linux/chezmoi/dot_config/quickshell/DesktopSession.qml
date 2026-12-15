@@ -7,17 +7,18 @@ Scope {
     property var ranks: ({})
     property string baseProfile: "General"
     property bool ready: false
+    property bool armed: false
     property bool loading: false
     property bool dirty: false
     readonly property string helper: Quickshell.env("HOME")+"/.local/bin/desktop-tool"
     function changed() {
-        if (loading) return;
+        if (loading || !armed) return;
         dirty=true;
         if (ready) debounce.restart();
     }
     onRanksChanged: changed()
     onBaseProfileChanged: changed()
-    Component.onCompleted: reader.running=true
+    Component.onCompleted: {armed=true;reader.running=true}
     Process {
         id:reader
         command:[state.helper,"action","session","load"]

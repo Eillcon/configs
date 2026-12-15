@@ -144,18 +144,18 @@ Item {
             keyClick(Qt.Key_Tab);
             keyClick(Qt.Key_Return);
             compare(power.count, 1);
-            compare(power.signalArguments[0][0], "logout");
+            compare(power.signalArguments[0][0], "sleep");
         }
 
         function test_power_arrows() {
             const window = launcher.Window.window;
             keyClick(Qt.Key_Tab);
             compare(window.activeFocusItem.label, "Lock");
-            for (const label of ["Log out", "Restart", "Shut down", "Lock"]) {
+            for (const label of ["Sleep", "Log out", "Restart", "Shut down", "Lock"]) {
                 keyClick(Qt.Key_Right);
                 compare(window.activeFocusItem.label, label);
             }
-            for (const label of ["Shut down", "Restart", "Log out", "Lock", "Shut down"]) {
+            for (const label of ["Shut down", "Restart", "Log out", "Sleep", "Lock", "Shut down"]) {
                 keyClick(Qt.Key_Left);
                 compare(window.activeFocusItem.label, label);
             }

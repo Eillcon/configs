@@ -284,7 +284,7 @@ def list_page(page, query=""):
     if page == "workspace":
         return [row(p["name"],"Configured preset","preset",[p["name"]]) for p in config().get("presets",[])]
     if page == "theme":
-        return [row(p.name,"Wallpaper palette","palette",[p.name]) for p in sorted((CONFIG/"themes").iterdir()) if p.is_dir() and (p/"palette.toml").is_file()]
+        return theme_rows()
     return []
 
 def action(kind, args):
@@ -378,6 +378,18 @@ def action(kind, args):
         return json.dumps(extract(args[0],args[1]),ensure_ascii=False)
     elif kind == "palette-save":
         return save_palette(args[0],json.loads(args[1]))
+    elif kind == "theme-style":
+        return style_source()[0].read_text()
+    elif kind == "theme-style-save":
+        return save_style(args[0])
+    elif kind == "theme-create":
+        return create_theme(args[0],args[1],args[2])
+    elif kind == "theme-import":
+        return import_theme(args[0],args[1])
+    elif kind == "theme-export":
+        return export_theme(args[0],args[1])
+    elif kind == "theme-archive":
+        return archive_theme(args[0])
     elif kind == "preferences-save":
         return preferences_save(args[0])
     elif kind == "recording":
@@ -857,6 +869,175 @@ def local_lyrics(artist,title):
                     lines.append({"at":seconds,"text":line[matches[-1].end():].strip()})
         return {"text":text if not lines else "", "lines":sorted(lines,key=lambda l:l["at"])[:2000]}
     return {"text":"","lines":[]}
+
+def theme_id(value):
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,39}",value) or value in ("templates","current","active"):
+        raise ValueError("Use a unique theme ID (letters, digits, hyphen, underscore)")
+    return value
+
+def wallpaper_path(folder,text):
+    data=tomllib.loads(text)
+    name=data.get("wallpaper")
+    if not isinstance(name,str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}",name):
+        raise ValueError("Invalid wallpaper filename")
+    path=folder/name
+    if path.is_symlink() or not path.is_file() or path.stat().st_size>64*1024*1024 or path.suffix.lower() not in (".jpg",".jpeg",".png",".webp"):
+        raise ValueError("Expected a regular JPG, PNG or WebP wallpaper, up to 64 MiB")
+    return path
+
+def theme_rows():
+    result=[]
+    for p in sorted((CONFIG/"themes").iterdir()):
+        if p.is_symlink() or not p.is_dir() or not (p/"palette.toml").is_file():
+            continue
+        try:
+            name=theme_id(p.name)
+            palette_file=p/"palette.toml"
+            if palette_file.is_symlink() or palette_file.stat().st_size>16384:
+                continue
+            text=palette_file.read_text()
+            wallpaper=wallpaper_path(p,text)
+            data=tomllib.loads(text)
+            item=row(name,data.get("name",name),"palette",[name])
+            item["wallpaper"]=str(wallpaper)
+            item["accent"]=data["colors"]["accent"]
+            item["background"]=data["colors"]["background"]
+            result.append(item)
+        except (OSError,ValueError,KeyError,TypeError):
+            continue
+    return result
+
+def style_source():
+    source=CHECKOUT/"themes/style.toml"; deployed=CONFIG/"themes/style.toml"
+    for p in (source,deployed):
+        if p.is_symlink() or not p.is_file():
+            raise ValueError("Missing real style file")
+    return source,deployed
+
+def validate_theme_data(palettes,style):
+    engine=str(HOME/".local/bin/theme")
+    with tempfile.TemporaryDirectory() as tmp:
+        base=Path(tmp)/"themes"; base.mkdir()
+        shutil.copytree(CONFIG/"themes/templates",base/"templates")
+        (base/"style.toml").write_text(style)
+        for name,content in palettes.items():
+            path=base/name;path.mkdir()
+            (path/"palette.toml").write_text(content)
+            for template in sorted((base/"templates").iterdir()):
+                if template.is_file():
+                    r=subprocess.run([engine,"render",name,str(template)],env={**os.environ,"XDG_CONFIG_HOME":tmp,"THEME_OFFLINE":"1"},capture_output=True,timeout=10)
+                    if r.returncode:
+                        raise ValueError(r.stderr.decode(errors="replace").strip() or "Theme validation failed")
+
+def save_style(text):
+    if not text.strip() or len(text)>16384:
+        raise ValueError("Invalid style length")
+    data=tomllib.loads(text)
+    limits={"interface_size":(7,32),"terminal_size":(7,48),"editor_size":(7,48),"gap":(0,48),
+            "padding":(0,48),"corner_radius":(0,48),"border_width":(0,12),"duration_ms":(0,1500),"lock_blur_passes":(0,16)}
+    for section,values in data.items():
+        if not isinstance(values,dict):
+            raise ValueError("Style settings must be in sections")
+        for key,value in values.items():
+            if key in limits and (type(value) is not int or not limits[key][0]<=value<=limits[key][1]):
+                raise ValueError(f"{key} outside editor safety range")
+    source,deployed=style_source()
+    palettes={r["label"]:(CONFIG/"themes"/r["label"]/"palette.toml").read_text() for r in theme_rows()}
+    if not palettes:
+        raise ValueError("No installed palettes to validate")
+    validate_theme_data(palettes,text)
+    old_source,old_deployed=source.read_text(),deployed.read_text()
+    atomic_text(source,text)
+    try:
+        atomic_text(deployed,text)
+        run(str(HOME/".local/bin/theme"),"reload",timeout=15)
+    except Exception:
+        atomic_text(source,old_source);atomic_text(deployed,old_deployed)
+        raise
+    return "Shared style validated against all palettes and applied. Commit manually."
+
+def publish_theme(name,text,wallpaper):
+    name=theme_id(name)
+    source=CHECKOUT/"themes"/name; deployed=CONFIG/"themes"/name
+    if any(p.exists() or p.is_symlink() for p in (source,deployed)):
+        raise ValueError("Theme ID already exists")
+    validate_theme_data({name:text},style_source()[0].read_text())
+    filename=tomllib.loads(text)["wallpaper"]
+    created=[]
+    try:
+        for target in (source,deployed):
+            with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+                stage=Path(tmp)/name;stage.mkdir()
+                (stage/"palette.toml").write_text(text)
+                shutil.copyfile(wallpaper,stage/filename)
+                if target.exists() or target.is_symlink():
+                    raise ValueError("Theme ID appeared during creation")
+                stage.rename(target);created.append(target)
+    except Exception:
+        for p in created:
+            shutil.rmtree(p)
+        raise
+    return "Theme created: "+name+". Select it in the picker; commit source manually."
+
+def create_theme(name,base,wallpaper):
+    name=theme_id(name);base=theme_id(base)
+    source,_=theme_source(base)
+    path=Path(wallpaper).expanduser()
+    if path.is_symlink() or not path.is_file() or path.stat().st_size>64*1024*1024 or path.suffix.lower() not in (".jpg",".jpeg",".png",".webp"):
+        raise ValueError("Choose a regular JPG, PNG or WebP wallpaper, up to 64 MiB")
+    text=source.read_text()
+    text,count=re.subn(r'(?m)^name\s*=\s*"[^"]*"[ \t]*$',f'name = "{name}"',text,count=1)
+    if count!=1:
+        raise ValueError("Unable to clone palette name")
+    text,count=re.subn(r'(?m)^wallpaper\s*=\s*"[^"]*"[ \t]*$',f'wallpaper = "wallpaper{path.suffix.lower()}"',text,count=1)
+    if count!=1:
+        raise ValueError("Unable to clone wallpaper field")
+    return publish_theme(name,text,path)
+
+def import_theme(name,directory):
+    folder=Path(directory).expanduser()
+    source=folder/"palette.toml"
+    if source.is_symlink() or not source.is_file() or source.stat().st_size>16384:
+        raise ValueError("Expected a regular palette.toml")
+    text=source.read_text()
+    return publish_theme(name,text,wallpaper_path(folder,text))
+
+def export_theme(name,directory):
+    source,_=theme_source(theme_id(name))
+    text=source.read_text();wallpaper=wallpaper_path(source.parent,text)
+    target=Path(directory).expanduser()/name
+    if target.exists() or target.is_symlink() or not target.parent.is_dir():
+        raise ValueError("Choose an existing export directory without a duplicate theme ID")
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        stage=Path(tmp)/name;stage.mkdir()
+        shutil.copyfile(source,stage/"palette.toml");shutil.copyfile(wallpaper,stage/wallpaper.name)
+        if target.exists() or target.is_symlink():
+            raise ValueError("Export target already exists")
+        stage.rename(target)
+    return "Exported theme: "+str(target)
+
+def archive_theme(name):
+    name=theme_id(name)
+    if run(str(HOME/".local/bin/theme"),"current").strip()==name:
+        raise ValueError("Switch away from this theme before archiving it")
+    source,deployed=theme_source(name)
+    session_path()
+    archive=STATE/"theme-archive"
+    archive.mkdir(mode=0o700,exist_ok=True)
+    if archive.is_symlink() or archive.stat().st_uid!=os.getuid() or archive.stat().st_mode&0o077:
+        raise ValueError("Unsafe theme archive directory")
+    destination=archive/(name+"-"+uuid.uuid4().hex[:8]);destination.mkdir(mode=0o700)
+    moved=[]
+    try:
+        for directory,label in ((source.parent,"source"),(deployed.parent,"deployed")):
+            if directory.is_symlink():
+                raise ValueError("Refusing linked theme directory")
+            directory.rename(destination/label);moved.append((destination/label,directory))
+    except Exception:
+        for old,new in reversed(moved):
+            old.rename(new)
+        raise
+    return "Archived source and deployed theme at "+str(destination)+". Review Git changes manually."
 
 def session_path():
     STATE.mkdir(mode=0o700,parents=True,exist_ok=True)

@@ -66,3 +66,7 @@ These supersede earlier gap descriptions for persistent notifications, controlle
 ## Launcher test compatibility fix
 
 The VM's first full regression run passed bootstrap, theme isolation, display and desktop Python tests, profile QML tests and the real Quickshell core test. The standalone Qt launcher test could not import Quickshell's embedded plugin. The launcher is now Qt-only again, with a debounced request signal and result acceptance guard; shell.qml owns the Quickshell process adapter. A new Qt test exercises asynchronous requests and stale-result rejection. Rerun the full suite before deployment.
+
+## System controls test compatibility fix
+
+The next VM run passed the launcher (including external search), calendar and tray tests. Standalone Qt could not load DisplaySettings through SystemControls. The display page is now injected lazily by shell.qml; the Qt test uses a mock component and checks loading, focus and unloading. The real display backend remains unchanged. Full regression and live shell validation remain required.

@@ -588,6 +588,7 @@ ShellRoot {
                     onLoaded: Qt.callLater(overlay.focusMenu)
                     sourceComponent: SystemControls {
                         theme: root.theme
+                        displayComponent: Component { DisplaySettings { theme: root.theme } }
                         system: systemState
                         section: root.controlSection
                         onSectionRequested: section => root.controlSection = section

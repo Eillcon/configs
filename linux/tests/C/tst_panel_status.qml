@@ -68,6 +68,7 @@ Item {
         height: parent.height - y
         theme: parent.theme
         system: backend
+        displayComponent: Component { Item { objectName: "mockDisplayPage"; implicitHeight: 420 } }
         onSectionRequested: next => section = next
     }
     SignalSpy { id: requested; target: status; signalName: "requested" }
@@ -167,6 +168,16 @@ Item {
             controls.section = "bluetooth";
             activate("Connect");
             compare(pairedDevice.requests, 1);
+        }
+
+        function test_display_component_is_lazy() {
+            verify(findChild(controls, "mockDisplayPage") === null);
+            controls.section = "display";
+            tryVerify(() => findChild(controls, "mockDisplayPage") !== null);
+            controls.focusSection();
+            compare(controls.Window.window.activeFocusItem.label, "Display");
+            controls.section = "audio";
+            tryVerify(() => findChild(controls, "mockDisplayPage") === null);
         }
 
         function test_controls_sections() {

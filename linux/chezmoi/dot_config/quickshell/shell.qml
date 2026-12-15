@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Services.Mpris
 import "Shortcuts.js" as Shortcuts
 
 ShellRoot {
@@ -180,6 +181,44 @@ ShellRoot {
     }
     MangoState { id: mango; permanentCount: Math.max(1, Math.min(9, Number(prefs.panel.permanentWorkspaces ?? 4))); available: !!Quickshell.env("MANGO_INSTANCE_SIGNATURE") }
     SystemState { id: systemState }
+    readonly property var islandSettings: prefs.panel.island ?? ({})
+    readonly property var playingMedia: islandSettings.media === false || prefs.panel.showActivities === false ? null
+        : Array.from(Mpris.players.values).find(player => player.playbackState === MprisPlaybackState.Playing) ?? null
+    property string audioActivity: ""
+    property bool audioReady: false
+    readonly property string volumeLabel: !systemState.audio ? "" : systemState.audio.muted ? "Output muted"
+        : "Volume " + Math.round(systemState.audio.volume * 100) + "%"
+    readonly property string microphoneLabel: !systemState.microphone ? "" : systemState.microphone.muted ? "Mic muted" : "Mic unmuted"
+    function showAudioActivity(label) {
+        if (!audioReady || !label || islandSettings.audio === false) return;
+        audioActivity = label;
+        audioExpiry.restart();
+    }
+    onVolumeLabelChanged: showAudioActivity(volumeLabel)
+    onMicrophoneLabelChanged: showAudioActivity(microphoneLabel)
+    Component.onCompleted: audioReady = true
+    Timer {
+        id: audioExpiry
+        interval: Math.max(1000,Math.min(10000,Number(root.islandSettings.transientMs ?? 2500)))
+        onTriggered: root.audioActivity = ""
+    }
+    function islandActivities(screen) {
+        if (prefs.panel.showActivities === false) return [];
+        const items = [];
+        if (notificationPreview.current && previewScreen === screen) items.push({id:"notifications",label:notificationPreview.current.summary || "Notification",action:"notes",transient:true});
+        if (audioActivity) items.push({id:"audio",label:audioActivity,action:"audio",transient:true});
+        if (desktopActivity.remaining > 0) items.push({id:"timer",label:(desktopActivity.paused ? "Paused " : "Focus ") + desktopActivity.timerLabel(),action:"timer"});
+        if (playingMedia) items.push({id:"media",label:"▶ " + (playingMedia.trackTitle || playingMedia.identity || "Media"),action:"media"});
+        if (desktopActivity.gaming) items.push({id:"gaming",label:"Gaming",action:"profiles"});
+        return items;
+    }
+    function openIsland(action,screen) {
+        if (action === "audio") { openControls("audio",screen); return; }
+        if (action === "calendar" || action === "notes") { toggleMenu(action,screen); return; }
+        menuScreen=screen;
+        if (menu === "tools" && toolPage === action) menu="";
+        else openTools(action);
+    }
     NotificationHistory {
         id: notices
         reading: root.menu === "notes"
@@ -280,13 +319,13 @@ ShellRoot {
             color: root.theme.background
             Item {
                 anchors.fill: parent
-                anchors.leftMargin: 6
-                anchors.rightMargin: 6
+                anchors.leftMargin: Math.max(0,Math.min(24,Number(prefs.panel.padding ?? 8)))
+                anchors.rightMargin: anchors.leftMargin
                 RowLayout {
                     id: leftGroup
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 2
+                    spacing: Math.max(0,Math.min(12,Number(prefs.panel.spacing ?? 4)))
                     BarButton { theme: root.theme; visible: prefs.panel.showLauncher !== false; label: "▦"; Accessible.name: qsTr("Applications"); selected: root.menu === "apps"; onClicked: root.toggleMenu("apps", panel.screen) }
                     Repeater {
                         model: mango.visibleTags(panel.modelData.name)
@@ -301,15 +340,16 @@ ShellRoot {
                         }
                     }
                 }
-                BarButton {
+                ActivityIsland {
                     id: centerClock
                     anchors.centerIn: parent
-                    visible: x > leftGroup.width + 4 && x + width < rightGroup.x - 4
-                    theme: root.theme
-                    label: Qt.formatDateTime(clock.date, panel.width < 860 ? "HH:mm" : "ddd d MMM  HH:mm")
-                    selected: root.menu === "calendar" && root.menuScreen === panel.screen
-                    Accessible.name: qsTr("Calendar, %1").arg(label)
-                    onClicked: root.toggleMenu("calendar", panel.screen)
+                    theme:root.theme
+                    settings:root.islandSettings
+                    idleLabel:Qt.formatDateTime(clock.date, String(settings.dateFormat ?? (panel.width < 860 ? "HH:mm" : "ddd d MMM  HH:mm")))
+                    availableWidth:Math.max(0,2*Math.min(parent.width/2-leftGroup.width-8,rightGroup.x-parent.width/2-8))
+                    activities:panel.visible ? root.islandActivities(panel.screen) : []
+                    visible:availableWidth >= 52 && shown.length > 0
+                    onRequested:action=>root.openIsland(action,panel.screen)
                 }
                 Text {
                     anchors.left: leftGroup.right
@@ -330,9 +370,7 @@ ShellRoot {
                     id: rightGroup
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 2
-                    BarButton { theme: root.theme; visible: prefs.panel.showActivities !== false && desktopActivity.remaining > 0 && !panel.narrow; label: desktopActivity.timerLabel(); pill: true; selected: true; onClicked: { root.menuScreen = panel.screen; root.openTools("timer"); } }
-                    BarButton { theme: root.theme; visible: prefs.panel.showActivities !== false && desktopActivity.gaming && !panel.narrow; label: "Gaming"; pill: true; selected: true; onClicked: { root.menuScreen = panel.screen; root.openTools("profiles"); } }
+                    spacing: Math.max(0,Math.min(12,Number(prefs.panel.spacing ?? 4)))
                     Tray {
                         visible: prefs.panel.showTray !== false
                         theme: root.theme

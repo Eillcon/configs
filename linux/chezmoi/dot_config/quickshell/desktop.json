@@ -8,7 +8,21 @@
     "showStatus": true,
     "showNotes": true,
     "showActivities": true,
-    "hideFullscreen": true
+    "hideFullscreen": true,
+    "padding": 8,
+    "spacing": 4,
+    "island": {
+      "showClock": true,
+      "media": true,
+      "timer": true,
+      "gaming": true,
+      "audio": true,
+      "notifications": true,
+      "maxPills": 3,
+      "spacing": 4,
+      "height": 24,
+      "transientMs": 2500
+    }
   },
   "search": {
     "roots": [],

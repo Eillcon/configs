@@ -75,6 +75,26 @@ ShellRoot {
             }
         }
     }
+    // Direct navigation between pages must not close an already-open tools popup.
+    function openToolShortcut(page) {
+        if (!launcherActions.some(a => a.action === "tool-" + page)) return;
+        if (menu === "tools" && toolPage !== page) {
+            toolPage = page;
+            Qt.callLater(overlay.focusMenu);
+            return;
+        }
+        toolPage = page;
+        openShortcut("tools");
+    }
+    function openControlShortcut(section) {
+        if (menu === "controls" && controlSection !== section) {
+            controlSection = section;
+            Qt.callLater(overlay.focusMenu);
+            return;
+        }
+        controlSection = section;
+        openShortcut("controls");
+    }
     function toggleMenu(name, output) {
         const same = menu === name && (!output || output === menuScreen);
         menuScreen = output || Quickshell.screens[0];
@@ -148,14 +168,12 @@ ShellRoot {
         function setDoNotDisturb(enabled: bool): void { notificationPreferences.quiet = enabled; notificationPreferences.overrideActive = true; }
         function doNotDisturb(): bool { return notificationPreview.quiet; }
         function themes(): void { root.openShortcut("themes"); }
-        function controls(): void {
-            if (root.menu !== "controls") root.controlSection = "audio";
-            root.openShortcut("controls");
-        }
-        function network(): void { root.controlSection = "network"; root.openShortcut("controls"); }
-        function bluetooth(): void { root.controlSection = "bluetooth"; root.openShortcut("controls"); }
-        function tools(): void { root.toolPage = "system"; root.openShortcut("tools"); }
-        function display(): void { root.controlSection = "display"; root.openShortcut("controls"); }
+        function controls(): void { root.openControlShortcut("audio"); }
+        function network(): void { root.openControlShortcut("network"); }
+        function bluetooth(): void { root.openControlShortcut("bluetooth"); }
+        function tools(): void { root.openToolShortcut("system"); }
+        function tool(page: string): void { root.openToolShortcut(page); }
+        function display(): void { root.openControlShortcut("display"); }
         function calendar(): void { root.openShortcut("calendar"); }
         function tray(): void { root.openShortcut("tray"); }
         function reloadCompositor(): void { root.dispatch("reload_config"); }

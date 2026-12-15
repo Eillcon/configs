@@ -83,6 +83,16 @@ Item {
             compare(launcher.results.length, 0);
         }
 
+        function test_direct_desktop_shortcut_reference() {
+            const direct = Shortcuts.readBindings("bind=SUPER+CTRL,d,spawn,quickshell ipc call desktop display\nbind=SUPER+CTRL,c,spawn,quickshell ipc call desktop tool clipboard\nbind=SUPER+SHIFT,Tab,toggleoverview");
+            compare(direct.length, 3);
+            compare(direct[0].label, "Display settings");
+            compare(direct[0].detail, "Super+Ctrl+D");
+            compare(direct[1].label, "Clipboard history");
+            compare(direct[1].detail, "Super+Ctrl+C");
+            compare(direct[2].label, "Window overview");
+        }
+
         function test_external_search() {
             enterQuery("symbol: omega");
             compare(chosen.count, 0);

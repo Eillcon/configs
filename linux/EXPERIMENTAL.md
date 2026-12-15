@@ -99,3 +99,39 @@ Still open: workspace/session restore, automatic image clipboard, persistent ran
 - Capture all outputs, interactive region, focused output and focused window rectangle using existing grim/slurp backends. Window rectangle captures visible screen pixels (including overlaps), not isolated offscreen content. Region cancellation returns without writing an image. Focused-client geometry and output IDs require live Mango validation.
 - Save and inspect a private workspace assignment snapshot using Mango all-clients, without window titles or executable command lines. Existing explicit application presets remain the launch mechanism; restoring saved assignments automatically is not implemented. No programs are launched from a captured snapshot.
 - See REQUIREMENTS_STATUS.md for current coverage and the consolidated acceptance procedure. This is not a complete release.
+
+## Provisional test shortcuts
+
+All existing bindings are preserved. The following direct navigation keys use the existing Super+Ctrl menu convention; the final keymap is not decided. Press the same shortcut again to close its popup, or Escape to dismiss. Switching to a different page of the same popup keeps it open. The launcher shortcut reference also shows these actions.
+
+| Shortcut | Action |
+|---|---|
+| Super+Ctrl+Space | Desktop tools / diagnostics |
+| Super+Ctrl+A | Application audio mixer |
+| Super+Ctrl+B | Bluetooth |
+| Super+Ctrl+C | Clipboard history |
+| Super+Ctrl+D | Display settings |
+| Super+Ctrl+E | Visual theme editor |
+| Super+Ctrl+F | Functional profiles |
+| Super+Ctrl+G | Game library |
+| Super+Ctrl+I | Controller testing |
+| Super+Ctrl+K | Shortcut editor |
+| Super+Ctrl+L | Package management |
+| Super+Ctrl+M | Media player |
+| Super+Ctrl+O | Phone integration |
+| Super+Ctrl+P | Pomodoro timer |
+| Super+Ctrl+R | Recording and replay |
+| Super+Ctrl+U | Automation and preferences |
+| Super+Ctrl+V | Capture, OCR and colour picker |
+| Super+Ctrl+W | Workspace layouts and presets |
+| Super+Ctrl+X | Storage analysis |
+| Super+Ctrl+Y | Configuration recovery |
+| Super+Ctrl+J | Calendar |
+| Super+Ctrl+Shift+N | Network |
+| Super+Shift+Tab | Current-window overview |
+| Super+Tab | Workspace overview (existing) |
+| Super+Ctrl+S | Quick settings (existing) |
+| Super+Ctrl+N | Notifications (existing) |
+| Super+Ctrl+T | Theme picker (existing) |
+
+Source chords checked for conflicts; live IPC and VM regression still required. No new dependencies or privileged actions.

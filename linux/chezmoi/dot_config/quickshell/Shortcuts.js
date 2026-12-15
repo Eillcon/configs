@@ -10,7 +10,8 @@ function readBindings(text) {
         move_client: "Move window",
         togglefullscreen: "Toggle fullscreen",
         toggleworkspaceoverview: "Workspace overview",
-        overcircle: "Window overview",
+        overcircle: "Window switcher",
+        toggleoverview: "Window overview",
         reload_config: "Reload Mango configuration",
         killclient: "Close window",
         quit: "Log out",
@@ -36,10 +37,14 @@ function readBindings(text) {
             const first = argument.split(",")[0];
             if (/^[a-z0-9]+$/i.test(first)) name += " " + first;
         } else if (action === "spawn") {
-            const shellAction = /^quickshell ipc call desktop (launcher|controls|notifications|themes)$/.exec(argument)?.[1];
-            name = shellAction ? ({ launcher: "Open launcher", controls: "Open system controls",
-                notifications: "Open notifications", themes: "Choose a theme" })[shellAction]
-                : argument === "foot" ? "Open terminal" : "Launch command";
+            const shellAction = /^quickshell ipc call desktop ([a-z]+)(?: ([a-z]+))?$/.exec(argument);
+            const menuNames = { launcher: "Open launcher", controls: "Open system controls",
+                notifications: "Open notifications", themes: "Choose a theme", bluetooth: "Bluetooth",
+                network: "Network", display: "Display settings", calendar: "Calendar", tools: "Desktop tools / diagnostics",
+                tray: "System tray" };
+            const toolNames = { mixer: "Application audio mixer", clipboard: "Clipboard history", theme: "Visual theme editor", profiles: "Functional profiles", games: "Game library", controller: "Controller testing", shortcuts: "Shortcut editor", packages: "Package management", media: "Media player", phone: "Phone integration", timer: "Pomodoro timer", recording: "Recording and replay", settings: "Automation and preferences", capture: "Capture, OCR and colour picker", workspace: "Workspace layouts and presets", storage: "Storage analysis", recovery: "Configuration recovery" };
+            const label = shellAction?.[1] === "tool" ? toolNames[shellAction[2]] : menuNames[shellAction?.[1]];
+            name = label ?? (argument === "foot" ? "Open terminal" : "Launch command");
         }
 
         const deduplicationKey = chord + "\n" + name;

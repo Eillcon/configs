@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as C
 import Quickshell.Services.Pipewire
 
 ColumnLayout {
@@ -20,5 +21,8 @@ ColumnLayout {
             BarButton { theme: mixer.theme; label: modelData.audio?.muted ? "Unmute" : "Mute"; enabled: modelData.ready; onClicked: modelData.audio.muted = !modelData.audio.muted }
         }
     }
+    Rectangle {Layout.fillWidth:true;Layout.preferredHeight:1;color:mixer.theme.surface}
+    BarButton {theme:mixer.theme;label:routeLoader.active?"Hide routing":"Show routing";onClicked:routeLoader.active=!routeLoader.active}
+    Loader {id:routeLoader;active:false;visible:active;Layout.fillWidth:true;sourceComponent:AudioRoutes{theme:mixer.theme}}
     Item { Layout.fillHeight: true }
 }

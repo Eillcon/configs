@@ -82,6 +82,7 @@ ColumnLayout {
                 BarButton { theme: media.theme; label: media.player?.playbackState === MprisPlaybackState.Playing ? "Pause" : "Play"; enabled: media.player?.canTogglePlaying ?? false; onClicked: media.player.togglePlaying() }
                 BarButton { theme: media.theme; label: "Next"; enabled: media.player?.canGoNext ?? false; onClicked: media.player.next() }
                 BarButton { theme: media.theme; label: media.player?.shuffle ? "Shuffle on" : "Shuffle off"; enabled: (media.player?.shuffleSupported ?? false) && (media.player?.canControl ?? false); onClicked: media.player.shuffle = !media.player.shuffle }
+                BarButton {theme:media.theme;visible:!media.compact;label:media.player?.loopState===MprisLoopState.Track?"Repeat track":media.player?.loopState===MprisLoopState.Playlist?"Repeat all":"Repeat off";enabled:(media.player?.loopSupported??false)&&(media.player?.canControl??false);onClicked:media.player.loopState=(media.player.loopState+1)%3}
             }
         }
     }
@@ -99,6 +100,7 @@ ColumnLayout {
         Rectangle {
             Layout.fillWidth:true;Layout.preferredHeight:6;radius:3;color:media.theme.surface
             Rectangle {height:parent.height;width:parent.width*Math.max(0,Math.min(1,media.position/Math.max(1,media.duration)));radius:3;color:media.theme.accent}
+            MouseArea {anchors.fill:parent;enabled:media.player?.canSeek??false;onClicked:mouse=>media.player.position=media.duration*Math.max(0,Math.min(1,mouse.x/width))}
         }
         Text {text:media.timeLabel(media.duration);color:media.theme.muted;font.family:media.theme.font}
     }

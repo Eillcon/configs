@@ -21,7 +21,9 @@
       "maxPills": 3,
       "spacing": 4,
       "height": 24,
-      "transientMs": 2500
+      "transientMs": 2500,
+      "privacy": true,
+      "recording": true
     },
     "popupRadius": 14,
     "popupPadding": 16,
@@ -142,5 +144,12 @@
   "media": {
     "lyricsDirectory": ""
   },
-  "modifiers": []
+  "modifiers": [],
+  "audio": {
+    "volumeLimit": 1,
+    "deviceLimits": {}
+  },
+  "privacy": {
+    "enabled": true
+  }
 }

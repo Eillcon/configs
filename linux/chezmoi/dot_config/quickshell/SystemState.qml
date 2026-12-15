@@ -5,6 +5,9 @@ import Quickshell.Services.Pipewire
 
 Scope {
     id: state
+    property var preferences:({})
+    readonly property real volumeLimit:Math.max(0,Math.min(1,Number(preferences.deviceLimits?.[output?.name]??preferences.volumeLimit??1)))
+    function setVolume(value){if(audio)audio.volume=Math.max(0,Math.min(volumeLimit,value));}
     readonly property var output: Pipewire.defaultAudioSink
     readonly property var input: Pipewire.defaultAudioSource
     readonly property var audio: output?.ready ? output.audio : null
@@ -28,7 +31,7 @@ Scope {
     }
 
     function shiftVolume(delta) {
-        if (audio) audio.volume = Math.min(1, Math.max(0, audio.volume + delta));
+        if (audio) setVolume(audio.volume + delta);
     }
 
     function toggleMute() {

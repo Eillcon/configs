@@ -101,7 +101,8 @@ ColumnLayout {
                         anchors.margins: -6
                         function adjust(x) {
                             if (outputAudio && parent.width > 0)
-                                outputAudio.volume = Math.max(0, Math.min(1, (x - 6) / parent.width));
+                                if(controls.system.setVolume) controls.system.setVolume((x-6)/parent.width);
+                                else outputAudio.volume = Math.max(0, Math.min(1, (x - 6) / parent.width));
                         }
                         onPressed: mouse => adjust(mouse.x)
                         onPositionChanged: mouse => { if (pressed) adjust(mouse.x); }

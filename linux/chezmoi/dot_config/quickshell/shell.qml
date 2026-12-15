@@ -36,6 +36,7 @@ ShellRoot {
         { action: "notes", label: "Notifications", name: "notifications", words: "notifications history" },
         { action: "themes", label: "Choose a theme", name: "choose a theme", words: "choose a theme wallpaper appearance" },
         { action: "calendar", label: "Calendar", name: "calendar", words: "calendar date day month today" },
+        { action:"privacy",label:"Privacy activity",name:"privacy activity",words:"privacy camera microphone screen recording capture applications" },
         { action: "tool-workspace", label: "Workspace layouts and presets", name: "workspace layouts and presets", words: "workspace layouts and presets" },
         { action: "tool-media", label: "Media player", name: "media player", words: "media player" },
         { action: "tool-mixer", label: "Application audio mixer", name: "application audio mixer", words: "application audio mixer" },
@@ -183,7 +184,8 @@ ShellRoot {
         function reloadCompositor(): void { root.dispatch("reload_config"); }
     }
     MangoState { id: mango; permanentCount: Math.max(1, Math.min(9, Number(prefs.panel.permanentWorkspaces ?? 4))); available: !!Quickshell.env("MANGO_INSTANCE_SIGNATURE") }
-    SystemState { id: systemState }
+    SystemState { id: systemState; preferences:prefs.data.audio??({}) }
+    PrivacyState {id:privacy;enabled:prefs.data.privacy?.enabled!==false}
     readonly property var islandSettings: prefs.panel.island ?? ({})
     readonly property var playingMedia: islandSettings.media === false || prefs.panel.showActivities === false ? null
         : Array.from(Mpris.players.values).find(player => player.playbackState === MprisPlaybackState.Playing) ?? null
@@ -226,6 +228,7 @@ ShellRoot {
         if (prefs.panel.showActivities === false || desktopActivity.effects.activitiesVisible===false) return [];
         const items = [];
         if (notificationPreview.current && previewScreen === screen) items.push({id:"notifications",label:notificationPreview.current.title || "Notification",action:"notes",transient:true});
+        if (privacy.captures.length) items.push({id:"privacy",label:privacy.captures.length===1?privacy.captures[0].kind:"Capture ×"+privacy.captures.length,action:"privacy",transient:true});
         if (recordingState.active) items.push({id:"recording",label:recordingState.mode==="replay"?"Replay buffer":"Recording",action:"recording",transient:true});
         if (audioActivity) items.push({id:"audio",label:audioActivity,action:"audio",transient:true});
         if (desktopActivity.remaining > 0) items.push({id:"timer",label:(desktopActivity.paused ? "Paused " : "Focus ") + desktopActivity.timerLabel(),action:"timer"});
@@ -235,7 +238,7 @@ ShellRoot {
     }
     function openIsland(action,screen) {
         if (action === "audio") { openControls("audio",screen); return; }
-        if (action === "calendar" || action === "notes" || action === "media") { toggleMenu(action,screen); return; }
+        if (action === "calendar" || action === "notes" || action === "media" || action==="privacy") { toggleMenu(action,screen); return; }
         menuScreen=screen;
         if (menu === "tools" && toolPage === action) menu="";
         else openTools(action);
@@ -336,7 +339,7 @@ ShellRoot {
                 && (!Array.isArray(prefs.panel.outputs) || !prefs.panel.outputs.length || prefs.panel.outputs.includes(modelData.name))
             readonly property bool compact:width<68*root.theme.size
             readonly property bool narrow:width<50*root.theme.size
-            readonly property var widgets:({launcher:launcherWidget,workspaces:workspaceWidget,title:titleWidget,island:islandWidget,tray:trayWidget,status:statusWidget,notes:notesWidget})
+            readonly property var widgets:({launcher:prefs.panel.showLauncher!==false?launcherWidget:null,workspaces:workspaceWidget,title:prefs.panel.showTitle!==false&&!compact&&mango.focusedClient?.monitor===modelData.name&&!!mango.focusedClient?.title?titleWidget:null,island:islandWidget,tray:prefs.panel.showTray!==false?trayWidget:null,status:prefs.panel.showStatus!==false?statusWidget:null,notes:prefs.panel.showNotes!==false&&!narrow?notesWidget:null})
             implicitHeight:root.panelHeight
             WlrLayershell.namespace:"theme-panel"
             color:"transparent"
@@ -359,7 +362,8 @@ ShellRoot {
                         id:centerGroup
                         anchors.centerIn:parent
                         widgets:root.panelGroups.center;components:panel.widgets;zone:"center";spacing:Number(prefs.panel.spacing??4)
-                        visible:x>=leftGroup.width+4 && x+width<=rightGroup.x-4
+                        opacity:x>=leftGroup.width+4 && x+width<=rightGroup.x-4?1:0
+                        enabled:opacity>0
                     }
                 }
             }
@@ -386,7 +390,7 @@ ShellRoot {
                 id:titleWidget
                 Text {
                     visible:prefs.panel.showTitle!==false && !panel.compact && !!text
-                    width:Math.min(160,Math.max(40,panelSurface.width*.10));implicitWidth:width
+                    width:Math.min(160,Math.max(40,panelSurface.width*.10))
                     text:mango.focusedClient?.monitor===panel.modelData.name?(mango.focusedClient.title??""):""
                     elide:Text.ElideRight;clip:true;color:root.theme.muted;font.family:root.theme.font;font.pointSize:root.theme.size;textFormat:Text.PlainText
                 }
@@ -428,9 +432,9 @@ ShellRoot {
         readonly property bool calendarOpen: root.menu === "calendar"
         readonly property bool clickAway: true
         readonly property bool centered: launcherOpen || root.menu === "themes" || root.menu === "tools" || (root.menu === "controls" && root.controlSection === "display")
-        readonly property bool topCentered: calendarOpen || root.menu === "media"
+        readonly property bool topCentered: calendarOpen || root.menu === "media" || root.menu==="privacy"
         readonly property int popupHeight: Math.max(1, Math.min((screen?.height ?? 800) - root.panelHeight - 12,
-            root.menu === "themes" ? 440 : launcherOpen ? 430 : calendarOpen ? 276 : root.menu === "media" ? 300 : root.menu === "notes" ? 410
+            root.menu === "themes" ? 440 : launcherOpen ? 430 : calendarOpen ? 276 : root.menu === "media" ? 300 : root.menu === "privacy" ? 320 : root.menu === "notes" ? 410
             : root.menu === "controls" ? Math.max(118, Math.min(root.controlSection === "display" ? 660 : 292, (controls.item?.implicitHeight ?? 100) + root.theme.padding * 2 + 34))
             : root.menu === "tools" ? 720 : root.menu === "tray" ? 118 : 180))
         anchors { top: true; right: true; left: overlay.clickAway; bottom: overlay.clickAway }
@@ -438,7 +442,7 @@ ShellRoot {
         implicitWidth: minWidth()
         implicitHeight: popupHeight
         function minWidth() {
-            const preferred = root.menu === "themes" ? 720 : launcherOpen ? 620 : calendarOpen ? 344 : root.menu === "media" ? 420 : root.menu === "tray" ? 300 : root.menu === "tools" ? 980 : root.menu === "controls" && root.controlSection === "display" ? 780 : 480;
+            const preferred = root.menu === "themes" ? 720 : launcherOpen ? 620 : calendarOpen ? 344 : root.menu === "media" || root.menu==="privacy" ? 420 : root.menu === "tray" ? 300 : root.menu === "tools" ? 980 : root.menu === "controls" && root.controlSection === "display" ? 780 : 480;
             return Math.max(1, Math.min(preferred, (screen?.width ?? preferred + 20) - 20));
         }
         exclusionMode: ExclusionMode.Ignore
@@ -482,7 +486,7 @@ ShellRoot {
                 RowLayout {
                     visible: !overlay.launcherOpen && !overlay.calendarOpen && root.menu !== "themes"
                     Layout.fillWidth: true
-                    Text { Layout.fillWidth: true; text: ({ themes:"Themes", controls:root.controlSection==="display"?"Display settings":"Quick settings", notes:"Notifications", power:"Power", tray:"System tray", tools:"Desktop settings", media:"Now playing"})[root.menu] || ""; color: root.theme.accent; font.family: root.theme.font; font.pointSize: root.theme.size + 2 }
+                    Text { Layout.fillWidth: true; text: ({ themes:"Themes", controls:root.controlSection==="display"?"Display settings":"Quick settings", notes:"Notifications", power:"Power", tray:"System tray", tools:"Desktop settings", media:"Now playing",privacy:"Privacy activity"})[root.menu] || ""; color: root.theme.accent; font.family: root.theme.font; font.pointSize: root.theme.size + 2 }
                     BarButton { theme: root.theme; label: "Close"; onClicked: root.menu = "" }
                 }
                 Loader {
@@ -599,6 +603,10 @@ ShellRoot {
                         onDismissed: root.menu = ""
                         onPowerRequested: action => root.runPower(action)
                     }
+                }
+                Loader {
+                    active:root.menu==="privacy";visible:active;Layout.fillWidth:true;Layout.fillHeight:true
+                    sourceComponent:PrivacyPage {theme:root.theme;captures:privacy.captures}
                 }
                 Loader {
                     active:root.menu==="media"

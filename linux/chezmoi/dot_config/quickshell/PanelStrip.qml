@@ -13,7 +13,8 @@ RowLayout {
             required property string modelData
             readonly property string widgetZone:strip.zone
             sourceComponent:strip.components[modelData]??null
-            visible:active && (item?.visible??false)
+            active:sourceComponent!==null
+            visible:active
         }
     }
 }

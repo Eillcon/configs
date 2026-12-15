@@ -422,6 +422,10 @@ def action(kind, args):
         return recording(args[0])
     elif kind == "recording-state":
         return json.dumps(recording_info())
+    elif kind == "audio-routes":
+        return json.dumps(audio_routes())
+    elif kind == "audio-route":
+        return audio_route(args[0],args[1],args[2])
     elif kind == "history":
         return notification_history(args[0])
     elif kind == "shortcuts-load":
@@ -589,6 +593,31 @@ def extract(name,mode):
         if luma(light)>165: result["foreground"]=light
         result["surface"]="#"+''.join(f'{min(255,v+18):02X}' for v in rgb(result["background"]))
     return result
+
+def audio_routes():
+    """Use Pulse-compatible stream IDs, not PipeWire object IDs."""
+    def objects(kind):
+        result=json.loads(run("pactl","-f","json","list",kind))
+        if not isinstance(result,list):
+            raise ValueError("Unexpected audio response")
+        return result
+    def streams(kind,target):
+        return [{"id":s["index"],"target":s.get(target),"name":s.get("properties",{}).get("application.name") or s.get("properties",{}).get("media.name") or str(s["index"])}
+                for s in objects(kind) if type(s.get("index")) is int]
+    def devices(kind):
+        return [{"id":s["index"],"name":s.get("description") or s.get("name") or str(s["index"])}
+                for s in objects(kind) if type(s.get("index")) is int]
+    return {"playback":streams("sink-inputs","sink"),"capture":streams("source-outputs","source"),
+            "sinks":devices("sinks"),"sources":devices("sources")}
+
+def audio_route(kind,stream,target):
+    if kind not in ("playback","capture") or not stream.isdecimal() or not target.isdecimal():
+        raise ValueError("Select a current stream and device")
+    data=audio_routes()
+    if not any(s["id"]==int(stream) for s in data[kind]) or not any(d["id"]==int(target) for d in data["sinks" if kind=="playback" else "sources"]):
+        raise ValueError("The stream or device is no longer available")
+    run("pactl","move-sink-input" if kind=="playback" else "move-source-output",stream,target)
+    return "Audio route changed; verify the stream's current route."
 
 def recording_info():
     state=recording_status()

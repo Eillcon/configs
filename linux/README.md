@@ -109,6 +109,10 @@ The system requests dark appearance through GTK settings and Mango login GSettin
 
 Linked static files are edited in the checkout. Use Git to review or restore their content; bootstrap restore repairs missing links and backs up local copies but does not revert source edits. Git pulls can update live configuration, so validate before pulling into a running desktop and reload affected applications if their file watchers do not follow a replaced symlink target. Theme inputs are copied with Chezmoi because the C engine rejects symlinked inputs; apply changes to those inputs explicitly and run `theme reload`. Generated appearance and user data never belong in Git.
 
+## Hardware and application integration
+
+Middle click is left to applications; Alt+F retains fullscreen. `wdisplays` provides on-demand display configuration without another resident service. `wlr-randr` lists supported modes. Bluetooth requires the BlueZ service and actual hardware. Run `./audit-hardware.sh` from a local graphical session for a read-only inventory and idle CPU sample. The optional [Yazi module](../yazi/) opts into palette generation using a marker in its own configuration directory; the engine stages its output with the other appearance files. Reopen Yazi after theme changes.
+
 ## Component boundaries
 
 Mango, Quickshell, Foot, Hyprlock and Starship are the selected v0.1 desktop components. The shared appearance inputs are `themes/style.toml` and each palette; the engine renders component-specific templates. Quickshell's `MangoState.qml` and `MangoWatch.qml` provide Mango state, with remaining `mmsg` calls in `shell.qml` for dispatch and pointer position. The launcher shortcut reader and the theme engine also have component-specific integration. A future compositor replacement needs equivalent workspace, focus, fullscreen, dispatch, shortcut and appearance integration; it does not require reinstalling Arch. Keep this working backend until a replacement is explicitly chosen and tested. Independent application settings and future theme adapters belong with their respective modules; do not overwrite application-owned configuration from the Linux bootstrap.

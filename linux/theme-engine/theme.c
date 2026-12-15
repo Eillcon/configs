@@ -585,18 +585,25 @@ static int apply_theme(const char *name)
         {"starship.toml", "starship.toml"},
         {"hyprlock.conf", "hypr/hyprlock.conf"},
         {"quickshell.json", "themes/active.json"},
+        {"yazi.toml", "yazi/theme.toml"},
         {NULL, "themes/current"}
     };
     enum { COUNT = sizeof(files) / sizeof(files[0]) };
     Output outputs[COUNT] = {0};
+    size_t count = 0;
     int failed = 1;
+    n = snprintf(path, sizeof(path), "%s/../yazi", theme_dir);
+    int yazi_enabled = n >= 0 && n < (int)sizeof(path) && directory(path);
+    n = snprintf(path, sizeof(path), "%s/../yazi/.configs-theme", theme_dir);
+    yazi_enabled = yazi_enabled && n >= 0 && n < (int)sizeof(path) && regular_file(path);
     for (size_t i = 0; i < COUNT; ++i) {
-        if (stage(&outputs[i], files[i].target, files[i].source, &config, name)) {
+        if (!yazi_enabled && !strcmp(files[i].target, "yazi/theme.toml")) continue;
+        if (stage(&outputs[count++], files[i].target, files[i].source, &config, name)) {
             fprintf(stderr, "theme: could not stage %s\n", files[i].target);
             goto cleanup;
         }
     }
-    failed = publish(outputs, COUNT);
+    failed = publish(outputs, count);
 cleanup:
     for (size_t i = 0; i < COUNT; ++i)
         if (outputs[i].staged[0] && unlink(outputs[i].staged)) perror(outputs[i].staged);

@@ -1,0 +1,3 @@
+# Yazi
+
+Independent file manager module. Run `./yazi/install.sh` from the repository root. On a system with the updated Linux theme engine it offers desktop palette integration. To enable theming for an already-installed copy, run `./yazi/enable-theme.sh` after deploying the updated engine and `yazi.toml` template. It backs up an existing theme before taking ownership, never links a generated file, and leaves other Yazi configuration alone. Theme changes regenerate `~/.config/yazi/theme.toml` while the nonempty `.configs-theme` marker exists. Reopen Yazi after switching themes; live refresh of an existing session is not verified. Remove the marker to stop generation and restore your own theme if desired. Other Yazi settings can be added independently later.

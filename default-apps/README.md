@@ -1,6 +1,6 @@
 # Default applications
 
-`apps.txt` is the selected everyday application profile. Edit its module names to add, remove or replace applications. Currently Brave and Zed are selected. Every entry must have an executable `install.sh` in the matching sibling directory.
+`apps.txt` is the selected everyday application profile. Edit its module names to add, remove or replace applications. Currently Brave, Zed and Yazi are selected. Every entry must have an executable `install.sh` in the matching sibling directory.
 
 From the checkout root:
 

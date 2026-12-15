@@ -21,7 +21,7 @@ This installs only the required desktop packages. `bootstrap.sh` checks this man
 
 Use NetworkManager on the trial if it owns networking. Enable `NetworkManager.service` for boot and connect with `nmtui` locally. Avoid running multiple network managers on the same device. A normal PAM login provides the user service manager and session bus. PipeWire, WirePlumber and the PulseAudio-compatible socket should be available in that session. Check them with `systemctl --user status pipewire.socket pipewire-pulse.socket wireplumber.service`.
 
-The existing file-picker and screen-sharing integration uses `xdg-desktop-portal-gtk` and `xdg-desktop-portal-wlr`. The GTK portal and GSettings schema are required for the dark preference; install the WLR portal when screen sharing is needed, then test those applications. The packaged Mango supplies the session entry and portal preferences. Bluetooth hardware needs `bluez` and `bluetooth.service`. Add `bluez-utils` only if you want its command-line tools. Keep application installations and their independent configuration separate.
+The existing file-picker and screen-sharing integration uses `xdg-desktop-portal-gtk` and `xdg-desktop-portal-wlr`. The GTK portal and GSettings schema are required for the dark preference; install the WLR portal when screen sharing is needed, then test those applications. The packaged Mango supplies the session entry and portal preferences. The manifest includes `bluez`, `bluez-utils`, `wlr-randr`, `wdisplays` and XWayland. Enable `bluetooth.service` on the physical machine (`sudo systemctl enable --now bluetooth.service`) if Bluetooth is wanted. Pair a real device with `bluetoothctl` and verify reconnect and the Quickshell controls. Open Wdisplays from the launcher to test supported modes, scaling and arrangement. Live display changes may not persist; use a machine-specific Mango monitor rule only after identifying the actual output and modes. Keep application installations and their independent configuration separate.
 
 ## 2. NVIDIA on the physical trial
 
@@ -52,6 +52,8 @@ Choose **Mango** on a display manager you already use, or start it with `mango` 
 - **Prove the hardware loop.** Verify the expected refresh rate on the 180 Hz output, hotplug, scaling, monitor arrangement, native Wayland and XWayland apps, fullscreen, Vulkan and one actual game. Measure idle CPU/PSS and frame pacing at comparable settings. If blur or animations cause trouble, set `effects.blur = false` or `animations.enabled = false` in `style.toml`, deploy the style file and reload the theme. Enable optional features one at a time after a stable baseline.
 
 Consider replacing CachyOS only after a clean Arch trial passes the essentials and a restore from the independent backup has been demonstrated. The VM does not establish physical display, lock recovery, suspend or gaming readiness.
+
+For a read-only hardware, package and resource snapshot, run `./audit-hardware.sh` on CachyOS and the new installation from their local graphical sessions. Close applications and leave menus closed for the sample. VM results do not establish physical GPU or Bluetooth readiness. See [gaming setup](../gaming/README.md) for the optional CachyOS gaming profile.
 
 ## 5. Manual v0.1 release checks
 

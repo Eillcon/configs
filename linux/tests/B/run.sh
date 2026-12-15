@@ -105,3 +105,18 @@ grep -q 'live Foot update unavailable' "$tmp/report"
 verify iss
 [[ -z "$(find . -type f -name '*.??????' ! -name 'palette.toml')" ]]
 echo "Theme isolation, validation, concurrency and rollback passed"
+
+[[ ! -e yazi/theme.toml ]]
+mkdir -p yazi
+printf "enabled\n" > yazi/.configs-theme
+"$theme" apply f40
+cmp yazi/theme.toml <("$theme" render f40 themes/templates/yazi.toml)
+cp yazi/theme.toml "$tmp/yazi-before"
+FAIL_LAST=1 rejected apply iss
+cmp yazi/theme.toml "$tmp/yazi-before"
+"$theme" apply iss
+cmp yazi/theme.toml <("$theme" render iss themes/templates/yazi.toml)
+rm yazi/.configs-theme
+"$theme" apply pantheon
+cmp yazi/theme.toml <("$theme" render iss themes/templates/yazi.toml)
+echo "Optional Yazi palette and rollback passed"

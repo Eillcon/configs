@@ -1,0 +1,30 @@
+# Generated from the active desktop palette. Do not edit.
+[mgr]
+cwd = { fg = "{{ colors.accent }}", bold = true }
+find_keyword = { fg = "{{ semantic.warning }}", bold = true }
+find_position = { fg = "{{ colors.muted }}" }
+symlink_target = { fg = "{{ colors.muted }}" }
+border_style = { fg = "{{ colors.muted }}" }
+marker_selected = { fg = "{{ colors.accent }}", bg = "{{ colors.accent }}" }
+marker_copied = { fg = "{{ semantic.success }}", bg = "{{ semantic.success }}" }
+marker_cut = { fg = "{{ semantic.error }}", bg = "{{ semantic.error }}" }
+
+[indicator]
+current = { fg = "{{ colors.background }}", bg = "{{ colors.accent }}", bold = true }
+parent = { fg = "{{ colors.foreground }}", bg = "{{ colors.surface }}" }
+preview = { fg = "{{ colors.foreground }}", bg = "{{ colors.surface }}" }
+
+[tabs]
+active = { fg = "{{ colors.background }}", bg = "{{ colors.accent }}", bold = true }
+inactive = { fg = "{{ colors.muted }}", bg = "{{ colors.surface }}" }
+
+[status]
+overall = { fg = "{{ colors.foreground }}", bg = "{{ colors.surface }}" }
+
+[input]
+border = { fg = "{{ colors.accent }}" }
+
+[notify]
+title_info = { fg = "{{ semantic.info }}" }
+title_warn = { fg = "{{ semantic.warning }}" }
+title_error = { fg = "{{ semantic.error }}" }

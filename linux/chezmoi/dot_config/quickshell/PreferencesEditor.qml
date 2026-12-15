@@ -53,6 +53,12 @@ ColumnLayout {
         C.TextField { id: until; Layout.preferredWidth:86; placeholderText:"Until HH:MM" }
     }
     RowLayout {
+        C.TextField{id:themeTarget;Layout.fillWidth:true;placeholderText:"Theme ID (optional)"}
+        C.SpinBox{id:delay;from:0;to:3600;value:0}
+        C.SpinBox{id:cooldown;from:0;to:3600;value:0}
+    }
+    Label {text:"Delay and cooldown above are in seconds. Effects revert when conditions cease."}
+    RowLayout {
         C.CheckBox { id: gaming; text:"Gaming only" }
         C.CheckBox { id: dnd; text:"Enable DND"; checked:true }
         C.CheckBox {id:hidePanel;text:"Hide panel"}
@@ -70,8 +76,8 @@ ColumnLayout {
                     }
                     if(gaming.checked) when.gaming=true;
                     if(!Object.keys(when).length) throw Error("Add at least one condition");
-                    const effects={dnd:dnd.checked};if(hidePanel.checked)effects.panelVisible=false;if(hideActivities.checked)effects.activitiesVisible=false;
-                    data.rules=(data.rules??[]).concat([{enabled:true,priority:priority.value,when,effects}]);
+                    const effects={dnd:dnd.checked};if(hidePanel.checked)effects.panelVisible=false;if(hideActivities.checked)effects.activitiesVisible=false;if(themeTarget.text.trim())effects.theme=themeTarget.text.trim();
+                    data.rules=(data.rules??[]).concat([{enabled:true,priority:priority.value,delayMs:delay.value*1000,cooldownMs:cooldown.value*1000,when,effects}]);
                     source.text=JSON.stringify(data,null,2);
                 } catch(error) {editor.message=String(error);}
             }

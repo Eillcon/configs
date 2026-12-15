@@ -21,6 +21,15 @@ TestCase {
         compare(Rules.resolveEffects({dnd:false},rules,ctx,[]).panelVisible,true);
         compare(Rules.resolveEffects({dnd:false},rules,ctx,[{effects:{dnd:true}}]).dnd,true);
     }
+    function test_delay_and_cooldown(){
+        const rules=[{when:{gaming:true},effects:{panelVisible:false,theme:"f40"},delayMs:100,cooldownMs:300}];
+        const ctx={gaming:true,now:new Date()};
+        let plan=Rules.schedule(rules,ctx,[],1000);compare(plan.eligible.length,0);compare(plan.next,1100);
+        plan=Rules.schedule(rules,ctx,plan.states,1100);compare(plan.eligible.length,1);
+        compare(Rules.resolveEffects({},plan.eligible,ctx,[]).theme,"f40");
+        ctx.gaming=false;plan=Rules.schedule(rules,ctx,plan.states,1200);compare(plan.eligible.length,0);
+        ctx.gaming=true;plan=Rules.schedule(rules,ctx,plan.states,1250);compare(plan.next,1500);
+    }
     function test_game() {
         verify(Rules.gameActive(["steam_app_1"],[{app_id:"steam_app_1"}]));
         verify(!Rules.gameActive([], [{app_id:"steam_app_1"}]));

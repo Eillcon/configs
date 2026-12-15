@@ -21,11 +21,12 @@ Item {
         anchors.fill:parent
         active:!view.animated
         sourceComponent:Image {
+            id:still
             property bool failed:false
             source:failed?view.fallback:view.selected
             fillMode:Image.PreserveAspectCrop;retainWhileLoading:true;asynchronous:true
             onStatusChanged:if(status===Image.Error&&source.toString()!==view.fallback)failed=true
-            Connections {target:view;function onSelectedChanged(){parent.failed=false}}
+            Connections {target:view;function onSelectedChanged(){still.failed=false}}
         }
     }
     Loader {

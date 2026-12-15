@@ -108,7 +108,8 @@
     "directory": "~/Videos/Captures",
     "fps": 60,
     "replaySeconds": 30,
-    "audio": false
+    "audio": false,
+    "autoGamingReplay": false
   },
   "controller": {
     "background": false,
@@ -166,5 +167,8 @@
   },
   "power": {
     "allowSuspend": false
+  },
+  "workspace": {
+    "restorePreset": ""
   }
 }

@@ -141,8 +141,31 @@ ShellRoot {
     function dispatch(action) {
         if (mango.available) Quickshell.execDetached(["mmsg", "dispatch", action]);
     }
-    function applyTheme(name) {
-        if (themeProc.running) return;
+    property string queuedTheme:""
+    property bool queuedThemeAutomatic:false
+    property bool themeLoaded:false
+    property string automaticBaseline:""
+    property string automaticApplied:""
+    property string lastAutomaticDesired:""
+    property bool automaticOverride:false
+    readonly property string automaticTheme:desktopActivity.effects.theme??""
+    function syncAutomaticTheme(){
+        if(!themeLoaded||automaticTheme===lastAutomaticDesired)return;
+        const previous=lastAutomaticDesired;
+        lastAutomaticDesired=automaticTheme;
+        if(automaticTheme){
+            if(!previous)automaticBaseline=theme.id;
+            automaticOverride=false;automaticApplied=automaticTheme;
+            if(theme.id!==automaticTheme||themeProc.running)applyTheme(automaticTheme,true);
+        }else{
+            if(!automaticOverride&&automaticBaseline&&(theme.id===automaticApplied||themeProc.running))applyTheme(automaticBaseline,true);
+            automaticBaseline="";automaticApplied="";automaticOverride=false;
+        }
+    }
+    onAutomaticThemeChanged:syncAutomaticTheme()
+    function applyTheme(name,automatic=false) {
+        if(!automatic&&automaticTheme)automaticOverride=true;
+        if(themeProc.running){queuedTheme=name;queuedThemeAutomatic=automatic;return;}
         themeProc.command = [Quickshell.env("HOME") + "/.local/bin/theme", "apply", name];
         themeProc.running = true;
     }
@@ -160,13 +183,14 @@ ShellRoot {
         path: root.themeDir + "/active.json"
         watchChanges: true
         onFileChanged: reload()
-        onLoaded: { try { root.theme = JSON.parse(text()); } catch (error) { console.warn("Theme: " + error); } }
+        onLoaded: { try { root.theme = JSON.parse(text()); root.themeLoaded=true; root.syncAutomaticTheme(); } catch (error) { console.warn("Theme: " + error); } }
     }
     Process {
         id: themeProc
         onExited: function(exitCode, exitStatus) {
             if (exitCode === 0) activeTheme.reload();
             else console.warn("Theme apply failed: " + exitCode);
+            if(root.queuedTheme){const next=root.queuedTheme,automatic=root.queuedThemeAutomatic;root.queuedTheme="";Qt.callLater(()=>root.applyTheme(next,automatic));}
         }
     }
     SystemClock { id: clock; precision: SystemClock.Minutes }
@@ -205,7 +229,7 @@ ShellRoot {
     }
     onVolumeLabelChanged: showAudioActivity(volumeLabel)
     onMicrophoneLabelChanged: showAudioActivity(microphoneLabel)
-    Component.onCompleted: { audioReady = true; refreshRecording(); }
+    Component.onCompleted: { audioReady = true; refreshRecording(); replayReady=true; syncReplay(); }
     Timer {
         id: audioExpiry
         interval: Math.max(1000,Math.min(10000,Number(root.islandSettings.transientMs ?? 2500)))
@@ -214,6 +238,16 @@ ShellRoot {
     property var recordingState: ({active:false})
     property bool recordingReady:false
     function refreshRecording() { if(!recordingProbe.running) recordingProbe.running=true; }
+    readonly property bool automaticReplayWanted:prefs.data.recording?.autoGamingReplay===true&&desktopActivity.automaticGaming
+    property bool replayReady:false
+    property bool replayQueued:false
+    function syncReplay(){if(!replayReady)return;if(replayLifecycle.running){replayQueued=true;return;}replayLifecycle.command=[Quickshell.env("HOME")+"/.local/bin/desktop-tool","action","gaming-replay",automaticReplayWanted?"start":"stop"];replayLifecycle.running=true;}
+    onAutomaticReplayWantedChanged:syncReplay()
+    Process {
+        id:replayLifecycle
+        stdout:StdioCollector{id:replayResponse}
+        onExited:{root.refreshRecording();if(root.replayQueued){root.replayQueued=false;Qt.callLater(root.syncReplay);}}
+    }
     Process {
         id:recordingProbe
         command:[Quickshell.env("HOME")+"/.local/bin/desktop-tool","action","recording-state"]
@@ -390,11 +424,10 @@ ShellRoot {
             }
             Component {
                 id:titleWidget
-                Text {
-                    visible:prefs.panel.showTitle!==false && !panel.compact && !!text
-                    width:Math.min(160,Math.max(40,panelSurface.width*.10))
-                    text:mango.focusedClient?.monitor===panel.modelData.name?(mango.focusedClient.title??""):""
-                    elide:Text.ElideRight;clip:true;color:root.theme.muted;font.family:root.theme.font;font.pointSize:root.theme.size;textFormat:Text.PlainText
+                Item {
+                    implicitWidth:Math.min(160,Math.max(40,panelSurface.width*.10))
+                    implicitHeight:caption.implicitHeight
+                    Text {id:caption;anchors.fill:parent;text:mango.focusedClient?.monitor===panel.modelData.name?(mango.focusedClient.title??""):"";elide:Text.ElideRight;clip:true;color:root.theme.muted;font.family:root.theme.font;font.pointSize:root.theme.size;textFormat:Text.PlainText;verticalAlignment:Text.AlignVCenter}
                 }
             }
             Component {

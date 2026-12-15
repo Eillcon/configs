@@ -11,7 +11,7 @@ ColumnLayout {
     signal closeRequested()
     signal saved()
     property string tool:"arrow"
-    property string ink:"#e36c4b"
+    property string ink:theme.accent
     property var operations:[]
     property var undone:[]
     property var draft:null

@@ -21,7 +21,23 @@ Scope {
     property string networkStatus:"unavailable"
     property string bluetoothStatus:"unavailable"
     readonly property var context:({now:now,focused:focused,gaming:gaming,network:networkStatus,bluetooth:bluetoothStatus,timer:remaining>0&&!paused})
-    readonly property var effects:Rules.resolveEffects(profile,preferences.rules,context,modifiers)
+    readonly property var configuredRules:preferences.rules
+    property var ruleStates:[]
+    property var eligibleRules:[]
+    property bool rulesReady:false
+    function refreshRules(reset=false){
+        if(!rulesReady)return;
+        if(reset)ruleStates=[];
+        const result=Rules.schedule(configuredRules,context,ruleStates,Date.now());
+        ruleStates=result.states;eligibleRules=result.eligible;
+        ruleDeadline.stop();
+        if(result.next){ruleDeadline.interval=Math.max(1,result.next-Date.now());ruleDeadline.start();}
+    }
+    onContextChanged:refreshRules()
+    onConfiguredRulesChanged:refreshRules(true)
+    Component.onCompleted:{rulesReady=true;refreshRules(true)}
+    Timer {id:ruleDeadline;onTriggered:state.refreshRules()}
+    readonly property var effects:Rules.resolveEffects(profile,eligibleRules,context,modifiers)
     readonly property bool quiet:effects.dnd
     property var effectHistory:[]
     property string lastEffects:""

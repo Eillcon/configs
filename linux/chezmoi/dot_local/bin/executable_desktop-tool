@@ -605,6 +605,11 @@ def action(kind, args):
         return recording(args[0])
     elif kind == "recording-state":
         return json.dumps(recording_info())
+    elif kind == "gaming-replay":
+        return gaming_replay(args[0])
+    elif kind == "workspace-login":
+        preset=cfg.get("workspace",{}).get("restorePreset","")
+        return action("preset",[preset]) if preset else "Automatic preset restoration disabled"
     elif kind == "audio-routes":
         return json.dumps(audio_routes())
     elif kind == "audio-route":
@@ -818,6 +823,37 @@ def audio_route(kind,stream,target):
     run("pactl","move-sink-input" if kind=="playback" else "move-source-output",stream,target)
     return "Audio route changed; verify the stream's current route."
 
+def gaming_replay(operation):
+    if operation not in ("start","stop"):
+        raise ValueError("Unknown gaming replay operation")
+    owner=session_path().with_name("gaming-replay-owner")
+    if owner.is_symlink() or (owner.exists() and (not owner.is_file() or owner.stat().st_uid!=os.getuid() or owner.stat().st_mode&0o077 or owner.stat().st_size>128)):
+        raise ValueError("Unsafe replay ownership state")
+    unit="configs-screen-capture.service"
+    def invocation():
+        return run("systemctl","--user","show",unit,"--property=InvocationID","--value",check=False).strip()
+    if operation=="stop":
+        if not owner.exists():
+            return "No automatic replay owned by this desktop"
+        token=owner.read_text().strip()
+        if re.fullmatch(r"[0-9a-fA-F]{32}",token) and invocation()==token and recording_info().get("mode")=="replay":
+            recording("stop")
+        owner.unlink(missing_ok=True)
+        return "Automatic replay ownership released"
+    if config().get("recording",{}).get("autoGamingReplay") is not True:
+        return "Automatic replay disabled"
+    if recording_status() in ("active","activating","deactivating"):
+        return "Capture already exists; not replacing or taking ownership"
+    result=recording("replay")
+    token=invocation()
+    if not re.fullmatch(r"[0-9a-fA-F]{32}",token) or token=="0"*32:
+        # Do not leave an automatic capture running without ownership.
+        if recording_status() in ("active","activating"):
+            recording("stop")
+        raise ValueError("Cannot verify automatic capture ownership")
+    atomic_text(owner,token+"\n")
+    return result
+
 def recording_info():
     state=recording_status()
     if state not in ("active","activating","deactivating"):
@@ -877,13 +913,19 @@ def preferences_save(payload):
             raise ValueError(key+" must be an array")
     if not new.get("profiles") or new["profiles"][0].get("name")!="General":
         raise ValueError("General must remain the first base profile")
-    allowed_effects={"dnd","panelVisible","activitiesVisible"}
+    allowed_effects={"dnd","panelVisible","activitiesVisible","theme"}
+    def valid_effect(k,v):
+        return k in allowed_effects and (type(v) is bool if k!="theme" else isinstance(v,str) and (not v or bool(re.fullmatch(r"[A-Za-z0-9_-]+",v))))
     for rule in new.get("rules",[]):
         if not isinstance(rule,dict) or not isinstance(rule.get("when"),dict) or not rule["when"]:
             raise ValueError("Rules require nonempty when conditions")
         effects=rule.get("effects",{"dnd":rule.get("dnd")})
-        if not isinstance(effects,dict) or not effects or any(k not in allowed_effects or type(v) is not bool for k,v in effects.items()):
+        if not isinstance(effects,dict) or not effects or any(not valid_effect(k,v) for k,v in effects.items()):
             raise ValueError("Unsupported rule effect")
+        for key in ("delayMs","cooldownMs"):
+            value=rule.get(key,0)
+            if type(value) is not int or not 0<=value<=86400000:
+                raise ValueError("Invalid rule delay/cooldown")
     groups=new["panel"].get("groups")
     if groups is not None:
         if not isinstance(groups,dict) or set(groups)!={"left","center","right"} or any(not isinstance(v,list) for v in groups.values()):
@@ -894,7 +936,7 @@ def preferences_save(payload):
     if new["panel"].get("position","top") not in ("top","bottom"):
         raise ValueError("Panel position must be top or bottom")
     mods=new.get("modifiers",[])
-    if not isinstance(mods,list) or any(not isinstance(m,dict) or not isinstance(m.get("name"),str) or not m["name"] or not isinstance(m.get("effects"),dict) or any(k not in allowed_effects or type(v) is not bool for k,v in m["effects"].items()) for m in mods):
+    if not isinstance(mods,list) or any(not isinstance(m,dict) or not isinstance(m.get("name"),str) or not m["name"] or not isinstance(m.get("effects"),dict) or any(not valid_effect(k,v) for k,v in m["effects"].items()) for m in mods):
         raise ValueError("Invalid modifier definitions")
     source=CHECKOUT/"quickshell/desktop.json"
     if not source.is_file() or PREFS.resolve()!=source.resolve():

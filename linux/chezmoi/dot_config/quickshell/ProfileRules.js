@@ -27,12 +27,14 @@ function match(rule, context) {
     return Object.keys(when).every(k => ["appId","gaming","fullscreen","workspace","from","until","network","bluetooth","timer"].includes(k));
 }
 function resolveEffects(base,rules,context,modifiers) {
-    const values={dnd:base?.dnd===true||context.gaming,panelVisible:true,activitiesVisible:true};
+    const values={dnd:base?.dnd===true||context.gaming,panelVisible:true,activitiesVisible:true,theme:""};
     const apply=item=>{
         for (const key of ["dnd","panelVisible","activitiesVisible"]) {
             const value=item?.effects?.[key]??item?.[key];
             if(typeof value==="boolean")values[key]=value;
         }
+        const theme=item?.effects?.theme??item?.theme;
+        if(typeof theme==="string"&&(!theme||/^[A-Za-z0-9_-]+$/.test(theme)))values.theme=theme;
     };
     apply(base);
     if(context.gaming)values.dnd=true;
@@ -42,3 +44,27 @@ function resolveEffects(base,rules,context,modifiers) {
     return values;
 }
 function resolve(base,rules,context) { return resolveEffects({dnd:base},rules,context,[]).dnd; }
+
+function schedule(rules,context,previous,now) {
+    const states=[],eligible=[];
+    let next=0;
+    (Array.isArray(rules)?rules:[]).forEach((rule,i)=>{
+        const old=previous[i]??{matched:false,active:false,since:0,lastOff:0};
+        const matched=match(rule,context);
+        const state={matched,active:false,since:old.since,lastOff:old.lastOff};
+        if(!matched){
+            if(old.active)state.lastOff=now;
+            state.since=0;
+        } else {
+            if(!old.matched)state.since=now;
+            const delay=Math.max(0,Math.min(86400000,Number(rule.delayMs??0)||0));
+            const cooldown=Math.max(0,Math.min(86400000,Number(rule.cooldownMs??0)||0));
+            const due=Math.max(state.since+delay,state.lastOff?state.lastOff+cooldown:0);
+            state.active=old.active||due<=now;
+            if(state.active)eligible.push(rule);
+            else if(!next||due<next)next=due;
+        }
+        states.push(state);
+    });
+    return {states,eligible,next};
+}

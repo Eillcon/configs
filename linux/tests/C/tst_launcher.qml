@@ -26,6 +26,7 @@ Item {
         ]
     }
 
+    SignalSpy { id: requested; target: launcher; signalName: "searchRequested" }
     SignalSpy { id: chosen; target: launcher; signalName: "chosen" }
     SignalSpy { id: power; target: launcher; signalName: "powerRequested" }
     SignalSpy { id: dismissed; target: launcher; signalName: "dismissed" }
@@ -40,6 +41,7 @@ Item {
             tryCompare(search, "activeFocus", true);
             keyClick(Qt.Key_A, Qt.ControlModifier);
             keyClick(Qt.Key_Backspace);
+            requested.clear();
             chosen.clear();
             power.clear();
             dismissed.clear();
@@ -79,6 +81,26 @@ Item {
             compare(chosen.signalArguments[1][0].copy, "Tap Super");
             enterQuery("shortcut: private");
             compare(launcher.results.length, 0);
+        }
+
+        function test_external_search() {
+            enterQuery("symbol: omega");
+            compare(chosen.count, 0);
+            tryCompare(requested, "count", 1);
+            compare(requested.signalArguments[0][0], "symbol");
+            compare(requested.signalArguments[0][1], "omega");
+            const request = requested.signalArguments[0][2];
+            launcher.acceptSearchResults("symbol: stale", [{label:"stale",copy:"bad"}]);
+            compare(launcher.results.length, 0);
+            launcher.acceptSearchResults(request, [{label:"Omega",copy:"Ω"}]);
+            compare(launcher.results.length, 1);
+            keyClick(Qt.Key_Return);
+            compare(chosen.count, 1);
+            compare(chosen.signalArguments[0][0].copy, "Ω");
+            enterQuery("app: foot");
+            launcher.acceptSearchResults(request, [{label:"stale",copy:"bad"}]);
+            compare(launcher.results.length, 1);
+            compare(launcher.results[0].name, "foot");
         }
 
         function test_calculator() {

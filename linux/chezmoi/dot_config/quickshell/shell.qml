@@ -438,11 +438,36 @@ ShellRoot {
                     active: overlay.launcherOpen
                     onLoaded: Qt.callLater(overlay.focusMenu)
                     sourceComponent: Launcher {
+                        id: launcherView
                         theme: root.theme
                         applications: root.catalog
                         actions: root.launcherActions
                         clipboardEntries: desktopActivity.clipboardEntries
                         ranking: notificationPreferences.ranks
+                        onSearchRequested: (kind, query, request) => searchProvider.submit(kind, query, request)
+                        Process {
+                            id: searchProvider
+                            property string inFlight: ""
+                            property var queued: null
+                            function submit(kind, query, request) {
+                                if (running) { queued = {kind, query, request}; return; }
+                                queued = null;
+                                inFlight = request;
+                                command = [Quickshell.env("HOME") + "/.local/bin/desktop-tool", "search", kind, query];
+                                running = true;
+                            }
+                            stdout: StdioCollector { id: searchResponse }
+                            onExited: {
+                                let results = [];
+                                try { results = JSON.parse(searchResponse.text).results ?? []; }
+                                catch (error) { console.warn("Launcher search: " + error); }
+                                launcherView.acceptSearchResults(inFlight, results);
+                                const next = queued;
+                                queued = null;
+                                if (next && next.request === launcherView.externalRequest)
+                                    Qt.callLater(() => searchProvider.submit(next.kind, next.query, next.request));
+                            }
+                        }
                         shortcuts: bindings.entries
                         workspaces: {
                             const tags = mango.tagsByOutput[overlay.screen?.name] ?? [];

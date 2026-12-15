@@ -62,3 +62,7 @@ The coverage table above describes the first slice; the second slice supersedes 
 - Phone text sharing is explicit, using a selected reachable paired device. No background clipboard transfer or unrestricted remote control.
 
 These supersede earlier gap descriptions for persistent notifications, controller visualisation and basic shortcut editing. Retention, joystick events and QML behaviour have not been validated on the target VM. Optional packages remain opt-in.
+
+## Launcher test compatibility fix
+
+The VM's first full regression run passed bootstrap, theme isolation, display and desktop Python tests, profile QML tests and the real Quickshell core test. The standalone Qt launcher test could not import Quickshell's embedded plugin. The launcher is now Qt-only again, with a debounced request signal and result acceptance guard; shell.qml owns the Quickshell process adapter. A new Qt test exercises asynchronous requests and stale-result rejection. Rerun the full suite before deployment.

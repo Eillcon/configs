@@ -1,7 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Io
 import "Calculator.js" as Calculator
 
 FocusScope {
@@ -15,24 +13,23 @@ FocusScope {
     property var ranking: ({})
     property var externalResults: []
     readonly property var externalQuery: /^(file|project|game|symbol|unit|web|command|preset):\s*(.*)$/i.exec(search.text.trim())
-    onExternalQueryChanged: { externalResults = []; debounce.restart(); }
-    Timer {
-        id: debounce; interval: 180
-        onTriggered: {
-            if (!launcher.externalQuery) return;
-            if (provider.running) { restart(); return; }
-            provider.request = search.text.trim();
-            provider.command = [Quickshell.env("HOME")+"/.local/bin/desktop-tool","search",launcher.externalQuery[1].toLowerCase(),launcher.externalQuery[2]];
-            provider.running = true;
-        }
+    readonly property string externalRequest: externalQuery ? search.text.trim() : ""
+    signal searchRequested(string kind, string query, string request)
+    onExternalRequestChanged: {
+        externalResults = [];
+        debounce.restart();
     }
-    Process {
-        id: provider; property string request
-        stdout: StdioCollector { id: response }
-        onExited: {
-            if (request !== search.text.trim()) return;
-            try { launcher.externalResults = JSON.parse(response.text).results ?? []; }
-            catch (error) { launcher.externalResults = []; }
+    function acceptSearchResults(request, results) {
+        if (externalRequest && request === externalRequest)
+            externalResults = Array.isArray(results) ? results : [];
+    }
+    Timer {
+        id: debounce
+        interval: 180
+        onTriggered: {
+            if (launcher.externalQuery)
+                launcher.searchRequested(launcher.externalQuery[1].toLowerCase(),
+                                         launcher.externalQuery[2], launcher.externalRequest);
         }
     }
     signal chosen(var result)

@@ -147,22 +147,25 @@ ColumnLayout {
             }
             ColumnLayout {
                 visible: tools.page === "clipboard"; Layout.fillWidth: true
-                Label { text: qsTr("Session-only text history. Explicitly remember clipboard items; sensitive patterns are excluded.") }
+                Label { text: qsTr("Session-only history. Automatic capture is optional; sensitive MIME hints and exclusion patterns are respected but cannot identify every secret.") }
                 RowLayout {
                     BarButton { theme: tools.theme; label: tools.activity.clipboardEnabled ? "Disable history" : "Enable history"; onClicked: tools.activity.clipboardEnabled = !tools.activity.clipboardEnabled }
+                    BarButton { theme:tools.theme; label:tools.activity.automaticClipboard?"Auto capture on":"Auto capture off"; enabled:tools.activity.clipboardEnabled; onClicked:tools.activity.automaticClipboard=!tools.activity.automaticClipboard }
                     BarButton { theme: tools.theme; label: "Remember current"; enabled: tools.activity.clipboardEnabled; onClicked: tools.activity.remember(Quickshell.clipboardText) }
                     BarButton { theme: tools.theme; label: "Clear"; onClicked: tools.activity.clipboardEntries = [] }
                 }
-                Input { id: clipSearch; placeholderText: "Search clipboard" }
+                Label { visible:!!tools.activity.clipboardWarning; text:tools.activity.clipboardWarning; color:tools.theme.accent }
+                Input { id: clipSearch; placeholderText: "Search clipboard (images by dimensions)" }
                 Repeater {
                     model: tools.activity.clipboardEntries.filter(item => item.text.toLowerCase().includes(clipSearch.text.toLowerCase()))
                     RowLayout {
                         required property var modelData
                         Layout.fillWidth: true
+                        Image { visible:modelData.kind==="image"; Layout.preferredWidth:72; Layout.preferredHeight:48; source:visible?"data:image/png;base64,"+modelData.data:""; fillMode:Image.PreserveAspectFit; sourceSize.width:144; sourceSize.height:96 }
                         Label { text: modelData.text.slice(0,160); maximumLineCount: 2; elide: Text.ElideRight }
-                        BarButton { theme: tools.theme; label: "Copy"; onClicked: Quickshell.clipboardText = modelData.text }
-                        BarButton { theme: tools.theme; label: modelData.pinned ? "Unpin" : "Pin"; onClicked: tools.activity.pin(modelData.text) }
-                        BarButton { theme: tools.theme; label: "Delete"; onClicked: tools.activity.remove(modelData.text) }
+                        BarButton { theme: tools.theme; label: "Copy"; onClicked: tools.activity.copyEntry(modelData.id) }
+                        BarButton { theme: tools.theme; label: modelData.pinned ? "Unpin" : "Pin"; onClicked: tools.activity.pin(modelData.id) }
+                        BarButton { theme: tools.theme; label: "Delete"; onClicked: tools.activity.remove(modelData.id) }
                     }
                 }
             }
@@ -173,7 +176,7 @@ ColumnLayout {
                     Layout.fillWidth: true; spacing: 4
                     Repeater {
                         model: tools.preferences.profiles
-                        BarButton { required property var modelData; theme: tools.theme; label: modelData.name; selected: tools.activity.baseProfile === modelData.name; onClicked: tools.activity.baseProfile = modelData.name }
+                        BarButton { required property var modelData; theme: tools.theme; label: modelData.name; selected: tools.activity.baseProfile === modelData.name; onClicked: tools.activity.selectProfile(modelData.name) }
                     }
                 }
                 BarButton { theme: tools.theme; label: "Gaming · " + (tools.activity.gaming ? "On" : "Off"); selected: tools.activity.gaming; onClicked: tools.activity.toggleGaming() }

@@ -34,7 +34,9 @@
       "secret",
       "token",
       "-----BEGIN"
-    ]
+    ],
+    "automatic": false,
+    "images": false
   },
   "profiles": [
     {

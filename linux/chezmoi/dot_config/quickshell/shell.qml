@@ -16,7 +16,8 @@ ShellRoot {
     property string toolPage: "system"
     DesktopPreferences { id: prefs }
     ControllerState { id: controllers; enabled: (root.menu === "tools" && root.toolPage === "controller") || (prefs.data.controller?.background === true && Quickshell.screens.some(s=>!mango.fullscreenOutputs.has(s.name))) }
-    ActivityState { id: desktopActivity; preferences: prefs; now: clock.date; clients: mango.allClients; focused: mango.focusedClient; onTimerFinished: Quickshell.execDetached(["notify-send","Pomodoro","Focus session complete"]) }
+    DesktopSession { id: desktopSession }
+    ActivityState { id: desktopActivity; session: desktopSession; preferences: prefs; now: clock.date; clients: mango.allClients; focused: mango.focusedClient; onTimerFinished: Quickshell.execDetached(["notify-send","Pomodoro","Focus session complete"]) }
     function openTools(page) { toolPage = page; menu = "tools"; }
     readonly property int panelHeight: Math.max(24, Math.min(64, Number(prefs.panel.height ?? 30)))
     readonly property var catalog: Array.from(DesktopEntries.applications.values).map(app => ({
@@ -183,7 +184,6 @@ ShellRoot {
         reloadableId: "notification-preferences"
         property bool quiet: false
         property bool overrideActive: false
-        property var ranks: ({})
     }
     property var previewScreen: null
     NotificationPreview {
@@ -448,7 +448,7 @@ ShellRoot {
                         applications: root.catalog
                         actions: root.launcherActions
                         clipboardEntries: desktopActivity.clipboardEntries
-                        ranking: notificationPreferences.ranks
+                        ranking: desktopSession.ranks
                         onSearchRequested: (kind, query, request) => searchProvider.submit(kind, query, request)
                         Process {
                             id: searchProvider
@@ -495,13 +495,16 @@ ShellRoot {
                         }
                         onChosen: result => {
                             if (result.name && !result.external && !result.copy) {
-                                const ranks = Object.assign({}, notificationPreferences.ranks);
+                                const ranks = Object.assign({}, desktopSession.ranks);
                                 ranks[result.name] = {count: (ranks[result.name]?.count ?? 0) + 1, last: Date.now()};
-                                notificationPreferences.ranks = ranks;
+                                desktopSession.ranks = ranks;
                             }
                             if (result.app) root.launch(result.app);
                             else if (typeof result.copy === "string") {
                                 Quickshell.clipboardText = result.copy;
+                                root.menu = "";
+                            } else if (typeof result.clipboardImage === "string") {
+                                desktopActivity.copyEntry(result.clipboardImage);
                                 root.menu = "";
                             } else if (Number.isInteger(result.workspace) && result.workspace > 0) {
                                 root.dispatch("view," + result.workspace + ",0");
@@ -524,7 +527,7 @@ ShellRoot {
                     visible: active
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    sourceComponent: DesktopTools { theme: root.theme; activity: desktopActivity; preferences: prefs; controller: controllers; page: root.toolPage; onResetRanking: notificationPreferences.ranks = ({}); onNavigate: page => root.toolPage = page; onDismiss: root.menu = "" }
+                    sourceComponent: DesktopTools { theme: root.theme; activity: desktopActivity; preferences: prefs; controller: controllers; page: root.toolPage; onResetRanking: desktopSession.ranks = ({}); onNavigate: page => root.toolPage = page; onDismiss: root.menu = "" }
                 }
                 Loader {
                     id: calendar

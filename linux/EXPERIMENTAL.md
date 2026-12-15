@@ -81,3 +81,9 @@ The next VM run passed the launcher (including external search), calendar and tr
 - Offline unit cases added for package validation, storage, lyrics and provider shortcuts. Tests and runtime must still be run in VM. No new required packages installed; optional pactree/checkupdates, Snapper and Gio checked on invocation.
 
 Still open: workspace/session restore, automatic image clipboard, persistent ranking/base profile, full panel/island settings and activities, DSP/routing, theme adapters/animated wallpaper, privacy attribution/advanced capture, rule actions, automatic game capture/full providers/per-game support, phone remote/history, scheduled updates/cleanup/rollback/backup, key recording/context/remapping, performance and physical acceptance. Do not mark these complete.
+
+## Fifth implementation slice — local state and clipboard
+
+- Launcher ranking and selected base profile are now stored in private local JSON with validated/bounded data and debounced writes. Ranking reset clears saved data; no query text is recorded. No automatic Git commits or push. A profile deleted from preferences falls back on load.
+- Clipboard supports opt-in Wayland data-control watchers and session-only text/PNG history, search/pin/delete/clear/copy, up to four bounded PNG images. Both automatic capture and images default off. Set clipboard.images in preferences before enabling automatic capture. Runtime watchers stop when disabled; no content written to disk. Sensitive MIME hints and configured text exclusion patterns are used but cannot identify all passwords; do not enable around sensitive work. Images are searchable by dimensions, not OCR. Requires wl-paste watch protocol support and target validation; clipboard and image copies may not work without it.
+- Added state validation and PNG limit tests. These features have not been executed on the VM.

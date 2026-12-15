@@ -41,7 +41,7 @@ FocusScope {
         if (externalQuery) return externalResults;
         if (/^clipboard:/i.test(input)) {
             const query = input.slice(10).trim().toLowerCase();
-            return clipboardEntries.filter(item => item.text.toLowerCase().includes(query)).map(item => ({label:item.text.slice(0,100),detail:"Copy",copy:item.text}));
+            return clipboardEntries.filter(item => item.text.toLowerCase().includes(query)).map(item => item.kind==="image" ? ({label:item.text,detail:"Copy PNG",clipboardImage:item.id}) : ({label:item.text.slice(0,100),detail:"Copy",copy:item.text}));
         }
         const calculation = /^(?:calc:\s*|=\s*)(.*)$/i.exec(input);
         if (calculation) {

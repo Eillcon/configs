@@ -68,6 +68,16 @@ class DesktopTests(unittest.TestCase):
                 games=d.provider_shortcuts()
                 self.assertEqual(games[0]["provider"],"Lutris")
                 self.assertEqual(games[0]["argv"],["gio","launch",str(folder/"game.desktop")])
+    def test_session_validation(self):
+        with patch.object(d,"config",return_value={"profiles":[{"name":"General"},{"name":"Work"}]}):
+            result=d.sanitize_session({"baseProfile":"Work","ranks":{"foot":{"count":3,"last":1},"invalid":{"count":-1,"last":1}}})
+            self.assertEqual(result,{"baseProfile":"Work","ranks":{"foot":{"count":3,"last":1}}})
+            self.assertEqual(d.sanitize_session({"baseProfile":"Deleted"})["baseProfile"],"General")
+    def test_png_limits(self):
+        import struct
+        header=b"\x89PNG\r\n\x1a\n"+struct.pack(">I",13)+b"IHDR"+struct.pack(">II",100,200)+b"\0"*9
+        self.assertEqual(d.png_dimensions(header),(100,200))
+        with self.assertRaises(ValueError): d.png_dimensions(b"garbage")
     def test_disabled_search(self):
         with patch.object(d,"config",return_value={"search":{"roots":[]}}):
             self.assertEqual(d.files("sample"),[])

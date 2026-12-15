@@ -17,6 +17,7 @@ ColumnLayout {
     signal recordingChanged()
     property string inFlightAction:""
     property string captureSelection:""
+    property bool annotationOpen:false
     property bool ready: false
     property var rows: []
     property string message: ""
@@ -46,7 +47,7 @@ ColumnLayout {
         } else request("action",kind,args);
     }
     function reset() {
-        rows = []; filter = ""; message = ""; pendingAction = ""; pendingPackage = "";
+        rows = []; filter = ""; message = ""; pendingAction = ""; pendingPackage = "";annotationOpen=false;captureSelection="";
         if (worker.running) { worker.running = false; Qt.callLater(refresh); }
         else refresh();
     }
@@ -239,20 +240,26 @@ ColumnLayout {
                 BarButton { theme: tools.theme; label: "All screens"; onClicked: tools.action("capture",["screen"]) }
                 BarButton { theme: tools.theme; label: "Focused output"; enabled: !!tools.activity.focused?.monitor; onClicked: tools.action("capture",["output",tools.activity.focused.monitor]) }
                 BarButton { theme: tools.theme; label: "Window region"; enabled: !!tools.activity.focused && tools.activity.focused.width > 0 && tools.activity.focused.height > 0; onClicked: { const c=tools.activity.focused; tools.action("capture",["window",c.x+","+c.y+" "+c.width+"x"+c.height]); } }
-                BarButton { theme: tools.theme; label: "Annotate latest"; onClicked: tools.action("annotate") }
+                BarButton { theme: tools.theme; label: "Annotate latest"; enabled:tools.rows.length>0; onClicked:{tools.captureSelection=tools.rows[0].args[0];tools.annotationOpen=true} }
                 BarButton { theme: tools.theme; label: "OCR latest"; onClicked: tools.action("ocr") }
                 BarButton { theme: tools.theme; label: "Colour picker"; onClicked: tools.action("colour") }
             }
             ColumnLayout {
                 Layout.fillWidth:true;visible:tools.page==="capture"&&!!tools.captureSelection
-                Image {Layout.fillWidth:true;Layout.preferredHeight:220;source:parent.visible?"file://"+tools.captureSelection:"";sourceSize.width:640;sourceSize.height:360;fillMode:Image.PreserveAspectFit;asynchronous:true}
+                Image {Layout.fillWidth:true;Layout.preferredHeight:220;visible:!tools.annotationOpen;source:parent.visible&&visible?"file://"+tools.captureSelection:"";sourceSize.width:640;sourceSize.height:360;fillMode:Image.PreserveAspectFit;asynchronous:true}
                 RowLayout {
                     Input {id:ocrLanguage;text:tools.preferences.data.capture?.ocrLanguage??"eng";placeholderText:"OCR language"}
                     BarButton {theme:tools.theme;label:"Open";onClicked:tools.action("capture-open",[tools.captureSelection])}
-                    BarButton {theme:tools.theme;label:"Annotate";onClicked:tools.action("annotate",[tools.captureSelection])}
+                    BarButton {theme:tools.theme;label:"Annotate";onClicked:tools.annotationOpen=true}
                     BarButton {theme:tools.theme;label:"OCR";onClicked:tools.action("ocr",[tools.captureSelection,ocrLanguage.text])}
                     BarButton {theme:tools.theme;label:"Copy";onClicked:tools.action("capture-copy",[tools.captureSelection])}
                 }
+            }
+            Loader {
+                Layout.fillWidth:true
+                active:tools.page==="capture"&&tools.annotationOpen&&!!tools.captureSelection
+                visible:active
+                sourceComponent:AnnotationEditor {theme:tools.theme;path:tools.captureSelection;onCloseRequested:tools.annotationOpen=false;onSaved:tools.refresh()}
             }
             Flow {
                 Layout.fillWidth: true; spacing: 4; visible: tools.page === "system"

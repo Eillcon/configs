@@ -37,6 +37,15 @@ class DesktopTests(unittest.TestCase):
         opts={"days":7,"maxEntries":2,"excludedApps":["Private"],"excludedPatterns":["password"]}
         items=[{"app":"Private","title":"Hidden","timestamp":999999}, {"app":"App","title":"password","timestamp":999999}, {"app":"App","title":"OK","timestamp":999999}, {"app":"App","title":"Transient","ephemeral":True,"timestamp":999999}]
         self.assertEqual([i["title"] for i in d.filter_notifications(items,opts,now=1000000)],["OK"])
+    def test_annotation_geometry(self):
+        op={"kind":"redact","a":[0.1,0.2],"b":[0.5,0.5],"weight":3}
+        result=d.annotation_command(100,100,[op])
+        self.assertIn("rectangle 10,20 50,50",result)
+        self.assertIn("#000000",result)
+        with self.assertRaises(ValueError):
+            d.annotation_command(100,100,[dict(op,a=[-1,0])])
+        with self.assertRaises(ValueError):
+            d.annotation_command(100,100,[dict(op,kind="text",text="@file")])
     def test_workspace_assignment_plan(self):
         saved=[{"appid":"editor","monitor":"Virtual-1","tags":[2]}]
         clients=[{"id":8,"appid":"editor","monitor":"Virtual-1","tags":[1]}]

@@ -159,3 +159,7 @@ Panel modules are declared in `panel.groups` left/center/right arrays with indep
 ## Audio and privacy
 
 Added on-demand Pulse-compatible per-stream routing with fresh stream/device validation; it uses pactl when installed and does not introduce another audio server. Output volume limits apply to shell controls; external applications and native hardware bindings are not enforcement boundaries. MPRIS supports seeking and repeat where advertised. Privacy indicators use active PipeWire links and remain monitored even when fullscreen hides the panel; app/source attribution is limited to what PipeWire exposes and is not comprehensive direct-device monitoring. No DSP backend was installed or configured. Live microphone/video capture and routing remain to be tested.
+
+## Native screenshot annotation
+
+The capture page now contains a lazy native drawing editor with arrows, rectangles, ellipses, lines, pen, highlighter, text, numbered text, blur region, opaque redaction, crop and undo/redo. ImageMagick (already optional for palette extraction) renders validated normalized operations on the original-resolution screenshot into a new stripped PNG. Originals are not overwritten. Blur/crop are outline previews, and redaction protects only the flattened export, not the separately retained original. Text uses the installed DejaVu Sans font and bounded safe literals. Pixel/drawing limits protect resource use. Actual annotation exports and output pixel checks still require tests against the installed renderer.

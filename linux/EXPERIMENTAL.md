@@ -1,0 +1,46 @@
+# Full desktop experiment
+
+This branch is an implementation candidate against Desktop_Design_Requirements.md, not a release. Main is unchanged. Start in the VM and do not migrate hardware until validated.
+
+## Deploy
+
+Use a separate test checkout or snapshot of the VM. From the existing configs checkout, switch to experimental/full-desktop, run `./linux/check.sh --all`, then `./linux/bootstrap.sh`. Existing static links point to the checkout, so switching branches in a running desktop may trigger QML reload; switch from a TTY or an SSH session after logging out of Mango. Do not switch the live CachyOS host. The branch uses the existing Python dependency, Qt and Quickshell. Optional integrations are not installed automatically; see packages/optional-desktop.txt and review package names and costs first.
+
+## New entry points
+
+Search the launcher for Workspace layouts, Media player, Application audio mixer, Clipboard history, Screenshot capture, Pomodoro timer, Functional profiles, Game library, Controller testing, Phone integration, System diagnostics, Package management, Theme sources. System controls also links to Desktop tools. Configure portable settings in `chezmoi/dot_config/quickshell/desktop.json`. Static JSON is linked just like QML. Search prefixes: file:, project:, game:, symbol:, unit:, web:, command:, preset:, clipboard:. File/project searches are bounded, on demand and disabled until roots are explicitly listed. No indexing daemon. Only explicitly configured argv commands run and only on activation.
+
+Examples to add to desktop.json (not automatically enabled):
+- search.roots: ["~/Projects"]
+- presets: [{"name":"Engineering","workspace":2,"apps":[["zed"],["foot"]]}]
+- commands: [{"name":"Open project","argv":["zed","/absolute/project/path"]}]
+- games: [{"id":"local:example","name":"Example","argv":["/absolute/path/to/launcher"],"extraArgs":[],"environment":{},"gamemode":false,"mangohud":false}]
+- profiles: [{"name":"General","dnd":false},{"name":"Focus","dnd":true}]
+
+The clipboard is opt-in, explicitly captured while the widget is open, text-only and held in shell memory. Nothing is written to disk. Never capture passwords. Theme source opening edits the repo; apply theme source changes with targeted Chezmoi deployment and theme reload. The GUI does not yet perform theme edits or palette extraction. The gaming modifier is manual and affects DND only. Steam discovery reads installed manifests; launch delegates to Steam. Per-game env/argv are applied to the provider process, not necessarily the actual Steam game. Use Steam launch options when necessary. Capture requires working Wayland protocols; region selection cancellation is safe. OCR is local, output copyable; annotation and colour picker delegate to optional tools. No recording or replay process is started. KDE Connect sends a specifically chosen file to a reachable paired device only. No pairing or permission changes are automated.
+
+## Coverage against specification
+
+| Section | Candidate implementation | Remaining / validation |
+|---|---|---|
+| 1,15 | Retain architecture, modular lazy tools, config JSON, optional dependency list | Clean installation and runtime validation |
+| 2 | Existing panel, quick controls, display; visibility/height/workspace count preferences; contextual timer/gaming pills | Arbitrary widget order/position, keyboard layout indicator, narrow/multi-monitor test |
+| 3 | Layout and overview actions, configured workspace launch presets | Real Mango command support, per-workspace restoration, automatic session save |
+| 4 | Prefix search, bounded file/project search, symbols/unit conversion/web/configured commands/presets/Steam, session text clipboard | Adaptive ranking, image/automatic clipboard history, indexing |
+| 5 | Existing notification island, timer and gaming pills, manual/profile DND | Persistent notifications, schedule, full activity orchestration |
+| 6 | Native MPRIS view and per-stream PipeWire mixer | Lyrics, audio routing memory, DSP, artwork URLs beyond local files |
+| 7 | Existing central engine, theme source selection/edit delegation | Visual editor, extraction, animated/per-monitor wallpaper, GTK/Qt/browser/login integration |
+| 8 | Screenshot screen/region, copy/save, gallery, annotation delegation, OCR, picker | Window capture, irreversible redaction verification, recording/replay and privacy attribution |
+| 9 | Pomodoro, configurable base DND, manual temporary gaming modifier | Persistent base, general rule engine/editor, precedence beyond DND |
+| 10 | Steam manifest discovery, manual providers, per-game argv/env, optional GameMode/MangoHud, joystick test/battery | Automatic game lifecycle detection, full provider discovery, overlay/replay controls, DualSense visualisation |
+| 11 | Paired device listing and explicit file sharing via KDE Connect | iOS/Android tests, clipboard transfer/remote control/history/filtering |
+| 12 | Existing recovery and audit; on-demand diagnostics/logs/package search/orphans/update query | Guarded update execution, snapshot/cleanup UI, external backup workflow |
+| 13 | Existing searchable bindings and shortcuts | Central generation/editor, key recording, contextual binds/remapping (modifier unapproved) |
+| 14 | Existing Foot and Yazi integration | Fastfetch art and remaining application adapters |
+| 16–18 | New offline fixtures and this evidence ledger | QML runtime, real device tests, resource/latency benchmarks, physical validation |
+
+No privileged change, new input remapper, recording service, automatic updates, sleep action, destructive cleanup, new compositor, or hardware migration was enabled. These require real backend capability evidence and/or separate approval under the specification. Do not treat the remaining column as implemented. This is a broad first candidate, not full compliance.
+
+## References
+
+Quickshell 0.3.2 MPRIS and PipeWire module documentation; ArchWiki Screen capture; KDE Connect CLI upstream source. Check installed commands and compositor protocols before relying on optional functions.

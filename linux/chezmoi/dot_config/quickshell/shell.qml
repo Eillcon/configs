@@ -13,7 +13,11 @@ ShellRoot {
     property string menu: ""
     property var menuScreen: null
     property string controlSection: "audio"
-    readonly property int panelHeight: Math.max(30, theme.size * 2 + 10)
+    property string toolPage: "system"
+    DesktopPreferences { id: prefs }
+    ActivityState { id: activity; preferences: prefs; onTimerFinished: Quickshell.execDetached(["notify-send","Pomodoro","Focus session complete"]) }
+    function openTools(page) { toolPage = page; menu = "tools"; }
+    readonly property int panelHeight: Math.max(24, Math.min(64, Number(prefs.panel.height ?? 30)))
     readonly property var catalog: Array.from(DesktopEntries.applications.values).map(app => ({
         app: app,
         label: app.name,
@@ -25,7 +29,20 @@ ShellRoot {
         { action: "display", label: "Display settings", name: "display settings", words: "display settings monitor resolution refresh rate scale orientation" },
         { action: "notes", label: "Notifications", name: "notifications", words: "notifications history" },
         { action: "themes", label: "Choose a theme", name: "choose a theme", words: "choose a theme wallpaper appearance" },
-        { action: "calendar", label: "Calendar", name: "calendar", words: "calendar date day month today" }
+        { action: "calendar", label: "Calendar", name: "calendar", words: "calendar date day month today" },
+        { action: "tool-workspace", label: "Workspace layouts and presets", name: "workspace layouts and presets", words: "workspace layouts and presets" },
+        { action: "tool-media", label: "Media player", name: "media player", words: "media player" },
+        { action: "tool-mixer", label: "Application audio mixer", name: "application audio mixer", words: "application audio mixer" },
+        { action: "tool-clipboard", label: "Clipboard history", name: "clipboard history", words: "clipboard history" },
+        { action: "tool-capture", label: "Screenshot capture OCR annotation colour picker", name: "screenshot capture ocr annotation colour picker", words: "screenshot capture ocr annotation colour picker" },
+        { action: "tool-timer", label: "Pomodoro timer", name: "pomodoro timer", words: "pomodoro timer" },
+        { action: "tool-profiles", label: "Functional profiles", name: "functional profiles", words: "functional profiles" },
+        { action: "tool-games", label: "Game library", name: "game library", words: "game library" },
+        { action: "tool-controller", label: "Controller testing", name: "controller testing", words: "controller testing" },
+        { action: "tool-phone", label: "Phone integration", name: "phone integration", words: "phone integration" },
+        { action: "tool-system", label: "System diagnostics resources", name: "system diagnostics resources", words: "system diagnostics resources" },
+        { action: "tool-packages", label: "Package management", name: "package management", words: "package management" },
+        { action: "tool-theme", label: "Theme sources editor", name: "theme sources editor", words: "theme sources editor" }
     ]
 
     // Mouse clicks already identify their output. Resolve keyboard requests only
@@ -127,12 +144,13 @@ ShellRoot {
         }
         function network(): void { root.controlSection = "network"; root.openShortcut("controls"); }
         function bluetooth(): void { root.controlSection = "bluetooth"; root.openShortcut("controls"); }
+        function tools(): void { root.toolPage = "system"; root.openShortcut("tools"); }
         function display(): void { root.controlSection = "display"; root.openShortcut("controls"); }
         function calendar(): void { root.openShortcut("calendar"); }
         function tray(): void { root.openShortcut("tray"); }
         function reloadCompositor(): void { root.dispatch("reload_config"); }
     }
-    MangoState { id: mango; available: !!Quickshell.env("MANGO_INSTANCE_SIGNATURE") }
+    MangoState { id: mango; permanentCount: Math.max(1, Math.min(9, Number(prefs.panel.permanentWorkspaces ?? 4))); available: !!Quickshell.env("MANGO_INSTANCE_SIGNATURE") }
     SystemState { id: systemState }
     NotificationHistory {
         id: notices
@@ -154,7 +172,7 @@ ShellRoot {
     property var previewScreen: null
     NotificationPreview {
         id: notificationPreview
-        quiet: notificationPreferences.quiet
+        quiet: notificationPreferences.quiet || activity.quiet
         allowed: (!mango.available || mango.clientsReady) && !!root.previewScreen && root.menu === "" && !mango.fullscreenOutputs.has(root.previewScreen.name)
     }
 
@@ -209,7 +227,7 @@ ShellRoot {
             screen: modelData
             anchors { top: true; left: true; right: true }
             id: panel
-            visible: !mango.fullscreenOutputs.has(modelData.name)
+            visible: prefs.panel.hideFullscreen === false || !mango.fullscreenOutputs.has(modelData.name)
             readonly property bool compact: width < 68 * root.theme.size
             readonly property bool narrow: width < 50 * root.theme.size
             implicitHeight: root.panelHeight
@@ -224,7 +242,7 @@ ShellRoot {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 2
-                    BarButton { theme: root.theme; label: "▦"; Accessible.name: qsTr("Applications"); selected: root.menu === "apps"; onClicked: root.toggleMenu("apps", panel.screen) }
+                    BarButton { theme: root.theme; visible: prefs.panel.showLauncher !== false; label: "▦"; Accessible.name: qsTr("Applications"); selected: root.menu === "apps"; onClicked: root.toggleMenu("apps", panel.screen) }
                     Repeater {
                         model: mango.visibleTags(panel.modelData.name)
                         delegate: BarButton {
@@ -254,7 +272,7 @@ ShellRoot {
                     anchors.leftMargin: 8
                     anchors.rightMargin: 8
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: centerClock.visible && width > 16
+                    visible: prefs.panel.showTitle !== false && centerClock.visible && width > 16
                     text: mango.focusedClient?.monitor === panel.modelData.name ? (mango.focusedClient.title ?? "") : ""
                     elide: Text.ElideRight
                     clip: true
@@ -268,7 +286,10 @@ ShellRoot {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 2
+                    BarButton { theme: root.theme; visible: prefs.panel.showActivities !== false && activity.remaining > 0 && !panel.narrow; label: activity.timerLabel(); pill: true; selected: true; onClicked: { root.menuScreen = panel.screen; root.openTools("timer"); } }
+                    BarButton { theme: root.theme; visible: prefs.panel.showActivities !== false && activity.modifiers.length > 0 && !panel.narrow; label: "Gaming"; pill: true; selected: true; onClicked: { root.menuScreen = panel.screen; root.openTools("profiles"); } }
                     Tray {
+                        visible: prefs.panel.showTray !== false
                         theme: root.theme
                         menuWindow: panel
                         showEmptyButton: true
@@ -277,6 +298,7 @@ ShellRoot {
                         onEmptyClicked: root.toggleMenu("tray", panel.screen)
                     }
                     PanelStatus {
+                        visible: prefs.panel.showStatus !== false
                         theme: root.theme
                         system: systemState
                         compact: panel.compact
@@ -284,7 +306,7 @@ ShellRoot {
                     }
                     BarButton {
                         theme: root.theme
-                        visible: !panel.narrow
+                        visible: prefs.panel.showNotes !== false && !panel.narrow
                         label: notificationPreview.quiet ? (notices.unread ? "DND " + notices.unread : "DND")
                             : notices.unread ? "Notes " + notices.unread : "Notes"
                         selected: root.menu === "notes"
@@ -304,13 +326,13 @@ ShellRoot {
         readonly property int popupHeight: Math.max(1, Math.min((screen?.height ?? 800) - root.panelHeight - 12,
             root.menu === "themes" ? 218 : launcherOpen ? 400 : calendarOpen ? 276 : root.menu === "notes" ? 330
             : root.menu === "controls" ? Math.max(118, Math.min(root.controlSection === "display" ? 660 : 292, (controls.item?.implicitHeight ?? 100) + root.theme.padding * 2 + 34))
-            : root.menu === "tray" ? 118 : 180))
+            : root.menu === "tools" ? 650 : root.menu === "tray" ? 118 : 180))
         anchors { top: true; right: true; left: overlay.clickAway; bottom: overlay.clickAway }
         margins { top: overlay.clickAway ? 0 : root.panelHeight + 6; right: overlay.clickAway ? 0 : 6 }
         implicitWidth: minWidth()
         implicitHeight: popupHeight
         function minWidth() {
-            const preferred = root.menu === "themes" ? 640 : calendarOpen ? 344 : root.menu === "tray" ? 300 : root.menu === "controls" && root.controlSection === "display" ? 610 : 480;
+            const preferred = root.menu === "themes" ? 640 : calendarOpen ? 344 : root.menu === "tray" ? 300 : root.menu === "tools" ? 760 : root.menu === "controls" && root.controlSection === "display" ? 610 : 480;
             return Math.max(1, Math.min(preferred, (screen?.width ?? preferred + 20) - 20));
         }
         exclusionMode: ExclusionMode.Ignore
@@ -355,7 +377,7 @@ ShellRoot {
                 RowLayout {
                     visible: !overlay.clickAway
                     Layout.fillWidth: true
-                    Text { Layout.fillWidth: true; text: ({ themes:"Themes", controls:"System", notes:"Notifications", power:"Power", tray:"System tray"})[root.menu] || ""; color: root.theme.accent; font.family: root.theme.font; font.pointSize: root.theme.size + 2 }
+                    Text { Layout.fillWidth: true; text: ({ themes:"Themes", controls:"System", notes:"Notifications", power:"Power", tray:"System tray", tools:"Desktop tools"})[root.menu] || ""; color: root.theme.accent; font.family: root.theme.font; font.pointSize: root.theme.size + 2 }
                     BarButton { theme: root.theme; label: "Close"; onClicked: root.menu = "" }
                 }
                 Loader {
@@ -397,6 +419,7 @@ ShellRoot {
                         theme: root.theme
                         applications: root.catalog
                         actions: root.launcherActions
+                        clipboardEntries: activity.clipboardEntries
                         shortcuts: bindings.entries
                         workspaces: {
                             const tags = mango.tagsByOutput[overlay.screen?.name] ?? [];
@@ -427,11 +450,23 @@ ShellRoot {
                                 root.menu = "";
                             } else if (result.action === "controls") root.openControls("audio", root.menuScreen);
                             else if (result.action === "display") root.openControls("display", root.menuScreen);
+                            else if (result.action?.startsWith("tool-")) root.openTools(result.action.slice(5));
+                            else if (result.external) {
+                                Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/desktop-tool", "action", result.external].concat(result.args ?? []));
+                                root.menu = "";
+                            }
                             else root.toggleMenu(result.action, root.menuScreen);
                         }
                         onDismissed: root.menu = ""
                         onPowerRequested: action => root.runPower(action)
                     }
+                }
+                Loader {
+                    active: root.menu === "tools"
+                    visible: active
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    sourceComponent: DesktopTools { theme: root.theme; activity: activity; preferences: prefs; page: root.toolPage; onNavigate: page => root.toolPage = page; onDismiss: root.menu = "" }
                 }
                 Loader {
                     id: calendar

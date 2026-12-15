@@ -3,6 +3,7 @@ import Quickshell
 Scope {
     id: state
     property bool available: true
+    property int permanentCount: 4
     readonly property bool clientsReady: clients.snapshot !== null
     readonly property var tagsByOutput: {
         const outputs = Object.create(null);
@@ -25,9 +26,9 @@ Scope {
     function visibleTags(monitor) {
         if (!available) return [];
         const outputTags = tagsByOutput[monitor] ?? [];
-        const permanent = [1, 2, 3, 4].map(index =>
+        const permanent = Array.from({length: permanentCount}, (_, i) => i + 1).map(index =>
             outputTags.find(tag => tag?.index === index) ?? { index });
-        const extra = outputTags.filter(tag => tag?.index > 4 && (tag.is_active || tag.client_count > 0));
+        const extra = outputTags.filter(tag => tag?.index > permanentCount && (tag.is_active || tag.client_count > 0));
         return permanent.concat(extra.sort((left, right) => left.index - right.index));
     }
 

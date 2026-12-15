@@ -1,0 +1,58 @@
+{
+  "panel": {
+    "height": 30,
+    "permanentWorkspaces": 4,
+    "showLauncher": true,
+    "showTitle": true,
+    "showTray": true,
+    "showStatus": true,
+    "showNotes": true,
+    "showActivities": true,
+    "hideFullscreen": true
+  },
+  "search": {
+    "roots": [],
+    "excluded": [
+      ".git",
+      ".ssh",
+      ".gnupg",
+      ".password-store",
+      "node_modules",
+      ".venv",
+      "venv",
+      ".cache"
+    ],
+    "maxEntries": 15000,
+    "web": "https://www.google.com/search?q="
+  },
+  "clipboard": {
+    "enabled": false,
+    "maxEntries": 40,
+    "excludePatterns": [
+      "password",
+      "secret",
+      "token",
+      "-----BEGIN"
+    ]
+  },
+  "profiles": [
+    {
+      "name": "General",
+      "dnd": false
+    }
+  ],
+  "rules": [],
+  "presets": [],
+  "games": [],
+  "commands": [],
+  "capture": {
+    "directory": "~/Pictures/Captures",
+    "ocrLanguage": "eng"
+  },
+  "notifications": {
+    "retain": false,
+    "maxEntries": 100,
+    "days": 7,
+    "excludedApps": []
+  }
+}

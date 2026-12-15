@@ -44,6 +44,7 @@ sample=$(./sample.sh 1 "$$")
 grep -q '^system_busy_pct=' <<< "$sample"
 echo 'Mango help, configured actions, synthetic snapshot replay and sampler passed'
 python -B test_display.py
+python -B test_desktop_tool.py
 ./core.sh
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tst_launcher.qml
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tst_calendar.qml

@@ -5,7 +5,7 @@ link_source() {
     local rel=${1#"$HOME"/}
     case "$rel" in
         .zshrc) printf "%s\n" "$link_root/chezmoi/dot_zshrc" ;;
-        .config/zsh/*.zsh|.config/mango/config.conf|.config/mango/rescue.conf|.config/foot/foot.ini|.config/quickshell/*.qml|.config/quickshell/*.js|.config/gtk-3.0/settings.ini|.config/gtk-4.0/settings.ini)
+        .config/zsh/*.zsh|.config/mango/config.conf|.config/mango/rescue.conf|.config/foot/foot.ini|.config/quickshell/*.qml|.config/quickshell/*.js|.config/quickshell/desktop.json|.config/gtk-3.0/settings.ini|.config/gtk-4.0/settings.ini)
             printf "%s\n" "$link_root/chezmoi/dot_config/${rel#.config/}" ;;
         *) return 1 ;;
     esac

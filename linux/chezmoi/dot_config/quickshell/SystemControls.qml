@@ -69,6 +69,7 @@ ColumnLayout {
         BarButton { theme: controls.theme; label: qsTr("Themes"); onClicked: controls.menuRequested("themes") }
         BarButton { theme: controls.theme; label: qsTr("Power"); onClicked: controls.menuRequested("power") }
         BarButton { theme: controls.theme; label: qsTr("Notifications"); onClicked: controls.menuRequested("notes") }
+        BarButton { theme: controls.theme; label: qsTr("Tools"); onClicked: controls.menuRequested("tools") }
     }
 
     Component {

@@ -1,0 +1,212 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls as C
+import Quickshell
+import Quickshell.Io
+
+ColumnLayout {
+    id: tools
+    required property var theme
+    required property var activity
+    required property var preferences
+    required property string page
+    signal dismiss()
+    signal navigate(string page)
+    property var rows: []
+    property string message: ""
+    property string filter: ""
+    readonly property string helper: Quickshell.env("HOME") + "/.local/bin/desktop-tool"
+    readonly property var sections: [
+        {id:"workspace",name:"Workspaces"}, {id:"media",name:"Media"}, {id:"mixer",name:"Mixer"},
+        {id:"clipboard",name:"Clipboard"}, {id:"capture",name:"Capture"}, {id:"timer",name:"Pomodoro"},
+        {id:"profiles",name:"Profiles"}, {id:"games",name:"Games"}, {id:"controller",name:"Controller"},
+        {id:"phone",name:"Phone"}, {id:"system",name:"Diagnostics"}, {id:"packages",name:"Packages"},
+        {id:"theme",name:"Theme sources"}
+    ]
+    readonly property bool externalPage: ["workspace","capture","games","controller","phone","system","packages","theme"].includes(page)
+    function request(op, kind, args) {
+        if (worker.running) return;
+        worker.command = [helper, op, kind].concat(args ?? []);
+        worker.running = true;
+    }
+    function refresh() { if (externalPage) request("list",page,page === "packages" ? [filter] : []); }
+    function action(kind,args) {
+        if (["capture","colour"].includes(kind)) {
+            Quickshell.execDetached([helper,"action",kind].concat(args ?? []));
+            dismiss();
+        } else request("action",kind,args);
+    }
+    function reset() {
+        rows = []; filter = ""; message = "";
+        if (worker.running) { worker.running = false; Qt.callLater(refresh); }
+        else refresh();
+    }
+    onPageChanged: reset()
+    Component.onCompleted: refresh()
+    Process {
+        id: worker
+        stdout: StdioCollector { id: output }
+        onExited: {
+            try {
+                const result = JSON.parse(output.text);
+                if (result.rows) rows = result.rows;
+                message = result.error ?? result.message ?? "";
+            } catch(error) { message = qsTr("No valid response from desktop backend"); }
+        }
+    }
+    component Label: Text {
+        Layout.fillWidth: true
+        color: tools.theme.foreground; font.family: tools.theme.font; font.pointSize: tools.theme.size
+        wrapMode: Text.Wrap; textFormat: Text.PlainText
+    }
+    component Input: C.TextField {
+        Layout.fillWidth: true
+        font.family: tools.theme.font; font.pointSize: tools.theme.size
+        color: tools.theme.foreground; placeholderTextColor: tools.theme.muted
+        background: Rectangle { color: tools.theme.surface; radius: tools.theme.radius; border.color: tools.theme.accent; border.width: parent.activeFocus ? 1 : 0 }
+    }
+    Flow {
+        Layout.fillWidth: true; spacing: 3
+        Repeater {
+            model: tools.sections
+            BarButton {
+                required property var modelData
+                theme: tools.theme; label: modelData.name; selected: tools.page === modelData.id
+                onClicked: tools.navigate(modelData.id)
+            }
+        }
+    }
+    Flickable {
+        Layout.fillWidth: true; Layout.fillHeight: true; clip: true
+        contentWidth: width; contentHeight: body.implicitHeight
+        boundsBehavior: Flickable.StopAtBounds
+        ColumnLayout {
+            id: body; width: parent.width; spacing: 8
+            Loader {
+                Layout.fillWidth: true
+                active: tools.page === "media" || tools.page === "mixer"
+                visible: active
+                sourceComponent: tools.page === "media" ? mediaPage : mixerPage
+            }
+            Component { id: mediaPage; MediaPage { theme: tools.theme } }
+            Component { id: mixerPage; MixerPage { theme: tools.theme } }
+            ColumnLayout {
+                visible: tools.page === "timer"; Layout.fillWidth: true
+                Label { text: tools.activity.remaining ? tools.activity.timerLabel() : qsTr("Start a focus session"); color: tools.theme.accent; font.pointSize: tools.theme.size + 8 }
+                RowLayout {
+                    Repeater {
+                        model: [5,15,25,45,60]
+                        BarButton { required property int modelData; theme: tools.theme; label: modelData+" min"; onClicked: tools.activity.startTimer(modelData) }
+                    }
+                }
+                RowLayout {
+                    BarButton { theme: tools.theme; label: tools.activity.paused ? "Resume" : "Pause"; enabled: tools.activity.remaining > 0; onClicked: tools.activity.pauseTimer() }
+                    BarButton { theme: tools.theme; label: "Cancel"; enabled: tools.activity.remaining > 0; onClicked: tools.activity.cancelTimer() }
+                }
+            }
+            ColumnLayout {
+                visible: tools.page === "clipboard"; Layout.fillWidth: true
+                Label { text: qsTr("Session-only text history. Explicitly remember clipboard items; sensitive patterns are excluded.") }
+                RowLayout {
+                    BarButton { theme: tools.theme; label: tools.activity.clipboardEnabled ? "Disable history" : "Enable history"; onClicked: tools.activity.clipboardEnabled = !tools.activity.clipboardEnabled }
+                    BarButton { theme: tools.theme; label: "Remember current"; enabled: tools.activity.clipboardEnabled; onClicked: tools.activity.remember(Quickshell.clipboardText) }
+                    BarButton { theme: tools.theme; label: "Clear"; onClicked: tools.activity.clipboardEntries = [] }
+                }
+                Input { id: clipSearch; placeholderText: "Search clipboard" }
+                Repeater {
+                    model: tools.activity.clipboardEntries.filter(item => item.text.toLowerCase().includes(clipSearch.text.toLowerCase()))
+                    RowLayout {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        Label { text: modelData.text.slice(0,160); maximumLineCount: 2; elide: Text.ElideRight }
+                        BarButton { theme: tools.theme; label: "Copy"; onClicked: Quickshell.clipboardText = modelData.text }
+                        BarButton { theme: tools.theme; label: modelData.pinned ? "Unpin" : "Pin"; onClicked: tools.activity.pin(modelData.text) }
+                        BarButton { theme: tools.theme; label: "Delete"; onClicked: tools.activity.remove(modelData.text) }
+                    }
+                }
+            }
+            ColumnLayout {
+                visible: tools.page === "profiles"; Layout.fillWidth: true
+                Label { text: qsTr("Base profile · ") + tools.activity.baseProfile }
+                Flow {
+                    Layout.fillWidth: true; spacing: 4
+                    Repeater {
+                        model: tools.preferences.profiles
+                        BarButton { required property var modelData; theme: tools.theme; label: modelData.name; selected: tools.activity.baseProfile === modelData.name; onClicked: tools.activity.baseProfile = modelData.name }
+                    }
+                }
+                BarButton { theme: tools.theme; label: "Gaming · " + (tools.activity.modifiers.length ? "On" : "Off"); selected: tools.activity.modifiers.length > 0; onClicked: tools.activity.toggleGaming() }
+                Label { text: qsTr("Gaming modifier suppresses notification previews without changing the manual DND setting. Other optimisations require backend validation.") }
+                BarButton { theme: tools.theme; label: "Edit profile definitions"; onClicked: tools.action("open-config") }
+            }
+            Flow {
+                Layout.fillWidth: true; spacing: 4; visible: tools.page === "workspace"
+                Repeater {
+                    model: ["monocle","tile","scroller","dwindle","spiral","deck","grid"]
+                    BarButton { required property string modelData; theme: tools.theme; label: modelData; onClicked: tools.action("layout",[modelData]) }
+                }
+                BarButton { theme: tools.theme; label: "Workspace overview"; onClicked: { tools.action("overview",["toggleworkspaceoverview,all"]); tools.dismiss(); } }
+                BarButton { theme: tools.theme; label: "Window overview"; onClicked: { Quickshell.execDetached(["mmsg","dispatch","toggleoverview"]); tools.dismiss(); } }
+            }
+            Flow {
+                Layout.fillWidth: true; spacing: 4; visible: tools.page === "capture"
+                BarButton { theme: tools.theme; label: "Region"; onClicked: tools.action("capture",["region"]) }
+                BarButton { theme: tools.theme; label: "Screen"; onClicked: tools.action("capture",["screen"]) }
+                BarButton { theme: tools.theme; label: "Annotate latest"; onClicked: tools.action("annotate") }
+                BarButton { theme: tools.theme; label: "OCR latest"; onClicked: tools.action("ocr") }
+                BarButton { theme: tools.theme; label: "Colour picker"; onClicked: tools.action("colour") }
+            }
+            Flow {
+                Layout.fillWidth: true; spacing: 4; visible: tools.page === "system"
+                BarButton { theme: tools.theme; label: "Warnings"; onClicked: tools.action("logs") }
+                BarButton { theme: tools.theme; label: "Failed services"; onClicked: tools.action("services") }
+            }
+            ColumnLayout {
+                visible: tools.page === "packages"; Layout.fillWidth: true
+                Input { placeholderText: "Package name"; onTextChanged: tools.filter = text; onAccepted: tools.refresh() }
+                RowLayout {
+                    BarButton { theme: tools.theme; label: "Search installed"; onClicked: tools.refresh() }
+                    BarButton { theme: tools.theme; label: "Package information"; enabled: tools.filter.length > 0; onClicked: tools.action("package-info",[tools.filter]) }
+                    BarButton { theme: tools.theme; label: "Check updates"; onClicked: tools.action("updates") }
+                }
+            }
+            ColumnLayout {
+                visible: tools.page === "phone"; Layout.fillWidth: true
+                Input { id: device; placeholderText: "Paired device ID" }
+                Input { id: file; placeholderText: "File path" }
+                BarButton { theme: tools.theme; label: "Send file"; enabled: device.text.length > 0 && file.text.length > 0; onClicked: tools.action("phone-share",[device.text,file.text]) }
+            }
+            RowLayout {
+                visible: tools.externalPage; Layout.fillWidth: true
+                Label { text: worker.running ? "Loading…" : tools.rows.length+" entries"; color: tools.theme.muted }
+                BarButton { theme: tools.theme; label: "Refresh"; enabled: !worker.running; onClicked: tools.refresh() }
+            }
+            Repeater {
+                model: tools.externalPage ? tools.rows : []
+                Rectangle {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    implicitHeight: detail.implicitHeight + 12
+                    radius: tools.theme.radius; color: tools.theme.surface
+                    RowLayout {
+                        id: detail; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 6
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Label { text: modelData.label; color: tools.theme.accent }
+                            Label { text: modelData.detail; color: tools.theme.muted; visible: !!text }
+                        }
+                        BarButton { theme: tools.theme; label: tools.page === "games" ? "Launch" : "Open"; visible: !!modelData.action; enabled: !worker.running; onClicked: tools.action(modelData.action,modelData.args) }
+                    }
+                }
+            }
+            Label { visible: !!tools.message; text: tools.message; color: tools.theme.accent }
+            BarButton { theme: tools.theme; visible: !!tools.message; label: "Copy result"; onClicked: Quickshell.clipboardText = tools.message }
+        }
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        BarButton { theme: tools.theme; label: "Preferences"; onClicked: tools.action("open-config") }
+        Item { Layout.fillWidth: true }
+        BarButton { theme: tools.theme; label: "Close"; onClicked: tools.dismiss() }
+    }
+}

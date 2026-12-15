@@ -1,0 +1,9 @@
+# Optional, install only the chosen feature's packages; not used by bootstrap.
+# Screenshots: grim slurp wl-clipboard libnotify
+# Annotation: swappy
+# OCR: tesseract tesseract-data-eng
+# Colour picker: hyprpicker wl-clipboard
+# Controller test: joyutils (verify package name in configured repos)
+# Update check: pacman-contrib
+# Phone: kdeconnect (review dependency cost and pairing first)
+# Gaming: gamemode mangohud (provider installation separate)

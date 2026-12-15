@@ -1,0 +1,369 @@
+#!/usr/bin/env python3
+"""On-demand desktop integrations. No background worker, no shell interpolation."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.parse
+import uuid
+
+HOME = Path.home()
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
+STATE = Path(os.environ.get("XDG_STATE_HOME", HOME / ".local/state")) / "linux-desktop"
+PREFS = CONFIG / "quickshell/desktop.json"
+
+def config():
+    return json.loads(PREFS.read_text())
+
+def run(*args, timeout=8, check=True, data=None):
+    if not shutil.which(args[0]):
+        raise ValueError("Optional backend not installed: " + args[0])
+    r = subprocess.run(args, input=data, capture_output=True, timeout=timeout)
+    if check and r.returncode:
+        raise ValueError(r.stderr.decode(errors="replace").strip() or args[0] + " failed")
+    return r.stdout.decode(errors="replace")
+
+def spawn(args):
+    if not args or not all(isinstance(a, str) and a and "\0" not in a for a in args):
+        raise ValueError("Invalid command arguments")
+    if not shutil.which(args[0]):
+        raise ValueError("Not installed: " + args[0])
+    subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True)
+
+def row(title, detail="", action="", args=None):
+    return {"label": str(title), "detail": str(detail), "action": action, "args": args or []}
+
+def entry(title, detail, kind, args):
+    return {"label": title, "name": title.lower(), "words": (title + " " + detail).lower(),
+            "detail": detail, "external": kind, "args": args}
+
+def rooted(path, roots):
+    p = Path(path).expanduser().resolve()
+    if not any(p.is_relative_to(Path(r).expanduser().resolve()) for r in roots):
+        raise ValueError("Path outside configured directories")
+    return p
+
+def files(query, projects=False):
+    opts = config().get("search", {})
+    roots = opts.get("roots", [])
+    excluded = set(opts.get("excluded", []))
+    terms = query.casefold().split()
+    if not terms:
+        return []
+    results, count = [], 0
+    for root in roots:
+        base = Path(root).expanduser().resolve()
+        if not base.is_dir():
+            continue
+        for directory, dirs, names in os.walk(base, followlinks=False):
+            project = ".git" in dirs or ".git" in names
+            dirs[:] = [d for d in dirs if d not in excluded and not d.startswith(".")]
+            candidates = [Path(directory)] if projects and project else ([] if projects else [Path(directory)/n for n in names if not n.startswith(".")])
+            for path in candidates:
+                count += 1
+                if count > min(100000, int(opts.get("maxEntries", 15000))):
+                    return results
+                if path.is_symlink() or not all(t in str(path).casefold() for t in terms):
+                    continue
+                results.append(entry(path.name, str(path), "open-file", [str(path)]))
+                if len(results) >= 60:
+                    return results
+    return results
+
+def games():
+    result = {}
+    steam = HOME / ".local/share/Steam"
+    roots = [steam, HOME / ".steam/steam"]
+    vdf = steam / "steamapps/libraryfolders.vdf"
+    if vdf.is_file():
+        for path in re.findall(r'"path"\s*"([^"]+)"', vdf.read_text(errors="replace")):
+            roots.append(Path(path.replace("\\\\", "\\")))
+    for root in roots:
+        for file in (root / "steamapps").glob("appmanifest_*.acf"):
+            text = file.read_text(errors="replace")
+            idm = re.search(r'"appid"\s*"(\d+)"', text)
+            name = re.search(r'"name"\s*"([^"]+)"', text)
+            if idm and name:
+                ident = "steam:" + idm[1]
+                result[ident] = {"id": ident, "name": name[1], "argv": ["steam", "-applaunch", idm[1]], "provider":"Steam"}
+    for game in config().get("games", []):
+        if isinstance(game.get("argv"), list) and game.get("id") and game.get("name"):
+            result[game["id"]] = game
+    return sorted(result.values(), key=lambda g: g["name"].casefold())
+
+SYMBOLS = {"degree":"°","plus minus":"±","multiply":"×","divide":"÷","micro":"µ","omega ohm":"Ω",
+           "pi":"π","alpha":"α","beta":"β","delta":"Δ","theta":"θ","lambda":"λ","infinity":"∞",
+           "approximately":"≈","not equal":"≠","less equal":"≤","greater equal":"≥","arrow right":"→",
+           "arrow left":"←","square root":"√","integral":"∫","superscript two":"²","superscript three":"³"}
+UNITS = {"mm":("length",.001),"cm":("length",.01),"m":("length",1),"km":("length",1000),"in":("length",.0254),
+         "ft":("length",.3048),"mi":("length",1609.344),"g":("mass",.001),"kg":("mass",1),"lb":("mass",.45359237),
+         "s":("time",1),"min":("time",60),"h":("time",3600),"pa":("pressure",1),"kpa":("pressure",1000),
+         "mpa":("pressure",1e6),"bar":("pressure",1e5),"psi":("pressure",6894.757293)}
+def convert(q):
+    m = re.fullmatch(r"\s*([-+]?(?:\d+(?:\.\d*)?|\.\d+))\s*([a-z]+)\s+(?:to|in)\s+([a-z]+)\s*", q.lower())
+    if not m:
+        return []
+    v, a, b = m.groups()
+    if a not in UNITS or b not in UNITS or UNITS[a][0] != UNITS[b][0]:
+        return []
+    value = f"{float(v)*UNITS[a][1]/UNITS[b][1]:.9g} {b}"
+    return [{"label":value,"detail":"Copy conversion","copy":value}]
+
+def search(kind, q):
+    q = q.strip()[:300]
+    if kind in ("file","project"):
+        return files(q, kind == "project")
+    if kind == "game":
+        return [entry(g["name"],g.get("provider","Custom"),"game",[g["id"]]) for g in games() if q.casefold() in g["name"].casefold()][:80]
+    if kind == "symbol":
+        return [{"label":v+"  "+k,"detail":"Copy symbol","copy":v} for k,v in SYMBOLS.items() if q.casefold() in k]
+    if kind == "unit":
+        return convert(q)
+    if kind == "web" and q:
+        return [entry("Search web: "+q,"Open browser","web",[q])]
+    if kind == "command":
+        return [entry(c["name"],"Run configured command","command",[c["name"]]) for c in config().get("commands",[]) if q.casefold() in c["name"].casefold()]
+    if kind == "preset":
+        return [entry(p["name"],"Launch workspace preset","preset",[p["name"]]) for p in config().get("presets",[]) if q.casefold() in p["name"].casefold()]
+    return []
+
+def capture_dir():
+    return Path(config().get("capture",{}).get("directory","~/Pictures/Captures")).expanduser().resolve()
+
+def capture(kind):
+    if kind not in ("region","screen"):
+        raise ValueError("Unsupported capture mode")
+    # Give the shell a chance to dismiss the overlay.
+    time.sleep(.25)
+    folder = capture_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / (time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:8]+".png")
+    args = ["grim"]
+    if kind == "region":
+        region = run("slurp", timeout=120).strip()
+        if not region:
+            return "Capture cancelled"
+        args += ["-g",region]
+    try:
+        run(*args,str(path),timeout=30)
+    except Exception:
+        path.unlink(missing_ok=True)
+        raise
+    if shutil.which("wl-copy"):
+        run("wl-copy","--type","image/png",data=path.read_bytes())
+    if shutil.which("notify-send"):
+        spawn(["notify-send","Screenshot saved",str(path)])
+    return str(path)
+
+def capture_rows():
+    result = []
+    folder = capture_dir()
+    if folder.is_dir():
+        for p in sorted(folder.glob("*.png"),key=lambda p:p.stat().st_mtime,reverse=True)[:50]:
+            if p.is_symlink():
+                continue
+            result.append(row(p.name,str(p),"capture-open",[str(p)]))
+    return result
+
+def latest_capture():
+    rows = capture_rows()
+    if not rows:
+        raise ValueError("No captures yet")
+    return rows[0]["args"][0]
+
+def text_read(path, limit=1000):
+    try:
+        return Path(path).read_text(errors="replace")[:limit].strip()
+    except OSError:
+        return ""
+
+def diagnostics():
+    mem = text_read("/proc/meminfo",2000)
+    total = re.search(r"MemTotal:\s+(\d+)",mem)
+    avail = re.search(r"MemAvailable:\s+(\d+)",mem)
+    disk = shutil.disk_usage("/")
+    data = [row("Kernel",os.uname().release),row("Load averages"," / ".join(map(str,os.getloadavg()))),
+            row("Root storage",f"{disk.used/2**30:.1f} / {disk.total/2**30:.1f} GiB"),
+            row("Memory",f"{(int(total[1])-int(avail[1]))/1048576:.2f} / {int(total[1])/1048576:.2f} GiB" if total and avail else "Unavailable")]
+    for zone in Path("/sys/class/thermal").glob("thermal_zone*"):
+        temp = text_read(zone/"temp")
+        if temp.isdigit():
+            data.append(row(text_read(zone/"type"),f"{int(temp)/1000:.1f} °C"))
+    if shutil.which("nvidia-smi"):
+        try:
+            data.append(row("NVIDIA GPU",run("nvidia-smi","--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw","--format=csv,noheader")))
+        except Exception:
+            pass
+    for p in Path("/sys/class/power_supply").glob("*"):
+        if text_read(p/"type") == "Battery":
+            data.append(row(p.name,text_read(p/"capacity")+"% · "+text_read(p/"status")))
+    return data
+
+def controllers():
+    data = []
+    for p in Path("/sys/class/input").glob("js*"):
+        name = text_read(p/"device/name") or p.name
+        device = "/dev/input/"+p.name
+        data.append(row(name,device,"controller-test",[device]))
+    for p in Path("/sys/class/power_supply").glob("*"):
+        if text_read(p/"type") == "Battery" and not p.name.startswith("BAT"):
+            data.append(row(p.name,text_read(p/"capacity")+"%"))
+    return data
+
+def packages(q):
+    if not q:
+        return [row("Explicit packages","Run a package-name search"),row("Orphans",run("pacman","-Qdtq",check=False)[:2000] or "None")]
+    out = run("pacman","-Qs","--",q,check=False)
+    return [row(line.strip(), "Installed package") for line in out.splitlines() if line.startswith("local/")][:80]
+
+def phone():
+    if not shutil.which("kdeconnect-cli"):
+        return [row("KDE Connect not installed","Optional paired local-network backend")]
+    return [row("Available devices",run("kdeconnect-cli","-a",timeout=6) or "No reachable paired devices")]
+
+def list_page(page, query=""):
+    if page == "games":
+        return [row(g["name"],g.get("provider","Custom"),"game",[g["id"]]) for g in games()]
+    if page == "capture":
+        return capture_rows()
+    if page == "system":
+        return diagnostics()
+    if page == "packages":
+        return packages(query)
+    if page == "phone":
+        return phone()
+    if page == "controller":
+        return controllers()
+    if page == "workspace":
+        return [row(p["name"],"Configured preset","preset",[p["name"]]) for p in config().get("presets",[])]
+    if page == "theme":
+        return [row(p.name,"Wallpaper palette","theme-open",[p.name]) for p in sorted((CONFIG/"themes").iterdir()) if p.is_dir() and (p/"palette.toml").is_file()]
+    return []
+
+def action(kind, args):
+    cfg = config()
+    if kind == "open-file":
+        spawn(["xdg-open",str(rooted(args[0],cfg["search"]["roots"]))])
+    elif kind == "web":
+        prefix = cfg["search"]["web"]
+        if not prefix.startswith("https://"):
+            raise ValueError("Search URL must use HTTPS")
+        spawn(["xdg-open",prefix+urllib.parse.quote_plus(args[0])])
+    elif kind == "game":
+        g = next((g for g in games() if g["id"] == args[0]),None)
+        if not g:
+            raise ValueError("Unknown game")
+        argv = g["argv"] + list(g.get("extraArgs",[]))
+        env = g.get("environment",{})
+        if env:
+            argv = ["env",*[f"{k}={v}" for k,v in env.items()],*argv]
+        if g.get("gamemode"):
+            argv = ["gamemoderun",*argv]
+        if g.get("mangohud"):
+            argv = ["mangohud",*argv]
+        spawn(argv)
+    elif kind in ("command","preset"):
+        key = "commands" if kind == "command" else "presets"
+        obj = next((o for o in cfg.get(key,[]) if o["name"] == args[0]),None)
+        if not obj:
+            raise ValueError("Unknown configured action")
+        if kind == "command":
+            spawn(obj["argv"])
+        else:
+            tag = int(obj.get("workspace",1))
+            if not 1 <= tag <= 9:
+                raise ValueError("Workspace outside 1–9")
+            run("mmsg","dispatch",f"view,{tag},0")
+            for argv in obj.get("apps",[]):
+                spawn(argv)
+    elif kind == "capture":
+        return capture(args[0])
+    elif kind in ("capture-open","annotate","ocr"):
+        p = str(rooted(args[0] if args else latest_capture(),[capture_dir()]))
+        if kind == "capture-open":
+            spawn(["xdg-open",p])
+        elif kind == "annotate":
+            spawn(["swappy","-f",p])
+        else:
+            language = cfg["capture"].get("ocrLanguage","eng")
+            if not re.fullmatch(r"[a-zA-Z0-9_+]+",language):
+                raise ValueError("Invalid OCR language")
+            return run("tesseract",p,"stdout","-l",language,timeout=60)
+    elif kind == "colour":
+        time.sleep(.25)
+        colour = run("hyprpicker",timeout=120).strip()
+        if re.fullmatch(r"#[0-9a-fA-F]{6}",colour):
+            run("wl-copy",data=colour.encode())
+        return colour
+    elif kind == "phone-share":
+        device,path = args
+        ids = run("kdeconnect-cli","-a","--id-only").splitlines()
+        if device not in ids:
+            raise ValueError("Select a reachable paired device")
+        p = Path(path).expanduser().resolve()
+        if not p.is_file():
+            raise ValueError("Not a file")
+        return run("kdeconnect-cli","-d",device,"--share",str(p))
+    elif kind == "controller-test":
+        if not re.fullmatch(r"/dev/input/js\d+",args[0]):
+            raise ValueError("Invalid joystick path")
+        spawn(["foot","--","jstest",args[0]])
+    elif kind == "theme-open":
+        if not re.fullmatch(r"[A-Za-z0-9_-]+",args[0]):
+            raise ValueError("Invalid theme name")
+        # Edit authoritative repository source, not generated or copied files.
+        source = HOME/"Projects/configs/linux/chezmoi/dot_config/themes"/args[0]/"palette.toml"
+        if not source.is_file():
+            raise ValueError("Theme source not found in standard checkout")
+        spawn(["xdg-open",str(source)])
+    elif kind == "open-config":
+        source = HOME/"Projects/configs/linux/chezmoi/dot_config/quickshell/desktop.json"
+        spawn(["xdg-open",str(source)])
+    elif kind == "logs":
+        return run("journalctl","-b","--no-pager","-p","warning","-n","60",timeout=10)
+    elif kind == "services":
+        return run("systemctl","--failed","--no-pager",check=False)
+    elif kind == "package-info":
+        if not re.fullmatch(r"[a-zA-Z0-9@._+-]+",args[0]):
+            raise ValueError("Invalid package name")
+        return run("pacman","-Si","--",args[0])
+    elif kind == "updates":
+        return run("checkupdates",timeout=60,check=False) or "No updates reported"
+    elif kind == "layout":
+        if args[0] not in ("monocle","tile","scroller","dwindle","spiral","deck","grid"):
+            raise ValueError("Unsupported layout name")
+        run("mmsg","dispatch","setlayout,"+args[0])
+    elif kind == "overview":
+        if args[0] not in ("toggleoverview","toggleworkspaceoverview,all"):
+            raise ValueError("Unknown overview")
+        run("mmsg","dispatch",args[0])
+    else:
+        raise ValueError("Unknown action")
+    return "Done"
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("operation",choices=["search","list","action"])
+    p.add_argument("kind")
+    p.add_argument("args",nargs="*")
+    a = p.parse_args()
+    if a.operation == "search":
+        out = {"results":search(a.kind," ".join(a.args))}
+    elif a.operation == "list":
+        out = {"rows":list_page(a.kind," ".join(a.args))}
+    else:
+        out = {"message":action(a.kind,a.args)}
+    print(json.dumps(out,ensure_ascii=False))
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, KeyError, TypeError, StopIteration, subprocess.SubprocessError) as exc:
+        print(json.dumps({"error":str(exc)}))
+        sys.exit(1)

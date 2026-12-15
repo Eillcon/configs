@@ -1,5 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
 import "Calculator.js" as Calculator
 
 FocusScope {
@@ -9,12 +11,40 @@ FocusScope {
     required property var actions
     property var shortcuts: []
     property var workspaces: []
+    property var clipboardEntries: []
+    property var externalResults: []
+    readonly property var externalQuery: /^(file|project|game|symbol|unit|web|command|preset):\s*(.*)$/i.exec(search.text.trim())
+    onExternalQueryChanged: { externalResults = []; debounce.restart(); }
+    Timer {
+        id: debounce; interval: 180
+        onTriggered: {
+            if (!launcher.externalQuery) return;
+            if (provider.running) { restart(); return; }
+            provider.request = search.text.trim();
+            provider.command = [Quickshell.env("HOME")+"/.local/bin/desktop-tool","search",launcher.externalQuery[1].toLowerCase(),launcher.externalQuery[2]];
+            provider.running = true;
+        }
+    }
+    Process {
+        id: provider; property string request
+        stdout: StdioCollector { id: response }
+        onExited: {
+            if (request !== search.text.trim()) return;
+            try { launcher.externalResults = JSON.parse(response.text).results ?? []; }
+            catch (error) { launcher.externalResults = []; }
+        }
+    }
     signal chosen(var result)
     signal dismissed()
     signal powerRequested(string action)
 
     readonly property var results: {
         const input = search.text.trim();
+        if (externalQuery) return externalResults;
+        if (/^clipboard:/i.test(input)) {
+            const query = input.slice(10).trim().toLowerCase();
+            return clipboardEntries.filter(item => item.text.toLowerCase().includes(query)).map(item => ({label:item.text.slice(0,100),detail:"Copy",copy:item.text}));
+        }
         const calculation = /^(?:calc:\s*|=\s*)(.*)$/i.exec(input);
         if (calculation) {
             const value = Calculator.calculate(calculation[1]);
@@ -87,7 +117,7 @@ FocusScope {
                 anchors.left: search.left
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !search.text
-                text: qsTr("Search applications, actions and shortcuts…")
+                text: qsTr("Search apps, actions, file:, game:, symbol:, unit:…")
                 color: launcher.theme.muted
                 font.family: launcher.theme.font
                 font.pointSize: launcher.theme.size
@@ -101,6 +131,7 @@ FocusScope {
             clip: true
             model: launcher.results
             currentIndex: 0
+            onCountChanged: if (count && currentIndex < 0) currentIndex = 0
             Text {
                 anchors.centerIn: parent
                 visible: !list.count

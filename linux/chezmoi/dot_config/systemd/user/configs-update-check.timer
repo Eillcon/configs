@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly desktop package update notification
+
+[Timer]
+OnCalendar=weekly
+Persistent=false
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target

@@ -25,7 +25,7 @@ ColumnLayout {
     }
     function undo(){if(operations.length){undone=undone.concat([operations[operations.length-1]]);operations=operations.slice(0,-1);overlay.requestPaint()}}
     function redo(){if(undone.length){operations=operations.concat([undone[undone.length-1]]);undone=undone.slice(0,-1);overlay.requestPaint()}}
-    onPathChanged:{operations=[];undone=[];draft=null;overlay.requestPaint()}
+    onPathChanged:{operations=[];undone=[];draft=null;overlay?.requestPaint()}
     Process {
         id:worker
         stdout:StdioCollector{id:response}
@@ -117,7 +117,7 @@ ColumnLayout {
         Item {Layout.fillWidth:true}
         BarButton {
             theme:editor.theme;label:worker.running?"Exporting…":"Export flattened PNG";selected:true;enabled:editor.operations.length>0&&!worker.running
-            onClicked:{worker.command=[Quickshell.env("HOME")+"/.local/bin/desktop-tool","action","annotate-export",editor.path,JSON.stringify(editor.operations)];worker.running=true}
+            onClicked:{const payload=JSON.stringify(editor.operations);if(payload.length>100000){editor.message="Too many drawing points; export this pass before adding more.";return;}worker.command=[Quickshell.env("HOME")+"/.local/bin/desktop-tool","action","annotate-export",editor.path,payload];worker.running=true}
         }
     }
     Text {Layout.fillWidth:true;visible:!!editor.message;wrapMode:Text.Wrap;text:editor.message;color:editor.theme.accent;font.family:editor.theme.font}

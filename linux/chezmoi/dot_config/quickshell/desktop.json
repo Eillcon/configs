@@ -151,5 +151,9 @@
   },
   "privacy": {
     "enabled": true
+  },
+  "gameOverrides": {},
+  "phone": {
+    "retainHistory": false
   }
 }

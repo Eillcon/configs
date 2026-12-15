@@ -18,6 +18,7 @@ ColumnLayout {
     property string inFlightAction:""
     property string captureSelection:""
     property bool annotationOpen:false
+    property string selectedGame:""
     property bool ready: false
     property var rows: []
     property string message: ""
@@ -47,7 +48,7 @@ ColumnLayout {
         } else request("action",kind,args);
     }
     function reset() {
-        rows = []; filter = ""; message = ""; pendingAction = ""; pendingPackage = "";annotationOpen=false;captureSelection="";
+        rows = []; filter = ""; message = ""; pendingAction = ""; pendingPackage = "";annotationOpen=false;captureSelection="";selectedGame="";
         if (worker.running) { worker.running = false; Qt.callLater(refresh); }
         else refresh();
     }
@@ -272,6 +273,11 @@ ColumnLayout {
             }
             ColumnLayout {
                 visible: tools.page === "packages"; Layout.fillWidth: true
+                RowLayout {
+                    BarButton{theme:tools.theme;label:"Check timer";onClicked:tools.action("update-timer",["status"])}
+                    BarButton{theme:tools.theme;label:"Enable weekly update checks";onClicked:tools.action("update-timer",["enable"])}
+                    BarButton{theme:tools.theme;label:"Disable checks";onClicked:tools.action("update-timer",["disable"])}
+                }
                 Input { placeholderText: "Package name"; onTextChanged: tools.filter = text; onAccepted: tools.refresh() }
                 RowLayout {
                     BarButton { theme: tools.theme; label: "Search installed"; onClicked: tools.refresh() }
@@ -281,7 +287,7 @@ ColumnLayout {
                 Flow {
                     Layout.fillWidth:true; spacing:4
                     Repeater {
-                        model:[{name:"Search repositories",kind:"package-search",argument:true},{name:"Installed details",kind:"package-installed-info",argument:true},{name:"Dependencies",kind:"package-dependencies",argument:true},{name:"Explicit packages",kind:"package-explicit"},{name:"History",kind:"package-history"}]
+                        model:[{name:"Search repositories",kind:"package-search",argument:true},{name:"Installed details",kind:"package-installed-info",argument:true},{name:"Dependencies",kind:"package-dependencies",argument:true},{name:"Explicit packages",kind:"package-explicit"},{name:"History",kind:"package-history"},{name:"Orphans",kind:"package-orphans"},{name:"Cache preview",kind:"package-cache-preview"}]
                         BarButton { required property var modelData; theme:tools.theme; label:modelData.name; enabled:!worker.running&&(!modelData.argument||tools.filter.length>0); onClicked:tools.action(modelData.kind,modelData.argument?[tools.filter]:[]) }
                     }
                     Repeater {
@@ -299,10 +305,29 @@ ColumnLayout {
             ColumnLayout {
                 visible: tools.page === "phone"; Layout.fillWidth: true
                 Input { id: device; placeholderText: "Paired device ID" }
-                Input { id: file; placeholderText: "File path" }
-                BarButton { theme: tools.theme; label: "Send file"; enabled: device.text.length > 0 && file.text.length > 0; onClicked: tools.action("phone-share",[device.text,file.text]) }
+                C.TextArea { id: file; Layout.fillWidth:true;Layout.preferredHeight:75;placeholderText:"File paths, one per line";color:tools.theme.foreground;background:Rectangle{color:tools.theme.surface;radius:8} }
+                BarButton { theme: tools.theme; label: "Send file"; enabled: device.text.length > 0 && file.text.length > 0; onClicked: tools.action("phone-share",[device.text].concat(file.text.split("\n").map(x=>x.trim()).filter(x=>x))) }
+                RowLayout {BarButton{theme:tools.theme;label:"Share request history";onClicked:tools.action("phone-history")} BarButton{theme:tools.theme;label:"Clear local history";onClicked:tools.action("phone-clear-history")}}
                 Input { id: phoneText; placeholderText:"Text to send (not captured automatically)" }
                 BarButton { theme:tools.theme; label:"Send text"; enabled:device.text.length>0&&phoneText.text.length>0; onClicked:tools.action("phone-text",[device.text,phoneText.text]) }
+            }
+            Loader {
+                Layout.fillWidth:true;active:tools.page==="games"&&!!tools.selectedGame;visible:active
+                sourceComponent:GameSettings {theme:tools.theme;gameId:tools.selectedGame;onCloseRequested:tools.selectedGame=""}
+            }
+            ColumnLayout {
+                Layout.fillWidth:true;visible:tools.page==="recovery"
+                Input{id:restorePath;placeholderText:"HOME-relative managed path (empty = all)"}
+                BarButton{theme:tools.theme;label:"Preview native restore";onClicked:tools.action("configuration-restore",[restorePath.text])}
+                Input{id:backupPath;placeholderText:"Existing absolute backup directory"}
+                BarButton{theme:tools.theme;label:"Export committed desktop configuration";enabled:!!backupPath.text;onClicked:tools.action("configuration-export",[backupPath.text])}
+                BarButton{theme:tools.theme;label:"Create manual root snapshot";onClicked:tools.pendingAction="snapshot-create"}
+                RowLayout {
+                    visible:tools.pendingAction==="snapshot-create"
+                    Label{text:"Create a root snapshot using the configured Snapper backend? Native authorisation is required."}
+                    BarButton{theme:tools.theme;label:"Cancel";onClicked:tools.pendingAction=""}
+                    BarButton{theme:tools.theme;label:"Open terminal";onClicked:{tools.pendingAction="";tools.action("snapshot-create")}}
+                }
             }
             RowLayout {
                 visible: tools.externalPage; Layout.fillWidth: true
@@ -323,7 +348,8 @@ ColumnLayout {
                             Label { text: modelData.label; color: tools.theme.accent }
                             Label { text: modelData.detail; color: tools.theme.muted; visible: !!text }
                         }
-                        BarButton { theme: tools.theme; label: tools.page === "games" ? "Launch" : tools.page==="capture" ? "Preview" : "Open"; visible: !!modelData.action; enabled: !worker.running; onClicked: {if(tools.page==="capture")tools.captureSelection=modelData.args[0];else tools.action(modelData.action,modelData.args)} }
+                        BarButton {theme:tools.theme;visible:tools.page==="games";label:"Configure";onClicked:tools.selectedGame=modelData.args[0]}
+                        BarButton { theme: tools.theme; label: tools.page === "games" ? "Launch" : tools.page==="capture" ? "Preview" : "Open"; visible: !!modelData.action; enabled: !worker.running; onClicked: {if(tools.page==="capture")tools.captureSelection=modelData.args[0];else if(modelData.action==="select-phone")device.text=modelData.args[0];else tools.action(modelData.action,modelData.args)} }
                     }
                 }
             }

@@ -1,0 +1,6 @@
+[Unit]
+Description=Read-only desktop package update check
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/desktop-tool action update-check-notify

@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Event-driven joystick-only reader. No input grabs, no permission changes."""
+import errno
+import json
+import os
+from pathlib import Path
+import re
+import selectors
+import shutil
+import signal
+import struct
+import subprocess
+import sys
+
+EVENT=struct.Struct("IhBB")
+def name(path):
+    try:
+        return (Path("/sys/class/input")/path.name/"device/name").read_text().strip()
+    except OSError:
+        return path.name
+
+def main():
+    sel=selectors.DefaultSelector()
+    devices={}
+    denied=[]
+    monitor=None
+    def emit():
+        print(json.dumps({"devices":[d for d in devices.values()],"denied":denied}),flush=True)
+    def close(fd):
+        sel.unregister(fd)
+        os.close(fd)
+        devices.pop(fd,None)
+    def scan():
+        nonlocal denied
+        denied=[]
+        present={str(p) for p in Path("/dev/input").glob("js*") if re.fullmatch(r"js\d+",p.name)}
+        for fd,d in list(devices.items()):
+            if d["path"] not in present:
+                close(fd)
+        opened={d["path"] for d in devices.values()}
+        for path in sorted(present-opened):
+            try:
+                fd=os.open(path,os.O_RDONLY|os.O_NONBLOCK|os.O_CLOEXEC|os.O_NOFOLLOW)
+                sel.register(fd,selectors.EVENT_READ)
+                devices[fd]={"path":path,"name":name(Path(path)),"axes":{},"buttons":{}}
+            except OSError as exc:
+                denied.append(path+": "+str(exc))
+        emit()
+    def stop(signum,frame):
+        raise SystemExit(0)
+    signal.signal(signal.SIGTERM,stop)
+    signal.signal(signal.SIGINT,stop)
+    try:
+        if shutil.which("udevadm"):
+            monitor=subprocess.Popen(["udevadm","monitor","--udev","--subsystem-match=input"],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+            sel.register(monitor.stdout,selectors.EVENT_READ,"udev")
+        scan()
+        while True:
+            events=sel.select(timeout=None if monitor else 3)
+            if not events:
+                scan()
+                continue
+            changed=False
+            for key,_ in events:
+                if key.data=="udev":
+                    data=os.read(key.fd,65536)
+                    if not data:
+                        sel.unregister(key.fileobj)
+                        monitor.wait()
+                        monitor=None
+                    scan()
+                    continue
+                fd=key.fd
+                try:
+                    raw=os.read(fd,EVENT.size*256)
+                except BlockingIOError:
+                    continue
+                except OSError:
+                    raw=b""
+                if not raw:
+                    close(fd)
+                    changed=True
+                    continue
+                for off in range(0,len(raw)-EVENT.size+1,EVENT.size):
+                    _,value,kind,index=EVENT.unpack_from(raw,off)
+                    kind &= 0x7f
+                    if kind==1: devices[fd]["buttons"][str(index)]=bool(value)
+                    elif kind==2: devices[fd]["axes"][str(index)]=max(-1,min(1,value/32767))
+                    else: continue
+                    changed=True
+            if changed: emit()
+    finally:
+        for fd in list(devices): close(fd)
+        if monitor:
+            monitor.terminate()
+            monitor.wait(timeout=2)
+        sel.close()
+if __name__=="__main__":
+    main()

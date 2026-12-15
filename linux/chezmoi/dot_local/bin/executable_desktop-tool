@@ -315,6 +315,12 @@ def action(kind, args):
         if not p.is_file():
             raise ValueError("Not a file")
         return run("kdeconnect-cli","-d",device,"--share",str(p))
+    elif kind == "phone-text":
+        device,text = args
+        ids=run("kdeconnect-cli","-a","--id-only").splitlines()
+        if device not in ids or not text or len(text)>8192:
+            raise ValueError("Select a paired device and enter up to 8192 characters")
+        return run("kdeconnect-cli","-d",device,"--share-text",text)
     elif kind == "controller-test":
         if not re.fullmatch(r"/dev/input/js\d+",args[0]):
             raise ValueError("Invalid joystick path")
@@ -340,6 +346,12 @@ def action(kind, args):
         return preferences_save(args[0])
     elif kind == "recording":
         return recording(args[0])
+    elif kind == "history":
+        return notification_history(args[0])
+    elif kind == "shortcuts-load":
+        return shortcut_source().read_text()
+    elif kind == "shortcuts-save":
+        return shortcut_save(args[0])
     elif kind == "open-config":
         source = HOME/"Projects/configs/linux/chezmoi/dot_config/quickshell/desktop.json"
         spawn(["xdg-open",str(source)])
@@ -519,6 +531,104 @@ def preferences_save(payload):
         raise ValueError("The preferences file must link to the standard checkout")
     atomic_text(source,json.dumps(new,indent=2,ensure_ascii=False)+"\n")
     return "Preferences saved to repository source; review and commit manually."
+
+
+def private_history_path():
+    STATE.mkdir(mode=0o700,parents=True,exist_ok=True)
+    if STATE.is_symlink() or STATE.stat().st_uid != os.getuid():
+        raise ValueError("Unsafe desktop state directory")
+    p=STATE/"notifications.json"
+    if p.is_symlink() or (p.exists() and (not p.is_file() or p.stat().st_uid != os.getuid() or p.stat().st_mode & 0o077)):
+        raise ValueError("Unsafe notification history file")
+    return p
+
+def filter_notifications(items, opts, now=None):
+    if not isinstance(items,list):
+        raise ValueError("Invalid notification history")
+    now=time.time()*1000 if now is None else now
+    days=max(1,min(90,int(opts.get("days",7))))
+    limit=max(1,min(500,int(opts.get("maxEntries",100))))
+    excluded={str(a).casefold() for a in opts.get("excludedApps",[])}
+    patterns=[str(p).casefold() for p in opts.get("excludedPatterns",[]) if p]
+    result=[]
+    for item in items[:1000]:
+        if not isinstance(item,dict) or item.get("ephemeral"):
+            continue
+        app=str(item.get("app",""))[:200]
+        title=str(item.get("title",""))[:500]
+        body=str(item.get("body",""))[:4096]
+        stamp=item.get("timestamp")
+        if not isinstance(stamp,(int,float)) or not now-days*86400000 <= stamp <= now+60000:
+            continue
+        if app.casefold() in excluded or any(p in (title+"\n"+body).casefold() for p in patterns):
+            continue
+        result.append({"app":app,"title":title,"body":body,"timestamp":stamp})
+    return sorted(result,key=lambda item:item["timestamp"],reverse=True)[:limit]
+
+def notification_history(kind):
+    opts=config().get("notifications",{})
+    p=private_history_path()
+    if kind=="clear":
+        p.unlink(missing_ok=True)
+        return "Persistent notification history cleared."
+    if opts.get("retain") is not True:
+        raise ValueError("Persistent notification history is disabled")
+    if kind=="load":
+        items=json.loads(p.read_text()) if p.exists() and p.stat().st_size<=2500000 else []
+        filtered=filter_notifications(items,opts)
+        if filtered!=items:
+            atomic_text(p,json.dumps(filtered,ensure_ascii=False))
+        return json.dumps(filtered,ensure_ascii=False)
+    if kind=="save":
+        raw=sys.stdin.readline(2500001)
+        if len(raw)>2500000 or not raw.endswith("\n"):
+            raise ValueError("Invalid notification history payload")
+        filtered=filter_notifications(json.loads(raw),opts)
+        atomic_text(p,json.dumps(filtered,ensure_ascii=False))
+        return "Saved"
+    raise ValueError("Unknown history operation")
+
+def shortcut_source():
+    source=CHECKOUT/"mango/config.conf"
+    target=CONFIG/"mango/config.conf"
+    if not source.is_file() or source.is_symlink() or target.resolve()!=source.resolve():
+        raise ValueError("The Mango config must link to the standard checkout")
+    return source
+
+def shortcut_conflicts(text):
+    bindings={}
+    for line in text.splitlines():
+        m=re.match(r"\s*(bindr?)\s*=\s*([^,]*),([^,]+),([^,]+)",line)
+        if not m:
+            continue
+        mode,mods,key,action=m.groups()
+        mods="+".join(sorted(s.strip().lower() for s in mods.split("+") if s.strip().lower() not in ("","none")))
+        ident=(mode,mods,key.strip().casefold())
+        bindings.setdefault(ident,[]).append(action.strip())
+    return {":".join(k):v for k,v in bindings.items() if len(v)>1}
+
+def shortcut_save(text):
+    source=shortcut_source()
+    original=source.read_text()
+    existing=shortcut_conflicts(original)
+    conflicts=shortcut_conflicts(text)
+    introduced=[k for k,v in conflicts.items() if existing.get(k)!=v]
+    if introduced:
+        raise ValueError("Conflicting shortcut(s): "+", ".join(introduced))
+    if not text.strip() or len(text)>250000 or "\0" in text:
+        raise ValueError("Invalid config length")
+    # This raw editor is explicitly limited to the authoritative Mango source.
+    # Validate with the installed compositor parser before publishing.
+    with tempfile.NamedTemporaryFile(mode="w",suffix=".conf") as temp:
+        temp.write(text); temp.flush()
+        run("mango","-p","-c",temp.name,timeout=10)
+    atomic_text(source,text)
+    try:
+        run("mmsg","dispatch","reload_config")
+    except Exception:
+        atomic_text(source,original)
+        raise
+    return "Config validated and reloaded. Review and commit manually."
 
 def main():
     p = argparse.ArgumentParser()

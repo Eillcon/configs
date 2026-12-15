@@ -33,6 +33,12 @@ class DesktopTests(unittest.TestCase):
     def test_no_implicit_command(self):
         with patch.object(d,"config",return_value={"commands":[]}):
             with self.assertRaises(ValueError): d.action("command",["not-configured"])
+    def test_notification_filter(self):
+        opts={"days":7,"maxEntries":2,"excludedApps":["Private"],"excludedPatterns":["password"]}
+        items=[{"app":"Private","title":"Hidden","timestamp":999999}, {"app":"App","title":"password","timestamp":999999}, {"app":"App","title":"OK","timestamp":999999}, {"app":"App","title":"Transient","ephemeral":True,"timestamp":999999}]
+        self.assertEqual([i["title"] for i in d.filter_notifications(items,opts,now=1000000)],["OK"])
+    def test_conflicts(self):
+        self.assertEqual(d.shortcut_conflicts('bind=CTRL+ALT,a,spawn,foot\nbind=alt+ctrl,A,quit'),{'bind:alt+ctrl:a':['spawn','quit']})
     def test_disabled_search(self):
         with patch.object(d,"config",return_value={"search":{"roots":[]}}):
             self.assertEqual(d.files("sample"),[])

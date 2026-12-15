@@ -54,7 +54,13 @@
     "retain": false,
     "maxEntries": 100,
     "days": 7,
-    "excludedApps": []
+    "excludedApps": [],
+    "excludedPatterns": [
+      "password",
+      "verification code",
+      "one-time code",
+      "security code"
+    ]
   },
   "gamingMatch": [],
   "recording": {
@@ -62,5 +68,36 @@
     "fps": 60,
     "replaySeconds": 30,
     "audio": false
+  },
+  "controller": {
+    "background": false,
+    "width": 230,
+    "opacity": 0.55,
+    "margin": 24,
+    "lineWidth": 2,
+    "position": "bottom-right",
+    "axes": {
+      "leftX": 0,
+      "leftY": 1,
+      "rightX": 3,
+      "rightY": 4,
+      "leftTrigger": 2,
+      "rightTrigger": 5,
+      "dpadX": 6,
+      "dpadY": 7
+    },
+    "buttons": {
+      "cross": 0,
+      "circle": 1,
+      "square": 2,
+      "triangle": 3,
+      "L1": 4,
+      "R1": 5,
+      "share": 8,
+      "options": 9,
+      "PS": 10,
+      "L3": 11,
+      "R3": 12
+    }
   }
 }

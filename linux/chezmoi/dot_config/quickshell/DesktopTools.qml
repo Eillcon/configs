@@ -9,6 +9,7 @@ ColumnLayout {
     required property var theme
     required property var activity
     required property var preferences
+    required property var controller
     required property string page
     signal dismiss()
     signal navigate(string page)
@@ -23,9 +24,9 @@ ColumnLayout {
         {id:"clipboard",name:"Clipboard"}, {id:"capture",name:"Capture"}, {id:"timer",name:"Pomodoro"},
         {id:"profiles",name:"Profiles"}, {id:"games",name:"Games"}, {id:"controller",name:"Controller"},
         {id:"phone",name:"Phone"}, {id:"system",name:"Diagnostics"}, {id:"packages",name:"Packages"},
-        {id:"theme",name:"Theme editor"}, {id:"settings",name:"Automation / preferences"}, {id:"recording",name:"Recording"}
+        {id:"theme",name:"Theme editor"}, {id:"settings",name:"Automation / preferences"}, {id:"shortcuts",name:"Shortcuts"}, {id:"recording",name:"Recording"}
     ]
-    readonly property bool externalPage: ["workspace","capture","games","controller","phone","system","packages","theme"].includes(page)
+    readonly property bool externalPage: ["workspace","capture","games","phone","system","packages","theme"].includes(page)
     function request(op, kind, args) {
         if (worker.running) return;
         worker.command = [helper, op, kind].concat(args ?? []);
@@ -89,6 +90,18 @@ ColumnLayout {
                 active: tools.page === "theme"
                 visible: active
                 sourceComponent: ThemeEditor { theme: tools.theme; rows: tools.rows }
+            }
+            Loader {
+                Layout.fillWidth:true
+                active:tools.page === "controller"
+                visible:active
+                sourceComponent:ControllerPage { theme:tools.theme; controller:tools.controller; settings:tools.preferences.data.controller??({}) }
+            }
+            Loader {
+                Layout.fillWidth:true
+                active:tools.page === "shortcuts"
+                visible:active
+                sourceComponent:ShortcutEditor { theme:tools.theme }
             }
             Loader {
                 Layout.fillWidth: true
@@ -201,6 +214,8 @@ ColumnLayout {
                 Input { id: device; placeholderText: "Paired device ID" }
                 Input { id: file; placeholderText: "File path" }
                 BarButton { theme: tools.theme; label: "Send file"; enabled: device.text.length > 0 && file.text.length > 0; onClicked: tools.action("phone-share",[device.text,file.text]) }
+                Input { id: phoneText; placeholderText:"Text to send (not captured automatically)" }
+                BarButton { theme:tools.theme; label:"Send text"; enabled:device.text.length>0&&phoneText.text.length>0; onClicked:tools.action("phone-text",[device.text,phoneText.text]) }
             }
             RowLayout {
                 visible: tools.externalPage; Layout.fillWidth: true

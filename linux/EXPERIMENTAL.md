@@ -53,3 +53,12 @@ Quickshell 0.3.2 MPRIS and PipeWire module documentation; ArchWiki Screen captur
 - Additional tests cover rule precedence and overnight schedules. Full suites have not been run in the VM.
 
 The coverage table above describes the first slice; the second slice supersedes its entries for palette editing/extraction, DND rules and rule editor, gaming DND detection, recording/replay controls, and session-local launcher ranking. Other gaps remain open. In particular: persistent notification data, image clipboard, DSP, robust per-device audio routing, DualSense background rendering, full session restore, full app theming, phone advanced features, privacy attribution, safe automatic upgrades and snapshots, and remapping still require implementation or validation. This branch is not a production-ready one-shot completion.
+
+## Third implementation slice
+
+- Opt-in persistent notification history now uses a private per-user file, age/count retention, application and text exclusions, transient-notification exclusion, debounced writes via stdin and reload of archived records without live action handles. Default remains off; configure explicit retention/exclusions before enabling. This is not a credential detector. Clear history explicitly to remove old persisted content when disabled.
+- Controller page reads Linux joystick events without grabs or privilege changes. It includes live axes/buttons and a configurable outline; the optional desktop background DualSense overlay reuses the same event stream, starts only if enabled or the testing page is open, and is hidden on fullscreen. Device-specific button/axis mapping and access, connection/disconnection, vibration and rendering need real controller testing. No remapping.
+- Shortcut editor operates on the existing authoritative Mango source, rejects new duplicate chords, validates with the compositor parser and rolls back the source on reported reload failure. Raw edits and direct binding insertion are supported; key recording and physical remapping remain open.
+- Phone text sharing is explicit, using a selected reachable paired device. No background clipboard transfer or unrestricted remote control.
+
+These supersede earlier gap descriptions for persistent notifications, controller visualisation and basic shortcut editing. Retention, joystick events and QML behaviour have not been validated on the target VM. Optional packages remain opt-in.

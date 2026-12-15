@@ -15,6 +15,7 @@ ShellRoot {
     property string controlSection: "audio"
     property string toolPage: "system"
     DesktopPreferences { id: prefs }
+    ControllerState { id: controllers; enabled: (root.menu === "tools" && root.toolPage === "controller") || (prefs.data.controller?.background === true && Quickshell.screens.some(s=>!mango.fullscreenOutputs.has(s.name))) }
     ActivityState { id: desktopActivity; preferences: prefs; now: clock.date; clients: mango.allClients; focused: mango.focusedClient; onTimerFinished: Quickshell.execDetached(["notify-send","Pomodoro","Focus session complete"]) }
     function openTools(page) { toolPage = page; menu = "tools"; }
     readonly property int panelHeight: Math.max(24, Math.min(64, Number(prefs.panel.height ?? 30)))
@@ -44,6 +45,7 @@ ShellRoot {
         { action: "tool-packages", label: "Package management", name: "package management", words: "package management" },
         { action: "tool-theme", label: "Visual theme editor", name: "visual theme editor", words: "visual theme editor wallpaper extraction colours palette" },
         { action: "tool-settings", label: "Automation and preferences", name: "automation and preferences", words: "automation preferences rule editor shortcuts configuration" },
+        { action: "tool-shortcuts", label:"Shortcut editor", name:"shortcut editor", words:"shortcut editor keybindings conflict raw config" },
         { action: "tool-recording", label: "Recording and instant replay", name: "recording and instant replay", words: "recording instant replay screen capture video clips" }
     ]
 
@@ -157,6 +159,11 @@ ShellRoot {
     NotificationHistory {
         id: notices
         reading: root.menu === "notes"
+        retain: prefs.data.notifications?.retain === true
+        retentionLimit: Number(prefs.data.notifications?.maxEntries ?? 100)
+        retentionDays: Number(prefs.data.notifications?.days ?? 7)
+        excludedApps: prefs.data.notifications?.excludedApps ?? []
+        excludedPatterns: prefs.data.notifications?.excludedPatterns ?? []
         onPreviewRequested: entry => {
             root.previewScreen = Quickshell.screens.find(screen => screen.name === mango.focusedClient?.monitor)
                 ?? Quickshell.screens[0] ?? null;
@@ -221,6 +228,17 @@ ShellRoot {
                 fillMode: Image.PreserveAspectCrop
                 retainWhileLoading: true
                 asynchronous: true
+            }
+            Loader {
+                active: prefs.data.controller?.background === true && !!controllers.dualsense && !mango.fullscreenOutputs.has(modelData.name)
+                anchors.bottom: parent.bottom
+                anchors.right: (prefs.data.controller?.position ?? "bottom-right") === "bottom-right" ? parent.right : undefined
+                anchors.left: prefs.data.controller?.position === "bottom-left" ? parent.left : undefined
+                anchors.margins: Number(prefs.data.controller?.margin ?? 24)
+                width: Math.max(100,Math.min(500,Number(prefs.data.controller?.width ?? 230)))
+                height: width*170/300
+                opacity: Math.max(.05,Math.min(1,Number(prefs.data.controller?.opacity ?? .55)))
+                sourceComponent: ControllerView { theme: root.theme; snapshot: controllers.dualsense; settings: prefs.data.controller ?? ({}); background:true }
             }
         }
     }
@@ -476,7 +494,7 @@ ShellRoot {
                     visible: active
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    sourceComponent: DesktopTools { theme: root.theme; activity: desktopActivity; preferences: prefs; page: root.toolPage; onResetRanking: notificationPreferences.ranks = ({}); onNavigate: page => root.toolPage = page; onDismiss: root.menu = "" }
+                    sourceComponent: DesktopTools { theme: root.theme; activity: desktopActivity; preferences: prefs; controller: controllers; page: root.toolPage; onResetRanking: notificationPreferences.ranks = ({}); onNavigate: page => root.toolPage = page; onDismiss: root.menu = "" }
                 }
                 Loader {
                     id: calendar

@@ -1,0 +1,32 @@
+# Environment
+export EDITOR=nano
+export VISUAL="$EDITOR"
+export PATH="$HOME/.local/bin:$PATH"
+
+# History
+HISTFILE=~/.zsh_history
+HISTSIZE=10000
+SAVEHIST=10000
+
+setopt HIST_IGNORE_DUPS
+setopt SHARE_HISTORY
+setopt AUTO_CD
+setopt INTERACTIVE_COMMENTS
+
+# Completion
+autoload -Uz compinit
+compinit
+bindkey -e
+
+# Integrations
+eval "$(starship init zsh)"
+eval "$(zoxide init zsh)"
+source <(fzf --zsh)
+
+# Custom configuration
+source ~/.config/zsh/aliases.zsh
+source ~/.config/zsh/functions.zsh
+
+# Plugins
+source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
+source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh

@@ -1,0 +1,13 @@
+{
+    "id": "{{ theme_id }}",
+    "wallpaper": "{{ wallpaper }}",
+    "background": "{{ colors.background }}",
+    "surface": "{{ colors.surface }}",
+    "foreground": "{{ colors.foreground }}",
+    "accent": "{{ colors.accent }}",
+    "muted": "{{ colors.muted }}",
+    "font": "{{ typography.interface_font }}",
+    "size": {{ typography.interface_size }},
+    "radius": {{ geometry.corner_radius }},
+    "padding": {{ geometry.padding }}
+}

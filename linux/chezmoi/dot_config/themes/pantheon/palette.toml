@@ -1,0 +1,15 @@
+name = "Pantheon"
+wallpaper = "wallpaper.webp"
+
+[colors]
+background = "#141414"
+surface = "#242424"
+foreground = "#E8E8E8"
+accent = "#C4C4C4"
+muted = "#929292"
+
+[semantic]
+error = "#E18484"
+warning = "#D9BC80"
+success = "#9DBB9B"
+info = "#9BB7CE"

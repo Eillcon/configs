@@ -1,0 +1,15 @@
+name = "ISS"
+wallpaper = "wallpaper.webp"
+
+[colors]
+background = "#121820"
+surface = "#202A35"
+foreground = "#E4EAF0"
+accent = "#8EADCD"
+muted = "#9AA8B8"
+
+[semantic]
+error = "#E58F91"
+warning = "#E1BA82"
+success = "#9DC7B1"
+info = "#9CBDE0"

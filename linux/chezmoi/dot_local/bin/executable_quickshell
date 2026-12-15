@@ -1,0 +1,14 @@
+#!/bin/sh
+# Prefer the distribution package. Only use a rebuild of the same release.
+system=/usr/bin/quickshell
+local_build="$HOME/.local/libexec/quickshell"
+if [ -x "$local_build" ] && ! "$system" --private-check-compat >/dev/null 2>&1; then
+    case $("$system" --version) in
+        "Quickshell 0.3.2 "*)
+            if "$local_build" --private-check-compat >/dev/null 2>&1; then
+                exec "$local_build" "$@"
+            fi
+            ;;
+    esac
+fi
+exec "$system" "$@"

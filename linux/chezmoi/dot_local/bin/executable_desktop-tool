@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """On-demand desktop integrations. No background worker, no shell interpolation."""
 import argparse
+import tempfile
+import tomllib
 import json
 import os
 from pathlib import Path
@@ -57,17 +59,20 @@ def files(query, projects=False):
     if not terms:
         return []
     results, count = [], 0
+    deadline = time.monotonic() + min(5, max(.1, float(opts.get("maxMilliseconds",1500))/1000))
     for root in roots:
         base = Path(root).expanduser().resolve()
         if not base.is_dir():
             continue
         for directory, dirs, names in os.walk(base, followlinks=False):
+            count += len(names) + 1
+            if count > min(100000, int(opts.get("maxEntries", 15000))) or time.monotonic() >= deadline:
+                return results
             project = ".git" in dirs or ".git" in names
             dirs[:] = [d for d in dirs if d not in excluded and not d.startswith(".")]
             candidates = [Path(directory)] if projects and project else ([] if projects else [Path(directory)/n for n in names if not n.startswith(".")])
             for path in candidates:
-                count += 1
-                if count > min(100000, int(opts.get("maxEntries", 15000))):
+                if time.monotonic() >= deadline:
                     return results
                 if path.is_symlink() or not all(t in str(path).casefold() for t in terms):
                     continue
@@ -243,7 +248,7 @@ def list_page(page, query=""):
     if page == "workspace":
         return [row(p["name"],"Configured preset","preset",[p["name"]]) for p in config().get("presets",[])]
     if page == "theme":
-        return [row(p.name,"Wallpaper palette","theme-open",[p.name]) for p in sorted((CONFIG/"themes").iterdir()) if p.is_dir() and (p/"palette.toml").is_file()]
+        return [row(p.name,"Wallpaper palette","palette",[p.name]) for p in sorted((CONFIG/"themes").iterdir()) if p.is_dir() and (p/"palette.toml").is_file()]
     return []
 
 def action(kind, args):
@@ -314,6 +319,9 @@ def action(kind, args):
         if not re.fullmatch(r"/dev/input/js\d+",args[0]):
             raise ValueError("Invalid joystick path")
         spawn(["foot","--","jstest",args[0]])
+    elif kind == "theme-apply":
+        if not re.fullmatch(r"[A-Za-z0-9_-]+",args[0]): raise ValueError("Invalid theme ID")
+        return run(str(HOME/".local/bin/theme"),"apply",args[0],timeout=10)
     elif kind == "theme-open":
         if not re.fullmatch(r"[A-Za-z0-9_-]+",args[0]):
             raise ValueError("Invalid theme name")
@@ -322,6 +330,16 @@ def action(kind, args):
         if not source.is_file():
             raise ValueError("Theme source not found in standard checkout")
         spawn(["xdg-open",str(source)])
+    elif kind == "palette":
+        return json.dumps(palette(args[0]),ensure_ascii=False)
+    elif kind == "palette-extract":
+        return json.dumps(extract(args[0],args[1]),ensure_ascii=False)
+    elif kind == "palette-save":
+        return save_palette(args[0],json.loads(args[1]))
+    elif kind == "preferences-save":
+        return preferences_save(args[0])
+    elif kind == "recording":
+        return recording(args[0])
     elif kind == "open-config":
         source = HOME/"Projects/configs/linux/chezmoi/dot_config/quickshell/desktop.json"
         spawn(["xdg-open",str(source)])
@@ -346,6 +364,161 @@ def action(kind, args):
     else:
         raise ValueError("Unknown action")
     return "Done"
+
+
+CHECKOUT = HOME / "Projects/configs/linux/chezmoi/dot_config"
+COLOR_KEYS = ("background","surface","foreground","accent","muted")
+SEMANTIC_KEYS = ("error","warning","success","info")
+
+def atomic_text(path, text):
+    if path.is_symlink() or (path.exists() and not path.is_file()):
+        raise ValueError("Refusing non-regular destination: "+str(path))
+    with tempfile.NamedTemporaryFile(mode="w",dir=path.parent,delete=False) as f:
+        temp = Path(f.name)
+        try:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+            os.replace(temp,path)
+        finally:
+            temp.unlink(missing_ok=True)
+
+def theme_source(name):
+    if not re.fullmatch(r"[A-Za-z0-9_-]+",name):
+        raise ValueError("Invalid theme ID")
+    source = CHECKOUT/"themes"/name/"palette.toml"
+    deployed = CONFIG/"themes"/name/"palette.toml"
+    for p in (source,deployed):
+        if p.is_symlink() or not p.is_file():
+            raise ValueError("Missing real palette file: "+str(p))
+    return source,deployed
+
+def palette(name):
+    source,_ = theme_source(name)
+    data = tomllib.loads(source.read_text())
+    colors = {k:data["colors"][k] for k in COLOR_KEYS}
+    colors.update({k:data["semantic"][k] for k in SEMANTIC_KEYS})
+    return {"name":name,"colors":colors,"wallpaper":str(source.parent/data["wallpaper"])}
+
+def color_valid(s):
+    return isinstance(s,str) and bool(re.fullmatch(r"#[0-9a-fA-F]{6}",s))
+
+def draft(name, colors):
+    source,_ = theme_source(name)
+    if set(colors) != set(COLOR_KEYS+SEMANTIC_KEYS) or not all(color_valid(v) for v in colors.values()):
+        raise ValueError("All nine colors must be #RRGGBB")
+    text = source.read_text()
+    section = ""
+    lines = []
+    for line in text.splitlines():
+        if re.fullmatch(r"\[[a-z]+\]",line.strip()):
+            section=line.strip()[1:-1]
+        m=re.fullmatch(r"([a-z_]+)\s*=\s*\"#[0-9A-Fa-f]{6}\"",line.strip())
+        if m and ((section=="colors" and m[1] in COLOR_KEYS) or (section=="semantic" and m[1] in SEMANTIC_KEYS)):
+            line=f'{m[1]} = "{colors[m[1]]}"'
+        lines.append(line)
+    result="\n".join(lines)+"\n"
+    parsed=tomllib.loads(result)
+    if any(parsed["colors"][k].lower()!=colors[k].lower() for k in COLOR_KEYS) or any(parsed["semantic"][k].lower()!=colors[k].lower() for k in SEMANTIC_KEYS):
+        raise ValueError("Unsupported palette formatting; edit raw source instead")
+    return result
+
+def save_palette(name,colors):
+    source,deployed=theme_source(name)
+    data=draft(name,colors)
+    source_before=source.read_text()
+    deployed_before=deployed.read_text()
+    engine=str(HOME/".local/bin/theme")
+    # Validate with the actual C engine using isolated config and templates.
+    with tempfile.TemporaryDirectory() as tmp:
+        temp=Path(tmp)
+        shutil.copytree(CONFIG/"themes",temp/"themes")
+        (temp/"themes"/name/"palette.toml").write_text(data)
+        for file in (temp/"themes"/"templates").iterdir():
+            subprocess.run([engine,"render",name,str(file)],env={**os.environ,"XDG_CONFIG_HOME":str(temp),"THEME_OFFLINE":"1"},check=True,capture_output=True,timeout=10)
+    atomic_text(source,data)
+    try:
+        atomic_text(deployed,data)
+        run(engine,"apply",name,timeout=10)
+    except Exception:
+        atomic_text(source,source_before)
+        atomic_text(deployed,deployed_before)
+        raise
+    return "Palette saved to the repository and applied. Review and commit manually."
+
+def extract(name,mode):
+    if mode not in ("accent","full"):
+        raise ValueError("Choose accent or full extraction")
+    info=palette(name)
+    # Quantize a tiny sample only, using an optional ImageMagick installation.
+    out=run("magick",info["wallpaper"],"-resize","64x64!","-colors","12","-unique-colors","txt:-",timeout=12)
+    candidates=list(dict.fromkeys(s.upper() for s in re.findall(r"#[0-9a-fA-F]{6}\b",out)))
+    if not candidates:
+        raise ValueError("No usable RGB colors extracted")
+    def rgb(c): return tuple(int(c[i:i+2],16) for i in (1,3,5))
+    def luma(c):
+        r,g,b=rgb(c); return .2126*r+.7152*g+.0722*b
+    def saturation(c):
+        v=rgb(c); return max(v)-min(v)
+    chosen=max(candidates,key=lambda c:saturation(c)*(1 if 50<luma(c)<220 else .25))
+    result=dict(info["colors"])
+    result["accent"]=chosen
+    if mode=="full":
+        dark=min(candidates,key=luma)
+        light=max(candidates,key=luma)
+        # Preserve the original palette if a sampled extreme is unsuitable.
+        if luma(dark)<85: result["background"]=dark
+        if luma(light)>165: result["foreground"]=light
+        result["surface"]="#"+''.join(f'{min(255,v+18):02X}' for v in rgb(result["background"]))
+    return result
+
+def recording_status():
+    return run("systemctl","--user","is-active","configs-screen-capture.service",check=False).strip()
+
+def recording(kind):
+    unit="configs-screen-capture.service"
+    if kind=="status":
+        return recording_status()
+    if kind in ("stop","save"):
+        if recording_status() not in ("active","activating"):
+            raise ValueError("No desktop-managed recording is active")
+        if kind=="stop":
+            return run("systemctl","--user","stop",unit,timeout=30) or "Recording stopped"
+        return run("systemctl","--user","kill","--kill-whom=main","--signal=SIGUSR1",unit) or "Replay save requested"
+    if kind not in ("record","replay"):
+        raise ValueError("Unknown recording mode")
+    if recording_status() in ("active","activating","deactivating"):
+        raise ValueError("Stop the existing recording first")
+    opts=config().get("recording",{})
+    directory=Path(opts.get("directory","~/Videos/Captures")).expanduser()
+    directory.mkdir(parents=True,exist_ok=True)
+    fps=int(opts.get("fps",60)); seconds=int(opts.get("replaySeconds",30))
+    if not 15<=fps<=144 or not 5<=seconds<=180:
+        raise ValueError("Unsupported FPS or replay duration")
+    cmd=["gpu-screen-recorder","-w","portal","-c","mp4","-f",str(fps)]
+    if opts.get("audio") is True: cmd+=["-a","default_output"]
+    if kind=="replay": cmd+=["-r",str(seconds),"-o",str(directory)]
+    else: cmd+=["-o",str(directory/(time.strftime("%Y%m%d-%H%M%S")+"-"+uuid.uuid4().hex[:8]+".mp4"))]
+    env=[f"--setenv={k}={os.environ[k]}" for k in ("WAYLAND_DISPLAY","DISPLAY","XDG_CURRENT_DESKTOP","XDG_RUNTIME_DIR","DBUS_SESSION_BUS_ADDRESS") if k in os.environ]
+    run("systemd-run","--user","--unit=configs-screen-capture","--collect","--property=Type=exec","--property=KillSignal=SIGINT","--property=TimeoutStopSec=25s",*env,*cmd,timeout=10)
+    return "Capture requested. Select the source in the portal; check status before recording."
+
+def preferences_save(payload):
+    new=json.loads(payload)
+    if not isinstance(new,dict) or not isinstance(new.get("panel"),dict) or not isinstance(new.get("search"),dict):
+        raise ValueError("Expected desktop settings object with panel and search")
+    for key in ("profiles","rules","presets","games","commands","gamingMatch"):
+        if not isinstance(new.get(key,[]),list):
+            raise ValueError(key+" must be an array")
+    if not new.get("profiles") or new["profiles"][0].get("name")!="General":
+        raise ValueError("General must remain the first base profile")
+    if any(not isinstance(rule,dict) or not isinstance(rule.get("when"),dict) or type(rule.get("dnd")) is not bool for rule in new.get("rules",[])):
+        raise ValueError("Rules require when conditions and a boolean dnd")
+    source=CHECKOUT/"quickshell/desktop.json"
+    if not source.is_file() or PREFS.resolve()!=source.resolve():
+        raise ValueError("The preferences file must link to the standard checkout")
+    atomic_text(source,json.dumps(new,indent=2,ensure_ascii=False)+"\n")
+    return "Preferences saved to repository source; review and commit manually."
 
 def main():
     p = argparse.ArgumentParser()

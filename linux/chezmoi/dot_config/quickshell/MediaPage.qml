@@ -5,9 +5,9 @@ import Quickshell.Services.Mpris
 ColumnLayout {
     id: media
     required property var theme
-    property string chosen: ""
+    property var chosen: null
     readonly property var players: Array.from(Mpris.players.values)
-    readonly property var player: players.find(p => p.dbusName === chosen)
+    readonly property var player: players.find(p => p === chosen)
         ?? players.find(p => p.playbackState === MprisPlaybackState.Playing) ?? players[0] ?? null
     spacing: 8
     Text {
@@ -23,7 +23,7 @@ ColumnLayout {
                 required property var modelData
                 theme: media.theme; label: modelData.identity
                 selected: modelData === media.player
-                onClicked: media.chosen = modelData.dbusName
+                onClicked: media.chosen = modelData
             }
         }
     }
@@ -43,6 +43,7 @@ ColumnLayout {
                 BarButton { theme: media.theme; label: "Previous"; enabled: media.player?.canGoPrevious ?? false; onClicked: media.player.previous() }
                 BarButton { theme: media.theme; label: media.player?.playbackState === MprisPlaybackState.Playing ? "Pause" : "Play"; enabled: media.player?.canTogglePlaying ?? false; onClicked: media.player.togglePlaying() }
                 BarButton { theme: media.theme; label: "Next"; enabled: media.player?.canGoNext ?? false; onClicked: media.player.next() }
+                BarButton { theme: media.theme; label: media.player?.shuffle ? "Shuffle on" : "Shuffle off"; enabled: (media.player?.shuffleSupported ?? false) && (media.player?.canControl ?? false); onClicked: media.player.shuffle = !media.player.shuffle }
             }
         }
     }

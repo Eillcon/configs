@@ -12,6 +12,7 @@ FocusScope {
     property var shortcuts: []
     property var workspaces: []
     property var clipboardEntries: []
+    property var ranking: ({})
     property var externalResults: []
     readonly property var externalQuery: /^(file|project|game|symbol|unit|web|command|preset):\s*(.*)$/i.exec(search.text.trim())
     onExternalQueryChanged: { externalResults = []; debounce.restart(); }
@@ -62,7 +63,8 @@ FocusScope {
         const rank = entry => entry.name === query ? 0
             : entry.name.startsWith(query) ? 1 : entry.name.includes(query) ? 2 : 3;
         const matches = candidates.filter(entry => terms.every(term => entry.words.includes(term)));
-        return query ? matches.sort((a, b) => rank(a) - rank(b)) : matches;
+        const weight = entry => Math.min(20, ranking[entry.name]?.count ?? 0) + ((ranking[entry.name]?.last ?? 0) > Date.now()-86400000 ? 2 : 0);
+        return query ? matches.sort((a, b) => rank(a) - rank(b) || weight(b) - weight(a)) : matches;
     }
 
     function focusSearch() { search.forceActiveFocus(); }

@@ -12,6 +12,8 @@ ColumnLayout {
     required property string page
     signal dismiss()
     signal navigate(string page)
+    signal resetRanking()
+    property bool ready: false
     property var rows: []
     property string message: ""
     property string filter: ""
@@ -21,7 +23,7 @@ ColumnLayout {
         {id:"clipboard",name:"Clipboard"}, {id:"capture",name:"Capture"}, {id:"timer",name:"Pomodoro"},
         {id:"profiles",name:"Profiles"}, {id:"games",name:"Games"}, {id:"controller",name:"Controller"},
         {id:"phone",name:"Phone"}, {id:"system",name:"Diagnostics"}, {id:"packages",name:"Packages"},
-        {id:"theme",name:"Theme sources"}
+        {id:"theme",name:"Theme editor"}, {id:"settings",name:"Automation / preferences"}, {id:"recording",name:"Recording"}
     ]
     readonly property bool externalPage: ["workspace","capture","games","controller","phone","system","packages","theme"].includes(page)
     function request(op, kind, args) {
@@ -31,7 +33,7 @@ ColumnLayout {
     }
     function refresh() { if (externalPage) request("list",page,page === "packages" ? [filter] : []); }
     function action(kind,args) {
-        if (["capture","colour"].includes(kind)) {
+        if (["capture","colour","overview"].includes(kind)) {
             Quickshell.execDetached([helper,"action",kind].concat(args ?? []));
             dismiss();
         } else request("action",kind,args);
@@ -41,8 +43,8 @@ ColumnLayout {
         if (worker.running) { worker.running = false; Qt.callLater(refresh); }
         else refresh();
     }
-    onPageChanged: reset()
-    Component.onCompleted: refresh()
+    onPageChanged: if (ready) reset()
+    Component.onCompleted: { ready = true; refresh(); }
     Process {
         id: worker
         stdout: StdioCollector { id: output }
@@ -82,6 +84,30 @@ ColumnLayout {
         boundsBehavior: Flickable.StopAtBounds
         ColumnLayout {
             id: body; width: parent.width; spacing: 8
+            Loader {
+                Layout.fillWidth: true
+                active: tools.page === "theme"
+                visible: active
+                sourceComponent: ThemeEditor { theme: tools.theme; rows: tools.rows }
+            }
+            Loader {
+                Layout.fillWidth: true
+                active: tools.page === "settings"
+                visible: active
+                sourceComponent: PreferencesEditor { theme: tools.theme; preferences: tools.preferences; onResetRanking: tools.resetRanking() }
+            }
+            ColumnLayout {
+                Layout.fillWidth: true; visible: tools.page === "recording"
+                Label { text: "Recording and replay use GPU Screen Recorder and the Wayland portal. Nothing starts automatically; select a source after pressing Record or Replay. Audio is disabled by default." }
+                Flow {
+                    Layout.fillWidth: true; spacing: 4
+                    BarButton { theme: tools.theme; label: "Record"; enabled: !worker.running; onClicked: tools.action("recording",["record"]) }
+                    BarButton { theme: tools.theme; label: "Start replay buffer"; enabled: !worker.running; onClicked: tools.action("recording",["replay"]) }
+                    BarButton { theme: tools.theme; label: "Save replay"; enabled: !worker.running; onClicked: tools.action("recording",["save"]) }
+                    BarButton { theme: tools.theme; label: "Stop"; enabled: !worker.running; onClicked: tools.action("recording",["stop"]) }
+                    BarButton { theme: tools.theme; label: "Status"; enabled: !worker.running; onClicked: tools.action("recording",["status"]) }
+                }
+            }
             Loader {
                 Layout.fillWidth: true
                 active: tools.page === "media" || tools.page === "mixer"
@@ -135,8 +161,8 @@ ColumnLayout {
                         BarButton { required property var modelData; theme: tools.theme; label: modelData.name; selected: tools.activity.baseProfile === modelData.name; onClicked: tools.activity.baseProfile = modelData.name }
                     }
                 }
-                BarButton { theme: tools.theme; label: "Gaming · " + (tools.activity.modifiers.length ? "On" : "Off"); selected: tools.activity.modifiers.length > 0; onClicked: tools.activity.toggleGaming() }
-                Label { text: qsTr("Gaming modifier suppresses notification previews without changing the manual DND setting. Other optimisations require backend validation.") }
+                BarButton { theme: tools.theme; label: "Gaming · " + (tools.activity.gaming ? "On" : "Off"); selected: tools.activity.gaming; onClicked: tools.activity.toggleGaming() }
+                Label { text: qsTr("Gaming can also be activated by exact configured application IDs. Profile rules can use the current application, workspace, time and fullscreen state. Manual DND overrides take precedence.") }
                 BarButton { theme: tools.theme; label: "Edit profile definitions"; onClicked: tools.action("open-config") }
             }
             Flow {
@@ -145,7 +171,7 @@ ColumnLayout {
                     model: ["monocle","tile","scroller","dwindle","spiral","deck","grid"]
                     BarButton { required property string modelData; theme: tools.theme; label: modelData; onClicked: tools.action("layout",[modelData]) }
                 }
-                BarButton { theme: tools.theme; label: "Workspace overview"; onClicked: { tools.action("overview",["toggleworkspaceoverview,all"]); tools.dismiss(); } }
+                BarButton { theme: tools.theme; label: "Workspace overview"; onClicked: tools.action("overview",["toggleworkspaceoverview,all"]) }
                 BarButton { theme: tools.theme; label: "Window overview"; onClicked: { Quickshell.execDetached(["mmsg","dispatch","toggleoverview"]); tools.dismiss(); } }
             }
             Flow {
@@ -182,7 +208,7 @@ ColumnLayout {
                 BarButton { theme: tools.theme; label: "Refresh"; enabled: !worker.running; onClicked: tools.refresh() }
             }
             Repeater {
-                model: tools.externalPage ? tools.rows : []
+                model: tools.externalPage && tools.page !== "theme" ? tools.rows : []
                 Rectangle {
                     required property var modelData
                     Layout.fillWidth: true

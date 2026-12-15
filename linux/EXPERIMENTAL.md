@@ -44,3 +44,12 @@ No privileged change, new input remapper, recording service, automatic updates, 
 ## References
 
 Quickshell 0.3.2 MPRIS and PipeWire module documentation; ArchWiki Screen capture; KDE Connect CLI upstream source. Check installed commands and compositor protocols before relying on optional functions.
+
+## Second implementation slice
+
+- Theme editor previews nine colors over the wallpaper, locks colors, warns about contrast, optionally extracts accent/full candidates from a small ImageMagick sample, and saves only after C template validation in an isolated directory. Save updates the existing repository palette and deployed copy; failures restore the original contents. Existing themes only: import/create/remove and full typography/effects editing remain manual.
+- Automation/preferences page adds a visual draft rule builder and editable JSON. Rules cover time ranges (including midnight), exact app ID, gaming, fullscreen and workspace conditions where reported. DND priorities and manual override are explicit. Automatic gaming DND matches configured application IDs from existing Mango client events, no extra polling. No automatic custom command execution. Launcher ranking is session/reload-local, resettable.
+- Recording and replay use one explicitly started GPU Screen Recorder transient user service with portal selection, bounded FPS and duration, opt-in audio and scoped stop/save operations. No auto-start on game launch. The UI reports requests, not proof of capture; check Status and the actual recorder output. No capture privileges, backend packages or portal changes are applied automatically.
+- Additional tests cover rule precedence and overnight schedules. Full suites have not been run in the VM.
+
+The coverage table above describes the first slice; the second slice supersedes its entries for palette editing/extraction, DND rules and rule editor, gaming DND detection, recording/replay controls, and session-local launcher ranking. Other gaps remain open. In particular: persistent notification data, image clipboard, DSP, robust per-device audio routing, DualSense background rendering, full session restore, full app theming, phone advanced features, privacy attribution, safe automatic upgrades and snapshots, and remapping still require implementation or validation. This branch is not a production-ready one-shot completion.

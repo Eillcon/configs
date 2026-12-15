@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import "ProfileRules.js" as Rules
 
 Scope {
     id: state
@@ -8,9 +9,13 @@ Scope {
     property bool clipboardEnabled: preferences.clipboard.enabled === true
     property string baseProfile: "General"
     property var modifiers: []
-    property bool manualDnd: false
+    property date now: new Date()
+    property var clients: []
+    property var focused: null
+    readonly property bool automaticGaming: Rules.gameActive(preferences.data.gamingMatch ?? [], clients)
+    readonly property bool gaming: automaticGaming || modifiers.some(m => m.name === "Gaming")
     readonly property var profile: preferences.profiles.find(p => p.name === baseProfile) ?? preferences.profiles[0] ?? ({})
-    readonly property bool quiet: manualDnd || profile.dnd === true || modifiers.some(m => m.dnd === true)
+    readonly property bool quiet: Rules.resolve(profile.dnd === true, preferences.rules, {now: now, focused: focused, gaming: gaming}) || modifiers.some(m => m.dnd === true)
     property int remaining: 0
     property double deadline: 0
     property bool paused: false

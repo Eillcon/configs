@@ -15,7 +15,7 @@ ShellRoot {
     property string controlSection: "audio"
     property string toolPage: "system"
     DesktopPreferences { id: prefs }
-    ActivityState { id: activity; preferences: prefs; onTimerFinished: Quickshell.execDetached(["notify-send","Pomodoro","Focus session complete"]) }
+    ActivityState { id: desktopActivity; preferences: prefs; now: clock.date; clients: mango.allClients; focused: mango.focusedClient; onTimerFinished: Quickshell.execDetached(["notify-send","Pomodoro","Focus session complete"]) }
     function openTools(page) { toolPage = page; menu = "tools"; }
     readonly property int panelHeight: Math.max(24, Math.min(64, Number(prefs.panel.height ?? 30)))
     readonly property var catalog: Array.from(DesktopEntries.applications.values).map(app => ({
@@ -42,7 +42,9 @@ ShellRoot {
         { action: "tool-phone", label: "Phone integration", name: "phone integration", words: "phone integration" },
         { action: "tool-system", label: "System diagnostics resources", name: "system diagnostics resources", words: "system diagnostics resources" },
         { action: "tool-packages", label: "Package management", name: "package management", words: "package management" },
-        { action: "tool-theme", label: "Theme sources editor", name: "theme sources editor", words: "theme sources editor" }
+        { action: "tool-theme", label: "Visual theme editor", name: "visual theme editor", words: "visual theme editor wallpaper extraction colours palette" },
+        { action: "tool-settings", label: "Automation and preferences", name: "automation and preferences", words: "automation preferences rule editor shortcuts configuration" },
+        { action: "tool-recording", label: "Recording and instant replay", name: "recording and instant replay", words: "recording instant replay screen capture video clips" }
     ]
 
     // Mouse clicks already identify their output. Resolve keyboard requests only
@@ -135,7 +137,7 @@ ShellRoot {
         target: "desktop"
         function launcher(): void { root.openShortcut("apps"); }
         function notifications(): void { root.openShortcut("notes"); }
-        function setDoNotDisturb(enabled: bool): void { notificationPreferences.quiet = enabled; }
+        function setDoNotDisturb(enabled: bool): void { notificationPreferences.quiet = enabled; notificationPreferences.overrideActive = true; }
         function doNotDisturb(): bool { return notificationPreview.quiet; }
         function themes(): void { root.openShortcut("themes"); }
         function controls(): void {
@@ -168,11 +170,13 @@ ShellRoot {
         id: notificationPreferences
         reloadableId: "notification-preferences"
         property bool quiet: false
+        property bool overrideActive: false
+        property var ranks: ({})
     }
     property var previewScreen: null
     NotificationPreview {
         id: notificationPreview
-        quiet: notificationPreferences.quiet || activity.quiet
+        quiet: notificationPreferences.overrideActive ? notificationPreferences.quiet : desktopActivity.quiet
         allowed: (!mango.available || mango.clientsReady) && !!root.previewScreen && root.menu === "" && !mango.fullscreenOutputs.has(root.previewScreen.name)
     }
 
@@ -286,8 +290,8 @@ ShellRoot {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 2
-                    BarButton { theme: root.theme; visible: prefs.panel.showActivities !== false && activity.remaining > 0 && !panel.narrow; label: activity.timerLabel(); pill: true; selected: true; onClicked: { root.menuScreen = panel.screen; root.openTools("timer"); } }
-                    BarButton { theme: root.theme; visible: prefs.panel.showActivities !== false && activity.modifiers.length > 0 && !panel.narrow; label: "Gaming"; pill: true; selected: true; onClicked: { root.menuScreen = panel.screen; root.openTools("profiles"); } }
+                    BarButton { theme: root.theme; visible: prefs.panel.showActivities !== false && desktopActivity.remaining > 0 && !panel.narrow; label: desktopActivity.timerLabel(); pill: true; selected: true; onClicked: { root.menuScreen = panel.screen; root.openTools("timer"); } }
+                    BarButton { theme: root.theme; visible: prefs.panel.showActivities !== false && desktopActivity.gaming && !panel.narrow; label: "Gaming"; pill: true; selected: true; onClicked: { root.menuScreen = panel.screen; root.openTools("profiles"); } }
                     Tray {
                         visible: prefs.panel.showTray !== false
                         theme: root.theme
@@ -419,7 +423,8 @@ ShellRoot {
                         theme: root.theme
                         applications: root.catalog
                         actions: root.launcherActions
-                        clipboardEntries: activity.clipboardEntries
+                        clipboardEntries: desktopActivity.clipboardEntries
+                        ranking: notificationPreferences.ranks
                         shortcuts: bindings.entries
                         workspaces: {
                             const tags = mango.tagsByOutput[overlay.screen?.name] ?? [];
@@ -441,6 +446,11 @@ ShellRoot {
                             onLoaded: entries = Shortcuts.readBindings(text())
                         }
                         onChosen: result => {
+                            if (result.name && !result.external && !result.copy) {
+                                const ranks = Object.assign({}, notificationPreferences.ranks);
+                                ranks[result.name] = {count: (ranks[result.name]?.count ?? 0) + 1, last: Date.now()};
+                                notificationPreferences.ranks = ranks;
+                            }
                             if (result.app) root.launch(result.app);
                             else if (typeof result.copy === "string") {
                                 Quickshell.clipboardText = result.copy;
@@ -466,7 +476,7 @@ ShellRoot {
                     visible: active
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    sourceComponent: DesktopTools { theme: root.theme; activity: activity; preferences: prefs; page: root.toolPage; onNavigate: page => root.toolPage = page; onDismiss: root.menu = "" }
+                    sourceComponent: DesktopTools { theme: root.theme; activity: desktopActivity; preferences: prefs; page: root.toolPage; onResetRanking: notificationPreferences.ranks = ({}); onNavigate: page => root.toolPage = page; onDismiss: root.menu = "" }
                 }
                 Loader {
                     id: calendar
@@ -546,8 +556,9 @@ ShellRoot {
                     visible: root.menu === "notes"
                     label: notificationPreview.quiet ? qsTr("Do Not Disturb on") : qsTr("Do Not Disturb off")
                     selected: notificationPreview.quiet
-                    onClicked: notificationPreferences.quiet = !notificationPreferences.quiet
+                    onClicked: { notificationPreferences.quiet = !notificationPreview.quiet; notificationPreferences.overrideActive = true; }
                 }
+                BarButton { theme: root.theme; visible: root.menu === "notes" && notificationPreferences.overrideActive; label: "Use profile DND"; onClicked: notificationPreferences.overrideActive = false }
                 Loader {
                     id: notificationList
                     active: root.menu === "notes"

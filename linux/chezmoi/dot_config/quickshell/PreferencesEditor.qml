@@ -1,0 +1,79 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls as C
+import Quickshell
+import Quickshell.Io
+
+ColumnLayout {
+    id: editor
+    required property var theme
+    required property var preferences
+    signal resetRanking()
+    property string message: ""
+    function reload() { source.text=JSON.stringify(preferences.data,null,2); message=""; }
+    Component.onCompleted: reload()
+    Process {
+        id: worker
+        stdout: StdioCollector { id: output }
+        onExited: {
+            try { const result=JSON.parse(output.text); editor.message=result.error??result.message??""; }
+            catch(error) { editor.message=String(error); }
+        }
+    }
+    component Label: Text {
+        Layout.fillWidth:true; color:editor.theme.foreground; font.family:editor.theme.font; font.pointSize:editor.theme.size; wrapMode:Text.Wrap
+    }
+    Label { text:"Rule builder · Do Not Disturb"; color:editor.theme.accent; font.bold:true }
+    Label { text:"Add a draft rule, inspect the JSON, then Save. All specified conditions must match. Higher priority wins. Manual DND is independent." }
+    RowLayout {
+        C.TextField { id: app; Layout.fillWidth:true; placeholderText:"Exact application ID (optional)" }
+        C.TextField { id: from; Layout.preferredWidth:86; placeholderText:"From HH:MM" }
+        C.TextField { id: until; Layout.preferredWidth:86; placeholderText:"Until HH:MM" }
+    }
+    RowLayout {
+        C.CheckBox { id: gaming; text:"Gaming only" }
+        C.CheckBox { id: dnd; text:"Enable DND"; checked:true }
+        C.SpinBox { id: priority; from: -100; to:100; value:10 }
+        BarButton {
+            theme:editor.theme; label:"Add rule to draft"
+            onClicked:{
+                try {
+                    const data=JSON.parse(source.text), when={};
+                    if(app.text.trim()) when.appId=app.text.trim();
+                    if(from.text||until.text) {
+                        if(!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(from.text)||!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(until.text)||from.text===until.text) throw Error("Invalid time range");
+                        when.from=from.text; when.until=until.text;
+                    }
+                    if(gaming.checked) when.gaming=true;
+                    if(!Object.keys(when).length) throw Error("Add at least one condition");
+                    data.rules=(data.rules??[]).concat([{enabled:true,priority:priority.value,when,dnd:dnd.checked}]);
+                    source.text=JSON.stringify(data,null,2);
+                } catch(error) {editor.message=String(error);}
+            }
+        }
+    }
+    C.ScrollView {
+        Layout.fillWidth:true; Layout.preferredHeight:260; clip:true
+        C.TextArea {
+            id:source; color:editor.theme.foreground; font.family:"monospace"; font.pointSize:editor.theme.size
+            selectByMouse:true; wrapMode:TextEdit.NoWrap
+            background:Rectangle { color:editor.theme.surface; radius:editor.theme.radius }
+        }
+    }
+    RowLayout {
+        BarButton { theme:editor.theme; label:"Reset draft"; onClicked:editor.reload() }
+        BarButton { theme:editor.theme; label:"Reset launcher ranking"; onClicked:editor.resetRanking() }
+        Item { Layout.fillWidth:true }
+        BarButton {
+            theme:editor.theme; label:"Save preferences"; selected:true; enabled:!worker.running
+            onClicked: {
+                try {
+                    JSON.parse(source.text);
+                    worker.command=[Quickshell.env("HOME")+"/.local/bin/desktop-tool","action","preferences-save",source.text];
+                    worker.running=true;
+                } catch(error) { editor.message=String(error); }
+            }
+        }
+    }
+    Label { text:editor.message; visible:!!text; color:editor.theme.accent }
+}

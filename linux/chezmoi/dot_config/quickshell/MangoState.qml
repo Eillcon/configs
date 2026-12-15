@@ -21,6 +21,7 @@ Scope {
         }
         return outputs;
     }
+    readonly property var allClients: clients.snapshot ?? []
     readonly property var focusedClient: clients.snapshot?.find(client => client?.is_focused) ?? null
 
     function visibleTags(monitor) {

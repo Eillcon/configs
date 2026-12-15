@@ -23,7 +23,8 @@
       ".cache"
     ],
     "maxEntries": 15000,
-    "web": "https://www.google.com/search?q="
+    "web": "https://www.google.com/search?q=",
+    "maxMilliseconds": 1500
   },
   "clipboard": {
     "enabled": false,
@@ -54,5 +55,12 @@
     "maxEntries": 100,
     "days": 7,
     "excludedApps": []
+  },
+  "gamingMatch": [],
+  "recording": {
+    "directory": "~/Videos/Captures",
+    "fps": 60,
+    "replaySeconds": 30,
+    "audio": false
   }
 }

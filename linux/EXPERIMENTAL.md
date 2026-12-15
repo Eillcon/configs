@@ -93,3 +93,9 @@ Still open: workspace/session restore, automatic image clipboard, persistent ran
 - Centre-positioned scrollable theme picker reads actual deployed palettes instead of three hardcoded IDs. New themes appear when reopened. Wallpaper and accent previews, keyboard navigation, and editor entry point.
 - Create from a selected palette and an explicit static wallpaper, import a two-file theme bundle, export, and explicitly archive an inactive theme (both directories preserved; same-filesystem rename required). Shared style TOML editor validates using the native engine and updates both source/deployed copies; raw file editing, not full visual controls for every property. Unsupported wallpaper formats and duplicate IDs are rejected. No remote theme downloads. Login/browser/Qt propagation and animated/multi-monitor wallpapers remain open.
 - Updated existing launcher power navigation fixture to include Sleep. All new code still requires VM regression and live UI tests.
+
+## Seventh implementation slice — capture and workspace snapshots
+
+- Capture all outputs, interactive region, focused output and focused window rectangle using existing grim/slurp backends. Window rectangle captures visible screen pixels (including overlaps), not isolated offscreen content. Region cancellation returns without writing an image. Focused-client geometry and output IDs require live Mango validation.
+- Save and inspect a private workspace assignment snapshot using Mango all-clients, without window titles or executable command lines. Existing explicit application presets remain the launch mechanism; restoring saved assignments automatically is not implemented. No programs are launched from a captured snapshot.
+- See REQUIREMENTS_STATUS.md for current coverage and the consolidated acceptance procedure. This is not a complete release.

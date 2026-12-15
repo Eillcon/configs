@@ -173,8 +173,8 @@ def search(kind, q):
 def capture_dir():
     return Path(config().get("capture",{}).get("directory","~/Pictures/Captures")).expanduser().resolve()
 
-def capture(kind):
-    if kind not in ("region","screen"):
+def capture(kind, target=""):
+    if kind not in ("region","screen","window","output"):
         raise ValueError("Unsupported capture mode")
     # Give the shell a chance to dismiss the overlay.
     time.sleep(.25)
@@ -183,10 +183,20 @@ def capture(kind):
     path = folder / (time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:8]+".png")
     args = ["grim"]
     if kind == "region":
-        region = run("slurp", timeout=120).strip()
-        if not region:
+        if not shutil.which("slurp"):
+            raise ValueError("Optional backend not installed: slurp")
+        selection = subprocess.run(["slurp"], capture_output=True, timeout=120)
+        if selection.returncode != 0 or not selection.stdout.strip():
             return "Capture cancelled"
-        args += ["-g",region]
+        args += ["-g",selection.stdout.decode().strip()]
+    elif kind == "window":
+        if not re.fullmatch(r"-?\d+,-?\d+ [1-9]\d*x[1-9]\d*",target):
+            raise ValueError("Focused window geometry unavailable")
+        args += ["-g",target]
+    elif kind == "output":
+        if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}",target):
+            raise ValueError("Focused output unavailable")
+        args += ["-o",target]
     try:
         run(*args,str(path),timeout=30)
     except Exception:
@@ -324,7 +334,7 @@ def action(kind, args):
             for argv in obj.get("apps",[]):
                 spawn(argv)
     elif kind == "capture":
-        return capture(args[0])
+        return capture(args[0],args[1] if len(args)>1 else "")
     elif kind in ("capture-open","annotate","ocr"):
         p = str(rooted(args[0] if args else latest_capture(),[capture_dir()]))
         if kind == "capture-open":
@@ -431,6 +441,10 @@ def action(kind, args):
         return diagnostic_report(args[0])
     elif kind == "lyrics":
         return json.dumps(local_lyrics(args[0],args[1]),ensure_ascii=False)
+    elif kind == "workspace-save":
+        return save_workspace_snapshot()
+    elif kind == "workspace-inspect":
+        return inspect_workspace_snapshot()
     elif kind == "session":
         return session_state(args[0])
     elif kind == "clipboard-copy-image":
@@ -1047,6 +1061,36 @@ def session_path():
     if p.is_symlink() or (p.exists() and (not p.is_file() or p.stat().st_uid!=os.getuid() or p.stat().st_mode&0o077)):
         raise ValueError("Unsafe session state file")
     return p
+
+def workspace_snapshot_path():
+    return session_path().with_name("workspaces.json")
+
+def save_workspace_snapshot():
+    path=workspace_snapshot_path()
+    if path.is_symlink() or (path.exists() and (not path.is_file() or path.stat().st_uid!=os.getuid() or path.stat().st_mode&0o077)):
+        raise ValueError("Unsafe workspace state file")
+    clients=json.loads(run("mmsg","get","all-clients"))
+    if not isinstance(clients,list):
+        raise ValueError("Unexpected Mango client response")
+    entries=[]
+    for c in clients[:300]:
+        if not isinstance(c,dict):
+            continue
+        app=c.get("appid"); monitor=c.get("monitor"); tags=c.get("tags")
+        if not isinstance(app,str) or not app or not isinstance(monitor,str) or not isinstance(tags,list):
+            continue
+        tags=[t for t in tags if type(t) is int and 1<=t<=9]
+        if tags:
+            entries.append({"appid":app[:200],"monitor":monitor[:128],"tags":tags})
+    atomic_text(path,json.dumps({"saved":int(time.time()),"clients":entries},ensure_ascii=False))
+    return f"Saved {len(entries)} window assignments. Titles and command lines are not stored."
+
+def inspect_workspace_snapshot():
+    path=workspace_snapshot_path()
+    if not path.is_file() or path.is_symlink() or path.stat().st_uid!=os.getuid() or path.stat().st_mode&0o077 or path.stat().st_size>262144:
+        raise ValueError("No safe saved workspace snapshot")
+    data=json.loads(path.read_text())
+    return "\n".join(f"{c['appid']} · {c['monitor']} · workspace {','.join(map(str,c['tags']))}" for c in data["clients"]) or "Saved workspace was empty."
 
 def sanitize_session(data):
     if not isinstance(data,dict):

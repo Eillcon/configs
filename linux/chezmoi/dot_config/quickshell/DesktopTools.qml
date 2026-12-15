@@ -191,11 +191,15 @@ ColumnLayout {
                 }
                 BarButton { theme: tools.theme; label: "Workspace overview"; onClicked: tools.action("overview",["toggleworkspaceoverview,all"]) }
                 BarButton { theme: tools.theme; label: "Window overview"; onClicked: { Quickshell.execDetached(["mmsg","dispatch","toggleoverview"]); tools.dismiss(); } }
+                BarButton { theme: tools.theme; label: "Save assignments"; onClicked: tools.action("workspace-save") }
+                BarButton { theme: tools.theme; label: "Saved assignments"; onClicked: tools.action("workspace-inspect") }
             }
             Flow {
                 Layout.fillWidth: true; spacing: 4; visible: tools.page === "capture"
                 BarButton { theme: tools.theme; label: "Region"; onClicked: tools.action("capture",["region"]) }
-                BarButton { theme: tools.theme; label: "Screen"; onClicked: tools.action("capture",["screen"]) }
+                BarButton { theme: tools.theme; label: "All screens"; onClicked: tools.action("capture",["screen"]) }
+                BarButton { theme: tools.theme; label: "Focused output"; enabled: !!tools.activity.focused?.monitor; onClicked: tools.action("capture",["output",tools.activity.focused.monitor]) }
+                BarButton { theme: tools.theme; label: "Window region"; enabled: !!tools.activity.focused && tools.activity.focused.width > 0 && tools.activity.focused.height > 0; onClicked: { const c=tools.activity.focused; tools.action("capture",["window",c.x+","+c.y+" "+c.width+"x"+c.height]); } }
                 BarButton { theme: tools.theme; label: "Annotate latest"; onClicked: tools.action("annotate") }
                 BarButton { theme: tools.theme; label: "OCR latest"; onClicked: tools.action("ocr") }
                 BarButton { theme: tools.theme; label: "Colour picker"; onClicked: tools.action("colour") }

@@ -50,7 +50,8 @@
     "outputs": [],
     "workspaceNames": {},
     "autoHide": false,
-    "autoHideDelayMs": 350
+    "autoHideDelayMs": 350,
+    "actions": {}
   },
   "search": {
     "roots": [],

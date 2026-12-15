@@ -130,6 +130,17 @@ ShellRoot {
         }
         menu = "";
     }
+    function panelAction(widget, fallback, output) {
+        const action = PanelLayout.widgetAction(prefs.panel, widget, fallback);
+        if (action === "controls") { openControls("audio", output); return; }
+        if (action.startsWith("tool-")) {
+            const page = action.slice(5);
+            if (menu === "tools" && toolPage === page && menuScreen === output) menu = "";
+            else { menuScreen = output; openTools(page); }
+            return;
+        }
+        toggleMenu(action, output);
+    }
     function openControls(section, output) {
         if (menu === "controls" && menuScreen === output && controlSection !== section) {
             controlSection = section;
@@ -432,7 +443,7 @@ ShellRoot {
             }
             Component {
                 id:launcherWidget
-                BarButton {theme:root.theme;visible:prefs.panel.showLauncher!==false;label:"▦";Accessible.name:qsTr("Applications");selected:root.menu==="apps";onClicked:root.toggleMenu("apps",panel.screen)}
+                BarButton {theme:root.theme;visible:prefs.panel.showLauncher!==false;label:"▦";Accessible.name:qsTr("Applications");selected:root.menu==="apps";onClicked:root.panelAction("launcher","apps",panel.screen)}
             }
             Component {
                 id:workspaceWidget
@@ -454,6 +465,7 @@ ShellRoot {
                 Item {
                     implicitWidth:Math.min(160,Math.max(40,panelSurface.width*.10))
                     implicitHeight:caption.implicitHeight
+                    TapHandler { onTapped: root.panelAction("title","tool-workspace",panel.screen) }
                     Text {id:caption;anchors.fill:parent;text:mango.focusedClient?.monitor===panel.modelData.name?(mango.focusedClient.title??""):"";elide:Text.ElideRight;clip:true;color:root.theme.muted;font.family:root.theme.font;font.pointSize:root.theme.size;textFormat:Text.PlainText;verticalAlignment:Text.AlignVCenter}
                 }
             }
@@ -481,7 +493,7 @@ ShellRoot {
                 BarButton {
                     theme:root.theme;visible:prefs.panel.showNotes!==false&&!panel.narrow
                     label:notificationPreview.quiet?(notices.unread?"DND "+notices.unread:"DND"):notices.unread?"Notes "+notices.unread:"Notes"
-                    selected:root.menu==="notes";onClicked:root.toggleMenu("notes",panel.screen)
+                    selected:root.menu==="notes";onClicked:root.panelAction("notes","notes",panel.screen)
                 }
             }
         }

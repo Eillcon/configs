@@ -52,6 +52,13 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(d.assignment_plan(saved,clients), ([(8,2,"editor")],[]))
         self.assertEqual(d.assignment_plan(saved,clients+clients)[0],[])
         self.assertEqual(d.assignment_plan(saved,[dict(clients[0],monitor="other")])[0],[])
+    def test_custom_workspace_count(self):
+        saved=[{"appid":"editor","monitor":"Virtual-1","tags":[10]}]
+        clients=[{"id":8,"appid":"editor","monitor":"Virtual-1","tags":[1]}]
+        self.assertEqual(d.assignment_plan(saved,clients,{1,10}), ([(8,10,"editor")],[]))
+        self.assertEqual(d.assignment_plan(saved,clients,{1,9})[0],[])
+        with patch.object(d,"run",return_value='{"all_tags":[{"monitor":"Virtual-1","tags":[{"index":1},{"index":10}]}]}'):
+            self.assertEqual(d.available_workspace_indices(),{1,10})
     def test_leader_conflict_expansion(self):
         text="var=system_leader,SUPER+CTRL\nbind=${system_leader},a,spawn,foot\nbind=ctrl+super,A,quit".replace("\\$","$")
         self.assertEqual(d.shortcut_conflicts(text),{"bind:ctrl+super:a":["spawn","quit"]})

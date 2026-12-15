@@ -50,6 +50,28 @@ ColumnLayout {
         C.SpinBox {from:0;to:3000;stepSize:50;value:Number(preferences.panel.autoHideDelayMs??350);onValueModified:editor.editPanel("autoHideDelayMs",value)}
     }
     Label {text:"Auto-hide reveals the panel at its screen edge without reserving desktop space."}
+    Label {text:"Panel click actions (launcher, title and notifications)"}
+    Repeater {
+        model:["launcher","title","notes"]
+        RowLayout {
+            required property string modelData
+            Label {text:modelData}
+            C.ComboBox {
+                Layout.fillWidth:true
+                model:["default","apps","calendar","notes","themes","tray","media","privacy","controls","tool-workspace","tool-settings","tool-system","tool-capture","tool-timer","tool-games","tool-clipboard"]
+                currentIndex:Math.max(0,model.indexOf(preferences.panel.actions?.[parent.modelData]??"default"))
+                onActivated:{
+                    try {
+                        const data=JSON.parse(source.text);
+                        const actions=data.panel.actions??({});
+                        if(currentText==="default")delete actions[parent.modelData];
+                        else actions[parent.modelData]=currentText;
+                        editor.editPanel("actions",actions);
+                    } catch(error){editor.message=String(error)}
+                }
+            }
+        }
+    }
     Label {text:"Widget order and monitor selection are editable in the JSON panel.groups / panel.outputs fields below."}
     Label { text:"Rule builder · Reversible desktop effects"; color:editor.theme.accent; font.bold:true }
     Label { text:"Add a draft rule, inspect the JSON, then Save. All specified conditions must match. Higher priority wins. Manual DND is independent." }

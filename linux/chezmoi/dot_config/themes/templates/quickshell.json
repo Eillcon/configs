@@ -9,5 +9,7 @@
     "font": "{{ typography.interface_font }}",
     "size": {{ typography.interface_size }},
     "radius": {{ geometry.corner_radius }},
-    "padding": {{ geometry.padding }}
+    "padding": {{ geometry.padding }},
+    "animationEnabled": {{ animations.enabled:bool }},
+    "animationDuration": {{ animations.duration_ms }}
 }

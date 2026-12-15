@@ -37,6 +37,10 @@ RowLayout {
             Layout.preferredHeight: Math.max(20, Math.min(36, Number(island.settings.height ?? 24)))
             radius: height / 2
             color: modelData.transient ? island.theme.accent : island.theme.surface
+            Behavior on color {
+                enabled: !!island.theme.animationEnabled
+                ColorAnimation { duration: Math.max(0, Math.min(500, Number(island.theme.animationDuration ?? 150))) }
+            }
             border.width: activeFocus || pointer.containsMouse ? 1 : 0
             border.color: modelData.transient ? island.theme.background : island.theme.accent
             activeFocusOnTab: true

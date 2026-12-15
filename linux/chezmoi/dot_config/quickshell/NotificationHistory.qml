@@ -9,11 +9,14 @@ NotificationServer {
     property var entries: []
     readonly property int unread: entries.filter(entry => entry.unread).length
     required property bool reading
+    signal previewRequested(var entry)
+    signal entryRemoved(var entry)
     onReadingChanged: if (reading) entries.forEach(entry => entry.unread = false)
 
     function remove(entry) {
         if (!entries.includes(entry)) return;
         entries = entries.filter(item => item !== entry);
+        entryRemoved(entry);
         if (entry.live) entry.live.dismiss();
         entry.destroy();
     }
@@ -28,6 +31,7 @@ NotificationServer {
         entries = [entry].concat(entries.filter(item => item !== entry));
         if (entries.length > 30) remove(entries[entries.length - 1]);
         entry.unread = !reading;
+        if (!reading) previewRequested(entry);
     }
     property Component record: Component {
         QtObject {

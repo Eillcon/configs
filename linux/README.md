@@ -56,7 +56,10 @@ Concurrent selections take a directory lock. Linux file exchanges retain the old
 | --- | --- |
 | Super alone or Alt+Space | Search desktop entries by name, ID, generic name, keywords or description |
 | Up, Down, Page Up, Page Down | Move the launcher selection |
-| Enter or Escape | Launch the selection or close the menu |
+| Enter or Escape | Activate the launcher selection or dismiss the launcher |
+| Tab from launcher search | Focus the first power action |
+| Left and Right in the power controls | Move between power actions |
+| Shift+Tab from the first power action | Return to search |
 | Super+Ctrl+S | Open system controls |
 | Super+Ctrl+N | Open notifications and mark them read |
 | Super+Ctrl+T | Open on the active theme. Arrow keys cycle, Enter applies and Escape cancels. |
@@ -65,9 +68,21 @@ Concurrent selections take a directory lock. Linux file exchanges retain the old
 
 Edit the bindings in `chezmoi/dot_config/mango/config.conf`. Mouse-opened menus use the clicked screen. On multiple displays keyboard shortcuts request the pointer location from Mango. The launcher is centred and the other menus align with the right edge.
 
-SystemControls.qml loads when the menu opens. Use the slider, mouse wheel or buttons for audio. The network and Bluetooth controls depend on NetworkManager and BlueZ. The VM has Ethernet only. Wi-Fi and Bluetooth toggles appear when adapters are available. Disconnecting active Wi-Fi asks for confirmation. Network selection and device pairing are outside this menu.
+Use `app:` to restrict search to installed desktop entries, or `action:` for system controls, notifications, themes and the calendar. A blank query lists applications. Search results require Enter or a click to activate. The launcher dismisses on an outside click on its display. Log out, restart and shut down require confirmation with Cancel focused first. Sleep remains disabled pending VM recovery testing.
 
-NotificationHistory.qml keeps up to 30 entries in memory. Actions are available while the sender's notification is live. Expired transient notifications disappear. Normal expired messages remain until dismissed, cleared or evicted. The centre does not show pop-up banners. The count indicates unread messages.
+Use `workspace:` to see the current output's workspace numbers and activity, or `shortcut:` to search the main Mango configuration's keyboard bindings. Selecting a shortcut copies its chord. Enter `=` or `calc:` followed by arithmetic for a result you can copy. The calculator supports parentheses, decimals, unary signs and the operators `+`, `-`, `*`, `/` and `%`.
+
+Click the panel clock or search `action: calendar` to open the calendar on today. Use the arrow keys to move by day or week, Page Up and Page Down to change months, and Home or the Today button to return to today. Escape or a click outside dismisses the calendar.
+
+The panel shows a Tray button when no active StatusNotifier icons are available. Click it to see the tray status. App icons replace that button when they become active. Left-click or press Enter on an icon to activate it. Right-click or press Shift+F10 for its menu when available. Middle-click and scrolling are forwarded to the application.
+
+The panel volume meter opens Audio and scroll adjusts output in 5-point steps. The network and Bluetooth indicators open their own sections. On narrow panels, use the volume indicator to open all three sections. Quick settings also links to Themes, Power and Notifications. The existing keyboard shortcuts still work.
+
+Use the Audio slider or buttons for output volume, choose input or output if several devices are available, and toggle microphone mute. NetworkManager and BlueZ supply the radio states. Where adapters are available, quick settings can switch among saved Wi-Fi networks exposed by NetworkManager and connect or disconnect paired Bluetooth devices. Switching or disabling active Wi-Fi asks for confirmation. New credentials and Bluetooth pairing use the existing system tools.
+
+Notifications show a short banner without moving keyboard focus. The Notifications centre has a manual Do Not Disturb toggle that resets when the shell reloads. Do Not Disturb, fullscreen and an open shell menu suppress banners while entries still go to history. A suppressed banner does not replay when the condition clears.
+
+Notification history holds up to 30 entries in memory. Actions are available while the sender's notification is live. Expired transient notifications disappear. Normal expired messages remain until dismissed, cleared or evicted. The count indicates unread messages.
 
 Set `effects.lock_blur_passes` in themes/style.toml to 2 to restore the previous lock blur, then deploy the file and run `theme reload`. This is independent of Mango blur. Lock startup and authentication require a separate approved console test.
 

@@ -6,13 +6,15 @@ Rectangle {
     property string label: ""
     property bool selected: false
     property bool occupied: false
+    property bool pill: false
     signal clicked()
     activeFocusOnTab: true
     border.width: activeFocus ? 1 : 0
-    border.color: button.theme.accent
+    border.color: pill && selected ? theme.background : theme.accent
     opacity: enabled ? 1 : 0.55
     Accessible.role: Accessible.Button
-    Accessible.name: label
+    Accessible.name: pill ? qsTr("Workspace %1").arg(label) : label
+    Accessible.selected: selected
     Accessible.onPressAction: button.clicked()
     Keys.onSpacePressed: button.clicked()
     Keys.onReturnPressed: button.clicked()
@@ -22,18 +24,21 @@ Rectangle {
         anchors.bottom: parent.bottom
         width: 10
         height: 2
-        visible: button.occupied
+        visible: button.occupied && !(button.pill && button.selected)
         color: button.selected ? button.theme.accent : button.theme.muted
     }
-    implicitWidth: Math.max(26, labelItem.implicitWidth + 16)
-    implicitHeight: 24
-    radius: button.theme.radius
-    color: selected || mouse.containsMouse ? button.theme.surface : "transparent"
+    implicitWidth: pill ? Math.max(selected ? 34 : 22, labelItem.implicitWidth + (selected ? 20 : 10))
+                        : Math.max(26, labelItem.implicitWidth + 16)
+    implicitHeight: pill ? 20 : 24
+    radius: pill ? height / 2 : theme.radius
+    color: pill && selected ? theme.accent : selected || occupied || mouse.containsMouse ? theme.surface : "transparent"
     Text {
         id: labelItem
         anchors.centerIn: parent
         text: button.label
-        color: button.selected ? button.theme.accent : button.theme.foreground
+        color: button.pill && button.selected ? button.theme.background
+            : button.selected ? button.theme.accent
+            : button.pill && !button.occupied ? button.theme.muted : button.theme.foreground
         font.family: button.theme.font
         font.pointSize: button.theme.size
         textFormat: Text.PlainText

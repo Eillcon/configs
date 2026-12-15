@@ -75,6 +75,62 @@ After A–C, the lead publishes only the shared fields, actions and test fixture
 
 `./check.sh --all` passed the integrated offline suites. A private Mango probe reported two output names and nine tags per output, but DRM buffer allocation failed, outputs were 0×0 and the test compositor crashed during dispatch probing. The sandboxed software-renderer retry failed because Mango still required a DRM device. This leaves multi-output behaviour, the scope of both overview actions and frame latency open. Use real event samples before defining the shell's client fields.
 
+### Current VM validation · b299357
+
+- Bootstrap from the committed source passed in a disposable home without Wayland, Mango IPC or a user bus. Selective restore previewed the edit, backed up the exact edited file and preserved generated theme state.
+- In the running 1280×800 Mango session, launcher IPC opened a rendered menu with focused search and dismissed it. Mango tag dispatch switched from tag 1 to 2 and back. Physical key bindings and workspace clicks remain open.
+- The rebuilt engine switched Pantheon to F40 and back, reporting one Foot terminal updated each time. Captures showed the panel and translucent Foot surface change while the same test window stayed open. All six generated files matched their original bytes after restoration. The installed engine executable was left in place.
+- A real Mango client query confirmed `monitor`, `is_visible`, `is_focused` and `is_fullscreen` for the test window. A fullscreen Foot window visually covered the panel. Mango still reported the panel layer, so the test did not verify that the shell suspends panel rendering. The test window was closed and the session returned to Pantheon on tag 1.
+- A 30-second warm sample immediately after the first validation run had one 1280×800 output at scale 1, no clients and no menu. Busy CPU was 0.233% across 16 vCPUs. Mango, Quickshell and both mmsg watchers accrued zero CPU ticks. Quickshell PSS fell from 635.6 to 587.6 MiB during the sample. End PSS for Mango and the combined watchers was 122.5 and 3.5 MiB. Swap use was zero and both endpoints had 304 processes. The changing Quickshell memory warrants separate cold-login and repeated-use tests.
+
+### Core shell changes and graphical validation
+
+The panel now shows four permanent workspace pills, with additional pills for active or occupied tags. It uses Mango's tag numbers and retains all nine existing shortcuts. The active pill uses the current theme accent. The shell checks visible fullscreen clients per output and unmaps that output's panel while preserving keyboard access to the launcher.
+
+The two shared watchers read tag and client snapshots. A lost stream clears its own state and retries after 250 ms, backing off to 15 seconds during continued failures. A new valid snapshot replaces the previous state. With client data unavailable, the panel stays accessible.
+
+Verified the live watch payload keys `all_tags` and `clients`. The full offline suite passed. A private Quickshell process exercised the QML against synthetic snapshots for two outputs, including watcher exits, reconnect, focus separate from fullscreen, and removal of stale tags.
+
+Targeted Chezmoi deployment verified all four QML files. Automatic reload did not pass the readiness checks, so Quickshell was restarted while Mango kept running. On the single 1280×800 output, captures confirmed four idle pills, an elongated active workspace 5, an occupied workspace 5 visible from workspace 1, and its removal when emptied. A test Foot window proved panel unmapping and return. The launcher still opened through IPC during fullscreen. Both Mango readers launched new processes after being stopped individually. The temporary Foot window was closed and the session returned to workspace 1. Physical clicks, keyboard shortcuts, real multi-monitor behaviour and client-stream activity during window movement remain open.
+
+A 30-second post-restart sample used Pantheon, the same output and an empty workspace with menus closed. System CPU busy was 0.292% across 16 vCPUs, with zero CPU ticks for Mango, Quickshell and both readers. Quickshell PSS fell from 378.7 to 318.2 MiB. End PSS was 122.5 MiB for Mango and 3.4 MiB for both readers combined. The earlier samples were from a long-running Quickshell process, so measuring resource impact requires comparing sessions of similar age and use.
+
+### Launcher interaction
+
+The launcher now loads on demand. It starts with focused search and supports `app:` and `action:` prefixes. Existing application results and ranked matching are preserved. The initial Tab reaches the shared power controls, and Shift+Tab from the first action returns to search. Logout, restart and shutdown require confirmation with Cancel focused. Outside click and Escape dismiss the palette. Sleep remains gated by VM recovery.
+
+Offscreen Qt tests verified search, explicit activation, selection, Escape, Tab and Shift+Tab, and confirmation through captured signals. The initial live deployment was rolled back when IPC was briefly unavailable. The retry waited for readiness and loaded automatically in the existing Quickshell process. Captures confirmed the centred launcher, focused input, power controls and existing System Controls on the VM display. Live physical input, click-away across outputs and actual power actions remain untested. Additional providers, adaptive ranking and retention decisions remain in scope.
+
+### Panel calendar
+
+The clock and launcher action open a themed, Monday-first month view on the selected display. The popup is loaded only while open. Offscreen tests covered keyboard navigation, mouse date selection, leap day and returning to today. Automatic reload kept the existing Quickshell process. Live captures confirmed the compact popup beneath the clock and the launcher still rendered. Physical input and placement across multiple outputs remain open. Calendar accounts, events and external providers are outside this month-view feature.
+
+### Panel system tray
+
+Quickshell now hosts StatusNotifier items in the panel. An empty tray shows a Tray button that opens a status popup. Active icons replace the button, passive items stay hidden, and items that need attention use the theme accent. It forwards activation, secondary clicks and scroll input to the application and uses Quickshell's native menu support for menu requests. The implementation uses the existing session bus and Quickshell modules.
+
+Offscreen tests covered button activation, menu-only items, keyboard menu access and horizontal and vertical scrolling. In the VM a temporary D-Bus item registered, rendered its icon, hid when passive, reappeared when active and disappeared when the fixture exited. The shell reloaded in the existing process. Real application menus, dense and narrow panel layouts, and multiple monitors remain open.
+
+### Everyday panel and quick settings
+
+Shared PipeWire, NetworkManager and BlueZ state feeds the panel and quick settings. The panel has an output meter with scroll to adjust, network and Bluetooth indicators, and an application icon. Quick settings holds Themes, Power and Notifications. On compact panels, the volume meter opens all settings. Tray overflow opens a scrollable tray view. Input/output selection, microphone mute, saved Wi-Fi selection and paired Bluetooth connections reuse the existing backends.
+
+Offscreen tests covered focus, compact layout, scrolling and device actions with mocked backends, including confirmation before switching or disabling active Wi-Fi. Live checks matched the panel's 60% volume to PipeWire, confirmed Ethernet and absent radio adapters, and verified that fullscreen hid and restored the panel. The initial rollout rolled back after a reload error. Removing the inline button type and applying components before the shell let the same Quickshell process load the batch. Actual narrow and multiple outputs, radio devices and multi-device routing remain open.
+
+On F40 at 1280×800 with workspace 1 empty and menus closed, 30-second system busy CPU was 0.198% before and 0.254% after. Quickshell and both Mango readers accrued zero CPU ticks in both samples. Quickshell PSS ended at 536.3 MiB before and 479.7 MiB after. These were short snapshots around a configuration reload and menu tests, so repeat measurements are needed to attribute the difference.
+
+### Launcher search providers
+
+The launcher includes workspace switching, shortcut lookup and basic arithmetic. Workspace results use Mango state for the current output. Shortcut search reads direct bindings from the main Mango configuration on demand and copies the chord on activation. Calculator input uses a bounded arithmetic parser. Results can be copied without involving a command interpreter.
+
+Offscreen tests covered result ranking and filtering, workspace activation, shortcut selection, calculator errors and keyboard navigation. The new launcher rendered after live reload. Five warm VM runs from an empty 1280×800 workspace showed a median 143 ms from sending launcher IPC to the first detected change in the search area, with a maximum of 146 ms. This measure includes process launch and screenshot polling. First usable frame, live keyboard activation, shortcut include files, indexed providers and adaptive ranking remain open.
+
+### Notification banners and Do Not Disturb
+
+The existing notification server now supplies transient banners with no keyboard focus. The Notifications centre has a manual Do Not Disturb toggle. The latest eligible notification replaces the banner. Fullscreen, a shell menu and Do Not Disturb suppress previews without emptying history. The banner clears when closed or expired, and suppressed banners are not replayed.
+
+Offscreen tests verified replacement, expiration and suppression. Live transient notifications appeared and expired while Foot retained focus. A quiet notification appeared in the centre without a banner, and fullscreen suppressed a banner without replay after exit. Quickshell reloaded in place. Manual Do Not Disturb resets on reload. Persistent searchable history, retention and exclusions, scheduled or profile-controlled Do Not Disturb, and multi-monitor policy remain open.
+
 | Wave and requirements | Parallel components and acceptance |
 |---|---|
 | 1 · Foundation (§1,12,15) | Close A–C findings. Prove offline TTY recovery and an independent fallback session, review Btrfs subvolumes and boot recovery, and test reconstruction in a separate approved VM. Verify session startup, portal registration and service prerequisites. Keep risky live operations blocked until recovery is proven. |

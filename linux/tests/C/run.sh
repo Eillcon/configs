@@ -43,3 +43,9 @@ sample=$(./sample.sh 1 "$$")
 [[ $(grep -c "^pid=$$ .*pss_KiB=[1-9]" <<< "$sample") == 2 ]]
 grep -q '^system_busy_pct=' <<< "$sample"
 echo 'Mango help, configured actions, synthetic snapshot replay and sampler passed'
+./core.sh
+QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tst_launcher.qml
+QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tst_calendar.qml
+QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tst_tray.qml
+QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tst_panel_status.qml
+QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tst_notifications.qml

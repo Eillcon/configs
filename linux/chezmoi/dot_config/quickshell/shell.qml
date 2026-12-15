@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import "Shortcuts.js" as Shortcuts
 
 ShellRoot {
     id: root
@@ -10,25 +11,21 @@ ShellRoot {
     readonly property string themeDir: configDir + "/themes"
     property var theme: ({ id: "pantheon", wallpaper: "wallpaper.webp", background: "#141414", surface: "#242424", foreground: "#e8e8e8", accent: "#c4c4c4", muted: "#929292", font: "Noto Sans", size: 10, radius: 2, padding: 10 })
     property string menu: ""
-    property string query: ""
     property var menuScreen: null
+    property string controlSection: "audio"
     readonly property int panelHeight: Math.max(30, theme.size * 2 + 10)
-    property var tags: ({})
-    property string title: ""
-    property string pendingPower: ""
     readonly property var catalog: Array.from(DesktopEntries.applications.values).map(app => ({
         app: app,
+        label: app.name,
         name: app.name.toLowerCase(),
         words: [app.name, app.id, app.genericName, ...app.keywords, app.comment].join(" ").toLowerCase()
     })).sort((a, b) => a.name.localeCompare(b.name))
-    readonly property var apps: {
-        const q = query.trim().toLowerCase();
-        const terms = q.split(/\s+/);
-        const rank = entry => entry.name === q ? 0 : entry.name.startsWith(q) ? 1 : entry.name.includes(q) ? 2 : 3;
-        const matches = catalog.filter(entry => terms.every(term => entry.words.includes(term)));
-        if (q) matches.sort((a, b) => rank(a) - rank(b));
-        return matches.map(entry => entry.app);
-    }
+    readonly property var launcherActions: [
+        { action: "controls", label: "System controls", name: "system controls", words: "system controls settings audio network bluetooth" },
+        { action: "notes", label: "Notifications", name: "notifications", words: "notifications history" },
+        { action: "themes", label: "Choose a theme", name: "choose a theme", words: "choose a theme wallpaper appearance" },
+        { action: "calendar", label: "Calendar", name: "calendar", words: "calendar date day month today" }
+    ]
 
     // Mouse clicks already identify their output. Resolve keyboard requests only
     // on multi-output desktops, without a persistent pointer watcher.
@@ -54,15 +51,35 @@ ShellRoot {
         }
     }
     function toggleMenu(name, output) {
-        pendingPower = "";
         const same = menu === name && (!output || output === menuScreen);
         menuScreen = output || Quickshell.screens[0];
         menu = same ? "" : name;
-        if (menu === "apps") {
-            query = "";
-            appList.currentIndex = 0;
-            appList.positionViewAtBeginning();
+    }
+    function runPower(action) {
+        switch (action) {
+        case "lock":
+            Quickshell.execDetached(["hyprlock", "--immediate-render", "--no-fade-in"]);
+            break;
+        case "logout":
+            dispatch("quit");
+            break;
+        case "reboot":
+        case "poweroff":
+            Quickshell.execDetached(["systemctl", action]);
+            break;
+        default:
+            return;
         }
+        menu = "";
+    }
+    function openControls(section, output) {
+        if (menu === "controls" && menuScreen === output && controlSection !== section) {
+            controlSection = section;
+            Qt.callLater(overlay.focusMenu);
+            return;
+        }
+        controlSection = section;
+        toggleMenu("controls", output);
     }
     function dispatch(action) {
         Quickshell.execDetached(["mmsg", "dispatch", action]);
@@ -100,39 +117,62 @@ ShellRoot {
         target: "desktop"
         function launcher(): void { root.openShortcut("apps"); }
         function notifications(): void { root.openShortcut("notes"); }
+        function setDoNotDisturb(enabled: bool): void { notificationPreview.quiet = enabled; }
+        function doNotDisturb(): bool { return notificationPreview.quiet; }
         function themes(): void { root.openShortcut("themes"); }
-        function controls(): void { root.openShortcut("controls"); }
+        function controls(): void {
+            if (root.menu !== "controls") root.controlSection = "audio";
+            root.openShortcut("controls");
+        }
+        function network(): void { root.controlSection = "network"; root.openShortcut("controls"); }
+        function bluetooth(): void { root.controlSection = "bluetooth"; root.openShortcut("controls"); }
+        function calendar(): void { root.openShortcut("calendar"); }
+        function tray(): void { root.openShortcut("tray"); }
         function reloadCompositor(): void { root.dispatch("reload_config"); }
     }
-    Process {
-        command: ["mmsg", "watch", "focusing-client"]
-        onExited: code => console.warn("Mango stream ended", command[2], code)
-        stderr: SplitParser { onRead: data => console.warn("Mango IPC", data) }
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                try { root.title = JSON.parse(data).title ?? ""; }
-                catch (error) { console.warn("Mango focus", error); }
-            }
+    MangoState { id: mango }
+    SystemState { id: systemState }
+    NotificationHistory {
+        id: notices
+        reading: root.menu === "notes"
+        onPreviewRequested: entry => {
+            root.previewScreen = Quickshell.screens.find(screen => screen.name === mango.focusedClient?.monitor)
+                ?? Quickshell.screens[0] ?? null;
+            notificationPreview.offer(entry);
+        }
+        onEntryRemoved: entry => {
+            if (notificationPreview.current === entry) notificationPreview.clear();
         }
     }
-    Process {
-        command: ["mmsg", "watch", "all-tags"]
-        onExited: code => console.warn("Mango stream ended", command[2], code)
-        stderr: SplitParser { onRead: data => console.warn("Mango IPC", data) }
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                try {
-                    const next = {};
-                    for (const output of JSON.parse(data).all_tags)
-                        next[output.monitor] = output.tags;
-                    root.tags = next;
-                } catch (error) { console.warn("Mango tags", error); }
-            }
+    property var previewScreen: null
+    NotificationPreview {
+        id: notificationPreview
+        allowed: mango.clientsReady && !!root.previewScreen && root.menu === "" && !mango.fullscreenOutputs.has(root.previewScreen.name)
+    }
+
+    PanelWindow {
+        id: bannerWindow
+        screen: root.previewScreen
+        visible: notificationPreview.current !== null
+        anchors { top: true; right: true }
+        margins { top: root.panelHeight + 6; right: 6 }
+        implicitWidth: Math.max(1, Math.min(375, (screen?.width ?? 395) - 20))
+        implicitHeight: banner.implicitHeight
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        WlrLayershell.namespace: "notification-banner"
+
+        NotificationBanner {
+            id: banner
+            anchors.fill: parent
+            theme: root.theme
+            entry: notificationPreview.current
+            onOpenRequested: root.toggleMenu("notes", bannerWindow.screen)
+            onHideRequested: notificationPreview.clear()
         }
     }
-    NotificationHistory { id: notices; reading: root.menu === "notes" }
 
     Variants {
         model: Quickshell.screens
@@ -161,7 +201,9 @@ ShellRoot {
             screen: modelData
             anchors { top: true; left: true; right: true }
             id: panel
+            visible: !mango.fullscreenOutputs.has(modelData.name)
             readonly property bool compact: width < 68 * root.theme.size
+            readonly property bool narrow: width < 50 * root.theme.size
             implicitHeight: root.panelHeight
             WlrLayershell.namespace: "theme-panel"
             color: root.theme.background
@@ -174,29 +216,29 @@ ShellRoot {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 2
-                    BarButton { theme: root.theme; label: "Apps"; selected: root.menu === "apps"; onClicked: root.toggleMenu("apps", panel.screen) }
+                    BarButton { theme: root.theme; label: "▦"; Accessible.name: qsTr("Applications"); selected: root.menu === "apps"; onClicked: root.toggleMenu("apps", panel.screen) }
                     Repeater {
-                        model: 9
+                        model: mango.visibleTags(panel.modelData.name)
                         delegate: BarButton {
+                            required property var modelData
                             theme: root.theme
-                            required property int index
-                            Layout.preferredWidth: panel.compact ? Math.max(19, root.theme.size * 2) : implicitWidth
-                            readonly property var tag: root.tags[panel.screen.name]?.[index]
-                            selected: tag?.is_active ?? false
-                            occupied: (tag?.client_count ?? 0) > 0
-                            label: String(index + 1)
-                            onClicked: root.dispatch("view," + (index + 1) + ",0")
+                            pill: true
+                            selected: modelData.is_active ?? false
+                            occupied: (modelData.client_count ?? 0) > 0
+                            label: String(modelData.index)
+                            onClicked: root.dispatch("view," + modelData.index + ",0")
                         }
                     }
                 }
-                Text {
+                BarButton {
                     id: centerClock
                     anchors.centerIn: parent
                     visible: x > leftGroup.width + 4 && x + width < rightGroup.x - 4
-                    text: Qt.formatDateTime(clock.date, panel.width < 860 ? "HH:mm" : "ddd d MMM  HH:mm")
-                    color: root.theme.foreground
-                    font.family: root.theme.font
-                    font.pointSize: root.theme.size
+                    theme: root.theme
+                    label: Qt.formatDateTime(clock.date, panel.width < 860 ? "HH:mm" : "ddd d MMM  HH:mm")
+                    selected: root.menu === "calendar" && root.menuScreen === panel.screen
+                    Accessible.name: qsTr("Calendar, %1").arg(label)
+                    onClicked: root.toggleMenu("calendar", panel.screen)
                 }
                 Text {
                     anchors.left: leftGroup.right
@@ -205,7 +247,7 @@ ShellRoot {
                     anchors.rightMargin: 8
                     anchors.verticalCenter: parent.verticalCenter
                     visible: centerClock.visible && width > 16
-                    text: root.title
+                    text: mango.focusedClient?.monitor === panel.modelData.name ? (mango.focusedClient.title ?? "") : ""
                     elide: Text.ElideRight
                     clip: true
                     color: root.theme.muted
@@ -218,10 +260,28 @@ ShellRoot {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 2
-                    BarButton { theme: root.theme; label: panel.compact ? "Theme" : root.theme.id.toUpperCase(); selected: root.menu === "themes"; onClicked: root.toggleMenu("themes", panel.screen) }
-                    BarButton { theme: root.theme; label: notices.unread ? "Notes " + notices.unread : "Notes"; selected: root.menu === "notes"; onClicked: root.toggleMenu("notes", panel.screen) }
-                    BarButton { theme: root.theme; label: panel.compact ? "Sys" : "System"; selected: root.menu === "controls"; onClicked: root.toggleMenu("controls", panel.screen) }
-                    BarButton { theme: root.theme; label: "Power"; selected: root.menu === "power"; onClicked: root.toggleMenu("power", panel.screen) }
+                    Tray {
+                        theme: root.theme
+                        menuWindow: panel
+                        showEmptyButton: true
+                        inlineLimit: panel.compact ? 1 : 3
+                        emptySelected: root.menu === "tray" && root.menuScreen === panel.screen
+                        onEmptyClicked: root.toggleMenu("tray", panel.screen)
+                    }
+                    PanelStatus {
+                        theme: root.theme
+                        system: systemState
+                        compact: panel.compact
+                        onRequested: section => root.openControls(section, panel.screen)
+                    }
+                    BarButton {
+                        theme: root.theme
+                        visible: !panel.narrow
+                        label: notificationPreview.quiet ? (notices.unread ? "DND " + notices.unread : "DND")
+                            : notices.unread ? "Notes " + notices.unread : "Notes"
+                        selected: root.menu === "notes"
+                        onClicked: root.toggleMenu("notes", panel.screen)
+                    }
                 }
             }
         }
@@ -230,12 +290,21 @@ ShellRoot {
         id: overlay
         screen: root.menuScreen ?? Quickshell.screens[0] ?? null
         visible: root.menu !== ""
-        anchors { top: true; right: root.menu !== "apps" }
-        margins { top: root.panelHeight + 6; right: 6 }
+        readonly property bool launcherOpen: root.menu === "apps"
+        readonly property bool calendarOpen: root.menu === "calendar"
+        readonly property bool clickAway: launcherOpen || calendarOpen
+        readonly property int popupHeight: Math.max(1, Math.min((screen?.height ?? 800) - root.panelHeight - 12,
+            root.menu === "themes" ? 218 : launcherOpen ? 400 : calendarOpen ? 276 : root.menu === "notes" ? 330
+            : root.menu === "controls" ? Math.max(118, Math.min(292, (controls.item?.implicitHeight ?? 100) + root.theme.padding * 2 + 34))
+            : root.menu === "tray" ? 118 : 180))
+        anchors { top: true; right: true; left: overlay.clickAway; bottom: overlay.clickAway }
+        margins { top: overlay.clickAway ? 0 : root.panelHeight + 6; right: overlay.clickAway ? 0 : 6 }
         implicitWidth: minWidth()
-        implicitHeight: Math.min((screen?.height ?? 800) - root.panelHeight - 12,
-            root.menu === "themes" ? 218 : root.menu === "apps" ? 400 : root.menu === "notes" ? 330 : root.menu === "controls" ? (controls.item?.implicitHeight ?? 130) + root.theme.padding * 2 + 40 : 180)
-        function minWidth() { return Math.min(root.menu === "themes" ? 640 : 480, screen ? screen.width - 20 : 480); }
+        implicitHeight: popupHeight
+        function minWidth() {
+            const preferred = root.menu === "themes" ? 640 : calendarOpen ? 344 : root.menu === "tray" ? 300 : 480;
+            return Math.max(1, Math.min(preferred, (screen?.width ?? preferred + 20) - 20));
+        }
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
@@ -243,100 +312,125 @@ ShellRoot {
         color: "transparent"
         function focusMenu() {
             if (!visible) return;
-            if (root.menu === "apps") search.forceActiveFocus();
+            if (launcherOpen) launcher.item?.focusSearch();
+            else if (calendarOpen) calendar.item?.forceActiveFocus();
+            else if (root.menu === "power") powerMenu.item?.focusFirst();
+            else if (root.menu === "controls") controls.item?.focusSection();
             else if (root.menu === "themes") themeTiles.focusTile(Math.max(0, themeTiles.model.indexOf(root.theme.id)));
             else frame.forceActiveFocus();
         }
         onVisibleChanged: if (visible) Qt.callLater(overlay.focusMenu)
+        MouseArea {
+            anchors.fill: parent
+            enabled: overlay.clickAway
+            onClicked: root.menu = ""
+        }
         Rectangle {
             id: frame
-            anchors.fill: parent
+            width: overlay.clickAway ? overlay.minWidth() : parent.width
+            height: overlay.clickAway ? Math.min(parent.height, overlay.popupHeight) : parent.height
+            x: overlay.clickAway ? (parent.width - width) / 2 : 0
+            y: overlay.launcherOpen ? Math.max(0, (parent.height - height) / 2)
+                : overlay.calendarOpen ? root.panelHeight + 6 : 0
             color: root.theme.background
             border.color: root.theme.accent
             border.width: 1
             radius: root.theme.radius
             focus: true
             Keys.onEscapePressed: root.menu = ""
+            MouseArea { anchors.fill: parent; enabled: overlay.clickAway }
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: root.theme.padding
                 spacing: 8
                 RowLayout {
+                    visible: !overlay.clickAway
                     Layout.fillWidth: true
-                    Text { Layout.fillWidth: true; text: ({apps:"Applications", themes:"Themes", controls:"System", notes:"Notifications", power:"Power"})[root.menu] || ""; color: root.theme.accent; font.family: root.theme.font; font.pointSize: root.theme.size + 2 }
+                    Text { Layout.fillWidth: true; text: ({ themes:"Themes", controls:"System", notes:"Notifications", power:"Power", tray:"System tray"})[root.menu] || ""; color: root.theme.accent; font.family: root.theme.font; font.pointSize: root.theme.size + 2 }
                     BarButton { theme: root.theme; label: "Close"; onClicked: root.menu = "" }
                 }
-                Rectangle {
-                    visible: root.menu === "apps"
-                    Layout.fillWidth: true
-                    implicitHeight: 34
-                    color: root.theme.surface
-                    radius: root.theme.radius
-                    TextInput {
-                        id: search
-                        anchors.fill: parent
-                        anchors.margins: 7
-                        color: root.theme.foreground
-                        font.family: root.theme.font
-                        font.pointSize: root.theme.size
-                        text: root.query
-                        clip: true
-                        onTextEdited: { root.query = text; appList.currentIndex = appList.count ? 0 : -1; }
-                        Keys.onDownPressed: appList.currentIndex = Math.min(appList.count - 1, appList.currentIndex + 1)
-                        Keys.onUpPressed: appList.currentIndex = Math.max(0, appList.currentIndex - 1)
-                        onAccepted: root.launch(root.apps[appList.currentIndex])
-                        Keys.onPressed: event => {
-                            if (event.key !== Qt.Key_PageUp && event.key !== Qt.Key_PageDown) return;
-                            const step = Math.max(1, Math.floor(appList.height / 30));
-                            const next = appList.currentIndex + (event.key === Qt.Key_PageUp ? -step : step);
-                            appList.currentIndex = Math.min(appList.count - 1, Math.max(0, next));
-                            event.accepted = true;
-                        }
-                        Keys.onEscapePressed: root.menu = ""
-                    }
-                    Text { anchors.left: search.left; anchors.verticalCenter: search.verticalCenter; visible: !search.text; text: "Search installed applications…"; color: root.theme.muted; font.family: root.theme.font; font.pointSize: root.theme.size }
-                }
-                ListView {
-                    id: appList
-                    visible: root.menu === "apps"
+                Loader {
+                    active: root.menu === "tray"
+                    visible: active
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    clip: true
-                    model: root.apps
-                    highlightMoveDuration: 0
-                    Text {
-                        anchors.centerIn: parent
-                        visible: !appList.count
-                        text: "No matching applications"
-                        font.family: root.theme.font
-                        font.pointSize: root.theme.size
-                        color: root.theme.muted
-                    }
-                    currentIndex: 0
-                    delegate: Rectangle {
-                        id: appRow
-                        required property var modelData
-                        required property int index
-                        width: appList.width
-                        height: 30
-                        color: appList.currentIndex === index || appMouse.containsMouse ? root.theme.surface : "transparent"
-                        Rectangle {
-                            width: 3
-                            height: parent.height
-                            visible: appList.currentIndex === appRow.index
-                            color: root.theme.accent
+                    sourceComponent: ColumnLayout {
+                        Flickable {
+                            Layout.fillWidth: true
+                            implicitHeight: popupTray.implicitHeight
+                            visible: popupTray.activeItems.length > 0
+                            clip: true
+                            contentWidth: popupTray.implicitWidth
+                            contentHeight: height
+                            boundsBehavior: Flickable.StopAtBounds
+                            Tray { id: popupTray; theme: root.theme; menuWindow: overlay }
                         }
                         Text {
-                            anchors { left: parent.left; right: parent.right; margins: 10; verticalCenter: parent.verticalCenter }
-                            text: appRow.modelData.name
-                            elide: Text.ElideRight
-                            color: root.theme.foreground
+                            Layout.fillWidth: true
+                            visible: popupTray.activeItems.length === 0
+                            text: qsTr("No active tray icons. Icons appear when an application publishes one.")
+                            wrapMode: Text.WordWrap
+                            color: root.theme.muted
                             font.family: root.theme.font
                             font.pointSize: root.theme.size
-                            textFormat: Text.PlainText
                         }
-                        MouseArea { id: appMouse; anchors.fill: parent; hoverEnabled: true; onClicked: root.launch(appRow.modelData) }
+                        Item { Layout.fillHeight: true }
                     }
+                }
+                Loader {
+                    id: launcher
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: active
+                    active: overlay.launcherOpen
+                    onLoaded: Qt.callLater(overlay.focusMenu)
+                    sourceComponent: Launcher {
+                        theme: root.theme
+                        applications: root.catalog
+                        actions: root.launcherActions
+                        shortcuts: bindings.entries
+                        workspaces: {
+                            const tags = mango.tagsByOutput[overlay.screen?.name] ?? [];
+                            return tags.map(tag => {
+                                const label = qsTr("Workspace %1").arg(tag.index);
+                                return {
+                                    label, name: label.toLowerCase(), words: label.toLowerCase(),
+                                    workspace: tag.index,
+                                    detail: tag.is_active ? qsTr("Active") : tag.client_count ? qsTr("Occupied") : qsTr("Empty")
+                                };
+                            });
+                        }
+                        FileView {
+                            id: bindings
+                            path: root.configDir + "/mango/config.conf"
+                            watchChanges: true
+                            property var entries: []
+                            onFileChanged: reload()
+                            onLoaded: entries = Shortcuts.readBindings(text())
+                        }
+                        onChosen: result => {
+                            if (result.app) root.launch(result.app);
+                            else if (typeof result.copy === "string") {
+                                Quickshell.clipboardText = result.copy;
+                                root.menu = "";
+                            } else if (Number.isInteger(result.workspace) && result.workspace > 0) {
+                                root.dispatch("view," + result.workspace + ",0");
+                                root.menu = "";
+                            } else if (result.action === "controls") root.openControls("audio", root.menuScreen);
+                            else root.toggleMenu(result.action, root.menuScreen);
+                        }
+                        onDismissed: root.menu = ""
+                        onPowerRequested: action => root.runPower(action)
+                    }
+                }
+                Loader {
+                    id: calendar
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: active
+                    active: overlay.calendarOpen
+                    onLoaded: Qt.callLater(overlay.focusMenu)
+                    sourceComponent: CalendarPopup { theme: root.theme; today: clock.date }
                 }
                 RowLayout {
                     visible: root.menu === "themes"
@@ -384,7 +478,21 @@ ShellRoot {
                     active: root.menu === "controls"
                     visible: root.menu === "controls"
                     id: controls
-                    sourceComponent: SystemControls { theme: root.theme }
+                    onLoaded: Qt.callLater(overlay.focusMenu)
+                    sourceComponent: SystemControls {
+                        theme: root.theme
+                        system: systemState
+                        section: root.controlSection
+                        onSectionRequested: section => root.controlSection = section
+                        onMenuRequested: name => root.toggleMenu(name, root.menuScreen)
+                    }
+                }
+                BarButton {
+                    theme: root.theme
+                    visible: root.menu === "notes"
+                    label: notificationPreview.quiet ? qsTr("Do Not Disturb on") : qsTr("Do Not Disturb off")
+                    selected: notificationPreview.quiet
+                    onClicked: notificationPreview.quiet = !notificationPreview.quiet
                 }
                 NotificationList {
                     visible: root.menu === "notes"
@@ -399,19 +507,15 @@ ShellRoot {
                     label: "Clear history"
                     onClicked: notices.clear()
                 }
-                ColumnLayout {
-                    visible: root.menu === "power"
+                Loader {
+                    id: powerMenu
+                    active: root.menu === "power"
+                    visible: active
                     Layout.fillWidth: true
-                    BarButton { theme: root.theme; label: "Lock"; onClicked: { root.menu = ""; Quickshell.execDetached(["hyprlock", "--immediate-render", "--no-fade-in"]); } }
-                    RowLayout {
-                        BarButton { theme: root.theme; label: "Restart"; onClicked: root.pendingPower = "reboot" }
-                        BarButton { theme: root.theme; label: "Shut down"; onClicked: root.pendingPower = "poweroff" }
-                    }
-                    RowLayout {
-                        visible: root.pendingPower !== ""
-                        Text { text: "Confirm " + root.pendingPower + "?"; color: root.theme.foreground; font.family: root.theme.font; font.pointSize: root.theme.size }
-                        BarButton { theme: root.theme; label: "Confirm"; onClicked: { let action = root.pendingPower; root.pendingPower = ""; root.menu = ""; Quickshell.execDetached(["systemctl", action]); } }
-                        BarButton { theme: root.theme; label: "Cancel"; onClicked: root.pendingPower = "" }
+                    onLoaded: Qt.callLater(overlay.focusMenu)
+                    sourceComponent: PowerActions {
+                        theme: root.theme
+                        onRequested: action => root.runPower(action)
                     }
                 }
                 Item { Layout.fillHeight: true; visible: root.menu === "power" }

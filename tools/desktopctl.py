@@ -285,6 +285,9 @@ def install(apply=False, config_only=False):
         path = Path(tmp) / "config.toml"
         path.write_bytes(files[CFG / "noctalia/config.toml"])
         run("noctalia", "config", "validate", str(path))
+        mango_path = Path(tmp) / "mango.conf"
+        mango_path.write_bytes(files[CFG / "mango/config.conf"])
+        run("mango", "-c", str(mango_path), "-p")
     deploy(files)
     print("Config deployed. Start Mango from a clean login/TTY; verify lock and native templates.")
     print("No services, display manager, passwords, kernel or existing applications were removed.")

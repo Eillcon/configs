@@ -37,6 +37,11 @@ class DesktopTests(unittest.TestCase):
             for entry in mod.get("deploy", []):
                 base = m.CFG if entry["base"] == "config" else m.HOME
                 self.assertIn(base / entry["target"], files)
+    def test_mango_current_keys(self):
+        text = (m.ROOT / "linux/compositors/mango/config.conf").read_text()
+        keys = {line.split("=", 1)[0] for line in text.splitlines() if "=" in line}
+        self.assertTrue({"gap_inner_horizontal", "gap_inner_vertical", "gap_outer_horizontal", "gap_outer_vertical", "border_px"} <= keys)
+        self.assertFalse({"gappih", "gappiv", "gappoh", "gappov", "borderpx"} & keys)
     def test_pinned_plugins(self):
         native, _ = m.packages()
         self.assertIn("gcc", native)

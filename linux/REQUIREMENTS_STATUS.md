@@ -16,7 +16,7 @@ Against Desktop_Design_Requirements.md, including the visual design examples. So
 | Gaming | Steam/exported provider shortcuts/manual games; GameMode/MangoHud/FPS presets | Provider discovery, global running-game optimisation and overlay control, controller status, physical gaming/encoder validation; remove replay, controller test/visualisation and custom per-game editor |
 | Phone | Removed from requirements | Source cleanup only; no integration development or acceptance requirement |
 | Maintenance | Basic diagnostics, native package workflows, checkpoint/diff, config restore, manual snapshot request, committed config export, personal backup utility | Safe update scheduling/retention, system rollback, real external backup and storage/bootloader configuration; remove graphical package and advanced storage pages |
-| Input | Provisional shortcuts, configurable modifier groups, searchable reference, raw editor, chord recording and clipboard draft import/export | Final keyboard scheme, native modal/contextual shortcuts, game whitelist, physical remapping backend |
+| Input | Provisional shortcuts, configurable modifier groups, searchable reference, raw editor, chord recording and clipboard draft import/export | Approved keymap live validation, native modal/contextual shortcuts, game whitelist, physical remapping backend |
 | Power & devices | Guarded suspend, optional UPower battery and brightnessctl controls | Physical resume, monitor DDC, device/transfer lifecycle |
 | Terminal & apps | Existing Foot/Starship/Fastfetch and central theme adapters | Full custom ASCII/animated artwork editor and unsupported app appearance |
 | Acceptance | Existing regression suite plus new source tests | Current revision's complete VM regression, live rendering, all feature checks, measurements, physical NVIDIA and 180 Hz testing |
@@ -59,4 +59,12 @@ No physical input remapper, display manager, new backup daemon or mandatory depe
 
 ## Approved scope reduction — 16 December 2026
 
-The 15 exclusions in section 19 of Desktop_Design_Requirements.md supersede earlier coverage and backlog statements. Existing code has not been removed in this documentation revision. Cleanup must remove obsolete runtime processing, UI and shortcut routes, tests and exclusive dependencies while retaining shared functionality; verify the result in the VM. Removed features are not acceptance blockers. The final keyboard scheme remains unapproved.
+The 15 exclusions in section 19 of Desktop_Design_Requirements.md supersede earlier coverage and backlog statements. Existing code has not been removed in this documentation revision. Cleanup must remove obsolete runtime processing, UI and shortcut routes, tests and exclusive dependencies while retaining shared functionality; verify the result in the VM. Removed features are not acceptance blockers. The final Super/Alt scheme is now approved; live validation remains required.
+
+## Approved shortcut consolidation — 16 December 2026
+
+The Super/Alt keymap is documented in KEYMAP.md. Arrow focus/move/resize, both workspace move behaviours, direct visual window overview, numbered layout selection with reorder/hide/save, and the requested desktop actions are implemented at source level. No cycling or dedicated gaming-overlay chord. Provisional testing shortcuts are removed; use the launcher. Retained optional Alt+Space VM fallback and recovery/volume/gesture bindings. Live Mango/QML checks remain required, including Super tap, lock, multi-output layout selection and game shortcut inhibition (not implemented). The fifteen approved feature exclusions still require source cleanup.
+
+## Keymap recovery reintroduction
+
+The VM's complete baseline test suite passed at 0ee512e after recovering corrupted Git objects and empty working files. Reintroduced the approved source changes with the C test script rebuilt from that baseline, explicit chord regression tests and an offscreen layout-selector smoke test. The source check confirms unique chords and existing IPC targets. No native compositor patch, feature-removal work, or physical-host change is included. The new VM suite and live session remain unverified.

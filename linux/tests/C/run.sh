@@ -20,12 +20,17 @@ awk -F= '
     END { exit !(count == 1 && !invalid) }
 ' "$config" || { echo "Expected one positive tag_num setting" >&2; exit 1; }
 grep -q '^bind=.*toggleworkspaceoverview,all$' "$config"
-grep -q '^bind=.*switch_layout$' "$config"
+grep -q '^bind=.*spawn,quickshell ipc call desktop layouts$' "$config"
+if grep -Eq '^bind=.*,(switch_layout|overcircle)(,|$)' "$config"; then
+    echo 'Unexpected cycling binding' >&2
+    exit 1
+fi
+python -B test_keymap.py "$config"
 grep -q '^bind=.*restore_minimized$' "$config"
 
 # Parse only. Recognition does not prove overview scope or rendered results.
 mango -p -c <(printf 'var=test_leader,SUPER+CTRL\nbind=${test_leader},u,toggleoverview\n')
-for action in toggleoverview toggleworkspaceoverview,all setlayout,monocle restore_minimized; do
+for action in toggleoverview toggleworkspaceoverview,all setlayout,monocle restore_minimized tagsilent,2,0 togglefloating togglefullscreen togglemaximizescreen minimized; do
     mango -p -c <(printf 'bind=SUPER,u,%s\n' "$action")
 done
 if mango -p -c <(echo 'bind=SUPER,u,invalid_test_command') >/dev/null 2>&1; then
@@ -68,3 +73,4 @@ QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tst_tray.qml
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tst_panel_status.qml
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tst_notifications.qml
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tst_notification_list.qml
+QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tst_layout_selector.qml

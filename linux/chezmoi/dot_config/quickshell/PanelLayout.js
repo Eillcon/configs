@@ -36,7 +36,7 @@ function widgetAction(settings, widget, fallback) {
 // A placement key identifies a layer surface whose anchors never change.
 function popupPlacement(menu, section, bottom) {
     if (!menu) return "";
-    if (["apps","themes","tools"].includes(menu) || (menu === "controls" && section === "display")) return "center";
+    if (["apps","themes","tools","layouts","shortcuts"].includes(menu) || (menu === "controls" && section === "display")) return "center";
     const edge = bottom ? "bottom" : "top";
     if (menu === "calendar") return edge + "-left";
     if (menu === "media" || menu === "privacy") return edge + "-center";

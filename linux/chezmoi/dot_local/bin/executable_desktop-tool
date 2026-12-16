@@ -683,10 +683,14 @@ def action(kind, args):
         return session_state(args[0])
     elif kind == "clipboard-copy-image":
         return copy_image()
+    elif kind == "layout-order-save":
+        order=validate_layout_order(json.loads(args[0]))
+        cfg.setdefault("workspace",{})["layoutOrder"]=order
+        return preferences_save(json.dumps(cfg))
     elif kind == "layout":
         if args[0] not in ("monocle","tile","scroller","dwindle","spiral","deck","grid","center_tile","vertical_tile","vertical_scroller"):
             raise ValueError("Unsupported layout name")
-        run("mmsg","dispatch","setlayout,"+args[0])
+        mango_dispatch("setlayout,"+args[0])
     elif kind == "overview":
         if args[0] not in ("toggleoverview","toggleworkspaceoverview,all"):
             raise ValueError("Unknown overview")
@@ -930,6 +934,12 @@ def recording(kind):
     run("systemd-run","--user","--unit=configs-screen-capture","--collect","--property=Type=exec","--property=KillSignal=SIGINT","--property=TimeoutStopSec=25s",*env,*cmd,timeout=10)
     return "Capture requested. Select the source in the portal; check status before recording."
 
+def validate_layout_order(order):
+    supported={"tile","grid","monocle","scroller","vertical_tile","center_tile","deck","vertical_scroller"}
+    if not isinstance(order,list) or not order or len(order)>len(supported) or any(not isinstance(v,str) or v not in supported for v in order) or len(set(order))!=len(order):
+        raise ValueError("Choose unique supported layouts in numbered order")
+    return order
+
 def preferences_save(payload):
     new=json.loads(payload)
     if not isinstance(new,dict) or not isinstance(new.get("panel"),dict) or not isinstance(new.get("search"),dict):
@@ -952,6 +962,11 @@ def preferences_save(payload):
             value=rule.get(key,0)
             if type(value) is not int or not 0<=value<=86400000:
                 raise ValueError("Invalid rule delay/cooldown")
+    workspace=new.get("workspace",{})
+    if not isinstance(workspace,dict):
+        raise ValueError("Expected workspace settings object")
+    if "layoutOrder" in workspace:
+        validate_layout_order(workspace["layoutOrder"])
     panel=new["panel"]
     if type(panel.get("autoHide",False)) is not bool:
         raise ValueError("Panel autoHide must be boolean")

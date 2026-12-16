@@ -19,7 +19,7 @@ Priority order when requirements conflict: reliability, performance, workflow ef
 
 - Minimal top panel, pill-based visual grouping; retain date/time, Wi-Fi, Bluetooth, graphical volume bar and system tray. Remove Apps text (optional launcher icon), theme name and redundant dedicated power/system buttons. Active window title optional. Hide panel during fullscreen applications and games.
 - Date/time left, workspaces centered, activity indicators, tray, quick settings and notifications right, in separate floating groups. Launcher icon and window title hidden by default.
-- Nine configured workspaces, accessible with Super+1–9 and Alt+1–9; default four visible workspace pills; active pill elongated in theme accent; distinguish occupied and empty. Additional workspaces appear dynamically. Configurable indicators may combine numbers, icons and names, with pills as default.
+- Nine configured workspaces, accessible with Super+1–9 (switch), Alt+1–9 (move and follow), Alt+Shift+1–9 (move without following); default four visible workspace pills; active pill elongated in theme accent; distinguish occupied and empty. Additional workspaces appear dynamically. Configurable indicators may combine numbers, icons and names, with pills as default.
 - Network and Bluetooth indicators distinguish connected, disconnected and disabled; open device/network selection. Volume scroll adjusts output; expose input/output selection and mute/microphone status. Tray supports application icons; collapsible tray is an optional design candidate.
 - Date/time opens calendar. Provide contextual media, notification centre, CPU/RAM/GPU/VRAM/temperature/storage, clipboard, capture, laptop battery and keyboard-layout information through popups or dedicated widgets, not permanent clutter.
 - Quick settings contain network, Bluetooth, audio and supported display controls only. Themes, notifications, tools and power remain separate; power actions are accessible through the launcher. Popups dismiss through Escape or outside click, without visible close buttons.
@@ -30,7 +30,7 @@ Priority order when requirements conflict: reliability, performance, workflow ef
 
 - Hybrid allocation: permanent workspaces plus dynamically created temporary ones. Preserve the four-pill default and distinguish occupancy.
 - Separate shortcuts for workspace-grid overview and current-workspace window overview. Keyboard and mouse selection, switching and moving windows.
-- Independently selectable window layouts per workspace; expose supported tiling/floating arrangements without replacing compositor capabilities unnecessarily.
+- Independently selectable layouts per workspace using Super+Shift+Tab: numbered visual previews, direct number or mouse selection, graphical reorder/hide and saved order. Floating is a window state, not a separate layout.
 - Workspace presets: manual definitions, save current arrangement and automatic session restoration. Restore supported applications, workspace assignments and layout; do not promise recovery of unsaved application state or terminate applications silently.
 - Configurable workspace indicator combinations and smooth lightweight transitions. Preserve per-monitor behaviour and validate compositor support for restoration and layout changes.
 
@@ -106,7 +106,7 @@ Phone integration and desktop controller visualisation are no longer requirement
 
 ## 13. Keyboard shortcuts and navigation
 
-- Primary desktop modifier intentionally unassigned; final keymap requires approval. HJKL directional navigation. Central shortcut definitions generate compositor/shell bindings and searchable reference.
+- Approved Super/Alt split with arrow-key navigation for now. Super controls desktop/workspaces; Alt controls windows; Shift modifies actions and Ctrl is primarily reserved for application shortcuts. Central bindings and searchable reference. See KEYMAP.md for exact approved chords. No cycle-layout or cycle-window bindings.
 - Direct shortcuts plus optional modal controls; simultaneous chords and sequential bindings. Advanced contextual bindings for global, application, workspace and functional-profile contexts. Gaming permits only explicitly whitelisted desktop shortcuts.
 - Advanced visual shortcut editor with key recording, conflict detection, multiple bindings, reset, custom commands, import/export and raw editing. Reference generated from active definitions; launcher integration and contextual hints.
 - Full keyboard and mouse operation with keyboard-first workflows. Visible focus, predictable navigation, Tab/Shift+Tab, directional keys, Enter, Escape, Ctrl+F, Ctrl+A, Space and Home/End where appropriate. Preserve conventional application shortcuts.
@@ -149,7 +149,7 @@ Test performance and reliability throughout. Maintain architecture, installation
 ## 18. Open technical decisions and limitations
 
 - Shell framework and consistent custom language stack; inspect existing native theme engine and repository first.
-- Primary desktop modifier and exact keymap; final panel geometry and visual layouts.
+- Final panel geometry, visual layouts, live keymap validation and future compact-keyboard adjustments.
 - MangoWC/Wayland support for layouts, session restoration, contextual shortcuts, remapping, background layers, portals, capture and VRR.
 - Notification and manual capture backend choices; NVIDIA hardware encoding.
 - Unsupported app theming properties and reload requirements.
@@ -161,3 +161,7 @@ These are implementation decisions or capability checks, not permission to omit 
 ## 19. Approved scope reductions — 16 December 2026
 
 Removed from required functionality: phone integration; advanced audio DSP and equalisation; Pomodoro timer; visual automation editor; advanced screenshot annotation; synced lyrics; controller testing interface; advanced colour picker; desktop controller visualisation; animated wallpapers; automatic theme scheduling; advanced storage and duplicate-file analysis; graphical package manager; instant replay recording; advanced per-game configuration. These are exclusions, not deferred migration blockers. Remove obsolete implementation, UI routes, dedicated shortcuts, tests and exclusive dependencies in a separately validated cleanup. Preserve shared backends and retained functionality. Do not delete personal data or uninstall packages from a live machine as part of source cleanup.
+
+### 16 December shortcut decision
+
+The approved keymap in KEYMAP.md supersedes provisional direct-access chords. No dedicated performance-overlay shortcut or additional overlay work is requested for this batch. Keep other utilities launcher-accessible. Gaming-specific shortcut inhibition remains a separate capability decision, not verified or enabled by the keymap.

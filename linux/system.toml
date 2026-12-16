@@ -5,4 +5,4 @@ shell = "noctalia"
 kernel = "host"
 login_manager = "host"
 [packages.arch]
-required = ["mangowm", "noctalia", "git", "chezmoi", "python", "pipewire", "pipewire-pulse", "wireplumber", "networkmanager", "bluez", "bluez-utils", "upower", "xdg-utils", "xdg-desktop-portal", "xdg-desktop-portal-wlr", "xdg-desktop-portal-gtk", "ttf-jetbrains-mono-nerd", "hicolor-icon-theme", "gnome-keyring", "libnotify"]
+required = ["mangowm", "noctalia", "git", "chezmoi", "pipewire", "pipewire-pulse", "wireplumber", "networkmanager", "bluez", "bluez-utils", "upower", "xdg-utils", "xdg-desktop-portal", "xdg-desktop-portal-wlr", "xdg-desktop-portal-gtk", "ttf-jetbrains-mono-nerd", "hicolor-icon-theme", "gnome-keyring", "libnotify"]

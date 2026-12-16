@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname -- "$0")/common.sh"
+require_chezmoi
+workspace
+load_selection
+role_command() {
+    local role=$1 name rows
+    name=${ROLES[$role]:-}
+    [[ -n $name ]] || die "No app selected for $role"
+    rows=$(toml "$ROOT/apps/$name/module.toml" '{{ printf "%s|%t" $m.application.command $m.application.terminal }}')
+    IFS='|' read -r COMMAND TERMINAL <<< "$rows"
+    [[ $COMMAND =~ ^[a-zA-Z0-9][a-zA-Z0-9_.+-]*$ && $TERMINAL =~ ^(true|false)$ ]] || die "Invalid app command: $name"
+}
+launch() {
+    local role=$1 command terminal
+    shift
+    role_command "$role"
+    command=$COMMAND
+    terminal=$TERMINAL
+    if [[ $terminal == true ]]; then
+        role_command terminal
+        "$COMMAND" -e "$command" "$@"
+    elif [[ $role == terminal && $# == 0 && -n ${ROLES[shell]:-} ]]; then
+        role_command shell
+        "$command" -e "$COMMAND"
+    else
+        "$command" "$@"
+    fi
+}
+actions() {
+    printf '%s\n' 'Open settings' 'Open control centre' 'Choose wallpaper' 'Open clipboard' 'Lock session' 'Volume up' 'Volume down' 'Mute audio'
+}
+case ${1:-} in
+    app) shift; [[ $# -ge 1 ]] || die 'Usage: desktopctl app ROLE'; launch "$@" ;;
+    projects)
+        for file in "$ROOT"/linux/workspaces/*.toml; do
+            [[ -f $file && ${file##*/} != example.toml ]] || continue
+            name=${file##*/}; printf '%s\n' "${name%.toml}"
+        done ;;
+    project)
+        [[ $# == 2 ]] && name_ok "$2" || die 'Usage: desktopctl project NAME'
+        rows=$(toml "$ROOT/linux/workspaces/$2.toml" '{{ printf "tag|%v\nlayout|%s\ndirectory|%s\n" $m.tag $m.layout $m.directory }}{{ range $m.roles }}{{ printf "role|%s\n" . }}{{ end }}{{ range $m.urls }}{{ printf "url|%s\n" . }}{{ end }}')
+        tag= layout= directory=
+        roles=() urls=()
+        while IFS='|' read -r key val; do
+            case $key in
+                tag) tag=$val ;; layout) layout=$val ;; directory) directory=$val ;;
+                role) name_ok "$val" || die 'Invalid preset role'; roles+=("$val") ;;
+                url) [[ $val == https://* || $val == http://* ]] || die 'Invalid preset URL'; urls+=("$val") ;;
+            esac
+        done <<< "$rows"
+        [[ $tag =~ ^[1-9]$ && $layout =~ ^(tile|scroller|grid|deck|monocle|dwindle)$ ]] || die 'Invalid preset tag/layout'
+        safe_relative "$directory" || die 'Invalid project path'
+        directory=$(realpath -e "$HOME/Projects/$directory")
+        [[ -d $directory && $directory == "$HOME/Projects/"* ]] || die 'Invalid project path'
+        for role in "${roles[@]}"; do role_command "$role"; command -v "$COMMAND" >/dev/null || die "Missing $COMMAND"; done
+        mmsg dispatch "view,$tag,0"
+        mmsg dispatch "setlayout,$layout"
+        cd "$directory"
+        # Spawn separate invocations; each owns its own temporary manifest context.
+        for role in "${roles[@]}"; do
+            case $role in
+                editor) "$ROOT/tools/desktopctl" app editor "$directory" & ;;
+                browser) "$ROOT/tools/desktopctl" app browser "${urls[@]}" & ;;
+                *) "$ROOT/tools/desktopctl" app "$role" & ;;
+            esac
+        done ;;
+    actions) actions ;;
+    action)
+        shift
+        case "$*" in
+            'Open settings') noctalia msg settings-toggle ;;
+            'Open control centre') noctalia msg panel-toggle control-center ;;
+            'Choose wallpaper') noctalia msg panel-toggle wallpaper ;;
+            'Open clipboard') noctalia msg panel-toggle clipboard ;;
+            'Lock session') noctalia msg session lock ;;
+            'Volume up') noctalia msg volume-up ;;
+            'Volume down') noctalia msg volume-down ;;
+            'Mute audio') noctalia msg volume-mute ;;
+            *) die 'Unknown action' ;;
+        esac ;;
+    *) die 'Usage: desktopctl app|project|projects|action|actions' ;;
+esac

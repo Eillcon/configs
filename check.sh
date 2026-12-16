@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "$0")"
-bash -n install.sh sync.sh check.sh
-python3 -m unittest discover -s tests -v
-python3 tools/desktopctl.py check
+for file in install.sh sync.sh check.sh tools/*.sh tools/desktopctl tests/*.sh; do bash -n "$file"; done
+./tests/source-check.sh

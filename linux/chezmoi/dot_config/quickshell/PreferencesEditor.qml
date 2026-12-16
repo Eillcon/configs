@@ -50,7 +50,6 @@ ColumnLayout {
     }
     Label {text:"Auto-hide reveals the panel at its screen edge without reserving desktop space."}
     RowLayout {
-        C.CheckBox {text:"Floating groups";checked:preferences.panel.floatingGroups!==false;onToggled:editor.editPanel("floatingGroups",checked)}
         C.CheckBox {text:"Launcher icon";checked:preferences.panel.showLauncher!==false;onToggled:editor.editPanel("showLauncher",checked)}
         C.CheckBox {text:"Window title";checked:preferences.panel.showTitle!==false;onToggled:editor.editPanel("showTitle",checked)}
     }

@@ -52,7 +52,6 @@
     "autoHide": false,
     "autoHideDelayMs": 350,
     "actions": {},
-    "floatingGroups": true,
     "groupPadding": 6
   },
   "search": {

@@ -383,97 +383,71 @@ ShellRoot {
     }
     Variants {
         model:Quickshell.screens
-        PanelWindow {
-            required property var modelData
+        Scope {
             id:panel
-            screen:modelData
-            anchors {top:!root.panelBottom;bottom:root.panelBottom;left:panel.fullWidth;right:panel.fullWidth}
-            readonly property int desiredWidth: PanelLayout.panelWidth(screen?.width ?? 1, prefs.panel.widthPercent)
-            readonly property bool fullWidth: desiredWidth >= (screen?.width ?? 1)
+            required property var modelData
+            readonly property var screen: modelData
+            readonly property int width: PanelLayout.panelWidth(screen?.width ?? 1, prefs.panel.widthPercent)
             readonly property bool autoHide: prefs.panel.autoHide === true
             readonly property bool menuHere: root.menu !== "" && root.menuScreen === screen
-            readonly property bool expanded: !autoHide || pointer.hovered || menuHere || hideDelay.running
-            implicitWidth: desiredWidth
-            exclusionMode: autoHide ? ExclusionMode.Ignore : ExclusionMode.Auto
-            WlrLayershell.layer: autoHide ? WlrLayer.Overlay : WlrLayer.Top
-            visible:desktopActivity.effects.panelVisible!==false && (prefs.panel.hideFullscreen===false || !mango.fullscreenOutputs.has(modelData.name))
+            readonly property bool visible: desktopActivity.effects.panelVisible!==false && (prefs.panel.hideFullscreen===false || !mango.fullscreenOutputs.has(modelData.name))
                 && (!Array.isArray(prefs.panel.outputs) || !prefs.panel.outputs.length || prefs.panel.outputs.includes(modelData.name))
             readonly property bool compact:width<68*root.theme.size
             readonly property bool narrow:width<50*root.theme.size
+            readonly property int inset: Math.round((screen.width-width)/2)+Math.max(0,Math.min(24,Number(prefs.panel.padding??8)))
+            readonly property int groupPadding: Math.max(0,Math.min(12,Number(prefs.panel.groupPadding??6)))
+            readonly property bool expanded: !autoHide || edgePointer.hovered || leftBubble.hovered || centerBubble.hovered || rightBubble.hovered || menuHere || hideDelay.running
             readonly property var widgets:({clock:clockWidget,launcher:prefs.panel.showLauncher!==false?launcherWidget:null,workspaces:workspaceWidget,title:prefs.panel.showTitle!==false&&!compact&&mango.focusedClient?.monitor===modelData.name&&!!mango.focusedClient?.title?titleWidget:null,island:islandWidget,tray:prefs.panel.showTray!==false?trayWidget:null,status:prefs.panel.showStatus!==false?statusWidget:null,notes:prefs.panel.showNotes!==false&&!narrow?notesWidget:null})
-            implicitHeight: expanded ? root.panelHeight : 3
-            WlrLayershell.namespace:"theme-panel"
-            color:"transparent"
-            HoverHandler {
-                id: pointer
-                onHoveredChanged: {
-                    if (hovered) hideDelay.stop();
-                    else if (panel.autoHide) hideDelay.restart();
-                }
+            Timer { id:hideDelay; interval:PanelLayout.hideDelay(prefs.panel.autoHideDelayMs); repeat:false }
+            function hoverChanged(hovered) { if(hovered) hideDelay.stop(); else if(autoHide) hideDelay.restart(); }
+            onMenuHereChanged: if(!menuHere && autoHide) hideDelay.restart()
+            // A transparent, unblurred surface reserves space or provides the reveal edge.
+            PanelWindow {
+                screen:panel.screen
+                anchors {top:!root.panelBottom;bottom:root.panelBottom;left:true;right:true}
+                implicitHeight:panel.autoHide?3:root.panelHeight
+                visible:panel.visible
+                exclusionMode:panel.autoHide?ExclusionMode.Ignore:ExclusionMode.Auto
+                WlrLayershell.layer:panel.autoHide?WlrLayer.Overlay:WlrLayer.Top
+                WlrLayershell.namespace:"theme-panel-reserve"
+                color:"transparent"
+                mask:Region { width:panel.autoHide?panel.screen.width:0; height:panel.autoHide?3:0 }
+                HoverHandler { id:edgePointer; onHoveredChanged:panel.hoverChanged(hovered) }
             }
-            Timer {
-                id: hideDelay
-                interval: PanelLayout.hideDelay(prefs.panel.autoHideDelayMs)
-                repeat: false
-            }
-            onMenuHereChanged: {
-                if (!menuHere && autoHide && !pointer.hovered) hideDelay.restart();
-            }
-            Rectangle {
-                id:panelSurface
-                anchors.centerIn:parent
-                width:parent.width
-                height:parent.height
-                visible:panel.expanded
-                property color base:root.theme.background
-                readonly property bool floatingGroups: prefs.panel.floatingGroups !== false
-                readonly property color groupColor: Qt.rgba(base.r,base.g,base.b,root.backgroundOpacity)
-                readonly property int groupPadding: Math.max(0,Math.min(12,Number(prefs.panel.groupPadding??6)))
-                color: floatingGroups ? "transparent" : groupColor
-                radius:Math.max(0,Math.min(height/2,Number(prefs.panel.radius??0)))
-                Item {
-                    id:panelContent
+            component Bubble: PanelWindow {
+                id:bubble
+                required property string zone
+                property alias hovered: pointer.hovered
+                property alias contentWidth: strip.implicitWidth
+                screen:panel.screen
+                anchors {top:!root.panelBottom;bottom:root.panelBottom;left:bubble.zone==="left";right:bubble.zone==="right"}
+                margins {left:bubble.zone==="left"?panel.inset:0;right:bubble.zone==="right"?panel.inset:0;top:root.panelBottom?0:2;bottom:root.panelBottom?2:0}
+                implicitWidth:Math.max(1,Math.ceil(strip.implicitWidth+2*panel.groupPadding))
+                implicitHeight:Math.max(1,root.panelHeight-4)
+                visible:panel.visible && panel.expanded && strip.implicitWidth>0 && (zone!=="center" || panel.width/2 > implicitWidth/2+Math.max(leftBubble.implicitWidth,rightBubble.implicitWidth)+8)
+                exclusionMode:ExclusionMode.Ignore
+                WlrLayershell.layer:WlrLayer.Overlay
+                WlrLayershell.namespace:"theme-panel-"+zone
+                color:"transparent"
+                HoverHandler {id:pointer;onHoveredChanged:panel.hoverChanged(hovered)}
+                Rectangle {
                     anchors.fill:parent
-                    anchors.leftMargin:Math.max(0,Math.min(24,Number(prefs.panel.padding??8))) + (panelSurface.floatingGroups ? panelSurface.groupPadding : 0)
-                    anchors.rightMargin:anchors.leftMargin
-                    Rectangle {
-                        visible: panelSurface.floatingGroups && leftGroup.width > 0
-                        x: leftGroup.x - panelSurface.groupPadding
-                        width: leftGroup.width + 2 * panelSurface.groupPadding
-                        height: Math.min(parent.height - 4, Math.max(28,leftGroup.height + 6))
-                        anchors.verticalCenter: parent.verticalCenter
-                        radius: Math.min(height/2,Number(prefs.panel.radius??16))
-                        color: panelSurface.groupColor
-                    }
-                    Rectangle {
-                        visible: panelSurface.floatingGroups && rightGroup.width > 0
-                        x: rightGroup.x - panelSurface.groupPadding
-                        width: rightGroup.width + 2 * panelSurface.groupPadding
-                        height: Math.min(parent.height - 4, Math.max(28,rightGroup.height + 6))
-                        anchors.verticalCenter: parent.verticalCenter
-                        radius: Math.min(height/2,Number(prefs.panel.radius??16))
-                        color: panelSurface.groupColor
-                    }
-                    Rectangle {
-                        visible: panelSurface.floatingGroups && centerGroup.width > 0 && centerGroup.opacity > 0
-                        x: centerGroup.x - panelSurface.groupPadding
-                        width: centerGroup.width + 2 * panelSurface.groupPadding
-                        height: Math.min(parent.height - 4, Math.max(28,centerGroup.height + 6))
-                        anchors.verticalCenter: parent.verticalCenter
-                        radius: Math.max(0,Math.min(height/2,Number(prefs.panel.radius??16)))
-                        color: panelSurface.groupColor
-                    }
-                    PanelStrip {id:leftGroup;anchors.left:parent.left;anchors.verticalCenter:parent.verticalCenter;widgets:root.panelGroups.left;components:panel.widgets;zone:"left";spacing:Number(prefs.panel.spacing??4)}
-                    PanelStrip {id:rightGroup;anchors.right:parent.right;anchors.verticalCenter:parent.verticalCenter;widgets:root.panelGroups.right;components:panel.widgets;zone:"right";spacing:Number(prefs.panel.spacing??4)}
+                    radius:Math.max(0,Math.min(height/2,Number(prefs.panel.radius??16)))
+                    color:root.translucentBackground
                     PanelStrip {
-                        id:centerGroup
+                        id:strip
                         anchors.centerIn:parent
-                        widgets:root.panelGroups.center;components:panel.widgets;zone:"center";spacing:Number(prefs.panel.spacing??4)
-                        opacity:x>=leftGroup.width+panelSurface.groupPadding+4 && x+width<=rightGroup.x-panelSurface.groupPadding-4?1:0
-                        enabled:opacity>0
+                        widgets:root.panelGroups[bubble.zone]
+                        components:panel.widgets
+                        zone:bubble.zone
+                        spacing:Number(prefs.panel.spacing??4)
+                        panelWindow:bubble
                     }
                 }
             }
+            Bubble {id:leftBubble;zone:"left"}
+            Bubble {id:centerBubble;zone:"center"}
+            Bubble {id:rightBubble;zone:"right"}
             Component {
                 id:clockWidget
                 BarButton {
@@ -506,7 +480,7 @@ ShellRoot {
             Component {
                 id:titleWidget
                 Item {
-                    implicitWidth:Math.min(160,Math.max(40,panelSurface.width*.10))
+                    implicitWidth:Math.min(160,Math.max(40,panel.width*.10))
                     implicitHeight:caption.implicitHeight
                     TapHandler { onTapped: root.panelAction("title","tool-workspace",panel.screen) }
                     Text {id:caption;anchors.fill:parent;text:mango.focusedClient?.monitor===panel.modelData.name?(mango.focusedClient.title??""):"";elide:Text.ElideRight;clip:true;color:root.theme.muted;font.family:root.theme.font;font.pointSize:root.theme.size;textFormat:Text.PlainText;verticalAlignment:Text.AlignVCenter}
@@ -517,7 +491,7 @@ ShellRoot {
                 ActivityIsland {
                     theme:root.theme;settings:Object.assign({},root.islandSettings,{showClock:!root.panelGroups.left.concat(root.panelGroups.center,root.panelGroups.right).includes("clock") && root.islandSettings.showClock!==false})
                     idleLabel:Qt.formatDateTime(clock.date,String(settings.dateFormat??(panel.width<860?"HH:mm":"ddd d MMM  HH:mm")))
-                    availableWidth:parent?.widgetZone==="center"?Math.max(0,2*Math.min(panelContent.width/2-leftGroup.width-8,rightGroup.x-panelContent.width/2-8)):Math.max(0,Math.min(panelContent.width*.20,panelContent.width/2-centerGroup.width/2-220))
+                    availableWidth:Math.max(0,Math.min(panel.width*.20,panel.width/2-centerBubble.implicitWidth/2-220))
                     activities:panel.visible?root.islandActivities(panel.screen):[]
                     visible:availableWidth>=52&&shown.length>0
                     onRequested:action=>root.openIsland(action,panel.screen)
@@ -525,7 +499,7 @@ ShellRoot {
             }
             Component {
                 id:trayWidget
-                Tray {visible:prefs.panel.showTray!==false;theme:root.theme;menuWindow:panel;showEmptyButton:true;inlineLimit:panel.compact?1:3;emptySelected:root.menu==="tray"&&root.menuScreen===panel.screen;onEmptyClicked:root.toggleMenu("tray",panel.screen)}
+                Tray {visible:prefs.panel.showTray!==false;theme:root.theme;menuWindow:parent?.panelWindow ?? rightBubble;showEmptyButton:true;inlineLimit:panel.compact?1:3;emptySelected:root.menu==="tray"&&root.menuScreen===panel.screen;onEmptyClicked:root.toggleMenu("tray",panel.screen)}
             }
             Component {
                 id:statusWidget
@@ -541,21 +515,42 @@ ShellRoot {
             }
         }
     }
+    // Separate transparent click-away layer; never blur this full-screen surface.
+    PanelWindow {
+        screen:root.menuScreen ?? Quickshell.screens[0] ?? null
+        visible:root.menu !== ""
+        anchors {top:true;bottom:true;left:true;right:true}
+        exclusionMode:ExclusionMode.Ignore
+        WlrLayershell.layer:WlrLayer.Top
+        WlrLayershell.keyboardFocus:WlrKeyboardFocus.None
+        WlrLayershell.namespace:"theme-click-away"
+        color:"transparent"
+        MouseArea {anchors.fill:parent;onClicked:root.menu=""}
+    }
     PanelWindow {
         id: overlay
         screen: root.menuScreen ?? Quickshell.screens[0] ?? null
         visible: root.menu !== ""
         readonly property bool launcherOpen: root.menu === "apps"
         readonly property bool calendarOpen: root.menu === "calendar"
-        readonly property bool clickAway: true
         readonly property bool centered: launcherOpen || root.menu === "themes" || root.menu === "tools" || (root.menu === "controls" && root.controlSection === "display")
         readonly property bool topCentered: root.menu === "media" || root.menu==="privacy"
         readonly property int popupHeight: Math.max(1, Math.min((screen?.height ?? 800) - root.panelHeight - 12,
             root.menu === "themes" ? 440 : launcherOpen ? 430 : calendarOpen ? 276 : root.menu === "media" ? 300 : root.menu === "privacy" ? 320 : root.menu === "notes" ? 410
             : root.menu === "controls" ? Math.max(118, Math.min(root.controlSection === "display" ? 660 : 292, (controls.item?.implicitHeight ?? 100) + root.theme.padding * 2 + 34))
             : root.menu === "tools" ? 720 : root.menu === "tray" ? 118 : 180))
-        anchors { top: true; right: true; left: overlay.clickAway; bottom: overlay.clickAway }
-        margins { top: overlay.clickAway ? 0 : root.panelHeight + 6; right: overlay.clickAway ? 0 : 6 }
+        anchors {
+            top:!overlay.centered && !root.panelBottom
+            bottom:!overlay.centered && root.panelBottom
+            left:overlay.calendarOpen
+            right:!overlay.calendarOpen && !overlay.centered && !overlay.topCentered
+        }
+        margins {
+            top:!overlay.centered && !root.panelBottom ? root.panelHeight+8 : 0
+            bottom:!overlay.centered && root.panelBottom ? root.panelHeight+8 : 0
+            left:overlay.calendarOpen?10:0
+            right:!overlay.calendarOpen && !overlay.centered && !overlay.topCentered?10:0
+        }
         implicitWidth: minWidth()
         implicitHeight: popupHeight
         function minWidth() {
@@ -578,24 +573,15 @@ ShellRoot {
             else frame.forceActiveFocus();
         }
         onVisibleChanged: if (visible) Qt.callLater(overlay.focusMenu)
-        MouseArea {
-            anchors.fill: parent
-            enabled: overlay.clickAway
-            onClicked: root.menu = ""
-        }
         Rectangle {
             id: frame
-            width: overlay.clickAway ? overlay.minWidth() : parent.width
-            height: overlay.clickAway ? Math.min(parent.height, overlay.popupHeight) : parent.height
-            x: overlay.calendarOpen ? 10 : overlay.centered || overlay.topCentered ? (parent.width-width)/2 : Math.max(0,parent.width-width-10)
-            y: overlay.centered ? Math.max(root.panelBottom?6:root.panelHeight+6,(parent.height-height)/2) : root.panelBottom?Math.max(0,parent.height-height-root.panelHeight-8):root.panelHeight+8
+            anchors.fill:parent
             color: root.translucentBackground
             border.color: root.theme.muted
             border.width: 1
             radius: Math.max(0,Math.min(28,Number(prefs.panel.popupRadius ?? 14)))
             focus: true
             Keys.onEscapePressed: root.menu = ""
-            MouseArea { anchors.fill: parent; enabled: overlay.clickAway }
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: Math.max(8,Math.min(24,Number(prefs.panel.popupPadding ?? 16)))

@@ -40,6 +40,6 @@ If any step fails, do not deploy or migrate. Keep the full error output and fix 
 
 ## Technical limits and decisions
 
-Panel group and popup backgrounds now inherit the same generated `effects.background_opacity` as Foot. Layer blur remains disabled pending bounded layer-surface or compositor blur-region support: enabling it on the current full-screen click-away overlay or edge-wide panel can blur transparent areas. Terminal blur is unchanged. The exported `blurEnabled` setting is available for that integration.
+Panel group and popup backgrounds now inherit the same generated `effects.background_opacity` as Foot. Candidate implementation separates the three panel groups and menu into bounded layer surfaces, with unblurred wallpaper, reservation/reveal and click-away surfaces. Global layer blur follows the shared theme. Solid-bar mode is removed in favour of separate groups. Rounded-corner clipping, layer ordering, auto-hide, tray popup anchoring and live GPU cost remain to be validated. Per-app overrides are not yet implemented.
 
 No DSP stack, physical input remapper, display manager, new backup daemon or mandatory dependencies were selected without approval. The repository contains optional backend integrations and explicit native workflows rather than simulated functionality. Some of the requested features cannot be considered complete until these decisions and hardware checks are made. The branch is not migration-ready.

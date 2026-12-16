@@ -37,6 +37,7 @@ for key, direction, resize in (("Left","left","-50,+0"),("Right","right","+50,+0
     check(window+"+CTRL",key,"resizewin,"+resize)
 for key, action in (("q","killclient"),("f","togglefloating"),("m","togglemaximizescreen"),("n","minimized"),("Tab","toggleoverview")):
     check(window,key,action)
+check(desktop,"q","killclient")
 check(window+"+SHIFT","f","togglefullscreen")
 check(window+"+SHIFT","n","restore_minimized")
 check(desktop,"Tab","toggleworkspaceoverview,all")

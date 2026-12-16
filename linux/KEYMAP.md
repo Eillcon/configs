@@ -9,7 +9,7 @@ Super handles desktop/workspaces; Alt handles individual windows. Arrow keys are
 | Alt + arrows | Focus |
 | Alt + Shift + arrows | Move |
 | Alt + Ctrl + arrows | Resize (native Mango resize behaviour) |
-| Alt + Q | Close |
+| Alt + Q / Super + Q | Close |
 | Alt + F | Toggle floating |
 | Alt + Shift + F | Toggle fullscreen |
 | Alt + M | Maximise |

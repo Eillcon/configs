@@ -19,7 +19,11 @@ alias tree='eza --tree'
 
 # System
 alias c='clear'
-alias ff='fastfetch'
+if (( $+commands[fastfetch] )); then
+    alias ff='fastfetch'
+else
+    alias ff='uname -srmo'
+fi
 alias hostname='cat /proc/sys/kernel/hostname'
 alias ports='ss -tuln'
 
@@ -56,8 +60,16 @@ alias cmcd='cd "$(chezmoi source-path)"'
 
 # System information
 alias mem='free -h'
-alias disk='duf'
-alias usage='dust'
+if (( $+commands[duf] )); then
+    alias disk='duf'
+else
+    alias disk='df -h'
+fi
+if (( $+commands[dust] )); then
+    alias usage='dust'
+else
+    alias usage='du -h -d 1'
+fi
 
 # File operations
 alias mkdir='mkdir -p'

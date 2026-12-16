@@ -90,3 +90,7 @@ Reduced screenshot annotation to crop, arrow, text and opaque exported redaction
 ## Application theming adapters
 
 Shared C engine now renders GTK3 and GTK4/libadwaita CSS, Qt6ct 22-role palette and Chromium/Brave theme manifest in the existing rollback transaction. App theme export uses the same templates. GTK imports and Qt/Brave selection are explicit; no application settings/profile overwrite or mandatory new dependency. Yazi/Zed opt-in generation retained. Added validation of generated palette formats and rollback coverage. Actual rendering, selection contrast, live reload behavior, Qt platform theme and login-manager integration remain unverified; see APP_THEMING.md. This is not migration approval.
+
+## Dependency audit preparation
+
+Classified all 33 current declared prerequisites by primary role in DEPENDENCY_AUDIT.md. Added a read-only audit script for live inventory, services, optional backends, retired paths, dangling links and resources; native fallbacks for three optional shell aliases. No prerequisite was removed and no installed package or service changed. Fresh VM output and complete regression suite remain required before deciding removals or performance targets.

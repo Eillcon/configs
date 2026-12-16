@@ -6,6 +6,7 @@ if (( $# > 1 )) || [[ $# == 1 && $1 != --all ]]; then
     echo 'Usage: ./check.sh [--all]' >&2
     exit 2
 fi
+bash -n audit-dependencies.sh
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 export HOME="$tmp" XDG_CONFIG_HOME="$tmp/.config" XDG_STATE_HOME="$tmp/.local/state" XDG_CACHE_HOME="$tmp/.cache"

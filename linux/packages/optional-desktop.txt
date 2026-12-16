@@ -10,3 +10,7 @@
 # Laptop brightness: brightnessctl; battery: upower (enable power.battery in desktop.json)
 # Per-stream audio routing: libpulse (pactl); uses existing PipeWire-Pulse server
 # Native capture annotation: imagemagick (same optional dependency as palette extraction), suitable installed font
+
+# Optional Qt6 widget theme selector: qt6ct (see APP_THEMING.md)
+# Screen sharing: xdg-desktop-portal-wlr (verify backend selection)
+# Shell convenience tools: fastfetch duf dust (native fallbacks available)

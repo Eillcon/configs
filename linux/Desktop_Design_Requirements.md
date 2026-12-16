@@ -29,7 +29,7 @@ Priority order when requirements conflict: reliability, performance, workflow ef
 ## 3. Workspaces and window management
 
 - Hybrid allocation: permanent workspaces plus dynamically created temporary ones. Preserve the four-pill default and distinguish occupancy.
-- Separate shortcuts for workspace-grid overview and current-workspace window overview. Keyboard and mouse selection, switching and moving windows.
+- Separate shortcuts for workspace-grid overview and current-workspace window overview. Keyboard and mouse selection, switching and moving windows. After Super+Tab opens the workspace overview, release Super and press 1–9 to immediately select that workspace and close the overview; number keys remain ordinary input elsewhere.
 - Independently selectable layouts per workspace using Super+Shift+Tab: numbered visual previews, direct number or mouse selection, graphical reorder/hide and saved order. Floating is a window state, not a separate layout.
 - Workspace presets: manual definitions, save current arrangement and automatic session restoration. Restore supported applications, workspace assignments and layout; do not promise recovery of unsaved application state or terminate applications silently.
 - Configurable workspace indicator combinations and smooth lightweight transitions. Preserve per-monitor behaviour and validate compositor support for restoration and layout changes.

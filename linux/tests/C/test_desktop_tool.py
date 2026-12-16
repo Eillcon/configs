@@ -78,21 +78,23 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(d.shortcut_conflicts(text.replace("SUPER+CTRL","ALT")), {})
     def test_conflicts(self):
         self.assertEqual(d.shortcut_conflicts('bind=CTRL+ALT,a,spawn,foot\nbind=alt+ctrl,A,quit'),{'bind:alt+ctrl:a':['spawn','quit']})
-    def test_package_name(self):
-        self.assertEqual(d.package_name("linux-cachyos"),"linux-cachyos")
-        for name in ("--noconfirm","-Sy","foo bar","/tmp/pkg"):
-            with self.assertRaises(ValueError): d.package_name(name)
-    def test_storage_no_symlink_or_double_count(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root=Path(tmp)
-            (root/"a").write_bytes(b"x"*4096)
-            (root/"link").symlink_to("/etc")
-            import os
-            os.link(root/"a",root/"hard")
-            sizes,large,count,complete=d.scan_storage(root)
-            self.assertTrue(complete)
-            self.assertEqual(sum(sizes.values()),(root/"a").stat().st_blocks*512)
-            self.assertNotIn("link",sizes)
+    def test_basic_annotation_only(self):
+        for kind in ("rect","ellipse","line","pen","highlight","number","blur"):
+            with self.assertRaises(ValueError):
+                d.annotation_command(100,100,[{"kind":kind,"a":[0,0],"b":[1,1]}])
+        for kind in ("arrow","crop","redact","text"):
+            self.assertTrue(d.annotation_command(100,100,[{"kind":kind,"a":[0,0],"b":[0.5,0.5],"text":"Test"}]))
+    def test_basic_storage(self):
+        import shutil
+        with patch.object(d.shutil,"disk_usage",return_value=shutil._ntuple_diskusage(2**30,2**29,2**29)):
+            rows=d.storage_rows()
+            self.assertEqual(len(rows),3)
+            self.assertTrue(all("0.5 GiB free" in r["detail"] for r in rows))
+    def test_removed_management_actions(self):
+        with patch.object(d,"config",return_value={}), patch.object(d,"run") as run:
+            for kind in ("package-info","package-search","package-install","package-remove","package-upgrade","storage-scan"):
+                with self.assertRaises(ValueError): d.action(kind,[])
+            run.assert_not_called()
     def test_global_game_launch(self):
         game={"id":"example","argv":["example-game"],"extraArgs":["obsolete"],"environment":{"OLD":"1"}}
         with patch.object(d,"games",return_value=[game]), patch.object(d,"config",return_value={"gaming":{"gamemode":True}}), patch.object(d,"spawn") as spawn:

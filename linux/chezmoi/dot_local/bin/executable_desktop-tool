@@ -231,7 +231,7 @@ def annotation_command(width,height,operations):
         if not isinstance(op,dict):
             raise ValueError("Invalid annotation")
         kind=op.get("kind")
-        if kind not in ("arrow","rect","ellipse","line","pen","highlight","text","number","blur","redact","crop"):
+        if kind not in ("arrow","text","redact","crop"):
             raise ValueError("Unsupported annotation tool")
         colour=op.get("colour","#ff5555")
         if not re.fullmatch(r"#[0-9a-fA-F]{6}",str(colour)):
@@ -245,44 +245,26 @@ def annotation_command(width,height,operations):
         if kind=="crop":
             crops.append(region(a,b))
             continue
-        if kind=="blur":
-            command+=["-region",region(a,b),"-blur","0x12","+region"]
-            continue
         if kind=="redact":
             redactions+=["-fill","#000000","-stroke","none","+antialias","-draw",f"rectangle {x},{y} {X},{Y}"]
             continue
-        if kind in ("text","number"):
+        if kind=="text":
             text=str(op.get("text",""))[:100]
             # Restrict image-language escapes and indirect file references.
             if not text or any(c in text for c in ("@","%","\\","\n","\r","\0")):
                 raise ValueError("Annotation text cannot contain @, %, backslash or line breaks")
-            if kind=="number" and not re.fullmatch(r"[0-9]{1,3}",text):
-                raise ValueError("Invalid numbered marker")
             command+=["-font","DejaVu-Sans","-pointsize",str(max(14,weight*5)),"-fill",colour,"-stroke","none",
                       "-gravity","NorthWest","-annotate",f"+{a[0]}+{a[1]}",text]
             continue
         command+=["-fill","none","-stroke",colour,"-strokewidth",str(weight)]
-        if kind=="rect":
-            draw=f"rectangle {x},{y} {X},{Y}"
-        elif kind=="ellipse":
-            draw=f"ellipse {(x+X)//2},{(y+Y)//2} {max(1,(X-x)//2)},{max(1,(Y-y)//2)} 0,360"
-        elif kind=="highlight":
-            command+=["-fill",colour+"55","-stroke","none"]
-            draw=f"rectangle {x},{y} {X},{Y}"
-        elif kind=="pen":
-            points=op.get("points",[])
-            if not isinstance(points,list) or not 2<=len(points)<=512:
-                raise ValueError("Invalid freehand points")
-            draw="polyline "+" ".join(f"{u},{v}" for u,v in map(pt,points))
-        else:
-            draw=f"line {a[0]},{a[1]} {b[0]},{b[1]}"
-            if kind=="arrow" and a!=b:
-                angle=math.atan2(b[1]-a[1],b[0]-a[0])
-                size=max(10,weight*5)
-                for offset in (-.55,.55):
-                    ex=round(b[0]-size*math.cos(angle+offset))
-                    ey=round(b[1]-size*math.sin(angle+offset))
-                    draw+=f" line {b[0]},{b[1]} {ex},{ey}"
+        draw=f"line {a[0]},{a[1]} {b[0]},{b[1]}"
+        if a!=b:
+            angle=math.atan2(b[1]-a[1],b[0]-a[0])
+            size=max(10,weight*5)
+            for offset in (-.55,.55):
+                ex=round(b[0]-size*math.cos(angle+offset))
+                ey=round(b[1]-size*math.sin(angle+offset))
+                draw+=f" line {b[0]},{b[1]} {ex},{ey}"
         command+=["-draw",draw]
     command+=redactions
     if len(crops)>1:
@@ -367,12 +349,6 @@ def controllers():
                 data.append(row(p.name,capacity+"% · external battery (device attribution not guaranteed)"))
     return data
 
-def packages(q):
-    if not q:
-        return [row("Explicit packages","Run a package-name search"),row("Orphans",run("pacman","-Qdtq",check=False)[:2000] or "None")]
-    out = run("pacman","-Qs","--",q,check=False)
-    return [row(line.strip(), "Installed package") for line in out.splitlines() if line.startswith("local/")][:80]
-
 def list_page(page, query=""):
     if page == "games":
         return [row(g["name"],g.get("provider","Custom"),"game",[g["id"]]) for g in games()]
@@ -380,8 +356,6 @@ def list_page(page, query=""):
         return capture_rows()
     if page == "system":
         return diagnostics()
-    if page == "packages":
-        return packages(query)
     if page == "storage":
         return storage_rows()
     if page == "recovery":
@@ -437,12 +411,10 @@ def action(kind, args):
         return capture(args[0],args[1] if len(args)>1 else "")
     elif kind == "annotate-export":
         return export_annotation(args[0],json.loads(args[1]))
-    elif kind in ("capture-open","annotate","ocr","capture-copy"):
+    elif kind in ("capture-open","ocr","capture-copy"):
         p = str(rooted(args[0] if args else latest_capture(),[capture_dir()]))
         if kind == "capture-open":
             spawn(["xdg-open",p])
-        elif kind == "annotate":
-            spawn(["swappy","-f",p])
         elif kind == "capture-copy":
             if not shutil.which("wl-copy"):
                 raise ValueError("Optional backend not installed: wl-copy")
@@ -459,10 +431,7 @@ def action(kind, args):
         colour = run("hyprpicker",timeout=120).strip()
         if re.fullmatch(r"#[0-9a-fA-F]{6}",colour):
             run("wl-copy",data=colour.encode())
-            rgb=[int(colour[i:i+2],16) for i in (1,3,5)]
-            import colorsys
-            h,l,s=colorsys.rgb_to_hls(*(v/255 for v in rgb))
-            return f"{colour.upper()}\nrgb({rgb[0]}, {rgb[1]}, {rgb[2]})\nhsl({h*360:.0f}, {s*100:.0f}%, {l*100:.0f}%)"
+            return colour.upper()
         return "Colour selection cancelled"
     elif kind == "theme-apply":
         if not re.fullmatch(r"[A-Za-z0-9_-]+",args[0]): raise ValueError("Invalid theme ID")
@@ -525,18 +494,8 @@ def action(kind, args):
         return run("journalctl","-b","--no-pager","-p","warning","-n","60",timeout=10)
     elif kind == "services":
         return run("systemctl","--failed","--no-pager",check=False)
-    elif kind == "package-info":
-        if not re.fullmatch(r"[a-zA-Z0-9@._+-]+",args[0]):
-            raise ValueError("Invalid package name")
-        return run("pacman","-Si","--",args[0])
     elif kind == "updates":
         return check_updates()
-    elif kind in ("package-search","package-explicit","package-history","package-dependencies","package-installed-info","package-orphans","package-cache-preview"):
-        return package_report(kind,args)
-    elif kind in ("package-install","package-remove","package-upgrade"):
-        return package_change(kind,args)
-    elif kind == "storage-scan":
-        return storage_report(args[0])
     elif kind == "recovery-diff":
         return recovery_diff(args[0] if args else "")
     elif kind == "recovery-checkpoint":
@@ -953,11 +912,6 @@ def shortcut_save(text):
         raise
     return "Config validated and reloaded. Review and commit manually."
 
-def package_name(name):
-    if not isinstance(name,str) or not re.fullmatch(r"[a-zA-Z0-9@._+][a-zA-Z0-9@._+-]{0,127}",name):
-        raise ValueError("Enter one package name, not options")
-    return name
-
 def check_updates():
     if not shutil.which("checkupdates"):
         raise ValueError("Optional pacman-contrib checkupdates not installed")
@@ -968,99 +922,16 @@ def check_updates():
         raise ValueError(result.stderr.decode(errors="replace").strip() or "Update query failed")
     return result.stdout.decode(errors="replace")[:30000]
 
-def package_report(kind,args):
-    if kind=="package-search":
-        query=args[0].strip()
-        if not query or len(query)>128:
-            raise ValueError("Enter a package search term")
-        return run("pacman","-Ss","--",query,check=False)[:30000] or "No matches"
-    if kind=="package-explicit":
-        return run("pacman","-Qe")[:30000]
-    if kind=="package-history":
-        return run("tail","-n","100","/var/log/pacman.log")[:30000]
-    if kind=="package-orphans":
-        return run("pacman","-Qdt",check=False)[:30000] or "No orphan packages reported"
-    if kind=="package-cache-preview":
-        return run("paccache","-d","-k","3",timeout=20)[:30000]
-    name=package_name(args[0])
-    if kind=="package-installed-info":
-        return run("pacman","-Qi","--",name)
-    return run("pactree",name,timeout=15)[:30000]
-
-def package_change(kind,args):
-    # Only explicit activation. Native sudo and pacman confirmations retained.
-    if kind=="package-upgrade":
-        if not shutil.which("snapper"):
-            raise ValueError("Configure and verify a Snapper root snapshot first. Full upgrade remains available manually.")
-        cmd=["sh","-c",'sudo snapper -c root create --description "Before desktop upgrade" && sudo pacman -Syu; printf "\nPress Enter to close"; read -r _']
-    else:
-        name=package_name(args[0])
-        operation="-S" if kind=="package-install" else "-R"
-        cmd=["sudo","pacman",operation,"--",name]
-    spawn(["foot","--",*cmd])
-    return "Opened native transaction in Foot. Review before authorising; no success assumed."
-
-def storage_roots():
-    roots={"Home":HOME,"Package cache":Path("/var/cache/pacman/pkg"),
-           "Steam":HOME/".local/share/Steam","Lutris":HOME/".local/share/lutris",
-           "Captures":capture_dir(),"Recordings":Path(config().get("recording",{}).get("directory","~/Videos/Captures")).expanduser()}
-    return {k:v for k,v in roots.items() if v.is_dir() and not v.is_symlink()}
-
 def storage_rows():
-    return [row(name,str(path),"storage-scan",[name]) for name,path in storage_roots().items()]
-
-def scan_storage(path, limit=40000, seconds=4):
-    """Bounded same-filesystem scan; do not follow symlinks or count hardlinks twice."""
-    root=Path(path)
-    device=root.stat().st_dev
-    deadline=time.monotonic()+seconds
-    seen=set()
-    sizes={}
-    large=[]
-    count=0
-    stack=[(root,None)]
-    while stack and count<limit and time.monotonic()<deadline:
-        directory,group=stack.pop()
+    """Report filesystem capacity without recursive scans."""
+    data=[]
+    for label,path in (("Root",Path("/")),("Home",HOME),("Package cache",Path("/var/cache/pacman/pkg"))):
         try:
-            with os.scandir(directory) as entries:
-                for e in entries:
-                    if count>=limit or time.monotonic()>=deadline:
-                        return sizes,large,count,False
-                    count+=1
-                    try:
-                        info=e.stat(follow_symlinks=False)
-                        if e.is_symlink() or info.st_dev!=device:
-                            continue
-                        top=group or e.name
-                        if e.is_dir(follow_symlinks=False):
-                            stack.append((Path(e.path),top))
-                        elif e.is_file(follow_symlinks=False):
-                            key=(info.st_dev,info.st_ino)
-                            if info.st_nlink>1 and key in seen:
-                                continue
-                            if info.st_nlink>1:
-                                seen.add(key)
-                            n=info.st_blocks*512
-                            sizes[top]=sizes.get(top,0)+n
-                            if n>=64*1024*1024:
-                                large.append((n,e.path))
-                                large=sorted(large,reverse=True)[:20]
-                    except OSError:
-                        continue
+            disk=shutil.disk_usage(path)
         except OSError:
             continue
-    return sizes,large,count,not stack
-
-def storage_report(name):
-    path=storage_roots().get(name)
-    if path is None:
-        raise ValueError("Choose a listed storage root")
-    sizes,large,count,complete=scan_storage(path)
-    lines=[str(path),f"Scanned {count} entries; "+("scan ended" if complete else "bounded partial scan"),
-           "Allocated bytes, not recoverable space; Btrfs shared extents can overlap."]
-    lines += [f"{size/2**20:10.1f} MiB  {entry}" for entry,size in sorted(sizes.items(),key=lambda p:p[1],reverse=True)[:25]]
-    lines += ["Large files:"]+[f"{n/2**20:.1f} MiB  {p}" for n,p in sorted(large,reverse=True)]
-    return "\n".join(lines)
+        data.append(row(label,f"{path} · {disk.used/2**30:.1f} / {disk.total/2**30:.1f} GiB used · {disk.free/2**30:.1f} GiB free"))
+    return data
 
 def recovery_rows():
     return [row("Repository changes","Read-only status","recovery-status"),

@@ -16,7 +16,7 @@ ColumnLayout {
     property var undone:[]
     property var draft:null
     property string message:""
-    readonly property var kinds:[["arrow","Arrow"],["rect","Rectangle"],["ellipse","Ellipse"],["line","Line"],["pen","Pen"],["highlight","Highlight"],["text","Text"],["number","Number"],["blur","Blur"],["redact","Redact"],["crop","Crop"]]
+    readonly property var kinds:[["arrow","Arrow"],["text","Text"],["redact","Redact"],["crop","Crop"]]
     function point(x,y){return [Math.max(0,Math.min(1,x/Math.max(1,overlay.width))),Math.max(0,Math.min(1,y/Math.max(1,overlay.height)))]}
     function add(op){
         if(!op||operations.length>=200)return;
@@ -41,7 +41,7 @@ ColumnLayout {
     RowLayout {
         C.TextField {id:colour;Layout.preferredWidth:100;text:editor.ink;placeholderText:"#RRGGBB";onTextEdited:if(/^#[0-9a-fA-F]{6}$/.test(text))editor.ink=text}
         C.SpinBox {id:weight;from:1;to:24;value:4}
-        C.TextField {id:annotationText;Layout.fillWidth:true;placeholderText:editor.tool==="number"?"Number":"Annotation text";visible:editor.tool==="text"||editor.tool==="number"}
+        C.TextField {id:annotationText;Layout.fillWidth:true;placeholderText:"Annotation text";visible:editor.tool==="text"}
         BarButton {theme:editor.theme;label:"Undo";enabled:editor.operations.length>0;onClicked:editor.undo()}
         BarButton {theme:editor.theme;label:"Redo";enabled:editor.undone.length>0;onClicked:editor.redo()}
     }
@@ -64,19 +64,14 @@ ColumnLayout {
                     const a=[op.a[0]*width,op.a[1]*height],b=[op.b[0]*width,op.b[1]*height]
                     const x=Math.min(a[0],b[0]),y=Math.min(a[1],b[1]),w=Math.abs(a[0]-b[0]),h=Math.abs(a[1]-b[1])
                     c.save();c.strokeStyle=op.colour;c.fillStyle=op.colour;c.lineWidth=op.weight
-                    if(op.kind==="rect")c.strokeRect(x,y,w,h)
-                    else if(op.kind==="redact"){c.fillStyle="#000000";c.fillRect(x,y,w,h)}
-                    else if(op.kind==="highlight"){c.globalAlpha=.32;c.fillRect(x,y,w,h)}
-                    else if(op.kind==="blur"||op.kind==="crop"){
-                        c.globalAlpha=.5;c.strokeRect(x,y,w,h);c.fillText(op.kind==="blur"?"BLUR":"CROP",x+5,y+15)
-                    } else if(op.kind==="ellipse"){
-                        c.beginPath();c.ellipse(x,y,w,h);c.stroke()
-                    } else if(op.kind==="text"||op.kind==="number"){
+                    if(op.kind==="redact"){c.fillStyle="#000000";c.fillRect(x,y,w,h)}
+                    else if(op.kind==="crop"){
+                        c.globalAlpha=.5;c.strokeRect(x,y,w,h);c.fillText("CROP",x+5,y+15)
+                    } else if(op.kind==="text"){
                         c.font=Math.max(14,op.weight*5)+"px sans-serif";c.fillText(op.text,a[0],a[1]+Math.max(14,op.weight*5))
                     } else {
                         c.beginPath();c.moveTo(a[0],a[1])
-                        if(op.kind==="pen"){for(const p of op.points)c.lineTo(p[0]*width,p[1]*height)}
-                        else c.lineTo(b[0],b[1])
+                        c.lineTo(b[0],b[1])
                         if(op.kind==="arrow"){
                             const angle=Math.atan2(b[1]-a[1],b[0]-a[0]),size=Math.max(10,op.weight*5)
                             for(const t of [-.55,.55]){c.moveTo(b[0],b[1]);c.lineTo(b[0]-size*Math.cos(angle+t),b[1]-size*Math.sin(angle+t))}
@@ -91,33 +86,32 @@ ColumnLayout {
                 enabled:preview.status===Image.Ready&&!worker.running
                 onPressed:mouse=>{
                     const p=editor.point(mouse.x,mouse.y)
-                    editor.draft={kind:editor.tool,a:p,b:p,points:[p],colour:editor.ink,weight:weight.value,text:annotationText.text}
+                    editor.draft={kind:editor.tool,a:p,b:p,colour:editor.ink,weight:weight.value,text:annotationText.text}
                     overlay.requestPaint()
                 }
                 onPositionChanged:mouse=>{
                     if(!pressed||!editor.draft)return
                     const p=editor.point(mouse.x,mouse.y),old=editor.draft
-                    const pts=old.kind==="pen"&&old.points.length<511?old.points.concat([p]):old.points
-                    editor.draft=Object.assign({},old,{b:p,points:pts})
+                    editor.draft=Object.assign({},old,{b:p})
                     overlay.requestPaint()
                 }
                 onReleased:mouse=>{
                     if(!editor.draft)return
                     const p=editor.point(mouse.x,mouse.y),old=editor.draft
                     editor.draft=null
-                    editor.add(Object.assign({},old,{b:p,points:old.points.concat([p])}))
+                    editor.add(Object.assign({},old,{b:p}))
                 }
                 onCanceled:{editor.draft=null;overlay.requestPaint()}
             }
         }
     }
-    Text {Layout.fillWidth:true;wrapMode:Text.Wrap;text:"Blur and crop outlines are previews; export applies them at original resolution. Opaque redaction permanently replaces pixels in the exported PNG; the original remains separate.";color:editor.theme.muted;font.family:editor.theme.font;font.pointSize:editor.theme.size}
+    Text {Layout.fillWidth:true;wrapMode:Text.Wrap;text:"Crop outlines are previews; export applies the crop at original resolution. Opaque redaction permanently replaces pixels in the exported PNG; the original remains separate.";color:editor.theme.muted;font.family:editor.theme.font;font.pointSize:editor.theme.size}
     RowLayout {
         BarButton {theme:editor.theme;label:"Back";enabled:!worker.running;onClicked:editor.closeRequested()}
         Item {Layout.fillWidth:true}
         BarButton {
             theme:editor.theme;label:worker.running?"Exporting…":"Export flattened PNG";selected:true;enabled:editor.operations.length>0&&!worker.running
-            onClicked:{const payload=JSON.stringify(editor.operations);if(payload.length>100000){editor.message="Too many drawing points; export this pass before adding more.";return;}worker.command=[Quickshell.env("HOME")+"/.local/bin/desktop-tool","action","annotate-export",editor.path,payload];worker.running=true}
+            onClicked:{const payload=JSON.stringify(editor.operations);if(payload.length>100000){editor.message="Too many annotations; export this pass before adding more.";return;}worker.command=[Quickshell.env("HOME")+"/.local/bin/desktop-tool","action","annotate-export",editor.path,payload];worker.running=true}
         }
     }
     Text {Layout.fillWidth:true;visible:!!editor.message;wrapMode:Text.Wrap;text:editor.message;color:editor.theme.accent;font.family:editor.theme.font}

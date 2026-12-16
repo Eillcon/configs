@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Configs Desktop",
+  "version": "1.0",
+  "theme": {
+    "colors": {
+      "frame": [{{ colors.background:rgbcsv }}],
+      "frame_inactive": [{{ colors.background:rgbcsv }}],
+      "toolbar": [{{ colors.surface:rgbcsv }}],
+      "tab_text": [{{ colors.foreground:rgbcsv }}],
+      "tab_background_text": [{{ colors.muted:rgbcsv }}],
+      "bookmark_text": [{{ colors.foreground:rgbcsv }}],
+      "ntp_background": [{{ colors.background:rgbcsv }}],
+      "ntp_text": [{{ colors.foreground:rgbcsv }}],
+      "omnibox_background": [{{ colors.background:rgbcsv }}],
+      "omnibox_text": [{{ colors.foreground:rgbcsv }}]
+    }
+  }
+}

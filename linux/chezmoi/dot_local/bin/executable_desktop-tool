@@ -1155,30 +1155,22 @@ def export_theme(name,directory):
 
 def app_theme_export(name,directory):
     name=theme_id(name)
-    data=palette(name)["colors"]
     target=Path(directory).expanduser()
     if not target.is_absolute() or not target.is_dir() or target.is_symlink():
         raise ValueError("Choose an existing absolute export directory")
+    templates=CONFIG/"themes/templates"
+    engine=str(HOME/".local/bin/theme")
+    adapters={"zed.json":"zed.json","brave/manifest.json":"brave.json",
+              "gtk3-colours.css":"gtk3.css","gtk4-colours.css":"gtk4.css","qt6ct.conf":"qt6ct.conf","yazi.toml":"yazi.toml"}
+    # Render before creating the export, using the same templates as theme apply.
+    rendered={path:run(engine,"render",name,str(templates/template)) for path,template in adapters.items()}
     output=target/("app-themes-"+name+"-"+uuid.uuid4().hex[:8])
     output.mkdir(mode=0o700)
-    rgb=lambda key:[int(data[key][i:i+2],16) for i in (1,3,5)]
-    zed={"name":"Configs Desktop","author":"Local desktop theme","themes":[{"name":"Configs Desktop","appearance":"dark","style":{
-        "background":data["background"],"surface.background":data["surface"],"editor.background":data["background"],
-        "editor.foreground":data["foreground"],"text":data["foreground"],"text.muted":data["muted"],
-        "border":data["muted"],"panel.background":data["surface"],"title_bar.background":data["background"],
-        "status_bar.background":data["background"],"tab_bar.background":data["surface"],"tab.active_background":data["background"],
-        "tab.inactive_background":data["surface"],"element.selected":data["surface"],"element.hover":data["surface"],
-        "icon.accent":data["accent"]}}]}
-    brave={"manifest_version":3,"name":"Configs "+name,"version":"1.0","theme":{"colors":{
-        "frame":rgb("background"),"toolbar":rgb("surface"),"tab_text":rgb("foreground"),"tab_background_text":rgb("muted"),
-        "bookmark_text":rgb("foreground"),"ntp_background":rgb("background"),"ntp_text":rgb("foreground")}}}
-    (output/"brave").mkdir()
-    atomic_text(output/"zed.json",json.dumps(zed,indent=2))
-    atomic_text(output/"brave/manifest.json",json.dumps(brave,indent=2))
-    # Do not replace GTK global CSS (an invalid stylesheet can break apps).
-    atomic_text(output/"gtk3-colours.css","\n".join("@define-color "+k+" "+data[v]+";" for k,v in
-        {"theme_bg_color":"background","theme_fg_color":"foreground","theme_base_color":"surface","theme_text_color":"foreground","theme_selected_bg_color":"accent"}.items())+"\n")
-    return "App theme drafts exported to "+str(output)+"\nInstall/select through each app's supported settings. No existing app configuration was modified."
+    (output/"brave").mkdir(mode=0o700)
+    for path,content in rendered.items():
+        atomic_text(output/path,content)
+    return "Application palettes exported to "+str(output)+"\\nSelect/import through each application's supported settings. No application configuration was changed."
+
 
 def archive_theme(name):
     name=theme_id(name)

@@ -11,7 +11,7 @@ theme="$tmp/theme"
 cc -std=c17 -O2 -Wall -Wextra -Wpedantic -Werror theme-engine/theme.c tests/B/isolate.c \
     -Wl,--wrap=fork,--wrap=opendir,--wrap=renameat2 -o "$theme"
 cd "$XDG_CONFIG_HOME"
-files=(mango/theme.conf foot/theme.ini starship.toml hypr/hyprlock.conf themes/active.json themes/current)
+files=(mango/theme.conf foot/theme.ini starship.toml hypr/hyprlock.conf themes/active.json themes/gtk3.css themes/gtk4.css themes/qt6ct.conf themes/.brave-theme/manifest.json themes/current)
 rejected() {
     local status=0
     "$theme" "$@" >"$tmp/out" 2>"$tmp/error" || status=$?
@@ -104,7 +104,19 @@ grep -q 'Mango reload unavailable' "$tmp/report"
 grep -q 'live Foot update unavailable' "$tmp/report"
 verify iss
 [[ -z "$(find . -type f -name '*.??????' ! -name 'palette.toml')" ]]
-echo "Theme isolation, validation, concurrency and rollback passed"
+for name in f40 iss pantheon; do
+    "$theme" apply "$name"
+    verify "$name"
+    cmp themes/gtk3.css <("$theme" render "$name" themes/templates/gtk3.css)
+    cmp themes/gtk4.css <("$theme" render "$name" themes/templates/gtk4.css)
+    cmp themes/qt6ct.conf <("$theme" render "$name" themes/templates/qt6ct.conf)
+    cmp themes/.brave-theme/manifest.json <("$theme" render "$name" themes/templates/brave.json)
+    jq -e '(.theme.colors | length) >= 8 and ([.theme.colors[] | length == 3 and all(.[]; type=="number" and .>=0 and .<=255)] | all)' themes/.brave-theme/manifest.json >/dev/null
+    python -c 'import configparser,re; c=configparser.ConfigParser(); c.read("themes/qt6ct.conf"); assert all(len(v.split(","))==22 and all(re.fullmatch(r"#[0-9a-fA-F]{8}", x.strip()) for x in v.split(",")) for v in c["ColorScheme"].values())'
+done
+[[ "$("$theme" render f40 <<< '{{ colors.accent:rgbcsv }}')" == "227, 108, 75" ]]
+[[ ! -e gtk-3.0/gtk.css && ! -e gtk-4.0/gtk.css && ! -e qt6ct/qt6ct.conf ]]
+echo "Theme isolation, validation, concurrency, application palette generation and rollback passed"
 
 [[ ! -e yazi/theme.toml ]]
 mkdir -p yazi

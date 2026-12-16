@@ -1,0 +1,20 @@
+/* Generated shared GTK palette. Import from gtk.css; do not edit. */
+@define-color theme_bg_color {{ colors.background }};
+@define-color theme_fg_color {{ colors.foreground }};
+@define-color theme_base_color {{ colors.surface }};
+@define-color theme_text_color {{ colors.foreground }};
+@define-color theme_selected_bg_color {{ colors.accent }};
+@define-color theme_selected_fg_color {{ colors.background }};
+@define-color theme_unfocused_bg_color {{ colors.background }};
+@define-color theme_unfocused_fg_color {{ colors.foreground }};
+@define-color theme_unfocused_base_color {{ colors.surface }};
+@define-color theme_unfocused_text_color {{ colors.foreground }};
+@define-color theme_unfocused_selected_bg_color {{ colors.accent }};
+@define-color theme_unfocused_selected_fg_color {{ colors.background }};
+@define-color insensitive_fg_color {{ colors.muted }};
+@define-color borders {{ colors.muted }};
+@define-color unfocused_borders {{ colors.muted }};
+@define-color link_color {{ colors.accent }};
+@define-color error_color {{ semantic.error }};
+@define-color warning_color {{ semantic.warning }};
+@define-color success_color {{ semantic.success }};

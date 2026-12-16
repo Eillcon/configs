@@ -86,3 +86,7 @@ Removed controller test/input-stream and desktop controller visualisation compon
 ## Scope cleanup batch 4
 
 Reduced screenshot annotation to crop, arrow, text and opaque exported redaction; removed advanced tools and the Swappy route. Colour sampling returns and copies hex only. Removed graphical package management and recursive storage analysis; basic filesystem capacity and native CLI package management remain, including the existing optional update checker. Advanced DSP/equalisation had no implementation in the inspected audio components or dependency list; ordinary mixer and routing are retained. All fifteen exclusions have now been addressed at source level; verify VM regression and live behavior before release. Obsolete installed helpers and packages still require a separate audit; no personal files or live packages removed.
+
+## Application theming adapters
+
+Shared C engine now renders GTK3 and GTK4/libadwaita CSS, Qt6ct 22-role palette and Chromium/Brave theme manifest in the existing rollback transaction. App theme export uses the same templates. GTK imports and Qt/Brave selection are explicit; no application settings/profile overwrite or mandatory new dependency. Yazi/Zed opt-in generation retained. Added validation of generated palette formats and rollback coverage. Actual rendering, selection contrast, live reload behavior, Qt platform theme and login-manager integration remain unverified; see APP_THEMING.md. This is not migration approval.

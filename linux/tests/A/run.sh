@@ -56,7 +56,7 @@ cmp "$bin/quickshell" "$tmp/wrapper"
 [[ $("$bin/theme" current) == iss ]]
 echo 'Initial installation, interrupted recovery and rerun passed'
 
-generated=("$HOME"/.config/{starship.toml,hypr/hyprlock.conf,foot/theme.ini,mango/theme.conf,themes/{active.json,current}})
+generated=("$HOME"/.config/{starship.toml,hypr/hyprlock.conf,foot/theme.ini,mango/theme.conf,themes/{active.json,current,gtk3.css,gtk4.css,qt6ct.conf,.brave-theme/manifest.json}})
 sha256sum "${generated[@]}" > "$tmp/generated"
 echo '# source edit' >> chezmoi/dot_zshrc
 echo '# destination edit' >> "$HOME/.zshrc"

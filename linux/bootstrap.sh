@@ -83,7 +83,7 @@ if [[ ${1:-} == restore ]]; then
 fi
 
 theme="$HOME/.local/bin/theme"
-outputs=("$theme" "$HOME"/.config/{starship.toml,hypr/hyprlock.conf,foot/theme.ini,mango/theme.conf,themes/{active.json,current}})
+outputs=("$theme" "$HOME"/.config/{starship.toml,hypr/hyprlock.conf,foot/theme.ini,mango/theme.conf,themes/{active.json,current,gtk3.css,gtk4.css,qt6ct.conf,.brave-theme/manifest.json}})
 preflight "${outputs[@]}"
 mapfile -t required < packages/desktop.txt
 pacman -T "${required[@]}"

@@ -327,6 +327,13 @@ static int render_stream(FILE *input, FILE *output, const Config *config)
                  strlen(value) == 7 &&
                  strspn(value + 1, "0123456789abcdefABCDEF") == 6)
             fputs(value + 1, output);
+        else if (strcmp(format, "rgbcsv") == 0 && value[0] == '#' &&
+                 strlen(value) == 7 &&
+                 strspn(value + 1, "0123456789abcdefABCDEF") == 6) {
+            unsigned long rgb = strtoul(value + 1, NULL, 16);
+            fprintf(output, "%lu, %lu, %lu", (rgb >> 16) & 255UL,
+                    (rgb >> 8) & 255UL, rgb & 255UL);
+        }
         else if (strcmp(format, "bool") == 0 && strcmp(value, "true") == 0)
             fputs("1", output);
         else if (strcmp(format, "bool") == 0 && strcmp(value, "false") == 0)
@@ -614,6 +621,10 @@ static int apply_theme(const char *name)
         {"quickshell.json", "themes/active.json"},
         {"yazi.toml", "yazi/theme.toml"},
         {"zed.json", "zed/themes/configs-desktop.json"},
+        {"gtk3.css", "themes/gtk3.css"},
+        {"gtk4.css", "themes/gtk4.css"},
+        {"qt6ct.conf", "themes/qt6ct.conf"},
+        {"brave.json", "themes/.brave-theme/manifest.json"},
         {NULL, "themes/current"}
     };
     enum { COUNT = sizeof(files) / sizeof(files[0]) };
@@ -641,7 +652,7 @@ cleanup:
         return 0;
     }
     if (reload_compositor())
-        fprintf(stderr, "theme: files applied, but Mango reload unavailable; use Super+R in Mango\n");
+        fprintf(stderr, "theme: files applied, but Mango reload unavailable; use Super+Ctrl+R in Mango\n");
     int terminals = foot_colors(&config);
     if (terminals < 0) fprintf(stderr, "theme: live Foot update unavailable\n");
     printf("Applied theme: %s (Foot terminals updated: %d)\n", name, terminals < 0 ? 0 : terminals);

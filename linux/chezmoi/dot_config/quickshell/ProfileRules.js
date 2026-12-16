@@ -26,14 +26,12 @@ function match(rule, context) {
     return Object.keys(when).every(k => ["appId","gaming","fullscreen","workspace","from","until","network","bluetooth"].includes(k));
 }
 function resolveEffects(base,rules,context,modifiers,automaticModifier) {
-    const values={dnd:base?.dnd===true||context.gaming,panelVisible:true,activitiesVisible:true,theme:""};
+    const values={dnd:base?.dnd===true||context.gaming,panelVisible:true,activitiesVisible:true};
     const apply=item=>{
         for (const key of ["dnd","panelVisible","activitiesVisible"]) {
             const value=item?.effects?.[key]??item?.[key];
             if(typeof value==="boolean")values[key]=value;
         }
-        const theme=item?.effects?.theme??item?.theme;
-        if(typeof theme==="string"&&(!theme||/^[A-Za-z0-9_-]+$/.test(theme)))values.theme=theme;
     };
     apply(base);
     if(context.gaming)values.dnd=true;

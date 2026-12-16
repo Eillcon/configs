@@ -76,44 +76,7 @@ ColumnLayout {
         }
     }
     Label {text:"Widget order and monitor selection are editable in the JSON panel.groups / panel.outputs fields below."}
-    Label { text:"Rule builder · Reversible desktop effects"; color:editor.theme.accent; font.bold:true }
-    Label { text:"Add a draft rule, inspect the JSON, then Save. All specified conditions must match. Higher priority wins. Manual DND is independent." }
-    RowLayout {
-        C.TextField { id: app; Layout.fillWidth:true; placeholderText:"Exact application ID (optional)" }
-        C.TextField { id: from; Layout.preferredWidth:86; placeholderText:"From HH:MM" }
-        C.TextField { id: until; Layout.preferredWidth:86; placeholderText:"Until HH:MM" }
-    }
-    RowLayout {
-        C.TextField{id:themeTarget;Layout.fillWidth:true;placeholderText:"Theme ID (optional)"}
-        C.SpinBox{id:delay;from:0;to:3600;value:0}
-        C.SpinBox{id:cooldown;from:0;to:3600;value:0}
-    }
-    Label {text:"Delay and cooldown above are in seconds. Effects revert when conditions cease."}
-    RowLayout {
-        C.CheckBox { id: gaming; text:"Gaming only" }
-        C.CheckBox { id: dnd; text:"Enable DND"; checked:true }
-        C.CheckBox {id:hidePanel;text:"Hide panel"}
-        C.CheckBox {id:hideActivities;text:"Hide activities"}
-        C.SpinBox { id: priority; from: -100; to:100; value:10 }
-        BarButton {
-            theme:editor.theme; label:"Add rule to draft"
-            onClicked:{
-                try {
-                    const data=JSON.parse(source.text), when={};
-                    if(app.text.trim()) when.appId=app.text.trim();
-                    if(from.text||until.text) {
-                        if(!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(from.text)||!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(until.text)||from.text===until.text) throw Error("Invalid time range");
-                        when.from=from.text; when.until=until.text;
-                    }
-                    if(gaming.checked) when.gaming=true;
-                    if(!Object.keys(when).length) throw Error("Add at least one condition");
-                    const effects={dnd:dnd.checked};if(hidePanel.checked)effects.panelVisible=false;if(hideActivities.checked)effects.activitiesVisible=false;if(themeTarget.text.trim())effects.theme=themeTarget.text.trim();
-                    data.rules=(data.rules??[]).concat([{enabled:true,priority:priority.value,delayMs:delay.value*1000,cooldownMs:cooldown.value*1000,when,effects}]);
-                    source.text=JSON.stringify(data,null,2);
-                } catch(error) {editor.message=String(error);}
-            }
-        }
-    }
+    Label {text:"Profiles and automation are configured through the JSON below. Rules support DND, panel visibility and activity visibility."}
     C.ScrollView {
         Layout.fillWidth:true; Layout.preferredHeight:260; clip:true
         C.TextArea {

@@ -74,3 +74,7 @@ The VM's complete baseline test suite passed at 0ee512e after recovering corrupt
 ## Scope cleanup batch 1
 
 Removed the desktop phone integration, Pomodoro and local/synced lyrics implementation: menu routes, backend actions, timer activity and automation condition, lyrics subprocess and polling, defaults, obsolete tests and optional KDE Connect dependency entry. Existing personal files, installed packages and unrelated update/rule/media timers are untouched. Twelve other exclusions remain; VM validation of this batch is required. Historical coverage above is not a current claim of these three features.
+
+## Scope cleanup batch 2
+
+Removed the visual automation rule builder (JSON editing and panel settings retained), automatic theme effects and shell switching/restore queue logic, animated wallpaper playback and time-based wallpaper rotation. Static theme wallpapers and per-output static overrides remain; legacy wallpaper lists resolve to the first supported still image. Manual theme selection, visual theme editor, palette extraction and scheduled non-theme effects remain. Six of the fifteen exclusions have now had source cleanup; nine remain. No installed packages or personal assets removed. VM tests and live validation pending.

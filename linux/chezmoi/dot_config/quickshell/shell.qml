@@ -167,32 +167,10 @@ ShellRoot {
         if (mango.available) Quickshell.execDetached(["mmsg", "dispatch", action]);
     }
     property string queuedTheme:""
-    property bool queuedThemeAutomatic:false
-    property bool themeLoaded:false
-    property string automaticBaseline:""
-    property string automaticApplied:""
-    property string lastAutomaticDesired:""
-    property bool automaticOverride:false
-    readonly property string automaticTheme:desktopActivity.effects.theme??""
-    function syncAutomaticTheme(){
-        if(!themeLoaded||automaticTheme===lastAutomaticDesired)return;
-        const previous=lastAutomaticDesired;
-        lastAutomaticDesired=automaticTheme;
-        if(automaticTheme){
-            if(!previous)automaticBaseline=theme.id;
-            automaticOverride=false;automaticApplied=automaticTheme;
-            if(theme.id!==automaticTheme||themeProc.running)applyTheme(automaticTheme,true);
-        }else{
-            if(!automaticOverride&&automaticBaseline&&(theme.id===automaticApplied||themeProc.running))applyTheme(automaticBaseline,true);
-            automaticBaseline="";automaticApplied="";automaticOverride=false;
-        }
-    }
-    onAutomaticThemeChanged:syncAutomaticTheme()
-    function applyTheme(name,automatic=false) {
-        if(!automatic&&automaticTheme)automaticOverride=true;
-        if(themeProc.running){queuedTheme=name;queuedThemeAutomatic=automatic;return;}
-        themeProc.command = [Quickshell.env("HOME") + "/.local/bin/theme", "apply", name];
-        themeProc.running = true;
+    function applyTheme(name) {
+        if(themeProc.running){queuedTheme=name;return;}
+        themeProc.command=[Quickshell.env("HOME")+"/.local/bin/theme","apply",name];
+        themeProc.running=true;
     }
     function launch(app) {
         if (!app) return;
@@ -208,14 +186,14 @@ ShellRoot {
         path: root.themeDir + "/active.json"
         watchChanges: true
         onFileChanged: reload()
-        onLoaded: { try { root.theme = JSON.parse(text()); root.themeLoaded=true; root.syncAutomaticTheme(); } catch (error) { console.warn("Theme: " + error); } }
+        onLoaded: { try { root.theme = JSON.parse(text()); } catch (error) { console.warn("Theme: " + error); } }
     }
     Process {
         id: themeProc
         onExited: function(exitCode, exitStatus) {
             if (exitCode === 0) activeTheme.reload();
             else console.warn("Theme apply failed: " + exitCode);
-            if(root.queuedTheme){const next=root.queuedTheme,automatic=root.queuedThemeAutomatic;root.queuedTheme="";Qt.callLater(()=>root.applyTheme(next,automatic));}
+            if(root.queuedTheme){const next=root.queuedTheme;root.queuedTheme="";Qt.callLater(()=>root.applyTheme(next));}
         }
     }
     SystemClock { id: clock; precision: SystemClock.Minutes }
@@ -389,9 +367,8 @@ ShellRoot {
             mask: Region { }
             color: root.theme.background
             WallpaperView {
-                anchors.fill:parent;theme:root.theme;themeDir:root.themeDir;now:clock.date
+                anchors.fill:parent;theme:root.theme;themeDir:root.themeDir
                 settings:prefs.data.wallpapers?.outputs?.[modelData.name]??prefs.data.wallpapers?.default??({})
-                suspended:mango.fullscreenOutputs.has(modelData.name)||desktopActivity.gaming
             }
             Loader {
                 active: prefs.data.controller?.background === true && !!controllers.dualsense && !mango.fullscreenOutputs.has(modelData.name)

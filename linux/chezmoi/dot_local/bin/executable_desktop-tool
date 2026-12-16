@@ -889,9 +889,9 @@ def preferences_save(payload):
             raise ValueError(key+" must be an array")
     if not new.get("profiles") or new["profiles"][0].get("name")!="General":
         raise ValueError("General must remain the first base profile")
-    allowed_effects={"dnd","panelVisible","activitiesVisible","theme"}
+    allowed_effects={"dnd","panelVisible","activitiesVisible"}
     def valid_effect(k,v):
-        return k in allowed_effects and (type(v) is bool if k!="theme" else isinstance(v,str) and (not v or bool(re.fullmatch(r"[A-Za-z0-9_-]+",v))))
+        return k in allowed_effects and type(v) is bool
     for rule in new.get("rules",[]):
         if not isinstance(rule,dict) or not isinstance(rule.get("when"),dict) or not rule["when"]:
             raise ValueError("Rules require nonempty when conditions")

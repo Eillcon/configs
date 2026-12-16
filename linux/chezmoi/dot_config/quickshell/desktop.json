@@ -157,9 +157,7 @@
   "gameOverrides": {},
   "wallpapers": {
     "default": {
-      "files": [],
-      "rotationMinutes": 60,
-      "animated": false
+      "file": ""
     },
     "outputs": {}
   },

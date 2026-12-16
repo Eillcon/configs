@@ -834,9 +834,25 @@ ShellRoot {
                     Layout.fillWidth:true;Layout.fillHeight:true
                     onLoaded:Qt.callLater(root.focusCurrentMenu)
                     sourceComponent:LayoutSelector {
+                        id:layoutView
                         theme:root.theme
                         configuredOrder:prefs.data.workspace?.layoutOrder??null
                         onDismissed:root.menu=""
+                        onActionRequested:(kind,args)=>{
+                            layoutWorker.command=[Quickshell.env("HOME")+"/.local/bin/desktop-tool","action",kind].concat(args);
+                            layoutWorker.running=true;
+                        }
+                        Process {
+                            id:layoutWorker
+                            stdout:StdioCollector {id:layoutResponse}
+                            onExited:(code,status)=>{
+                                let result;
+                                try {result=JSON.parse(layoutResponse.text);}
+                                catch(error){result={error:"Invalid response from layout backend: "+String(error)};}
+                                if(code!==0&&!result?.error)result={error:"Layout backend failed (exit "+code+")."};
+                                layoutView.complete(result);
+                            }
+                        }
                     }
                 }
                 Loader {

@@ -1,8 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as C
-import Quickshell
-import Quickshell.Io
 import "LayoutModes.js" as Modes
 
 FocusScope {
@@ -10,6 +8,8 @@ FocusScope {
     required property var theme
     required property var configuredOrder
     signal dismissed()
+    signal actionRequested(string kind, var args)
+    property bool busy: false
     property var draft: Modes.order(configuredOrder)
     property bool editing: false
     property string message: ""
@@ -18,14 +18,14 @@ FocusScope {
     readonly property var shown: draft.map(id=>definitions.find(d=>d.id===id))
     function focusFirst() { forceActiveFocus(); }
     function choose(index) {
-        if(editing||worker.running||index<0||index>=draft.length)return;
+        if(editing||selector.busy||index<0||index>=draft.length)return;
         request("layout",[draft[index]]);
     }
     function request(kind,args) {
-        if(worker.running)return;
+        if(selector.busy)return;
         operation=kind;
-        worker.command=[Quickshell.env("HOME")+"/.local/bin/desktop-tool","action",kind].concat(args);
-        worker.running=true;
+        busy=true;
+        actionRequested(kind,args);
     }
     Keys.onPressed: event=>{
         if(event.key>=Qt.Key_1&&event.key<=Qt.Key_9&&!editing){
@@ -33,16 +33,19 @@ FocusScope {
         }
     }
     Component.onCompleted: focusFirst()
-    Process {
-        id:worker
-        stdout:StdioCollector {id:response}
-        onExited:{
-            try {
-                const result=JSON.parse(response.text);
-                if(result.error){selector.message=result.error;return;}
-                if(selector.operation==="layout")selector.dismissed();
-                else {selector.editing=false;selector.message="Layout order saved.";selector.focusFirst();}
-            } catch(error) {selector.message=String(error);}
+    // The presentation can be exercised by QtTest without loading Quickshell.
+    // Only the shell supplies a real backend.
+    function complete(result) {
+        busy=false;
+        if (!result || result.error) {
+            message=result?.error ?? "No valid layout backend response.";
+            return;
+        }
+        if (operation==="layout") dismissed();
+        else if (operation==="layout-order-save") {
+            editing=false;
+            message="Layout order saved.";
+            focusFirst();
         }
     }
     ColumnLayout {
@@ -53,7 +56,7 @@ FocusScope {
             Layout.fillWidth:true;Layout.fillHeight:true;clip:true
             contentWidth:availableWidth
             GridLayout {
-                width:parent.width
+                width:selector.width-4
                 columns:selector.width>=560?4:2
                 rowSpacing:6;columnSpacing:6
                 Repeater {
@@ -86,7 +89,7 @@ FocusScope {
                                 }
                             }
                             Text {id:caption;anchors.bottom:parent.bottom;anchors.horizontalCenter:parent.horizontalCenter;anchors.bottomMargin:5;text:tile.modelData.name;color:selector.theme.foreground;font.family:selector.theme.font;font.pointSize:selector.theme.size}
-                            TapHandler {enabled:!selector.editing&&!worker.running;onTapped:selector.choose(tile.index)}
+                            TapHandler {enabled:!selector.editing&&!selector.busy;onTapped:selector.choose(tile.index)}
                             Accessible.role:Accessible.Button
                             Accessible.name:(tile.index+1)+". "+tile.modelData.name
                             Accessible.onPressAction:selector.choose(tile.index)
@@ -114,9 +117,9 @@ FocusScope {
         Text {Layout.fillWidth:true;visible:!!selector.message;text:selector.message;wrapMode:Text.Wrap;color:selector.theme.accent;font.family:selector.theme.font}
         RowLayout {
             Layout.fillWidth:true
-            BarButton {theme:selector.theme;label:selector.editing?"Cancel":"Reorder";enabled:!worker.running;onClicked:{if(selector.editing)selector.draft=Modes.order(selector.configuredOrder);selector.editing=!selector.editing;selector.message="";selector.focusFirst()}}
+            BarButton {theme:selector.theme;label:selector.editing?"Cancel":"Reorder";enabled:!selector.busy;onClicked:{if(selector.editing)selector.draft=Modes.order(selector.configuredOrder);selector.editing=!selector.editing;selector.message="";selector.focusFirst()}}
             Item {Layout.fillWidth:true}
-            BarButton {theme:selector.theme;label:"Save order";visible:selector.editing;enabled:!worker.running;onClicked:selector.request("layout-order-save",[JSON.stringify(selector.draft)])}
+            BarButton {theme:selector.theme;label:"Save order";visible:selector.editing;enabled:!selector.busy;onClicked:selector.request("layout-order-save",[JSON.stringify(selector.draft)])}
         }
     }
 }

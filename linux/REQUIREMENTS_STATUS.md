@@ -68,3 +68,5 @@ The Super/Alt keymap is documented in KEYMAP.md. Arrow focus/move/resize, both w
 ## Keymap recovery reintroduction
 
 The VM's complete baseline test suite passed at 0ee512e after recovering corrupted Git objects and empty working files. Reintroduced the approved source changes with the C test script rebuilt from that baseline, explicit chord regression tests and an offscreen layout-selector smoke test. The source check confirms unique chords and existing IPC targets. No native compositor patch, feature-removal work, or physical-host change is included. The new VM suite and live session remain unverified.
+
+- VM test of f20b8bd: all existing suites and the 70-binding regression check passed, including Mango parsing. The new layout-selector smoke test failed to import Quickshell's core plugin in the standalone QtTest runner, preventing bootstrap. The selector UI now emits backend requests and receives results; the shell owns the process. Tests exercise the actual UI with a mocked backend, without Quickshell imports. This revision still requires the VM suite and live validation.

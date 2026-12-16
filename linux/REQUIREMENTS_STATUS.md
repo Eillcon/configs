@@ -64,5 +64,3 @@ The 15 exclusions in section 19 of Desktop_Design_Requirements.md supersede earl
 ## Approved shortcut consolidation — 16 December 2026
 
 The Super/Alt keymap is documented in KEYMAP.md. Arrow focus/move/resize, both workspace move behaviours, direct visual window overview, numbered layout selection with reorder/hide/save, and the requested desktop actions are implemented at source level. No cycling or dedicated gaming-overlay chord. Provisional testing shortcuts are removed; use the launcher. Retained optional Alt+Space VM fallback and recovery/volume/gesture bindings. Live Mango/QML checks remain required, including Super tap, lock, multi-output layout selection and game shortcut inhibition (not implemented). The fifteen approved feature exclusions still require source cleanup.
-
-- Native workspace overview number selection: optional Mango patch staged for 1–9, preserving existing previews and mouse behaviour. Source context checked against 0.19.0 and main. Stock package has not been rebuilt or changed; approval of the custom package and live VM tests remain required.

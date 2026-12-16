@@ -22,7 +22,6 @@ ShellRoot {
     property var activePopup: null
     function focusCurrentMenu() { activePopup?.focusMenu(); }
     DesktopPreferences { id: prefs }
-    ControllerState { id: controllers; enabled: (root.menu === "tools" && root.toolPage === "controller") || (prefs.data.controller?.background === true && Quickshell.screens.some(s=>!mango.fullscreenOutputs.has(s.name))) }
     DesktopSession { id: desktopSession }
     ActivityState { id: desktopActivity; session: desktopSession; preferences: prefs; now: clock.date; clients: mango.allClients; focused: mango.focusedClient; networkStatus:systemState.networkStatus; bluetoothStatus:systemState.bluetoothStatus }
     function openTools(page) { toolPage = page; menu = "tools"; }
@@ -56,7 +55,7 @@ ShellRoot {
         { action: "tool-capture", label: "Screenshot capture OCR annotation colour picker", name: "screenshot capture ocr annotation colour picker", words: "screenshot capture ocr annotation colour picker" },
         { action: "tool-profiles", label: "Functional profiles", name: "functional profiles", words: "functional profiles" },
         { action: "tool-games", label: "Game library", name: "game library", words: "game library" },
-        { action: "tool-controller", label: "Controller testing", name: "controller testing", words: "controller testing" },
+        { action: "tool-controller", label: "Controller status", name: "controller status", words: "controller connection battery" },
         { action: "tool-system", label: "System diagnostics resources", name: "system diagnostics resources", words: "system diagnostics resources" },
         { action: "tool-packages", label: "Package management", name: "package management", words: "package management" },
         { action: "tool-storage", label: "Storage analysis", name: "storage analysis", words: "storage large files disk cache shader prefixes" },
@@ -64,7 +63,7 @@ ShellRoot {
         { action: "tool-theme", label: "Visual theme editor", name: "visual theme editor", words: "visual theme editor wallpaper extraction colours palette" },
         { action: "tool-settings", label: "Automation and preferences", name: "automation and preferences", words: "automation preferences rule editor shortcuts configuration" },
         { action: "tool-shortcuts", label:"Shortcut editor", name:"shortcut editor", words:"shortcut editor keybindings conflict raw config" },
-        { action: "tool-recording", label: "Recording and instant replay", name: "recording and instant replay", words: "recording instant replay screen capture video clips" }
+        { action: "tool-recording", label: "Recording", name: "recording", words: "recording screen capture video" }
     ]
 
     // Mouse clicks already identify their output. Resolve keyboard requests only
@@ -249,7 +248,7 @@ ShellRoot {
     }
     onVolumeLabelChanged: showAudioActivity(volumeLabel)
     onMicrophoneLabelChanged: showAudioActivity(microphoneLabel)
-    Component.onCompleted: { audioReady = true; refreshRecording(); replayReady=true; syncReplay(); }
+    Component.onCompleted: { audioReady = true; refreshRecording(); }
     Timer {
         id: audioExpiry
         interval: Math.max(1000,Math.min(10000,Number(root.islandSettings.transientMs ?? 2500)))
@@ -258,16 +257,6 @@ ShellRoot {
     property var recordingState: ({active:false})
     property bool recordingReady:false
     function refreshRecording() { if(!recordingProbe.running) recordingProbe.running=true; }
-    readonly property bool automaticReplayWanted:prefs.data.recording?.autoGamingReplay===true&&desktopActivity.automaticGaming
-    property bool replayReady:false
-    property bool replayQueued:false
-    function syncReplay(){if(!replayReady)return;if(replayLifecycle.running){replayQueued=true;return;}replayLifecycle.command=[Quickshell.env("HOME")+"/.local/bin/desktop-tool","action","gaming-replay",automaticReplayWanted?"start":"stop"];replayLifecycle.running=true;}
-    onAutomaticReplayWantedChanged:syncReplay()
-    Process {
-        id:replayLifecycle
-        stdout:StdioCollector{id:replayResponse}
-        onExited:{root.refreshRecording();if(root.replayQueued){root.replayQueued=false;Qt.callLater(root.syncReplay);}}
-    }
     Process {
         id:recordingProbe
         command:[Quickshell.env("HOME")+"/.local/bin/desktop-tool","action","recording-state"]
@@ -288,7 +277,7 @@ ShellRoot {
         if (notificationPreview.current && previewScreen === screen) items.push({id:"notifications",label:notificationPreview.current.title || "Notification",action:"notes",transient:true});
         if (privacy.captures.length) items.push({id:"privacy",label:privacy.captures.length===1?privacy.captures[0].kind:"Capture ×"+privacy.captures.length,action:"privacy",transient:true});
         if(batteryMonitor.item?.available)items.push({id:"battery",label:(batteryMonitor.item.discharging?"Battery ":"Charging ")+batteryMonitor.item.percent+"%",action:"energy"});
-        if (recordingState.active) items.push({id:"recording",label:recordingState.mode==="replay"?"Replay buffer":"Recording",action:"recording",transient:true});
+        if (recordingState.active) items.push({id:"recording",label:"Recording",action:"recording",transient:true});
         if (audioActivity) items.push({id:"audio",label:audioActivity,action:"audio",transient:true});
         if (playingMedia) items.push({id:"media",label:"▶ " + (playingMedia.trackTitle || playingMedia.identity || "Media"),action:"media"});
         if (desktopActivity.gaming) items.push({id:"gaming",label:"Gaming",action:"profiles"});
@@ -369,17 +358,6 @@ ShellRoot {
             WallpaperView {
                 anchors.fill:parent;theme:root.theme;themeDir:root.themeDir
                 settings:prefs.data.wallpapers?.outputs?.[modelData.name]??prefs.data.wallpapers?.default??({})
-            }
-            Loader {
-                active: prefs.data.controller?.background === true && !!controllers.dualsense && !mango.fullscreenOutputs.has(modelData.name)
-                anchors.bottom: parent.bottom
-                anchors.right: (prefs.data.controller?.position ?? "bottom-right") === "bottom-right" ? parent.right : undefined
-                anchors.left: prefs.data.controller?.position === "bottom-left" ? parent.left : undefined
-                anchors.margins: Number(prefs.data.controller?.margin ?? 24)
-                width: Math.max(100,Math.min(500,Number(prefs.data.controller?.width ?? 230)))
-                height: width*170/300
-                opacity: Math.max(.05,Math.min(1,Number(prefs.data.controller?.opacity ?? .55)))
-                sourceComponent: ControllerView { theme: root.theme; snapshot: controllers.dualsense; settings: prefs.data.controller ?? ({}); background:true }
             }
         }
     }
@@ -742,7 +720,7 @@ ShellRoot {
                     visible: active
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    sourceComponent: DesktopTools { theme: root.theme; activity: desktopActivity; preferences: prefs; controller: controllers; page: root.toolPage; onResetRanking: desktopSession.ranks = ({}); onRecordingChanged: root.refreshRecording(); onNavigate: page => root.toolPage = page; onDismiss: root.menu = "" }
+                    sourceComponent: DesktopTools { theme: root.theme; activity: desktopActivity; preferences: prefs; page: root.toolPage; onResetRanking: desktopSession.ranks = ({}); onRecordingChanged: root.refreshRecording(); onNavigate: page => root.toolPage = page; onDismiss: root.menu = "" }
                 }
                 Loader {
                     id: calendar

@@ -3,11 +3,10 @@
 # Annotation: swappy
 # OCR: tesseract tesseract-data-eng
 # Colour picker: hyprpicker wl-clipboard
-# Controller test: joyutils (verify package name in configured repos)
 # Update check: pacman-contrib
 # Gaming: gamemode mangohud (provider installation separate)
 # Wallpaper color extraction: imagemagick
-# Recording/replay: gpu-screen-recorder (verify portal and encoder support first)
+# Manual recording: gpu-screen-recorder (verify portal and encoder support first)
 
 # Laptop brightness: brightnessctl; battery: upower (enable power.battery in desktop.json)
 # Per-stream audio routing: libpulse (pactl); uses existing PipeWire-Pulse server

@@ -99,7 +99,7 @@ Super+L. Keep a TTY or preserved OS available during an approved test.
 
 ## 7. Gaming modifier trial
 
-Use the existing preferences JSON editor to set `gamingMatch` to exact observed game app IDs from `mmsg get all-clients` (do not guess Steam/Proton window IDs). Add a `Gaming` object to `modifiers` with the desired supported effects, such as `{"name":"Gaming","effects":{"dnd":true,"activitiesVisible":false}}`. The automatic modifier applies only while a matching window exists; manual gaming activation is independent. Verify restoration on game exit. GameMode and MangoHud launch options are configured separately through the game library; this does not change kernel, GPU power settings or an already-running game's overlay. Replay remains opt-in.
+Use the existing preferences JSON editor to set `gamingMatch` to exact observed game app IDs from `mmsg get all-clients` (do not guess Steam/Proton window IDs). Add a `Gaming` object to `modifiers` with the desired supported effects, such as `{"name":"Gaming","effects":{"dnd":true,"activitiesVisible":false}}`. The automatic modifier applies only while a matching window exists; manual gaming activation is independent. Verify restoration on game exit. Global optional GameMode and MangoHud launch wrappers use the `gaming.gamemode` and `gaming.mangohud` booleans in desktop.json (both disabled by default). These are launcher wrappers, not guaranteed injection into Steam or an already-running game; use native provider settings where needed. Instant replay and per-game editors are removed. Manual recording remains opt-in.
 
 ## 8. Source-level configuration rollback
 

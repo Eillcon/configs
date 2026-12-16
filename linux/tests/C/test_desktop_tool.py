@@ -93,6 +93,18 @@ class DesktopTests(unittest.TestCase):
             self.assertTrue(complete)
             self.assertEqual(sum(sizes.values()),(root/"a").stat().st_blocks*512)
             self.assertNotIn("link",sizes)
+    def test_global_game_launch(self):
+        game={"id":"example","argv":["example-game"],"extraArgs":["obsolete"],"environment":{"OLD":"1"}}
+        with patch.object(d,"games",return_value=[game]), patch.object(d,"config",return_value={"gaming":{"gamemode":True}}), patch.object(d,"spawn") as spawn:
+            d.action("game",["example"])
+            spawn.assert_called_once_with(["gamemoderun","example-game"])
+    def test_removed_capture_actions(self):
+        with patch.object(d,"config",return_value={}), patch.object(d,"run") as run:
+            for kind in ("replay","save"):
+                with self.assertRaises(ValueError): d.recording(kind)
+            for kind in ("gaming-replay","controller-test","game-settings","game-settings-save"):
+                with self.assertRaises(ValueError): d.action(kind,[])
+            run.assert_not_called()
     def test_provider_shortcut_no_exec(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder=Path(tmp)/"applications"; folder.mkdir()

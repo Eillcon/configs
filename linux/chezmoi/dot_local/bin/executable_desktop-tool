@@ -106,38 +106,7 @@ def games():
     for game in config().get("games", []):
         if isinstance(game.get("argv"), list) and game.get("id") and game.get("name"):
             result[game["id"]] = game
-    overrides=config().get("gameOverrides",{})
-    if isinstance(overrides,dict):
-        for ident,game in result.items():
-            settings=overrides.get(ident,{})
-            if isinstance(settings,dict):
-                game.update({k:v for k,v in settings.items() if k in ("extraArgs","environment","gamemode","mangohud","overlayPreset","fpsLimit")})
     return sorted(result.values(), key=lambda g: g["name"].casefold())
-
-def game_settings(ident):
-    game=next((g for g in games() if g["id"]==ident),None)
-    if game is None:
-        raise ValueError("Game no longer available")
-    return {k:game[k] for k in ("id","name","provider","extraArgs","environment","gamemode","mangohud","overlayPreset","fpsLimit") if k in game}
-
-def save_game_settings(ident,settings):
-    game_settings(ident)
-    if not isinstance(settings,dict):
-        raise ValueError("Expected game settings object")
-    args=settings.get("extraArgs",[])
-    env=settings.get("environment",{})
-    if not isinstance(args,list) or len(args)>64 or any(not isinstance(a,str) or len(a)>1024 or "\0" in a for a in args):
-        raise ValueError("Invalid game arguments")
-    if not isinstance(env,dict) or len(env)>64 or any(not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*",k) or not isinstance(v,str) or len(v)>2048 or "\0" in v for k,v in env.items()):
-        raise ValueError("Invalid environment overrides")
-    preset=settings.get("overlayPreset","minimal")
-    limit=settings.get("fpsLimit",0)
-    if preset not in ("minimal","detailed","benchmark","custom") or type(limit) is not int or not (limit==0 or 15<=limit<=500):
-        raise ValueError("Invalid overlay preset or FPS limit")
-    data=config()
-    data.setdefault("gameOverrides",{})[ident]={"extraArgs":args,"environment":env,"gamemode":settings.get("gamemode") is True,
-        "mangohud":settings.get("mangohud") is True,"overlayPreset":preset,"fpsLimit":limit}
-    return preferences_save(json.dumps(data))
 
 def provider_shortcuts():
     """Recognize exported desktop entries; never execute their Exec on discovery."""
@@ -390,11 +359,12 @@ def controllers():
     data = []
     for p in Path("/sys/class/input").glob("js*"):
         name = text_read(p/"device/name") or p.name
-        device = "/dev/input/"+p.name
-        data.append(row(name,device,"controller-test",[device]))
+        data.append(row(name,"Connected joystick · "+p.name))
     for p in Path("/sys/class/power_supply").glob("*"):
         if text_read(p/"type") == "Battery" and not p.name.startswith("BAT"):
-            data.append(row(p.name,text_read(p/"capacity")+"%"))
+            capacity=text_read(p/"capacity")
+            if capacity:
+                data.append(row(p.name,capacity+"% · external battery (device attribution not guaranteed)"))
     return data
 
 def packages(q):
@@ -437,25 +407,13 @@ def action(kind, args):
         g = next((g for g in games() if g["id"] == args[0]),None)
         if not g:
             raise ValueError("Unknown game")
-        argv = g["argv"] + list(g.get("extraArgs",[]))
-        env = g.get("environment",{})
-        if env:
-            argv = ["env",*[f"{k}={v}" for k,v in env.items()],*argv]
-        if g.get("gamemode"):
+        argv = list(g["argv"])
+        gaming = cfg.get("gaming",{})
+        if gaming.get("gamemode") is True:
             argv = ["gamemoderun",*argv]
-        if g.get("mangohud"):
-            preset=g.get("overlayPreset","minimal")
-            hud={"minimal":"fps,frametime","detailed":"fps,frametime,frame_timing,cpu_stats,gpu_stats,ram,vram,cpu_temp,gpu_temp","benchmark":"fps,frametime,frame_timing,frame_count,1%_low"}.get(preset,"")
-            limit=g.get("fpsLimit",0)
-            if type(limit) is int and 15<=limit<=500:
-                hud+=("," if hud else "")+"fps_limit="+str(limit)
+        if gaming.get("mangohud") is True:
             argv = ["mangohud",*argv]
-            if hud: argv=["env","MANGOHUD_CONFIG="+hud,*argv]
         spawn(argv)
-    elif kind == "game-settings":
-        return json.dumps(game_settings(args[0]))
-    elif kind == "game-settings-save":
-        return save_game_settings(args[0],json.loads(args[1]))
     elif kind in ("command","preset"):
         key = "commands" if kind == "command" else "presets"
         obj = next((o for o in cfg.get(key,[]) if o["name"] == args[0]),None)
@@ -506,10 +464,6 @@ def action(kind, args):
             h,l,s=colorsys.rgb_to_hls(*(v/255 for v in rgb))
             return f"{colour.upper()}\nrgb({rgb[0]}, {rgb[1]}, {rgb[2]})\nhsl({h*360:.0f}, {s*100:.0f}%, {l*100:.0f}%)"
         return "Colour selection cancelled"
-    elif kind == "controller-test":
-        if not re.fullmatch(r"/dev/input/js\d+",args[0]):
-            raise ValueError("Invalid joystick path")
-        spawn(["foot","--","jstest",args[0]])
     elif kind == "theme-apply":
         if not re.fullmatch(r"[A-Za-z0-9_-]+",args[0]): raise ValueError("Invalid theme ID")
         return run(str(HOME/".local/bin/theme"),"apply",args[0],timeout=10)
@@ -547,8 +501,6 @@ def action(kind, args):
         return recording(args[0])
     elif kind == "recording-state":
         return json.dumps(recording_info())
-    elif kind == "gaming-replay":
-        return gaming_replay(args[0])
     elif kind == "workspace-login":
         preset=cfg.get("workspace",{}).get("restorePreset","")
         return action("preset",[preset]) if preset else "Automatic preset restoration disabled"
@@ -788,58 +740,21 @@ def audio_route(kind,stream,target):
     run("pactl","move-sink-input" if kind=="playback" else "move-source-output",stream,target)
     return "Audio route changed; verify the stream's current route."
 
-def gaming_replay(operation):
-    if operation not in ("start","stop"):
-        raise ValueError("Unknown gaming replay operation")
-    owner=session_path().with_name("gaming-replay-owner")
-    if owner.is_symlink() or (owner.exists() and (not owner.is_file() or owner.stat().st_uid!=os.getuid() or owner.stat().st_mode&0o077 or owner.stat().st_size>128)):
-        raise ValueError("Unsafe replay ownership state")
-    unit="configs-screen-capture.service"
-    def invocation():
-        return run("systemctl","--user","show",unit,"--property=InvocationID","--value",check=False).strip()
-    if operation=="stop":
-        if not owner.exists():
-            return "No automatic replay owned by this desktop"
-        token=owner.read_text().strip()
-        if re.fullmatch(r"[0-9a-fA-F]{32}",token) and invocation()==token and recording_info().get("mode")=="replay":
-            recording("stop")
-        owner.unlink(missing_ok=True)
-        return "Automatic replay ownership released"
-    if config().get("recording",{}).get("autoGamingReplay") is not True:
-        return "Automatic replay disabled"
-    if recording_status() in ("active","activating","deactivating"):
-        return "Capture already exists; not replacing or taking ownership"
-    result=recording("replay")
-    token=invocation()
-    if not re.fullmatch(r"[0-9a-fA-F]{32}",token) or token=="0"*32:
-        # Do not leave an automatic capture running without ownership.
-        if recording_status() in ("active","activating"):
-            recording("stop")
-        raise ValueError("Cannot verify automatic capture ownership")
-    try:
-        atomic_text(owner,token+"\n")
-    except Exception:
-        if invocation()==token and recording_status() in ("active","activating"):
-            recording("stop")
-        raise
-    return result
-
 def recording_info():
     state=recording_status()
     if state not in ("active","activating","deactivating"):
         return {"active":False,"state":state}
     # Inspect only the service we own. Do not infer capture by other applications.
     details=run("systemctl","--user","show","configs-screen-capture.service",
-                "-p","ExecStart","-p","ActiveEnterTimestampMonotonic",check=False)
+                "-p","ActiveEnterTimestampMonotonic",check=False)
     values=dict(line.split("=",1) for line in details.splitlines() if "=" in line)
-    mode="replay" if re.search(r"(?:^| )-r [0-9]+(?: |$)",values.get("ExecStart","")) else "record"
     try:
         elapsed=max(0,int(time.monotonic()-int(values.get("ActiveEnterTimestampMonotonic","0"))/1e6)) if state=="active" else 0
         if not int(values.get("ActiveEnterTimestampMonotonic","0")):
             elapsed=0
     except ValueError:
         elapsed=0
-    return {"active":True,"state":state,"mode":mode,"elapsed":elapsed}
+    return {"active":True,"state":state,"elapsed":elapsed}
 
 def recording_status():
     return run("systemctl","--user","is-active","configs-screen-capture.service",check=False).strip()
@@ -848,28 +763,23 @@ def recording(kind):
     unit="configs-screen-capture.service"
     if kind=="status":
         return recording_status()
-    if kind in ("stop","save"):
+    if kind=="stop":
         if recording_status() not in ("active","activating"):
             raise ValueError("No desktop-managed recording is active")
-        if kind=="stop":
-            return run("systemctl","--user","stop",unit,timeout=30) or "Recording stopped"
-        if recording_info().get("mode")!="replay":
-            raise ValueError("Replay save is available only in replay mode")
-        return run("systemctl","--user","kill","--kill-whom=main","--signal=SIGUSR1",unit) or "Replay save requested"
-    if kind not in ("record","replay"):
+        return run("systemctl","--user","stop",unit,timeout=30) or "Recording stopped"
+    if kind!="record":
         raise ValueError("Unknown recording mode")
     if recording_status() in ("active","activating","deactivating"):
         raise ValueError("Stop the existing recording first")
     opts=config().get("recording",{})
     directory=Path(opts.get("directory","~/Videos/Captures")).expanduser()
     directory.mkdir(parents=True,exist_ok=True)
-    fps=int(opts.get("fps",60)); seconds=int(opts.get("replaySeconds",30))
-    if not 15<=fps<=144 or not 5<=seconds<=180:
-        raise ValueError("Unsupported FPS or replay duration")
+    fps=int(opts.get("fps",60))
+    if not 15<=fps<=144:
+        raise ValueError("Unsupported FPS")
     cmd=["gpu-screen-recorder","-w","portal","-c","mp4","-f",str(fps)]
     if opts.get("audio") is True: cmd+=["-a","default_output"]
-    if kind=="replay": cmd+=["-r",str(seconds),"-o",str(directory)]
-    else: cmd+=["-o",str(directory/(time.strftime("%Y%m%d-%H%M%S")+"-"+uuid.uuid4().hex[:8]+".mp4"))]
+    cmd+=["-o",str(directory/(time.strftime("%Y%m%d-%H%M%S")+"-"+uuid.uuid4().hex[:8]+".mp4"))]
     env=[f"--setenv={k}={os.environ[k]}" for k in ("WAYLAND_DISPLAY","DISPLAY","XDG_CURRENT_DESKTOP","XDG_RUNTIME_DIR","DBUS_SESSION_BUS_ADDRESS") if k in os.environ]
     run("systemd-run","--user","--unit=configs-screen-capture","--collect","--property=Type=exec","--property=KillSignal=SIGINT","--property=TimeoutStopSec=25s",*env,*cmd,timeout=10)
     return "Capture requested. Select the source in the portal; check status before recording."

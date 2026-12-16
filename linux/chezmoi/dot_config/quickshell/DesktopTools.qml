@@ -9,7 +9,6 @@ ColumnLayout {
     required property var theme
     required property var activity
     required property var preferences
-    required property var controller
     required property string page
     signal dismiss()
     signal navigate(string page)
@@ -18,7 +17,6 @@ ColumnLayout {
     property string inFlightAction:""
     property string captureSelection:""
     property bool annotationOpen:false
-    property string selectedGame:""
     property bool ready: false
     property var rows: []
     property string message: ""
@@ -29,11 +27,11 @@ ColumnLayout {
     readonly property var sections: [
         {id:"workspace",name:"Workspaces"}, {id:"media",name:"Media"}, {id:"mixer",name:"Mixer"}, {id:"energy",name:"Power & brightness"},
         {id:"clipboard",name:"Clipboard"}, {id:"capture",name:"Capture"},
-        {id:"profiles",name:"Profiles"}, {id:"games",name:"Games"}, {id:"controller",name:"Controller"},
+        {id:"profiles",name:"Profiles"}, {id:"games",name:"Games"}, {id:"controller",name:"Controller status"},
         {id:"system",name:"Diagnostics"}, {id:"packages",name:"Packages"}, {id:"storage",name:"Storage"}, {id:"recovery",name:"Recovery"},
         {id:"theme",name:"Theme editor"}, {id:"settings",name:"Automation / preferences"}, {id:"shortcuts",name:"Shortcuts"}, {id:"recording",name:"Recording"}
     ]
-    readonly property bool externalPage: ["workspace","capture","games","system","packages","theme","storage","recovery"].includes(page)
+    readonly property bool externalPage: ["workspace","capture","games","controller","system","packages","theme","storage","recovery"].includes(page)
     function request(op, kind, args) {
         if (worker.running) return;
         inFlightAction=kind;
@@ -48,7 +46,7 @@ ColumnLayout {
         } else request("action",kind,args);
     }
     function reset() {
-        rows = []; filter = ""; message = ""; pendingAction = ""; pendingPackage = "";annotationOpen=false;captureSelection="";selectedGame="";
+        rows = []; filter = ""; message = ""; pendingAction = ""; pendingPackage = "";annotationOpen=false;captureSelection="";
         if (worker.running) { worker.running = false; Qt.callLater(refresh); }
         else refresh();
     }
@@ -123,12 +121,6 @@ ColumnLayout {
             }
             Loader {
                 Layout.fillWidth:true
-                active:tools.page === "controller"
-                visible:active
-                sourceComponent:ControllerPage { theme:tools.theme; controller:tools.controller; settings:tools.preferences.data.controller??({}) }
-            }
-            Loader {
-                Layout.fillWidth:true
                 active:tools.page === "shortcuts"
                 visible:active
                 sourceComponent:ShortcutEditor { theme:tools.theme }
@@ -141,12 +133,10 @@ ColumnLayout {
             }
             ColumnLayout {
                 Layout.fillWidth: true; visible: tools.page === "recording"
-                Label { text: "Recording and replay use GPU Screen Recorder and the Wayland portal. Nothing starts automatically; select a source after pressing Record or Replay. Audio is disabled by default." }
+                Label { text: "Manual recording uses GPU Screen Recorder and the Wayland portal. Nothing starts automatically; select a source after pressing Record. Audio is disabled by default." }
                 Flow {
                     Layout.fillWidth: true; spacing: 4
                     BarButton { theme: tools.theme; label: "Record"; enabled: !worker.running; onClicked: tools.action("recording",["record"]) }
-                    BarButton { theme: tools.theme; label: "Start replay buffer"; enabled: !worker.running; onClicked: tools.action("recording",["replay"]) }
-                    BarButton { theme: tools.theme; label: "Save replay"; enabled: !worker.running; onClicked: tools.action("recording",["save"]) }
                     BarButton { theme: tools.theme; label: "Stop"; enabled: !worker.running; onClicked: tools.action("recording",["stop"]) }
                     BarButton { theme: tools.theme; label: "Status"; enabled: !worker.running; onClicked: tools.action("recording",["status"]) }
                 }
@@ -290,10 +280,6 @@ ColumnLayout {
                     BarButton { theme:tools.theme; label:"Open terminal"; enabled:!worker.running; onClicked:{const kind=tools.pendingAction; const name=tools.pendingPackage; tools.pendingAction=""; tools.action(kind,kind==="package-upgrade"?[]:[name]);} }
                 }
             }
-            Loader {
-                Layout.fillWidth:true;active:tools.page==="games"&&!!tools.selectedGame;visible:active
-                sourceComponent:GameSettings {theme:tools.theme;gameId:tools.selectedGame;onCloseRequested:tools.selectedGame=""}
-            }
             ColumnLayout {
                 Layout.fillWidth:true;visible:tools.page==="recovery"
                 Input{id:restorePath;placeholderText:"HOME-relative managed path (empty = all)"}
@@ -327,7 +313,6 @@ ColumnLayout {
                             Label { text: modelData.label; color: tools.theme.accent }
                             Label { text: modelData.detail; color: tools.theme.muted; visible: !!text }
                         }
-                        BarButton {theme:tools.theme;visible:tools.page==="games";label:"Configure";onClicked:tools.selectedGame=modelData.args[0]}
                         BarButton { theme: tools.theme; label: tools.page === "games" ? "Launch" : tools.page==="capture" ? "Preview" : "Open"; visible: !!modelData.action; enabled: !worker.running; onClicked: {if(tools.page==="capture")tools.captureSelection=modelData.args[0];else tools.action(modelData.action,modelData.args)} }
                     }
                 }

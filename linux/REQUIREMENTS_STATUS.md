@@ -78,3 +78,7 @@ Removed the desktop phone integration, Pomodoro and local/synced lyrics implemen
 ## Scope cleanup batch 2
 
 Removed the visual automation rule builder (JSON editing and panel settings retained), automatic theme effects and shell switching/restore queue logic, animated wallpaper playback and time-based wallpaper rotation. Static theme wallpapers and per-output static overrides remain; legacy wallpaper lists resolve to the first supported still image. Manual theme selection, visual theme editor, palette extraction and scheduled non-theme effects remain. Six of the fifteen exclusions have now had source cleanup; nine remain. No installed packages or personal assets removed. VM tests and live validation pending.
+
+## Scope cleanup batch 3
+
+Removed controller test/input-stream and desktop controller visualisation components, per-game override editor and backend, and instant replay (including gaming lifecycle). Controller status now reads joystick connections and available external battery values on demand; battery attribution and live device support need physical verification. Game discovery, provider/manual launches, opt-in global GameMode/MangoHud launch wrappers and manual screen recording remain. Removed source files may leave obsolete symlinks or copied helpers on existing installations; inspect these separately, do not delete unrelated user data. Ten of fifteen exclusions have source cleanup, five remain. VM suite and live validation pending.

@@ -21,7 +21,7 @@ ColumnLayout {
         const flags=[];if(event.modifiers&Qt.MetaModifier)flags.push("SUPER");if(event.modifiers&Qt.ControlModifier)flags.push("CTRL");if(event.modifiers&Qt.AltModifier)flags.push("ALT");if(event.modifiers&Qt.ShiftModifier)flags.push("SHIFT");
         mods.text=flags.join("+")||"NONE";key.text=symbol;recording=false;message="Captured chord; choose an action and add to draft.";dispatch.forceActiveFocus();event.accepted=true;
     }
-    readonly property var leaderNames: [{"id":"system_leader","label":"System menus"},{"id":"window_leader","label":"Window commands"},{"id":"window_extra_leader","label":"Extra window commands"},{"id":"navigation_leader","label":"Layouts and overview"},{"id":"workspace_leader","label":"Workspace selection"}]
+    readonly property var leaderNames: [{"id":"desktop_leader","label":"Desktop and workspaces"},{"id":"window_leader","label":"Window management"}]
     function readLeaders() {
         leaders=leaderNames.map(item=>{const match=source.text.split("\n").find(line=>line.startsWith("var="+item.id+","));return {id:item.id,label:item.label,value:match?match.slice(("var="+item.id+",").length):""};});
     }

@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import "../../chezmoi/dot_config/quickshell/PanelLayout.js" as Layout
+import "../../chezmoi/dot_config/quickshell/LayoutModes.js" as Modes
 TestCase {
     name:"PanelLayout"
     function test_popup_placement() {
@@ -11,6 +12,13 @@ TestCase {
         compare(Layout.popupPlacement("notes","audio",true),"bottom-right")
         compare(Layout.popupPlacement("media","audio",true),"bottom-center")
         compare(Layout.popupPlacement("","audio",false),"")
+    }
+    function test_layout_order() {
+        compare(Modes.order(["grid","grid","unknown","tile"]),["grid","tile"])
+        compare(Modes.move(["grid","tile"],1,-1),["tile","grid"])
+        compare(Modes.order([]).length,8)
+        compare(Layout.popupPlacement("layouts","audio",false),"center")
+        compare(Layout.popupPlacement("shortcuts","audio",false),"center")
     }
     function test_popup_key() {
         compare(Layout.popupKey("", "Virtual-1"), "")

@@ -39,6 +39,9 @@ ShellRoot {
         words: [app.name, app.id, app.genericName, ...app.keywords, app.comment].join(" ").toLowerCase()
     })).sort((a, b) => a.name.localeCompare(b.name))
     readonly property var launcherActions: [
+        { action:"layouts",label:"Select workspace layout",name:"select workspace layout",words:"layout tile grid monocle scroller deck" },
+        { action:"shortcuts",label:"Shortcut reference",name:"shortcut reference",words:"shortcut reference key bindings" },
+        { action:"power",label:"Power menu",name:"power menu",words:"power menu lock sleep logout restart shutdown" },
         { action: "controls", label: "System controls", name: "system controls", words: "system controls settings audio network bluetooth" },
         { action: "display", label: "Display settings", name: "display settings", words: "display settings monitor resolution refresh rate scale orientation" },
         { action: "notes", label: "Notifications", name: "notifications", words: "notifications history" },
@@ -221,6 +224,10 @@ ShellRoot {
     IpcHandler {
         target: "desktop"
         function launcher(): void { root.openShortcut("apps"); }
+        function layouts(): void { root.openShortcut("layouts"); }
+        function shortcuts(): void { root.openShortcut("shortcuts"); }
+        function power(): void { root.openShortcut("power"); }
+        function screenshot(): void { root.menu=""; if(!shortcutCapture.running)shortcutCapture.running=true; }
         function notifications(): void { root.openShortcut("notes"); }
         function setDoNotDisturb(enabled: bool): void { notificationPreferences.quiet = enabled; notificationPreferences.overrideActive = true; }
         function doNotDisturb(): bool { return notificationPreview.quiet; }
@@ -234,6 +241,18 @@ ShellRoot {
         function calendar(): void { root.openShortcut("calendar"); }
         function tray(): void { root.openShortcut("tray"); }
         function reloadCompositor(): void { root.dispatch("reload_config"); }
+    }
+    Process {
+        id:shortcutCapture
+        command:[Quickshell.env("HOME")+"/.local/bin/desktop-tool","action","capture","region"]
+        stdout:StdioCollector {id:shortcutCaptureResponse}
+        onExited:(code,status)=>{
+            if(code!==0){
+                let message="Screenshot failed; check grim and slurp.";
+                try {message=JSON.parse(shortcutCaptureResponse.text).error??message;}catch(e){}
+                Quickshell.execDetached(["notify-send","Screenshot",message]);
+            }
+        }
     }
     MangoState { id: mango; permanentCount: Math.max(1, Math.min(9, Number(prefs.panel.permanentWorkspaces ?? 4))); available: !!Quickshell.env("MANGO_INSTANCE_SIGNATURE") }
     SystemState { id: systemState; preferences:prefs.data.audio??({}) }
@@ -555,7 +574,7 @@ ShellRoot {
         readonly property bool edgeLeft: placement.endsWith("-left")
         readonly property bool edgeRight: placement.endsWith("-right")
         readonly property int popupHeight: Math.max(1, Math.min((screen?.height ?? 800) - root.panelHeight - 12,
-            root.menu === "themes" ? 440 : launcherOpen ? 430 : calendarOpen ? 276 : root.menu === "media" ? 300 : root.menu === "privacy" ? 320 : root.menu === "notes" ? 410
+            root.menu === "layouts" ? 430 : root.menu === "shortcuts" ? 510 : root.menu === "themes" ? 440 : launcherOpen ? 430 : calendarOpen ? 276 : root.menu === "media" ? 300 : root.menu === "privacy" ? 320 : root.menu === "notes" ? 410
             : root.menu === "controls" ? Math.max(118, Math.min(root.controlSection === "display" ? 660 : 292, (controls.item?.implicitHeight ?? 100) + root.theme.padding * 2 + 34))
             : root.menu === "tools" ? 720 : root.menu === "tray" ? 118 : 180))
         anchors {
@@ -573,7 +592,7 @@ ShellRoot {
         implicitWidth: minWidth()
         implicitHeight: popupHeight
         function minWidth() {
-            const preferred = root.menu === "themes" ? 720 : launcherOpen ? 620 : calendarOpen ? 344 : root.menu === "media" || root.menu==="privacy" ? 420 : root.menu === "tray" ? 300 : root.menu === "tools" ? 980 : root.menu === "controls" && root.controlSection === "display" ? 780 : 480;
+            const preferred = root.menu === "layouts" ? 760 : root.menu === "shortcuts" ? 620 : root.menu === "themes" ? 720 : launcherOpen ? 620 : calendarOpen ? 344 : root.menu === "media" || root.menu==="privacy" ? 420 : root.menu === "tray" ? 300 : root.menu === "tools" ? 980 : root.menu === "controls" && root.controlSection === "display" ? 780 : 480;
             return Math.max(1, Math.min(preferred, (screen?.width ?? preferred + 20) - 20));
         }
         exclusionMode: ExclusionMode.Ignore
@@ -585,6 +604,8 @@ ShellRoot {
             if (!visible) return;
             if (launcherOpen) launcher.item?.focusSearch();
             else if (calendarOpen) calendar.item?.forceActiveFocus();
+            else if (root.menu === "layouts") layoutSelector.item?.focusFirst();
+            else if (root.menu === "shortcuts") shortcutReference.item?.focusFirst();
             else if (root.menu === "power") powerMenu.item?.focusFirst();
             else if (root.menu === "controls") controls.item?.focusSection();
             else if (root.menu === "notes") notificationList.item?.focusSearch();
@@ -615,7 +636,7 @@ ShellRoot {
                 RowLayout {
                     visible: !overlay.launcherOpen && !overlay.calendarOpen && root.menu !== "themes"
                     Layout.fillWidth: true
-                    Text { Layout.fillWidth: true; text: ({ themes:"Themes", controls:root.controlSection==="display"?"Display settings":"Quick settings", notes:"Notifications", power:"Power", tray:"System tray", tools:"Desktop settings", media:"Now playing",privacy:"Privacy activity"})[root.menu] || ""; color: root.theme.accent; font.family: root.theme.font; font.pointSize: root.theme.size + 2 }
+                    Text { Layout.fillWidth: true; text: ({ layouts:"Workspace layout", shortcuts:"Shortcut reference", themes:"Themes", controls:root.controlSection==="display"?"Display settings":"Quick settings", notes:"Notifications", power:"Power", tray:"System tray", tools:"Desktop settings", media:"Now playing",privacy:"Privacy activity"})[root.menu] || ""; color: root.theme.accent; font.family: root.theme.font; font.pointSize: root.theme.size + 2 }
                 }
                 Loader {
                     active: root.menu === "tray"
@@ -806,6 +827,24 @@ ShellRoot {
                     visible: root.menu === "notes" && notices.entries.length > 0
                     label: "Clear history"
                     onClicked: notices.clear()
+                }
+                Loader {
+                    id:layoutSelector
+                    active:root.menu==="layouts";visible:active
+                    Layout.fillWidth:true;Layout.fillHeight:true
+                    onLoaded:Qt.callLater(root.focusCurrentMenu)
+                    sourceComponent:LayoutSelector {
+                        theme:root.theme
+                        configuredOrder:prefs.data.workspace?.layoutOrder??null
+                        onDismissed:root.menu=""
+                    }
+                }
+                Loader {
+                    id:shortcutReference
+                    active:root.menu==="shortcuts";visible:active
+                    Layout.fillWidth:true;Layout.fillHeight:true
+                    onLoaded:Qt.callLater(root.focusCurrentMenu)
+                    sourceComponent:ShortcutReference {theme:root.theme}
                 }
                 Loader {
                     id: powerMenu

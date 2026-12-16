@@ -1,0 +1,16 @@
+# One source of truth. Empty optional roles are not installed.
+[roles]
+browser = "brave"
+editor = "zed"
+terminal = "foot"
+shell = "zsh"
+file_manager = "yazi"
+video_player = "mpv"
+multiplexer = "tmux"
+pdf_viewer = ""
+image_viewer = ""
+office = ""
+
+[selection]
+additional = ["steam", "lutris", "gamemode"]
+# Opt in to reviewed plugins in Noctalia Settings after the baseline.

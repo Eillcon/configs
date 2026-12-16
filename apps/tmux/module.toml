@@ -1,0 +1,6 @@
+[application]
+command = "tmux"
+terminal = true
+[packages.arch]
+native = ["tmux"]
+aur = []

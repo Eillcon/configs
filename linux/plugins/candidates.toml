@@ -1,0 +1,9 @@
+[official]
+trial = ["noctalia/notes", "noctalia/timer", "noctalia/lyrics"]
+recording = "noctalia/screen_recorder"
+[community]
+trial = ["plugin-hub", "file-search", "game-launcher", "keymap", "mango-displays"]
+conditional = ["performance-plus", "gamepad-display", "screen-toolkit"]
+[policy]
+auto_update = "none"
+enable_unreviewed = false

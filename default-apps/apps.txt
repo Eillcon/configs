@@ -1,4 +1,0 @@
-# One module name per line, in installation order.
-brave
-zed
-yazi

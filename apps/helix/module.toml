@@ -1,0 +1,6 @@
+[application]
+command = "hx"
+terminal = true
+[packages.arch]
+native = ["helix"]
+aur = []

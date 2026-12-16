@@ -1,0 +1,6 @@
+[application]
+command = "zsh"
+terminal = false
+[packages.arch]
+native = ["zsh","starship","zoxide","fzf","eza","zsh-autosuggestions","zsh-syntax-highlighting"]
+aur = []

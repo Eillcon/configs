@@ -1,0 +1,6 @@
+[application]
+command = "lutris"
+terminal = false
+[packages.arch]
+native = ["lutris"]
+aur = []

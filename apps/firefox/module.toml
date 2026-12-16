@@ -1,0 +1,6 @@
+[application]
+command = "firefox"
+terminal = false
+[packages.arch]
+native = ["firefox"]
+aur = []

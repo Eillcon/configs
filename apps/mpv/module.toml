@@ -1,0 +1,6 @@
+[application]
+command = "mpv"
+terminal = false
+[packages.arch]
+native = ["mpv"]
+aur = []

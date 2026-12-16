@@ -1,0 +1,6 @@
+[application]
+command = "steam"
+terminal = false
+[packages.arch]
+native = ["steam"]
+aur = []

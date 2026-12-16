@@ -1,0 +1,16 @@
+export PATH="$HOME/.local/bin:$PATH"
+HISTFILE=~/.zsh_history
+HISTSIZE=10000
+SAVEHIST=10000
+setopt HIST_IGNORE_DUPS SHARE_HISTORY AUTO_CD INTERACTIVE_COMMENTS
+autoload -Uz compinit
+compinit
+bindkey -e
+(( $+commands[starship] )) && eval "$(starship init zsh)"
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
+(( $+commands[fzf] )) && source <(fzf --zsh)
+[[ -r /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh ]] && source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
+[[ -r /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] && source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+alias gs='git status -sb' ga='git add' gc='git commit' gd='git diff' gp='git push' gl='git log --oneline --graph --all'
+alias ll='eza -lh --icons --git' la='eza -lah --icons --git' tree='eza --tree'
+alias c='clear' ..='cd ..' p='pacman' sp='sudo pacman' update='sudo pacman -Syu'

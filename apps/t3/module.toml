@@ -1,0 +1,6 @@
+[application]
+command = ""
+terminal = false
+[packages.arch]
+native = []
+aur = []

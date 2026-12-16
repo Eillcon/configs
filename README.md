@@ -1,13 +1,24 @@
-# Configs
+# Personal desktop — plugin approach
 
-Modular, independently installable configurations for Arch Linux. Clone once, then install only the modules you need. The root `.chezmoiroot` scopes Chezmoi to `linux/chezmoi`; sibling application modules are not deployed by the Linux bootstrap.
+Fresh native Mango + Noctalia v5 integration candidate. This branch intentionally drops the old custom Quickshell desktop; old branches are preserved. Not a distribution. No runtime acceptance test has been performed yet.
 
-| Module | Install | Scope |
-| --- | --- | --- |
-| [default-apps](default-apps/README.md) | `./default-apps/install.sh` | Selected optional applications |
-| [linux](linux/INSTALL.md) | Follow the installation guide | OS and desktop configuration |
-| [zed](zed/README.md) | `./zed/install.sh` | Optional editor |
-| [brave](brave/README.md) | `./brave/install.sh` | Optional browser |
-| [yazi](yazi/README.md) | `./yazi/install.sh` | Optional file manager |
+## First install (fresh Arch/CachyOS VM)
+Use a separate VM or checkout, not the running old desktop: its managed symlinks may break if the branch is switched in place. Keep a working TTY/login recovery path and snapshot. Install Git and Python 3.11+ if absent. Review defaults.toml. Steam requires multilib; remove Steam from additional selections if not using it. Run:
+```sh
+./check.sh
+./install.sh
+./install.sh --apply
+```
+Plan is read-only; apply performs a full native package upgrade, explicitly reviewed AUR build for Brave, Noctalia config validation and guarded deployment. Never run as root. Existing unmanaged or locally modified configs are refused, not silently replaced. Use a clean account for first test. The installer keeps the current kernel, GPU stack and login manager. It does not enable or change network/Bluetooth services automatically; configure these on the host where needed. Run `mango` from an authenticated TTY (or choose the packaged Mango session at login). Use Super+Space for launcher, Super+Return terminal, Super+E Yazi, Super+B browser, Super+comma settings. Super+Ctrl+Shift+Q exits Mango. Keep a TTY available until lock and resume are verified. No automatic reboot.
 
-Run commands from the repository root. Review the Linux hardware and backup requirements before migration. Linux bootstrap automatically links compatible static settings; copied theme inputs and generated files remain separate. Zed links reviewed settings when supplied in its module; Brave currently installs only its package. Custom app settings must be added separately from verified, sanitised source files. Never commit credentials, browser profiles, private history or generated runtime data. Arch package versions follow the rolling repositories, not a version lockfile.
+## Layout
+- defaults.toml selects roles and additional apps. Independent apps/ modules retain inactive configs. Current Zed settings are a minimal candidate: existing repository did not contain actual user settings. Brave installs only the app; private browser profiles never belong in Git.
+- linux/ contains native compositor, shell, wallpaper, theme and plugin policy. No custom shell, package manager, kernel or ISO.
+- hardware/ and machines/ reserve portable device and local machine settings.
+- tools/desktopctl.py is a small on-demand Python helper, not a service. `~/.local/bin/desktopctl app editor` resolves the chosen role; `desktopctl project example` opens an edited named preset, not process restoration.
+
+## Synchronisation
+`./sync.sh status`, `./sync.sh capture` (private Noctalia export), review portable values, merge into config source and use ordinary Git commit, `./sync.sh push`. On the second computer `./sync.sh pull` then `./install.sh --config-only`. No force-pull, automatic commit, secret import or deletion of GUI state. The native GUI overlay can mask a shared config: review and reconcile it explicitly. Generated app themes may alter includes; resolve differences before redeploying. This is a deliberate review-based sync, not automatic two-way syncing.
+
+## Trial and limits
+Read audits/PLUGIN_DEPENDENCY_AUDIT.md and audits/TRIAL_DECISIONS.md. Native core first; official and community plugins are listed in linux/plugins/ but are not auto-enabled until revision/capability tests. Existing apps, native calculator, notifications, media, clipboard, wallpaper, settings, native lock and capture are intended to work through Noctalia. A single inset concave bar and grouped capsules approximate the island; four-visible workspace cap, exact morph, full app theming, launcher comparison, saved current window geometry, game lifecycle, recording, controller widget and cross-distro support remain test/integration work. Three old wallpapers and legacy palettes preserved. No system-wide auth or boot splash changes. No claims of measured performance. See docs/ACCEPTANCE.md.

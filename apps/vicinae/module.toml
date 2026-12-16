@@ -1,0 +1,6 @@
+[application]
+command = "vicinae"
+terminal = false
+[packages.arch]
+native = []
+aur = ["vicinae-bin"]

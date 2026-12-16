@@ -1,0 +1,6 @@
+[application]
+command = "gamemoderun"
+terminal = false
+[packages.arch]
+native = ["gamemode"]
+aur = []

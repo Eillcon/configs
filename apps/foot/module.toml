@@ -1,0 +1,6 @@
+[application]
+command = "foot"
+terminal = false
+[packages.arch]
+native = ["foot"]
+aur = []

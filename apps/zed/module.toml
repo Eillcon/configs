@@ -1,0 +1,6 @@
+[application]
+command = "zed"
+terminal = false
+[packages.arch]
+native = ["zed"]
+aur = []

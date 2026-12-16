@@ -24,7 +24,7 @@ ShellRoot {
     DesktopPreferences { id: prefs }
     ControllerState { id: controllers; enabled: (root.menu === "tools" && root.toolPage === "controller") || (prefs.data.controller?.background === true && Quickshell.screens.some(s=>!mango.fullscreenOutputs.has(s.name))) }
     DesktopSession { id: desktopSession }
-    ActivityState { id: desktopActivity; session: desktopSession; preferences: prefs; now: clock.date; clients: mango.allClients; focused: mango.focusedClient; networkStatus:systemState.networkStatus; bluetoothStatus:systemState.bluetoothStatus; onTimerFinished: Quickshell.execDetached(["notify-send","Pomodoro","Focus session complete"]) }
+    ActivityState { id: desktopActivity; session: desktopSession; preferences: prefs; now: clock.date; clients: mango.allClients; focused: mango.focusedClient; networkStatus:systemState.networkStatus; bluetoothStatus:systemState.bluetoothStatus }
     function openTools(page) { toolPage = page; menu = "tools"; }
     readonly property bool panelBottom:prefs.panel.position==="bottom"
     readonly property real backgroundOpacity: Math.max(0, Math.min(1, Number(theme.backgroundOpacity ?? 0.8)))
@@ -54,11 +54,9 @@ ShellRoot {
         { action: "tool-mixer", label: "Application audio mixer", name: "application audio mixer", words: "application audio mixer" },
         { action: "tool-clipboard", label: "Clipboard history", name: "clipboard history", words: "clipboard history" },
         { action: "tool-capture", label: "Screenshot capture OCR annotation colour picker", name: "screenshot capture ocr annotation colour picker", words: "screenshot capture ocr annotation colour picker" },
-        { action: "tool-timer", label: "Pomodoro timer", name: "pomodoro timer", words: "pomodoro timer" },
         { action: "tool-profiles", label: "Functional profiles", name: "functional profiles", words: "functional profiles" },
         { action: "tool-games", label: "Game library", name: "game library", words: "game library" },
         { action: "tool-controller", label: "Controller testing", name: "controller testing", words: "controller testing" },
-        { action: "tool-phone", label: "Phone integration", name: "phone integration", words: "phone integration" },
         { action: "tool-system", label: "System diagnostics resources", name: "system diagnostics resources", words: "system diagnostics resources" },
         { action: "tool-packages", label: "Package management", name: "package management", words: "package management" },
         { action: "tool-storage", label: "Storage analysis", name: "storage analysis", words: "storage large files disk cache shader prefixes" },
@@ -314,7 +312,6 @@ ShellRoot {
         if(batteryMonitor.item?.available)items.push({id:"battery",label:(batteryMonitor.item.discharging?"Battery ":"Charging ")+batteryMonitor.item.percent+"%",action:"energy"});
         if (recordingState.active) items.push({id:"recording",label:recordingState.mode==="replay"?"Replay buffer":"Recording",action:"recording",transient:true});
         if (audioActivity) items.push({id:"audio",label:audioActivity,action:"audio",transient:true});
-        if (desktopActivity.remaining > 0) items.push({id:"timer",label:(desktopActivity.paused ? "Paused " : "Focus ") + desktopActivity.timerLabel(),action:"timer"});
         if (playingMedia) items.push({id:"media",label:"▶ " + (playingMedia.trackTitle || playingMedia.identity || "Media"),action:"media"});
         if (desktopActivity.gaming) items.push({id:"gaming",label:"Gaming",action:"profiles"});
         return items;

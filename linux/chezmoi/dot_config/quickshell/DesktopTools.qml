@@ -28,12 +28,12 @@ ColumnLayout {
     readonly property string helper: Quickshell.env("HOME") + "/.local/bin/desktop-tool"
     readonly property var sections: [
         {id:"workspace",name:"Workspaces"}, {id:"media",name:"Media"}, {id:"mixer",name:"Mixer"}, {id:"energy",name:"Power & brightness"},
-        {id:"clipboard",name:"Clipboard"}, {id:"capture",name:"Capture"}, {id:"timer",name:"Pomodoro"},
+        {id:"clipboard",name:"Clipboard"}, {id:"capture",name:"Capture"},
         {id:"profiles",name:"Profiles"}, {id:"games",name:"Games"}, {id:"controller",name:"Controller"},
-        {id:"phone",name:"Phone"}, {id:"system",name:"Diagnostics"}, {id:"packages",name:"Packages"}, {id:"storage",name:"Storage"}, {id:"recovery",name:"Recovery"},
+        {id:"system",name:"Diagnostics"}, {id:"packages",name:"Packages"}, {id:"storage",name:"Storage"}, {id:"recovery",name:"Recovery"},
         {id:"theme",name:"Theme editor"}, {id:"settings",name:"Automation / preferences"}, {id:"shortcuts",name:"Shortcuts"}, {id:"recording",name:"Recording"}
     ]
-    readonly property bool externalPage: ["workspace","capture","games","phone","system","packages","theme","storage","recovery"].includes(page)
+    readonly property bool externalPage: ["workspace","capture","games","system","packages","theme","storage","recovery"].includes(page)
     function request(op, kind, args) {
         if (worker.running) return;
         inFlightAction=kind;
@@ -159,20 +159,6 @@ ColumnLayout {
             }
             Component { id: mediaPage; MediaPage { theme: tools.theme } }
             Component { id: mixerPage; MixerPage { theme: tools.theme } }
-            ColumnLayout {
-                visible: tools.page === "timer"; Layout.fillWidth: true
-                Label { text: tools.activity.remaining ? tools.activity.timerLabel() : qsTr("Start a focus session"); color: tools.theme.accent; font.pointSize: tools.theme.size + 8 }
-                RowLayout {
-                    Repeater {
-                        model: [5,15,25,45,60]
-                        BarButton { required property int modelData; theme: tools.theme; label: modelData+" min"; onClicked: tools.activity.startTimer(modelData) }
-                    }
-                }
-                RowLayout {
-                    BarButton { theme: tools.theme; label: tools.activity.paused ? "Resume" : "Pause"; enabled: tools.activity.remaining > 0; onClicked: tools.activity.pauseTimer() }
-                    BarButton { theme: tools.theme; label: "Cancel"; enabled: tools.activity.remaining > 0; onClicked: tools.activity.cancelTimer() }
-                }
-            }
             ColumnLayout {
                 visible: tools.page === "clipboard"; Layout.fillWidth: true
                 Label { text: qsTr("Session-only history. Automatic capture is optional; sensitive MIME hints and exclusion patterns are respected but cannot identify every secret.") }
@@ -304,15 +290,6 @@ ColumnLayout {
                     BarButton { theme:tools.theme; label:"Open terminal"; enabled:!worker.running; onClicked:{const kind=tools.pendingAction; const name=tools.pendingPackage; tools.pendingAction=""; tools.action(kind,kind==="package-upgrade"?[]:[name]);} }
                 }
             }
-            ColumnLayout {
-                visible: tools.page === "phone"; Layout.fillWidth: true
-                Input { id: device; placeholderText: "Paired device ID" }
-                C.TextArea { id: file; Layout.fillWidth:true;Layout.preferredHeight:75;placeholderText:"File paths, one per line";color:tools.theme.foreground;background:Rectangle{color:tools.theme.surface;radius:8} }
-                BarButton { theme: tools.theme; label: "Send file"; enabled: device.text.length > 0 && file.text.length > 0; onClicked: tools.action("phone-share",[device.text].concat(file.text.split("\n").map(x=>x.trim()).filter(x=>x))) }
-                RowLayout {BarButton{theme:tools.theme;label:"Share request history";onClicked:tools.action("phone-history")} BarButton{theme:tools.theme;label:"Clear local history";onClicked:tools.action("phone-clear-history")}}
-                Input { id: phoneText; placeholderText:"Text to send (not captured automatically)" }
-                BarButton { theme:tools.theme; label:"Send text"; enabled:device.text.length>0&&phoneText.text.length>0; onClicked:tools.action("phone-text",[device.text,phoneText.text]) }
-            }
             Loader {
                 Layout.fillWidth:true;active:tools.page==="games"&&!!tools.selectedGame;visible:active
                 sourceComponent:GameSettings {theme:tools.theme;gameId:tools.selectedGame;onCloseRequested:tools.selectedGame=""}
@@ -351,7 +328,7 @@ ColumnLayout {
                             Label { text: modelData.detail; color: tools.theme.muted; visible: !!text }
                         }
                         BarButton {theme:tools.theme;visible:tools.page==="games";label:"Configure";onClicked:tools.selectedGame=modelData.args[0]}
-                        BarButton { theme: tools.theme; label: tools.page === "games" ? "Launch" : tools.page==="capture" ? "Preview" : "Open"; visible: !!modelData.action; enabled: !worker.running; onClicked: {if(tools.page==="capture")tools.captureSelection=modelData.args[0];else if(modelData.action==="select-phone")device.text=modelData.args[0];else tools.action(modelData.action,modelData.args)} }
+                        BarButton { theme: tools.theme; label: tools.page === "games" ? "Launch" : tools.page==="capture" ? "Preview" : "Open"; visible: !!modelData.action; enabled: !worker.running; onClicked: {if(tools.page==="capture")tools.captureSelection=modelData.args[0];else tools.action(modelData.action,modelData.args)} }
                     }
                 }
             }

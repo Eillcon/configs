@@ -14,8 +14,8 @@ Item {
         name:"ActivityIsland"
         function init(){ island.settings=({}); island.activities=[]; island.availableWidth=600; }
         function test_idle(){compare(island.shown.length,1); compare(island.shown[0].action,"calendar")}
-        function test_simultaneous(){island.activities=[{id:"timer",label:"Focus 24:59",action:"timer"},{id:"media",label:"Song",action:"media"}];compare(island.shown.length,3);compare(island.shown[1].action,"timer")}
-        function test_disabled(){island.settings=({showClock:false,media:false});island.activities=[{id:"media",label:"Song",action:"media"},{id:"timer",label:"Focus 24:59",action:"timer"}];compare(island.shown.length,1);compare(island.shown[0].action,"timer")}
+        function test_simultaneous(){island.activities=[{id:"gaming",label:"Gaming",action:"games"},{id:"media",label:"Song",action:"media"}];compare(island.shown.length,3);compare(island.shown[1].action,"games")}
+        function test_disabled(){island.settings=({showClock:false,media:false});island.activities=[{id:"media",label:"Song",action:"media"},{id:"gaming",label:"Gaming",action:"games"}];compare(island.shown.length,1);compare(island.shown[0].action,"games")}
         function test_space(){island.availableWidth=30;compare(island.shown.length,0)}
     }
 }

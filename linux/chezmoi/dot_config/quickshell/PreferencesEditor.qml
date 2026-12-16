@@ -61,7 +61,7 @@ ColumnLayout {
             Label {text:modelData}
             C.ComboBox {
                 Layout.fillWidth:true
-                model:["default","apps","calendar","notes","themes","tray","media","privacy","controls","tool-workspace","tool-settings","tool-system","tool-capture","tool-timer","tool-games","tool-clipboard"]
+                model:["default","apps","calendar","notes","themes","tray","media","privacy","controls","tool-workspace","tool-settings","tool-system","tool-capture","tool-games","tool-clipboard"]
                 currentIndex:Math.max(0,model.indexOf(preferences.panel.actions?.[parent.modelData]??"default"))
                 onActivated:{
                     try {

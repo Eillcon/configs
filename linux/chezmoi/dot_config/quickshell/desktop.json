@@ -14,7 +14,6 @@
     "island": {
       "showClock": false,
       "media": true,
-      "timer": true,
       "gaming": true,
       "audio": true,
       "notifications": true,
@@ -147,9 +146,6 @@
       "R3": 12
     }
   },
-  "media": {
-    "lyricsDirectory": ""
-  },
   "modifiers": [],
   "audio": {
     "volumeLimit": 1,
@@ -159,9 +155,6 @@
     "enabled": true
   },
   "gameOverrides": {},
-  "phone": {
-    "retainHistory": false
-  },
   "wallpapers": {
     "default": {
       "files": [],
@@ -176,6 +169,15 @@
   },
   "workspace": {
     "restorePreset": "",
-    "layoutOrder": ["tile", "grid", "monocle", "scroller", "vertical_tile", "center_tile", "deck", "vertical_scroller"]
+    "layoutOrder": [
+      "tile",
+      "grid",
+      "monocle",
+      "scroller",
+      "vertical_tile",
+      "center_tile",
+      "deck",
+      "vertical_scroller"
+    ]
   }
 }

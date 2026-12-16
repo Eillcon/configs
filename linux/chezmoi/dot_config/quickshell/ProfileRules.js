@@ -17,14 +17,13 @@ function match(rule, context) {
     if (when.workspace !== undefined && !(Array.isArray(context.focused?.tags) ? context.focused.tags.includes(when.workspace) : Number(context.focused?.tag ?? context.focused?.workspace)===when.workspace)) return false;
     if (when.network !== undefined && context.network!==when.network) return false;
     if (when.bluetooth !== undefined && context.bluetooth!==when.bluetooth) return false;
-    if (when.timer !== undefined && context.timer!==when.timer) return false;
     if (when.from !== undefined || when.until !== undefined) {
         const from = minute(when.from), until = minute(when.until);
         if (from < 0 || until < 0 || from === until) return false;
         const now = context.now.getHours()*60+context.now.getMinutes();
         if (!(from < until ? now >= from && now < until : now >= from || now < until)) return false;
     }
-    return Object.keys(when).every(k => ["appId","gaming","fullscreen","workspace","from","until","network","bluetooth","timer"].includes(k));
+    return Object.keys(when).every(k => ["appId","gaming","fullscreen","workspace","from","until","network","bluetooth"].includes(k));
 }
 function resolveEffects(base,rules,context,modifiers,automaticModifier) {
     const values={dnd:base?.dnd===true||context.gaming,panelVisible:true,activitiesVisible:true,theme:""};

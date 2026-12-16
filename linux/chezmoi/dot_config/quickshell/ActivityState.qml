@@ -22,7 +22,7 @@ Scope {
     readonly property var profile: preferences.profiles.find(p => p.name === baseProfile) ?? preferences.profiles[0] ?? ({})
     property string networkStatus:"unavailable"
     property string bluetoothStatus:"unavailable"
-    readonly property var context:({now:now,focused:focused,gaming:gaming,network:networkStatus,bluetooth:bluetoothStatus,timer:remaining>0&&!paused})
+    readonly property var context:({now:now,focused:focused,gaming:gaming,network:networkStatus,bluetooth:bluetoothStatus})
     readonly property var configuredRules:preferences.rules
     property var ruleStates:[]
     property var eligibleRules:[]
@@ -52,26 +52,6 @@ Scope {
         const definition=(preferences.data.modifiers??[]).find(m=>m.name===name);
         if(!definition)return;
         modifiers=modifiers.some(m=>m.name===name)?modifiers.filter(m=>m.name!==name):modifiers.concat([definition]);
-    }
-    property int remaining: 0
-    property double deadline: 0
-    property bool paused: false
-    signal timerFinished()
-    function startTimer(minutes) {
-        if (!Number.isFinite(minutes) || minutes < 1 || minutes > 240) return;
-        remaining = Math.round(minutes * 60); deadline = Date.now() + remaining * 1000; paused = false;
-    }
-    function pauseTimer() { if (remaining > 0) paused = !paused; if (!paused && remaining) deadline = Date.now() + remaining * 1000; }
-    function cancelTimer() { remaining = 0; deadline = 0; paused = false; }
-    function timerLabel() { return Math.floor(remaining / 60) + ":" + String(remaining % 60).padStart(2, "0"); }
-    Timer {
-        interval: 1000
-        repeat: true
-        running: state.remaining > 0 && !state.paused
-        onTriggered: {
-            state.remaining = Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000));
-            if (!state.remaining) state.timerFinished();
-        }
     }
     property bool automaticClipboard: preferences.clipboard.automatic === true
     property string clipboardWarning: ""

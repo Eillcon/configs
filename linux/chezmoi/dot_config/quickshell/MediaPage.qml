@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import Quickshell.Services.Mpris
 
 ColumnLayout {
@@ -16,37 +15,6 @@ ColumnLayout {
     readonly property var players: Array.from(Mpris.players.values)
     readonly property var player: players.find(p => p === chosen)
         ?? players.find(p => p.playbackState === MprisPlaybackState.Playing) ?? players[0] ?? null
-    property var lyrics: ({text:"",lines:[]})
-    property string lyricRequest: ""
-    property string lyricInFlight: ""
-    property real trackPosition: 0
-    readonly property string trackKey: JSON.stringify([player?.trackArtist??"",player?.trackTitle??""])
-    function loadLyrics() {
-        lyrics=({text:"",lines:[]}); lyricRequest=trackKey;
-        if (!compact && !lyricWorker.running && player) {
-            lyricInFlight=lyricRequest;
-            lyricWorker.command=[Quickshell.env("HOME")+"/.local/bin/desktop-tool","action","lyrics"].concat(JSON.parse(lyricRequest));
-            lyricWorker.running=true;
-        }
-    }
-    onTrackKeyChanged: if (ready) loadLyrics()
-    property bool ready:false
-    Component.onCompleted: {ready=true;loadLyrics()}
-    Process {
-        id:lyricWorker
-        stdout:StdioCollector { id:lyricOutput }
-        onExited: {
-            if (media.lyricInFlight===media.lyricRequest) {
-                try { media.lyrics=JSON.parse(JSON.parse(lyricOutput.text).message); } catch(e) { media.lyrics=({text:"",lines:[]}); }
-            } else Qt.callLater(media.loadLyrics);
-        }
-    }
-    Timer {
-        running:!!media.player && media.visible && (media.lyrics.lines??[]).length>0
-        repeat:true; interval:500; triggeredOnStart:true
-        onTriggered:media.trackPosition=media.player?.position??0
-    }
-    readonly property var currentLyric: (lyrics.lines??[]).filter(l=>l.at<=trackPosition).slice(-1)[0]
     spacing: 8
     Text {
         Layout.fillWidth: true
@@ -85,13 +53,6 @@ ColumnLayout {
                 BarButton {theme:media.theme;visible:!media.compact;label:media.player?.loopState===MprisLoopState.Track?"Repeat track":media.player?.loopState===MprisLoopState.Playlist?"Repeat all":"Repeat off";enabled:(media.player?.loopSupported??false)&&(media.player?.canControl??false);onClicked:media.player.loopState=(media.player.loopState+1)%3}
             }
         }
-    }
-    Text {
-        Layout.fillWidth:true
-        visible:!!text && !media.compact
-        text:media.currentLyric?.text??media.lyrics.text??""
-        color:media.theme.foreground; font.family:media.theme.font; font.pointSize:media.theme.size
-        textFormat:Text.PlainText; wrapMode:Text.Wrap
     }
     RowLayout {
         Layout.fillWidth:true

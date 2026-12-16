@@ -28,7 +28,7 @@ function hideDelay(value) {
 
 // Only route to existing desktop pages; no implicit arbitrary command execution.
 function widgetAction(settings, widget, fallback) {
-    const allowed = ["apps","calendar","notes","themes","tray","media","privacy","controls","tool-workspace","tool-settings","tool-system","tool-capture","tool-timer","tool-games","tool-clipboard"];
+    const allowed = ["apps","calendar","notes","themes","tray","media","privacy","controls","tool-workspace","tool-settings","tool-system","tool-capture","tool-games","tool-clipboard"];
     const action = settings?.actions?.[widget];
     return allowed.includes(action) ? action : fallback;
 }

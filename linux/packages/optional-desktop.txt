@@ -5,7 +5,6 @@
 # Colour picker: hyprpicker wl-clipboard
 # Controller test: joyutils (verify package name in configured repos)
 # Update check: pacman-contrib
-# Phone: kdeconnect (review dependency cost and pairing first)
 # Gaming: gamemode mangohud (provider installation separate)
 # Wallpaper color extraction: imagemagick
 # Recording/replay: gpu-screen-recorder (verify portal and encoder support first)

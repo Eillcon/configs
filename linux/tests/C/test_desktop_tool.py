@@ -93,12 +93,6 @@ class DesktopTests(unittest.TestCase):
             self.assertTrue(complete)
             self.assertEqual(sum(sizes.values()),(root/"a").stat().st_blocks*512)
             self.assertNotIn("link",sizes)
-    def test_lyrics_local(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root=Path(tmp)
-            (root/"Artist - Track.lrc").write_text("[00:01.50]First\n[00:03]Second\n")
-            with patch.object(d,"config",return_value={"media":{"lyricsDirectory":tmp}}):
-                self.assertEqual(d.local_lyrics("Artist","Track")["lines"],[{"at":1.5,"text":"First"},{"at":3,"text":"Second"}])
     def test_provider_shortcut_no_exec(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder=Path(tmp)/"applications"; folder.mkdir()

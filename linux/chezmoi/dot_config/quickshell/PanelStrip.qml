@@ -9,14 +9,16 @@ RowLayout {
     property var panelWindow: null
     spacing:4
     Repeater {
-        model:strip.widgets
+        model:strip.widgets.filter(name => !!strip.components[name])
         Loader {
             required property string modelData
             readonly property string widgetZone:strip.zone
             readonly property var panelWindow:strip.panelWindow
             sourceComponent:strip.components[modelData]??null
-            active:sourceComponent!==null
-            visible:active && (item?.visible ?? false)
+            // Do not bind visibility to item.visible: effective child visibility
+            // already depends on the Loader and its window.
+            active:true
+            visible:true
         }
     }
 }

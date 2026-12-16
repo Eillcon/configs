@@ -175,7 +175,6 @@
     "battery": false
   },
   "workspace": {
-    "restorePreset": "",
-    "layoutOrder": ["tile", "grid", "monocle", "scroller", "vertical_tile", "center_tile", "deck", "vertical_scroller"]
+    "restorePreset": ""
   }
 }

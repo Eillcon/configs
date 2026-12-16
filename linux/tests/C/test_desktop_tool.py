@@ -52,10 +52,6 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(d.assignment_plan(saved,clients), ([(8,2,"editor")],[]))
         self.assertEqual(d.assignment_plan(saved,clients+clients)[0],[])
         self.assertEqual(d.assignment_plan(saved,[dict(clients[0],monitor="other")])[0],[])
-    def test_layout_order(self):
-        self.assertEqual(d.validate_layout_order(["grid","tile"]),["grid","tile"])
-        for invalid in ([],["tile","tile"],["unknown"],["grid",1], "grid"):
-            with self.assertRaises(ValueError): d.validate_layout_order(invalid)
     def test_custom_workspace_count(self):
         saved=[{"appid":"editor","monitor":"Virtual-1","tags":[10]}]
         clients=[{"id":8,"appid":"editor","monitor":"Virtual-1","tags":[1]}]

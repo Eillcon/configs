@@ -192,7 +192,3 @@ Use the baseline method above with the same output, clients, theme and session a
 ## Scope revision — 16 December 2026
 
 The user approved 15 feature exclusions, listed in section 19 of Desktop_Design_Requirements.md. Prioritise removal of their code paths, UI routes, direct shortcuts, background processes, tests and exclusive dependencies. Preserve basic capture, colour sampling, audio mixing, static theming, file-based profiles/automation, global gaming settings, controller status, native package workflows and basic diagnostics. No final keymap has been approved. Historical test results above are retained as evidence, not as commitments to removed functionality.
-
-## Approved keymap
-
-Use KEYMAP.md for the confirmed Super/Alt split and numbered layout selector. Earlier provisional shortcuts are historical. Do not add global bindings for every utility; validate the new bindings on the VM. Removed-feature implementation cleanup remains separate. Ignore performance-overlay work in this batch.

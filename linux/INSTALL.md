@@ -49,9 +49,9 @@ Choose **Mango** on a display manager you already use, or start it with `mango` 
 
 ## 4. Recovery and acceptance
 
-- **Recover from the TTY.** If the shell fails, TTY and terminal access take priority. Exit Mango cleanly with **Super+Ctrl+Shift+Q** when available. From the local TTY, `mango -c "$HOME/.config/mango/rescue.conf"` starts a minimal session with no shell or theme include. Use **Alt+Enter** for Foot with stock settings, **Ctrl+1–4** for workspaces and **Super+M** to exit. If Mango itself fails, stay in the TTY or boot the preserved CachyOS installation.
+- **Recover from the TTY.** If the shell fails, TTY and terminal access take priority. Exit Mango cleanly with **Super+M** when available. From the local TTY, `mango -c "$HOME/.config/mango/rescue.conf"` starts a minimal session with no shell or theme include. Use **Alt+Enter** for Foot with stock settings, **Ctrl+1–4** for workspaces and **Super+M** to exit. If Mango itself fails, stay in the TTY or boot the preserved CachyOS installation.
 - **Restore static files.** Use `./bootstrap.sh restore .config/quickshell` or a specific file from the checkout you trust. Review the diff, then confirm to back up and reapply it. Use `theme reload` inside Mango to regenerate appearance. To regenerate without a live session, run `THEME_OFFLINE=1 ~/.local/bin/theme reload`.
-- **Prove the daily loop.** Test cold and repeat login, Super+Enter, Alt+Space fallback launcher, Super tap on the actual keyboard, workspace switching and moving windows, close and exit, clipboard and file pickers in work apps, audio and mic, network and displays. Verify the fallback is reachable and that **Super+L** locks and accepts your password in an approved local console test. Sleep is disabled and remains a separate hardware test.
+- **Prove the daily loop.** Test cold and repeat login, Alt+Enter, Alt+Space launcher, Super tap on the actual keyboard, workspace switching and moving windows, close and exit, clipboard and file pickers in work apps, audio and mic, network and displays. Verify the fallback is reachable and that **Alt+Shift+L** locks and accepts your password in an approved local console test. Sleep is disabled and remains a separate hardware test.
 - **Prove the hardware loop.** Verify the expected refresh rate on the 180 Hz output, hotplug, scaling, monitor arrangement, native Wayland and XWayland apps, fullscreen, Vulkan and one actual game. Measure idle CPU/PSS and frame pacing at comparable settings. If blur or animations cause trouble, set `effects.blur = false` or `animations.enabled = false` in `style.toml`, deploy the style file and reload the theme. Enable optional features one at a time after a stable baseline.
 
 Consider replacing CachyOS only after a clean Arch trial passes the essentials and a restore from the independent backup has been demonstrated. The VM does not establish physical display, lock recovery, suspend or gaming readiness.
@@ -60,8 +60,8 @@ For a read-only hardware, package and resource snapshot, run `./audit-hardware.s
 
 ## 5. Manual v0.1 release checks
 
-1. **Cold boot and graphical login.** Reboot the trial, select Mango in the display manager, or log in on a TTY and start `mango`. Expected: the desktop, wallpaper and panel appear; `Super+Enter` opens Foot. Diagnose with `journalctl -b --no-pager -p warning`, `pgrep -a 'mango|quickshell'` and `quickshell log --tail 100 --no-color`.
-2. **Lock and unlock.** From Mango press **Super+L**, wait for the lock screen, then enter the account password. Expected: the screen locks and returns to the same session only after successful authentication. Diagnose with `pgrep -a hyprlock` and `journalctl -b --no-pager | grep -Ei 'hyprlock|pam|lock'`. Keep the TTY or another recovery route available during this check.
+1. **Cold boot and graphical login.** Reboot the trial, select Mango in the display manager, or log in on a TTY and start `mango`. Expected: the desktop, wallpaper and panel appear; `Alt+Enter` opens Foot. Diagnose with `journalctl -b --no-pager -p warning`, `pgrep -a 'mango|quickshell'` and `quickshell log --tail 100 --no-color`.
+2. **Lock and unlock.** From Mango press **Alt+Shift+L**, wait for the lock screen, then enter the account password. Expected: the screen locks and returns to the same session only after successful authentication. Diagnose with `pgrep -a hyprlock` and `journalctl -b --no-pager | grep -Ei 'hyprlock|pam|lock'`. Keep the TTY or another recovery route available during this check.
 3. **TTY recovery.** Switch to a local TTY with **Ctrl+Alt+F3**, log in, and run `mango -c "$HOME/.config/mango/rescue.conf"`. Expected: a minimal session starts without Quickshell or a generated theme; **Alt+Enter** opens Foot, **Ctrl+1–4** changes workspaces, and **Super+M** exits. Diagnose startup errors in the TTY output and with `journalctl -b --no-pager | grep -Ei 'mango|drm|wayland'`.
 4. **Fresh-login memory.** After a reboot, log into Mango and leave menus and applications closed for one minute. Run `ps -C mango,quickshell -o pid,rss,cmd` and, for each listed PID, `awk '/^(Name|Pid|Pss|Rss):/{print}' /proc/PID/smaps_rollup` (replace `PID`). Expected: the processes remain present and memory is stable across repeated samples; record RSS and PSS without applying a VM-derived threshold. Diagnose growth with `quickshell log --tail 100 --no-color`, `journalctl -b --user --no-pager` and `cat /proc/PID/status`.
 5. **Clean Arch reproducibility.** On a separate stock Arch installation, follow sections 1–3 exactly and record `git rev-parse HEAD`, `pacman -Q`, and the output of `./check.sh --all`. Expected: packages resolve from stock repositories, bootstrap completes for a new account, and all checks pass. Diagnose package resolution with `pacman -Si PACKAGE`, deployment conflicts with `chezmoi diff`, and runtime startup with the commands in step 1. Keep this clean installation separate from the working OS until the trial passes.
@@ -95,7 +95,7 @@ For authentication failures, check the actual local keyboard layout and
 Caps Lock, then use a separate TTY login to distinguish the account password
 from the graphical lock path. Inspect the local PAM/Hyprlock logs; do not
 disable PAM, authentication or faillock. The current keymap uses
-Super+L. Keep a TTY or preserved OS available during an approved test.
+Alt+Shift+L. Keep a TTY or preserved OS available during an approved test.
 
 ## 7. Gaming modifier trial
 
@@ -122,7 +122,3 @@ modules or the remote. Review and commit the resulting source changes yourself.
 For copied managed files, bootstrap's explicit restore workflow is still
 available; generated theme output is rebuilt from the restored source.
 This is not Btrfs root/bootloader rollback.
-
-## Approved keymap
-
-See [KEYMAP.md](KEYMAP.md). Normal-session recovery is Super+Ctrl+Shift+Q to exit and Super+Ctrl+R to reload. The independent rescue session retains its original shortcuts. Log out before pulling linked QML/config changes. Test every new binding from a recovery-capable VM; optional Brave/Yazi and screenshot/recording tools must be installed separately.

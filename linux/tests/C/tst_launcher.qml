@@ -110,13 +110,6 @@ Item {
             compare(direct[2].label, "Window overview");
         }
 
-        function test_approved_shortcut_names() {
-            const rows=Shortcuts.readBindings("bind=ALT,2,tag,2,0\nbind=ALT+SHIFT,2,tagsilent,2,0\nbind=SUPER+SHIFT,Tab,spawn,quickshell ipc call desktop layouts\nbind=SUPER,slash,spawn,quickshell ipc call desktop shortcuts");
-            compare(rows[0].label,"Move window to workspace and follow 2")
-            compare(rows[1].label,"Move window to workspace and stay 2")
-            compare(rows[2].label,"Select workspace layout")
-            compare(rows[3].label,"Shortcut reference")
-        }
         function test_external_search() {
             enterQuery("symbol: omega");
             compare(chosen.count, 0);

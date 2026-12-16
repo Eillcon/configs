@@ -60,7 +60,3 @@ No physical input remapper, display manager, new backup daemon or mandatory depe
 ## Approved scope reduction — 16 December 2026
 
 The 15 exclusions in section 19 of Desktop_Design_Requirements.md supersede earlier coverage and backlog statements. Existing code has not been removed in this documentation revision. Cleanup must remove obsolete runtime processing, UI and shortcut routes, tests and exclusive dependencies while retaining shared functionality; verify the result in the VM. Removed features are not acceptance blockers. The final keyboard scheme remains unapproved.
-
-## Approved shortcut consolidation — 16 December 2026
-
-The Super/Alt keymap is documented in KEYMAP.md. Arrow focus/move/resize, both workspace move behaviours, direct visual window overview, numbered layout selection with reorder/hide/save, and the requested desktop actions are implemented at source level. No cycling or dedicated gaming-overlay chord. Provisional testing shortcuts are removed; use the launcher. Retained optional Alt+Space VM fallback and recovery/volume/gesture bindings. Live Mango/QML checks remain required, including Super tap, lock, multi-output layout selection and game shortcut inhibition (not implemented). The fifteen approved feature exclusions still require source cleanup.

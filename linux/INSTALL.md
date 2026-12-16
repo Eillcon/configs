@@ -100,3 +100,25 @@ Alt+Shift+L. Keep a TTY or preserved OS available during an approved test.
 ## 7. Gaming modifier trial
 
 Use the existing preferences JSON editor to set `gamingMatch` to exact observed game app IDs from `mmsg get all-clients` (do not guess Steam/Proton window IDs). Add a `Gaming` object to `modifiers` with the desired supported effects, such as `{"name":"Gaming","effects":{"dnd":true,"activitiesVisible":false}}`. The automatic modifier applies only while a matching window exists; manual gaming activation is independent. Verify restoration on game exit. GameMode and MangoHud launch options are configured separately through the game library; this does not change kernel, GPU power settings or an already-running game's overlay. Replay remains opt-in.
+
+## 8. Source-level configuration rollback
+
+From the TTY or SSH, first review and preserve working-tree changes. Linked
+static files follow the checkout immediately. Log out of Mango before restoring
+shell files, and keep the fallback session available.
+
+```sh
+./config-recovery.sh preview KNOWN_GOOD_COMMIT chezmoi/dot_config/quickshell
+./config-recovery.sh restore KNOWN_GOOD_COMMIT chezmoi/dot_config/quickshell
+./check.sh --all
+./bootstrap.sh
+```
+
+The helper refuses a dirty selected scope, traversal, file additions/removals
+and type changes. Select a narrower path when a revision differs structurally;
+review structural changes using Git separately. It only modifies selected
+tracked working-tree files after confirmation, not HEAD, the index, other
+modules or the remote. Review and commit the resulting source changes yourself.
+For copied managed files, bootstrap's explicit restore workflow is still
+available; generated theme output is rebuilt from the restored source.
+This is not Btrfs root/bootloader rollback.

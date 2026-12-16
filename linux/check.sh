@@ -44,6 +44,7 @@ if [[ ${1:-} == --all ]]; then
     mkdir -m 700 "$XDG_RUNTIME_DIR"
     unset WAYLAND_DISPLAY DISPLAY MANGO_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS
     bash tests/A/backup.sh
+    bash tests/A/recovery.sh
     for suite in A B C; do
         echo "Running tests/$suite"
         bash "tests/$suite/run.sh"

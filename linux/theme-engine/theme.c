@@ -577,6 +577,19 @@ static int yazi_theme_enabled(void)
     return regular_file(path);
 }
 
+/* Zed owns its settings. Generate only a dedicated theme, explicitly enabled
+ * by a marker in a real, existing theme directory. Never follow symlink parents. */
+static int zed_theme_enabled(void)
+{
+    char path[PATH_MAX];
+    int n = snprintf(path, sizeof(path), "%s/../zed", theme_dir);
+    if (n < 0 || n >= (int)sizeof(path) || !directory(path)) return 0;
+    n = snprintf(path, sizeof(path), "%s/../zed/themes", theme_dir);
+    if (n < 0 || n >= (int)sizeof(path) || !directory(path)) return 0;
+    n = snprintf(path, sizeof(path), "%s/../zed/themes/.configs-theme", theme_dir);
+    return n >= 0 && n < (int)sizeof(path) && regular_file(path);
+}
+
 static int apply_theme(const char *name)
 {
     Config config = {0};
@@ -600,6 +613,7 @@ static int apply_theme(const char *name)
         {"hyprlock.conf", "hypr/hyprlock.conf"},
         {"quickshell.json", "themes/active.json"},
         {"yazi.toml", "yazi/theme.toml"},
+        {"zed.json", "zed/themes/configs-desktop.json"},
         {NULL, "themes/current"}
     };
     enum { COUNT = sizeof(files) / sizeof(files[0]) };
@@ -607,8 +621,10 @@ static int apply_theme(const char *name)
     size_t count = 0;
     int failed = 1;
     int yazi_enabled = yazi_theme_enabled();
+    int zed_enabled = zed_theme_enabled();
     for (size_t i = 0; i < COUNT; ++i) {
         if (!yazi_enabled && !strcmp(files[i].target, "yazi/theme.toml")) continue;
+        if (!zed_enabled && !strcmp(files[i].target, "zed/themes/configs-desktop.json")) continue;
         if (stage(&outputs[count++], files[i].target, files[i].source, &config, name)) {
             fprintf(stderr, "theme: could not stage %s\n", files[i].target);
             goto cleanup;

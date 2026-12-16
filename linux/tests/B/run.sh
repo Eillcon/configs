@@ -120,3 +120,22 @@ rm yazi/.configs-theme
 "$theme" apply pantheon
 cmp yazi/theme.toml <("$theme" render iss themes/templates/yazi.toml)
 echo "Optional Yazi palette and rollback passed"
+
+# Optional editor theme: never modify settings; leave output alone when disabled.
+[[ ! -e zed/themes/configs-desktop.json ]]
+mkdir -p zed/themes
+printf 'preserve\n' > zed/settings.json
+printf 'enabled\n' > zed/themes/.configs-theme
+"$theme" apply f40
+cmp zed/themes/configs-desktop.json <("$theme" render f40 themes/templates/zed.json)
+jq -e '.themes[0].name == "Configs Desktop" and (.themes[0].style["editor.background"] | test("^#[a-fA-F0-9]{6}$"))' zed/themes/configs-desktop.json
+cp zed/themes/configs-desktop.json "$tmp/zed-before"
+FAIL_LAST=1 rejected apply iss
+cmp zed/themes/configs-desktop.json "$tmp/zed-before"
+"$theme" apply iss
+cmp zed/themes/configs-desktop.json <("$theme" render iss themes/templates/zed.json)
+grep -qx preserve zed/settings.json
+rm zed/themes/.configs-theme
+"$theme" apply pantheon
+cmp zed/themes/configs-desktop.json <("$theme" render iss themes/templates/zed.json)
+echo "Optional Zed palette and rollback passed"

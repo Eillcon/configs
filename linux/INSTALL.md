@@ -14,6 +14,9 @@ From the Arch trial installation:
 mkdir -p "$HOME/Projects"
 git clone git@github.com:Eillcon/configs.git "$HOME/Projects/configs"
 cd "$HOME/Projects/configs/linux"
+git switch experimental/full-desktop
+# For repeatable trials, record the revision and use git switch --detach REVISION on a separate trial checkout.
+git rev-parse HEAD
 xargs -ra packages/desktop.txt sudo pacman -Syu --needed
 ```
 
@@ -48,7 +51,7 @@ Choose **Mango** on a display manager you already use, or start it with `mango` 
 
 - **Recover from the TTY.** If the shell fails, TTY and terminal access take priority. Exit Mango cleanly with **Super+M** when available. From the local TTY, `mango -c "$HOME/.config/mango/rescue.conf"` starts a minimal session with no shell or theme include. Use **Alt+Enter** for Foot with stock settings, **Ctrl+1–4** for workspaces and **Super+M** to exit. If Mango itself fails, stay in the TTY or boot the preserved CachyOS installation.
 - **Restore static files.** Use `./bootstrap.sh restore .config/quickshell` or a specific file from the checkout you trust. Review the diff, then confirm to back up and reapply it. Use `theme reload` inside Mango to regenerate appearance. To regenerate without a live session, run `THEME_OFFLINE=1 ~/.local/bin/theme reload`.
-- **Prove the daily loop.** Test cold and repeat login, Alt+Enter, Alt+Space launcher, Super tap on the actual keyboard, workspace switching and moving windows, close and exit, clipboard and file pickers in work apps, audio and mic, network and displays. Verify the fallback is reachable and that **Super+Shift+L** locks and accepts your password in an approved local console test. Sleep is disabled and remains a separate hardware test.
+- **Prove the daily loop.** Test cold and repeat login, Alt+Enter, Alt+Space launcher, Super tap on the actual keyboard, workspace switching and moving windows, close and exit, clipboard and file pickers in work apps, audio and mic, network and displays. Verify the fallback is reachable and that **Alt+Shift+L** locks and accepts your password in an approved local console test. Sleep is disabled and remains a separate hardware test.
 - **Prove the hardware loop.** Verify the expected refresh rate on the 180 Hz output, hotplug, scaling, monitor arrangement, native Wayland and XWayland apps, fullscreen, Vulkan and one actual game. Measure idle CPU/PSS and frame pacing at comparable settings. If blur or animations cause trouble, set `effects.blur = false` or `animations.enabled = false` in `style.toml`, deploy the style file and reload the theme. Enable optional features one at a time after a stable baseline.
 
 Consider replacing CachyOS only after a clean Arch trial passes the essentials and a restore from the independent backup has been demonstrated. The VM does not establish physical display, lock recovery, suspend or gaming readiness.
@@ -58,7 +61,38 @@ For a read-only hardware, package and resource snapshot, run `./audit-hardware.s
 ## 5. Manual v0.1 release checks
 
 1. **Cold boot and graphical login.** Reboot the trial, select Mango in the display manager, or log in on a TTY and start `mango`. Expected: the desktop, wallpaper and panel appear; `Alt+Enter` opens Foot. Diagnose with `journalctl -b --no-pager -p warning`, `pgrep -a 'mango|quickshell'` and `quickshell log --tail 100 --no-color`.
-2. **Lock and unlock.** From Mango press **Super+Shift+L**, wait for the lock screen, then enter the account password. Expected: the screen locks and returns to the same session only after successful authentication. Diagnose with `pgrep -a hyprlock` and `journalctl -b --no-pager | grep -Ei 'hyprlock|pam|lock'`. Keep the TTY or another recovery route available during this check.
+2. **Lock and unlock.** From Mango press **Alt+Shift+L**, wait for the lock screen, then enter the account password. Expected: the screen locks and returns to the same session only after successful authentication. Diagnose with `pgrep -a hyprlock` and `journalctl -b --no-pager | grep -Ei 'hyprlock|pam|lock'`. Keep the TTY or another recovery route available during this check.
 3. **TTY recovery.** Switch to a local TTY with **Ctrl+Alt+F3**, log in, and run `mango -c "$HOME/.config/mango/rescue.conf"`. Expected: a minimal session starts without Quickshell or a generated theme; **Alt+Enter** opens Foot, **Ctrl+1–4** changes workspaces, and **Super+M** exits. Diagnose startup errors in the TTY output and with `journalctl -b --no-pager | grep -Ei 'mango|drm|wayland'`.
 4. **Fresh-login memory.** After a reboot, log into Mango and leave menus and applications closed for one minute. Run `ps -C mango,quickshell -o pid,rss,cmd` and, for each listed PID, `awk '/^(Name|Pid|Pss|Rss):/{print}' /proc/PID/smaps_rollup` (replace `PID`). Expected: the processes remain present and memory is stable across repeated samples; record RSS and PSS without applying a VM-derived threshold. Diagnose growth with `quickshell log --tail 100 --no-color`, `journalctl -b --user --no-pager` and `cat /proc/PID/status`.
 5. **Clean Arch reproducibility.** On a separate stock Arch installation, follow sections 1–3 exactly and record `git rev-parse HEAD`, `pacman -Q`, and the output of `./check.sh --all`. Expected: packages resolve from stock repositories, bootstrap completes for a new account, and all checks pass. Diagnose package resolution with `pacman -Si PACKAGE`, deployment conflicts with `chezmoi diff`, and runtime startup with the commands in step 1. Keep this clean installation separate from the working OS until the trial passes.
+
+## 6. External personal-file backup and restore drill
+
+From the working system, use `backup-personal.sh` with a destination on an
+independently mounted drive and explicitly chosen HOME-relative files or
+directories. The destination must already exist outside HOME. It never
+deletes source files, automatically selects private files, or overwrites a
+previous archive. Close applications modifying the selected files first.
+
+```sh
+./backup-personal.sh create /run/media/"$USER"/BACKUP Documents Projects
+# Use the actual printed backup directory:
+./backup-personal.sh verify /run/media/"$USER"/BACKUP/personal-XXXXXXXX
+```
+
+Check that the destination is actually on a separate physical device (for
+example with `findmnt -T DESTINATION` and `lsblk`). An archive on another
+partition of the same disk is not an independent backup. Large games or
+selected application data can be included explicitly; a tar archive is
+unencrypted and can contain secrets if you include them. Keep it private.
+Use `tar -tf ARCHIVE` to review the archive and extract selected files into
+a new empty test directory, not over HOME. Open and compare representative
+files before treating the backup as usable. Archive verification checks the
+checksum and archive readability, not that every wanted file was selected.
+The existing configuration export and Btrfs snapshots remain separate.
+
+For authentication failures, check the actual local keyboard layout and
+Caps Lock, then use a separate TTY login to distinguish the account password
+from the graphical lock path. Inspect the local PAM/Hyprlock logs; do not
+disable PAM, authentication or faillock. The current keymap uses
+Alt+Shift+L. Keep a TTY or preserved OS available during an approved test.

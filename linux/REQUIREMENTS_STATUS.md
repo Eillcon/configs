@@ -43,3 +43,10 @@ If any step fails, do not deploy or migrate. Keep the full error output and fix 
 Panel group and popup backgrounds now inherit the same generated `effects.background_opacity` as Foot. Candidate implementation separates the three panel groups and menu into bounded layer surfaces, with unblurred wallpaper, reservation/reveal and click-away surfaces. Global layer blur follows the shared theme. Solid-bar mode is removed in favour of separate groups. Rounded-corner clipping, layer ordering, auto-hide, tray popup anchoring and live GPU cost remain to be validated. Per-app overrides are not yet implemented.
 
 No DSP stack, physical input remapper, display manager, new backup daemon or mandatory dependencies were selected without approval. The repository contains optional backend integrations and explicit native workflows rather than simulated functionality. Some of the requested features cannot be considered complete until these decisions and hardware checks are made. The branch is not migration-ready.
+
+## Migration preparation additions
+
+- Opt-in Zed palette generation shares the native transactional theme engine; independent settings remain untouched. Live theme refresh and actual rendering need Zed validation. GTK/Qt/Brave adapters are still outstanding.
+- Explicit personal-file archive, checksum verification and restore-drill instructions added. No backup has been performed and no destination has been selected. System-level snapshot rollback remains machine-specific.
+- Installation now explicitly selects the experimental branch, and the documented lock shortcut matches the source default. Authentication remains unverified; no PAM changes.
+- Added regression cases for optional Zed theme generation and the personal backup helper. Full VM tests and clean/native installation still required. This is not migration approval.

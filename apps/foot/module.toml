@@ -4,3 +4,8 @@ terminal = false
 [packages.arch]
 native = ["foot"]
 aur = []
+
+[[deploy]]
+source = "config/foot.ini"
+base = "config"
+target = "foot/foot.ini"

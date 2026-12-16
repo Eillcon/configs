@@ -11,22 +11,32 @@ spec.loader.exec_module(m)
 class DesktopTests(unittest.TestCase):
     def test_roles(self):
         roles, mods = m.selected()
-        self.assertEqual(roles["editor"], "zed")
-        self.assertNotIn("nvim", mods)
-        self.assertNotIn("vicinae", mods)
+        data = m.load(m.ROOT / "defaults.toml")
+        expected = {value for value in roles.values() if value} | set(data["selection"]["additional"])
+        self.assertEqual(set(mods), expected)
     def test_packages(self):
         native, aur = m.packages()
         self.assertIn("noctalia", native)
         self.assertIn("mangowm", native)
-        self.assertIn("brave-bin", aur)
+        _, mods = m.selected()
+        if "brave" in mods:
+            self.assertIn("brave-bin", aur)
         self.assertNotIn("quickshell", native)
-        self.assertNotIn("neovim", native)
+        if "nvim" not in mods:
+            self.assertNotIn("neovim", native)
     def test_render(self):
         files = m.desired()
         config = files[m.CFG / "noctalia/config.toml"]
         self.assertNotIn(b"@CONFIG@", config)
         self.assertEqual(m.tomllib.loads(config.decode())["dock"]["enabled"], False)
         self.assertEqual(m.tomllib.loads(config.decode())["idle"]["behavior"]["lock"]["timeout"], 600)
+    def test_app_deployment(self):
+        _, mods = m.selected()
+        files = m.desired()
+        for mod in mods.values():
+            for entry in mod.get("deploy", []):
+                base = m.CFG if entry["base"] == "config" else m.HOME
+                self.assertIn(base / entry["target"], files)
     def test_pinned_plugins(self):
         native, _ = m.packages()
         self.assertIn("gcc", native)

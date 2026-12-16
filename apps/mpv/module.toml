@@ -4,3 +4,8 @@ terminal = false
 [packages.arch]
 native = ["mpv"]
 aur = []
+
+[[deploy]]
+source = "config/mpv.conf"
+base = "config"
+target = "mpv/mpv.conf"

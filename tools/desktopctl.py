@@ -29,6 +29,8 @@ def run(*args, **kwargs):
 def selected(root=ROOT):
     data = load(root / "defaults.toml")
     roles = data["roles"]
+    if any(not isinstance(v, str) for v in roles.values()):
+        die("Roles must contain module names or empty strings")
     names = list(dict.fromkeys([v for v in roles.values() if v] + data["selection"]["additional"]))
     modules = {}
     for name in names:
@@ -110,14 +112,29 @@ def desired():
     result[path] = text.encode()
     for p in sorted((ROOT / "linux/wallpapers").glob("*.webp")):
         add(p.relative_to(ROOT), CFG / "noctalia/wallpapers" / p.name)
-    mapping = {"foot": ("foot.ini", CFG / "foot/foot.ini"),
-               "zsh": ("zshrc", HOME / ".zshrc"),
-               "zed": ("settings.json", CFG / "zed/settings.json"),
-               "yazi": ("yazi.toml", CFG / "yazi/yazi.toml"),
-               "mpv": ("mpv.conf", CFG / "mpv/mpv.conf")}
-    for name, (source, dest) in mapping.items():
-        if name in mods:
-            add(f"apps/{name}/config/{source}", dest)
+    # Each selected app owns its own deployment mapping. No central app-specific cases.
+    for name, module in mods.items():
+        for entry in module.get("deploy", []):
+            source = Path(entry["source"])
+            target = Path(entry["target"])
+            if source.is_absolute() or target.is_absolute() or ".." in source.parts or ".." in target.parts:
+                die(f"Unsafe deployment mapping in {name}")
+            location = CFG if entry["base"] == "config" else HOME if entry["base"] == "home" else None
+            if location is None:
+                die(f"Unknown deployment base in {name}")
+            dest = location / target
+            if dest in result:
+                die(f"Duplicate deployment destination: {dest}")
+            add(Path("apps") / name / source, dest)
+    # Preserve an already-generated include across subsequent deployments.
+    for target, generated, directive in [
+        (CFG / "mango/config.conf", CFG / "mango/noctalia.conf", "source"),
+        (CFG / "foot/foot.ini", CFG / "foot/noctalia.ini", "include"),
+    ]:
+        if target in result and generated.is_file() and not generated.is_symlink():
+            line = directive + "=" + str(generated)
+            if line.encode() not in result[target]:
+                result[target] += ("\n" + line + "\n").encode()
     # Wrapper resolves checkout dynamically through its explicit installed path.
     import shlex
     result[BIN / "desktopctl"] = ("#!/bin/sh\nexec python3 " + shlex.quote(str(ROOT / "tools/desktopctl.py")) + ' "$@"\n').encode()
@@ -157,6 +174,18 @@ def preflight(files):
     return ledger
 def deploy(files):
     ledger = preflight(files)
+    # Back up every changed existing file before the first write. This is user-local.
+    changed = [(target, data) for target, data in files.items()
+               if not target.exists() or target.read_bytes() != data]
+    if changed:
+        STATE.mkdir(parents=True, exist_ok=True)
+        backup = Path(tempfile.mkdtemp(prefix="backup-", dir=STATE))
+        for target, _ in changed:
+            if target.exists():
+                dest = backup / target.relative_to(HOME)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(target, dest)
+        print(f"Existing changed files backed up to {backup}")
     for target, data in files.items():
         if not target.exists() or target.read_bytes() != data:
             atomic(target, data, 0o755 if target == BIN / "desktopctl" else 0o600)
@@ -228,8 +257,8 @@ def install(apply=False, config_only=False):
     arch_only()
     if os.geteuid() == 0:
         die("Run as the regular desktop user")
-    if CFG != HOME / ".config":
-        die("Initial Mango integration supports default XDG_CONFIG_HOME only")
+    if CFG != HOME / ".config" or any(c.isspace() or c in "\\\"" for c in str(HOME)):
+        die("Initial Mango integration requires default XDG_CONFIG_HOME and a simple home path")
     native, aur = packages()
     files = desired()
     preflight(files)

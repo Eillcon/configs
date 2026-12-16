@@ -30,6 +30,17 @@ TestCase {
         ctx.gaming=false;plan=Rules.schedule(rules,ctx,plan.states,1200);compare(plan.eligible.length,0);
         ctx.gaming=true;plan=Rules.schedule(rules,ctx,plan.states,1250);compare(plan.next,1500);
     }
+    function test_automatic_gaming_modifier() {
+        const gaming=Rules.gamingModifier([{name:"Gaming",effects:{dnd:true,panelVisible:false,activitiesVisible:false}}]);
+        const context={now:new Date(),gaming:true};
+        compare(Rules.resolveEffects({},[],context,[],gaming).panelVisible,false);
+        compare(Rules.resolveEffects({},[],context,[{effects:{panelVisible:true}}],gaming).panelVisible,true);
+        compare(Rules.resolveEffects({},[{when:{gaming:true},effects:{panelVisible:true}}],context,[],gaming).panelVisible,true);
+        context.gaming=false;
+        compare(Rules.resolveEffects({},[],context,[],null).panelVisible,true);
+        compare(Rules.resolveEffects({},[],context,[],null).activitiesVisible,true);
+        compare(Rules.gamingModifier([]).dnd,true);
+    }
     function test_game() {
         verify(Rules.gameActive(["steam_app_1"],[{app_id:"steam_app_1"}]));
         verify(!Rules.gameActive([], [{app_id:"steam_app_1"}]));

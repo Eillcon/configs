@@ -16,7 +16,9 @@ Scope {
     property var clients: []
     property var focused: null
     readonly property bool automaticGaming: Rules.gameActive(preferences.data.gamingMatch ?? [], clients)
-    readonly property bool gaming: automaticGaming || modifiers.some(m => m.name === "Gaming")
+    readonly property bool manualGaming: modifiers.some(m => m.name === "Gaming")
+    readonly property bool gaming: automaticGaming || manualGaming
+    readonly property var gamingDefinition: Rules.gamingModifier(preferences.data.modifiers)
     readonly property var profile: preferences.profiles.find(p => p.name === baseProfile) ?? preferences.profiles[0] ?? ({})
     property string networkStatus:"unavailable"
     property string bluetoothStatus:"unavailable"
@@ -37,7 +39,7 @@ Scope {
     onConfiguredRulesChanged:refreshRules(true)
     Component.onCompleted:{rulesReady=true;refreshRules(true)}
     Timer {id:ruleDeadline;onTriggered:state.refreshRules()}
-    readonly property var effects:Rules.resolveEffects(profile,eligibleRules,context,modifiers)
+    readonly property var effects:Rules.resolveEffects(profile,eligibleRules,context,modifiers,automaticGaming?gamingDefinition:null)
     readonly property bool quiet:effects.dnd
     property var effectHistory:[]
     property string lastEffects:""
@@ -130,6 +132,6 @@ Scope {
     function remove(id) { clipboardEntries = clipboardEntries.filter(item => item.id !== id); }
     onClipboardEnabledChanged: if (!clipboardEnabled) clipboardEntries = []
     function toggleGaming() {
-        modifiers = modifiers.some(m => m.name === "Gaming") ? modifiers.filter(m => m.name !== "Gaming") : modifiers.concat([{name:"Gaming",dnd:true}]);
+        modifiers = manualGaming ? modifiers.filter(m => m.name !== "Gaming") : modifiers.concat([gamingDefinition]);
     }
 }

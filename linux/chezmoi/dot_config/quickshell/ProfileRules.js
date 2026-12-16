@@ -26,7 +26,7 @@ function match(rule, context) {
     }
     return Object.keys(when).every(k => ["appId","gaming","fullscreen","workspace","from","until","network","bluetooth","timer"].includes(k));
 }
-function resolveEffects(base,rules,context,modifiers) {
+function resolveEffects(base,rules,context,modifiers,automaticModifier) {
     const values={dnd:base?.dnd===true||context.gaming,panelVisible:true,activitiesVisible:true,theme:""};
     const apply=item=>{
         for (const key of ["dnd","panelVisible","activitiesVisible"]) {
@@ -38,6 +38,8 @@ function resolveEffects(base,rules,context,modifiers) {
     };
     apply(base);
     if(context.gaming)values.dnd=true;
+    // Automatic effects are temporary and lower priority than explicit rules and manual modifiers.
+    if(context.gaming && automaticModifier)apply(automaticModifier);
     for(const rule of (Array.isArray(rules)?rules.slice():[]).sort((a,b)=>Number(a.priority??0)-Number(b.priority??0)))
         if(match(rule,context))apply(rule);
     for(const modifier of (Array.isArray(modifiers)?modifiers.slice():[]).sort((a,b)=>Number(a.priority??0)-Number(b.priority??0)))apply(modifier);
@@ -67,4 +69,8 @@ function schedule(rules,context,previous,now) {
         states.push(state);
     });
     return {states,eligible,next};
+}
+
+function gamingModifier(definitions) {
+    return (Array.isArray(definitions) ? definitions : []).find(m=>m?.name==="Gaming") ?? {name:"Gaming",dnd:true};
 }

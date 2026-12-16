@@ -213,7 +213,8 @@ ColumnLayout {
                 }
                 Label {text:"Effective state: "+JSON.stringify(tools.activity.effects);color:tools.theme.muted}
                 Repeater {model:tools.page==="profiles"?tools.activity.effectHistory.slice(0,8):[];Label {required property var modelData;text:modelData.at+" · "+modelData.state;color:tools.theme.muted}}
-                BarButton { theme: tools.theme; label: "Gaming · " + (tools.activity.gaming ? "On" : "Off"); selected: tools.activity.gaming; onClicked: tools.activity.toggleGaming() }
+                BarButton { theme: tools.theme; label: "Manual gaming · " + (tools.activity.manualGaming ? "On" : "Off"); selected: tools.activity.manualGaming; onClicked: tools.activity.toggleGaming() }
+                Label { text: tools.activity.automaticGaming ? "Automatic gaming active (matching game window)" : "Automatic gaming inactive"; color: tools.theme.muted }
                 Label { text: qsTr("Gaming can also be activated by exact configured application IDs. Profile rules can use the current application, workspace, time and fullscreen state. Manual DND overrides take precedence.") }
                 BarButton { theme: tools.theme; label: "Edit profile definitions"; onClicked: tools.action("open-config") }
             }

@@ -52,3 +52,5 @@ No DSP stack, physical input remapper, display manager, new backup daemon or man
 - Added regression cases for optional Zed theme generation and the personal backup helper. Full VM tests and clean/native installation still required. This is not migration approval.
 
 - Popup surface identity now includes its output as well as its placement, and delayed keyboard requests are invalidated by direct menu toggles. Workspace snapshot restoration validates the saved tag on the original monitor, rather than against the union of all outputs. Regression cases added; live multi-monitor and popup-switching tests remain required.
+
+- Automatic gaming now applies the existing configured `Gaming` modifier (DND, panel/activities visibility and theme), with rules and manual modifiers retaining precedence. Automatic versus manual state is shown separately. Exact app IDs remain opt-in via `gamingMatch`; native running-game compositor, display and overlay control remain outstanding.

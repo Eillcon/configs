@@ -3,6 +3,15 @@ import QtTest
 import "../../chezmoi/dot_config/quickshell/PanelLayout.js" as Layout
 TestCase {
     name:"PanelLayout"
+    function test_popup_placement() {
+        compare(Layout.popupPlacement("controls","audio",false),"top-right")
+        compare(Layout.popupPlacement("apps","audio",false),"center")
+        compare(Layout.popupPlacement("controls","display",false),"center")
+        compare(Layout.popupPlacement("calendar","audio",false),"top-left")
+        compare(Layout.popupPlacement("notes","audio",true),"bottom-right")
+        compare(Layout.popupPlacement("media","audio",true),"bottom-center")
+        compare(Layout.popupPlacement("","audio",false),"")
+    }
     function test_geometry(){compare(Layout.panelWidth(1920,50),960);compare(Layout.panelWidth(320,40),320);compare(Layout.panelWidth(1920,100),1920);compare(Layout.panelWidth(1920,"bad"),1920);compare(Layout.hideDelay(undefined),350);compare(Layout.hideDelay(-1),0);compare(Layout.hideDelay(5000),3000)}
     function test_actions(){compare(Layout.widgetAction({actions:{launcher:"themes"}},"launcher","apps"),"themes");compare(Layout.widgetAction({actions:{launcher:"poweroff"}},"launcher","apps"),"apps");compare(Layout.widgetAction({},"notes","notes"),"notes")}
     function test_defaults(){const g=Layout.groups({});compare(g.left,["clock"]);compare(g.center,["workspaces"]);verify(g.right.includes("status"));verify(g.right.includes("island"))}

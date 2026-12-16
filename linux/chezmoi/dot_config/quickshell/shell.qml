@@ -16,6 +16,9 @@ ShellRoot {
     property var menuScreen: null
     property string controlSection: "audio"
     property string toolPage: "system"
+    readonly property string popupPlacement: PanelLayout.popupPlacement(menu, controlSection, panelBottom)
+    property var activePopup: null
+    function focusCurrentMenu() { activePopup?.focusMenu(); }
     DesktopPreferences { id: prefs }
     ControllerState { id: controllers; enabled: (root.menu === "tools" && root.toolPage === "controller") || (prefs.data.controller?.background === true && Quickshell.screens.some(s=>!mango.fullscreenOutputs.has(s.name))) }
     DesktopSession { id: desktopSession }
@@ -89,7 +92,7 @@ ShellRoot {
         if (!launcherActions.some(a => a.action === "tool-" + page)) return;
         if (menu === "tools" && toolPage !== page) {
             toolPage = page;
-            Qt.callLater(overlay.focusMenu);
+            Qt.callLater(root.focusCurrentMenu);
             return;
         }
         toolPage = page;
@@ -98,7 +101,7 @@ ShellRoot {
     function openControlShortcut(section) {
         if (menu === "controls" && controlSection !== section) {
             controlSection = section;
-            Qt.callLater(overlay.focusMenu);
+            Qt.callLater(root.focusCurrentMenu);
             return;
         }
         controlSection = section;
@@ -147,7 +150,7 @@ ShellRoot {
     function openControls(section, output) {
         if (menu === "controls" && menuScreen === output && controlSection !== section) {
             controlSection = section;
-            Qt.callLater(overlay.focusMenu);
+            Qt.callLater(root.focusCurrentMenu);
             return;
         }
         controlSection = section;
@@ -527,29 +530,37 @@ ShellRoot {
         color:"transparent"
         MouseArea {anchors.fill:parent;onClicked:root.menu=""}
     }
-    PanelWindow {
+    // Recreate the bounded layer surface when its placement changes. Mango
+    // need not reposition an already mapped surface with old anchors.
+    Variants {
+        model: root.popupPlacement ? [root.popupPlacement] : []
+        PanelWindow {
         id: overlay
+        required property string modelData
         screen: root.menuScreen ?? Quickshell.screens[0] ?? null
-        visible: root.menu !== ""
+        visible: root.menu !== "" && modelData === root.popupPlacement
         readonly property bool launcherOpen: root.menu === "apps"
         readonly property bool calendarOpen: root.menu === "calendar"
-        readonly property bool centered: launcherOpen || root.menu === "themes" || root.menu === "tools" || (root.menu === "controls" && root.controlSection === "display")
-        readonly property bool topCentered: root.menu === "media" || root.menu==="privacy"
+        readonly property bool centered: modelData === "center"
+        readonly property bool edgeTop: modelData.startsWith("top-")
+        readonly property bool edgeBottom: modelData.startsWith("bottom-")
+        readonly property bool edgeLeft: modelData.endsWith("-left")
+        readonly property bool edgeRight: modelData.endsWith("-right")
         readonly property int popupHeight: Math.max(1, Math.min((screen?.height ?? 800) - root.panelHeight - 12,
             root.menu === "themes" ? 440 : launcherOpen ? 430 : calendarOpen ? 276 : root.menu === "media" ? 300 : root.menu === "privacy" ? 320 : root.menu === "notes" ? 410
             : root.menu === "controls" ? Math.max(118, Math.min(root.controlSection === "display" ? 660 : 292, (controls.item?.implicitHeight ?? 100) + root.theme.padding * 2 + 34))
             : root.menu === "tools" ? 720 : root.menu === "tray" ? 118 : 180))
         anchors {
-            top:!overlay.centered && !root.panelBottom
-            bottom:!overlay.centered && root.panelBottom
-            left:overlay.calendarOpen
-            right:!overlay.calendarOpen && !overlay.centered && !overlay.topCentered
+            top:overlay.edgeTop
+            bottom:overlay.edgeBottom
+            left:overlay.edgeLeft
+            right:overlay.edgeRight
         }
         margins {
-            top:!overlay.centered && !root.panelBottom ? root.panelHeight+8 : 0
-            bottom:!overlay.centered && root.panelBottom ? root.panelHeight+8 : 0
-            left:overlay.calendarOpen?10:0
-            right:!overlay.calendarOpen && !overlay.centered && !overlay.topCentered?10:0
+            top:overlay.edgeTop ? root.panelHeight+8 : 0
+            bottom:overlay.edgeBottom ? root.panelHeight+8 : 0
+            left:overlay.edgeLeft ? 10 : 0
+            right:overlay.edgeRight ? 10 : 0
         }
         implicitWidth: minWidth()
         implicitHeight: popupHeight
@@ -572,7 +583,14 @@ ShellRoot {
             else if (root.menu === "themes") themePicker.item?.focusCurrent();
             else frame.forceActiveFocus();
         }
-        onVisibleChanged: if (visible) Qt.callLater(overlay.focusMenu)
+        Component.onCompleted: {
+            if (visible) { root.activePopup = overlay; Qt.callLater(root.focusCurrentMenu); }
+        }
+        Component.onDestruction: if (root.activePopup === overlay) root.activePopup = null
+        onVisibleChanged: {
+            if (visible) { root.activePopup = overlay; Qt.callLater(root.focusCurrentMenu); }
+            else if (root.activePopup === overlay) root.activePopup = null;
+        }
         Rectangle {
             id: frame
             anchors.fill:parent
@@ -625,7 +643,7 @@ ShellRoot {
                     Layout.fillHeight: true
                     visible: active
                     active: overlay.launcherOpen
-                    onLoaded: Qt.callLater(overlay.focusMenu)
+                    onLoaded: Qt.callLater(root.focusCurrentMenu)
                     sourceComponent: Launcher {
                         id: launcherView
                         theme: root.theme
@@ -729,7 +747,7 @@ ShellRoot {
                     Layout.fillHeight: true
                     visible: active
                     active: overlay.calendarOpen
-                    onLoaded: Qt.callLater(overlay.focusMenu)
+                    onLoaded: Qt.callLater(root.focusCurrentMenu)
                     sourceComponent: CalendarPopup { theme: root.theme; today: clock.date }
                 }
                 Loader {
@@ -749,7 +767,7 @@ ShellRoot {
                     active: root.menu === "controls"
                     visible: root.menu === "controls"
                     id: controls
-                    onLoaded: Qt.callLater(overlay.focusMenu)
+                    onLoaded: Qt.callLater(root.focusCurrentMenu)
                     sourceComponent: SystemControls {
                         theme: root.theme
                         displayComponent: Component { DisplaySettings { theme: root.theme } }
@@ -772,7 +790,7 @@ ShellRoot {
                     visible: active
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    onLoaded: Qt.callLater(overlay.focusMenu)
+                    onLoaded: Qt.callLater(root.focusCurrentMenu)
                     sourceComponent: NotificationList { theme: root.theme; history: notices }
                 }
                 BarButton {
@@ -786,7 +804,7 @@ ShellRoot {
                     active: root.menu === "power"
                     visible: active
                     Layout.fillWidth: true
-                    onLoaded: Qt.callLater(overlay.focusMenu)
+                    onLoaded: Qt.callLater(root.focusCurrentMenu)
                     sourceComponent: PowerActions {
                         theme: root.theme
                         onRequested: action => root.runPower(action)
@@ -797,7 +815,8 @@ ShellRoot {
         }
         Connections {
             target: root
-            function onMenuChanged() { Qt.callLater(overlay.focusMenu); }
+            function onMenuChanged() { Qt.callLater(root.focusCurrentMenu); }
         }
+    }
     }
 }

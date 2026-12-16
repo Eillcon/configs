@@ -1511,14 +1511,18 @@ def mango_dispatch(command):
         raise ValueError("Mango dispatch failed: "+str(result))
     return result
 
-def available_workspace_indices():
+def available_workspaces_by_monitor():
     payload=json.loads(run("mmsg","get","all-tags"))
     outputs=payload.get("all_tags") if isinstance(payload,dict) else payload
     if not isinstance(outputs,list):
         raise ValueError("Unexpected Mango tag response")
-    return {tag["index"] for output in outputs if isinstance(output,dict)
-            for tag in output.get("tags",[]) if isinstance(tag,dict)
-            and type(tag.get("index")) is int and tag["index"]>0}
+    return {output["monitor"]: {tag["index"] for tag in output["tags"]
+            if isinstance(tag,dict) and type(tag.get("index")) is int and tag["index"]>0}
+            for output in outputs if isinstance(output,dict)
+            and isinstance(output.get("monitor"),str) and isinstance(output.get("tags"),list)}
+
+def available_workspace_indices():
+    return set().union(*available_workspaces_by_monitor().values())
 
 def assignment_plan(saved, clients, available=None):
     """Restore only unambiguous app identities, on their original monitor."""
@@ -1528,7 +1532,8 @@ def assignment_plan(saved, clients, available=None):
         app=item.get("appid")
         monitor=item.get("monitor")
         tags=item.get("tags")
-        if not isinstance(tags,list) or len(tags)!=1 or type(tags[0]) is not int or not tags[0]>0 or (available is not None and tags[0] not in available):
+        allowed=available.get(monitor,set()) if isinstance(available,dict) else available
+        if not isinstance(tags,list) or len(tags)!=1 or type(tags[0]) is not int or not tags[0]>0 or (allowed is not None and tags[0] not in allowed):
             issues.append(str(app)+": multiple/invalid tags; not moved")
             continue
         matches=[c for c in clients if c.get("appid")==app and c.get("monitor")==monitor and type(c.get("id")) is int and c["id"]>0]
@@ -1545,7 +1550,7 @@ def restore_workspace_snapshot(apply=False):
     if not path.is_file() or path.is_symlink() or path.stat().st_uid!=os.getuid() or path.stat().st_mode&0o077 or path.stat().st_size>262144:
         raise ValueError("No safe saved workspace snapshot")
     entries=json.loads(path.read_text())["clients"]
-    plan,issues=assignment_plan(entries,mango_clients(),available_workspace_indices())
+    plan,issues=assignment_plan(entries,mango_clients(),available_workspaces_by_monitor())
     output=[]
     for ident,tag,app in plan:
         if apply:

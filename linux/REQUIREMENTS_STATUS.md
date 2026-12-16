@@ -50,3 +50,5 @@ No DSP stack, physical input remapper, display manager, new backup daemon or man
 - Explicit personal-file archive, checksum verification and restore-drill instructions added. No backup has been performed and no destination has been selected. System-level snapshot rollback remains machine-specific.
 - Installation now explicitly selects the experimental branch, and the documented lock shortcut matches the source default. Authentication remains unverified; no PAM changes.
 - Added regression cases for optional Zed theme generation and the personal backup helper. Full VM tests and clean/native installation still required. This is not migration approval.
+
+- Popup surface identity now includes its output as well as its placement, and delayed keyboard requests are invalidated by direct menu toggles. Workspace snapshot restoration validates the saved tag on the original monitor, rather than against the union of all outputs. Regression cases added; live multi-monitor and popup-switching tests remain required.

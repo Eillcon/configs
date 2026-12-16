@@ -17,6 +17,8 @@ ShellRoot {
     property string controlSection: "audio"
     property string toolPage: "system"
     readonly property string popupPlacement: PanelLayout.popupPlacement(menu, controlSection, panelBottom)
+    readonly property var popupScreen: menuScreen ?? Quickshell.screens[0] ?? null
+    readonly property string popupKey: PanelLayout.popupKey(popupPlacement, popupScreen?.name)
     property var activePopup: null
     function focusCurrentMenu() { activePopup?.focusMenu(); }
     DesktopPreferences { id: prefs }
@@ -83,7 +85,10 @@ ShellRoot {
                 let monitor;
                 try { monitor = JSON.parse(text).monitor; }
                 catch (error) { console.warn("Mango cursor", error); }
-                root.toggleMenu(cursor.pending, Quickshell.screens.find(s => s.name === monitor));
+                const name = cursor.pending;
+                cursor.pending = "";
+                if (name) root.toggleMenu(name, Quickshell.screens.find(s => s.name === monitor)
+                    ?? Quickshell.screens.find(s => s.name === mango.focusedClient?.monitor));
             }
         }
     }
@@ -108,6 +113,7 @@ ShellRoot {
         openShortcut("controls");
     }
     function toggleMenu(name, output) {
+        cursor.pending = "";
         const same = menu === name && (!output || output === menuScreen);
         menuScreen = output || Quickshell.screens[0];
         menu = same ? "" : name;
@@ -533,19 +539,21 @@ ShellRoot {
     // Recreate the bounded layer surface when its placement changes. Mango
     // need not reposition an already mapped surface with old anchors.
     Variants {
-        model: root.popupPlacement ? [root.popupPlacement] : []
+        model: root.popupKey ? [root.popupKey] : []
         PanelWindow {
         id: overlay
         required property string modelData
-        screen: root.menuScreen ?? Quickshell.screens[0] ?? null
-        visible: root.menu !== "" && modelData === root.popupPlacement
+        readonly property var locationKey: JSON.parse(modelData)
+        readonly property string placement: locationKey[1]
+        screen: Quickshell.screens.find(s => s.name === locationKey[0]) ?? null
+        visible: root.menu !== "" && modelData === root.popupKey && screen !== null
         readonly property bool launcherOpen: root.menu === "apps"
         readonly property bool calendarOpen: root.menu === "calendar"
-        readonly property bool centered: modelData === "center"
-        readonly property bool edgeTop: modelData.startsWith("top-")
-        readonly property bool edgeBottom: modelData.startsWith("bottom-")
-        readonly property bool edgeLeft: modelData.endsWith("-left")
-        readonly property bool edgeRight: modelData.endsWith("-right")
+        readonly property bool centered: placement === "center"
+        readonly property bool edgeTop: placement.startsWith("top-")
+        readonly property bool edgeBottom: placement.startsWith("bottom-")
+        readonly property bool edgeLeft: placement.endsWith("-left")
+        readonly property bool edgeRight: placement.endsWith("-right")
         readonly property int popupHeight: Math.max(1, Math.min((screen?.height ?? 800) - root.panelHeight - 12,
             root.menu === "themes" ? 440 : launcherOpen ? 430 : calendarOpen ? 276 : root.menu === "media" ? 300 : root.menu === "privacy" ? 320 : root.menu === "notes" ? 410
             : root.menu === "controls" ? Math.max(118, Math.min(root.controlSection === "display" ? 660 : 292, (controls.item?.implicitHeight ?? 100) + root.theme.padding * 2 + 34))

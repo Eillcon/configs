@@ -59,6 +59,15 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(d.assignment_plan(saved,clients,{1,9})[0],[])
         with patch.object(d,"run",return_value='{"all_tags":[{"monitor":"Virtual-1","tags":[{"index":1},{"index":10}]}]}'):
             self.assertEqual(d.available_workspace_indices(),{1,10})
+    def test_workspace_monitor_local_tags(self):
+        saved=[{"appid":"editor","monitor":"Virtual-1","tags":[10]}]
+        clients=[{"id":8,"appid":"editor","monitor":"Virtual-1","tags":[1]}]
+        with patch.object(d,"run",return_value='{"all_tags":[{"monitor":"Virtual-1","tags":[{"index":1}]},{"monitor":"Virtual-2","tags":[{"index":10}]}]}'):
+            outputs=d.available_workspaces_by_monitor()
+        self.assertEqual(outputs,{"Virtual-1":{1},"Virtual-2":{10}})
+        self.assertEqual(d.assignment_plan(saved,clients,outputs)[0],[])
+        self.assertEqual(d.assignment_plan(saved,clients,{"Virtual-1":{1,10}})[0],[(8,10,"editor")])
+        self.assertEqual(d.assignment_plan(saved,clients,{"Virtual-2":{10}})[0],[])
     def test_leader_conflict_expansion(self):
         text="var=system_leader,SUPER+CTRL\nbind=${system_leader},a,spawn,foot\nbind=ctrl+super,A,quit".replace("\\$","$")
         self.assertEqual(d.shortcut_conflicts(text),{"bind:ctrl+super:a":["spawn","quit"]})

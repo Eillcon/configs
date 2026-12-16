@@ -42,3 +42,9 @@ function popupPlacement(menu, section, bottom) {
     if (menu === "media" || menu === "privacy") return edge + "-center";
     return edge + "-right";
 }
+
+// A surface belongs to both a placement and one output. Use an unambiguous
+// value even when an output name contains punctuation.
+function popupKey(placement, outputName) {
+    return placement && outputName ? JSON.stringify([outputName, placement]) : "";
+}

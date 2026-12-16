@@ -1,0 +1,14 @@
+# Pinned plugin source commits inspected on 2026-12-16.
+[source.official]
+url = "https://github.com/noctalia-dev/official-plugins"
+revision = "21e572e96396b032b1c493f3686e5c68672d4f83"
+directories = ["notes", "timer", "lyrics"]
+ids = ["noctalia/notes", "noctalia/timer", "noctalia/lyrics"]
+packages = []
+
+[source.community]
+url = "https://github.com/noctalia-dev/community-plugins"
+revision = "2aa247e8fcfee57e520048e02eca3e33dfebfe67"
+directories = ["game-launcher"]
+ids = ["alexander/game-launcher"]
+packages = ["gcc", "xdg-utils"]

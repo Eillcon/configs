@@ -27,6 +27,14 @@ class DesktopTests(unittest.TestCase):
         self.assertNotIn(b"@CONFIG@", config)
         self.assertEqual(m.tomllib.loads(config.decode())["dock"]["enabled"], False)
         self.assertEqual(m.tomllib.loads(config.decode())["idle"]["behavior"]["lock"]["timeout"], 600)
+    def test_pinned_plugins(self):
+        native, _ = m.packages()
+        self.assertIn("gcc", native)
+        config = m.tomllib.loads(m.desired()[m.CFG / "noctalia/config.toml"].decode())
+        self.assertIn("alexander/game-launcher", config["plugins"]["enabled"])
+        self.assertIn("noctalia/notes", config["plugins"]["enabled"])
+        self.assertNotIn("omerfuyar/plugin-hub", config["plugins"]["enabled"])
+        self.assertEqual(config["plugins"]["auto_update"], "none")
     def test_conflict(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)

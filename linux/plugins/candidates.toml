@@ -2,8 +2,9 @@
 trial = ["noctalia/notes", "noctalia/timer", "noctalia/lyrics"]
 recording = "noctalia/screen_recorder"
 [community]
-trial = ["plugin-hub", "file-search", "game-launcher", "keymap", "mango-displays"]
-conditional = ["performance-plus", "gamepad-display", "screen-toolkit"]
+trial = ["alexander/game-launcher"]
+conditional = ["nightwatch75/file-search", "prponkshe/mango-displays", "detluck/performance-plus", "tylorismusic/gamepad-display", "screen-toolkit"]
+excluded = ["omerfuyar/plugin-hub", "blackbartblues/keymap"]
 [policy]
 auto_update = "none"
 enable_unreviewed = false

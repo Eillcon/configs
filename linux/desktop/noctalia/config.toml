@@ -73,6 +73,22 @@ layout = "simple"
 categories = false
 track_usage = true
 sort_by_usage = true
+show_app_actions = true
+fetch_exchange_rates = false
+
+[shell.launcher.dmenu.entry.projects]
+label = "Saved projects"
+prefix = "project"
+global = true
+command = "@BIN@/desktopctl projects"
+exec = "@BIN@/desktopctl project {selection}"
+
+[shell.launcher.dmenu.entry.actions]
+label = "Desktop actions"
+prefix = "action"
+global = true
+command = "@BIN@/desktopctl actions"
+exec = "@BIN@/desktopctl action {selection}"
 
 [theme]
 mode = "dark"
@@ -94,6 +110,9 @@ path = "@CONFIG@/noctalia/wallpapers/pantheon.webp"
 
 [notification]
 history_retention_hours = 720
+position = "top_center"
+background_opacity = 0.8
+border = false
 
 [lockscreen]
 enabled = true
@@ -119,3 +138,25 @@ enabled = true
 [plugins]
 enabled = []
 auto_update = "none"
+
+# Keep the rolling upstream catalogues disabled; use installed pinned path sources.
+[[plugins.source]]
+name = "official"
+kind = "git"
+location = "https://github.com/noctalia-dev/official-plugins"
+enabled = false
+
+[[plugins.source]]
+name = "community"
+kind = "git"
+location = "https://github.com/noctalia-dev/community-plugins"
+enabled = false
+
+[plugin_settings."noctalia/notes"]
+watch = false
+
+[plugin_settings."alexander/game-launcher"]
+steampoacher_enabled = false
+heroic_enabled = false
+steam_enabled = true
+lutris_enabled = true

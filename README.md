@@ -40,3 +40,7 @@ Appearance ownership: `linux/appearance/style.json` is intended for shared visua
 
 Review QML and Python placeholders against retained functionality before implementing them. Prefer native Quickshell APIs and existing utilities over custom persistent processes. Do not remove features solely to reduce file counts. Verify Hyprland configuration syntax against the installed version, import actual wallpaper assets and preserve upstream licence notices when copying code.
 
+
+## Stage 1: manifest validation
+
+Requires Python 3.11+ (standard library only). Run `python3 tools/resolve.py --profile desktop` or `--profile laptop` for the effective JSON plan, `--all` for all profiles, and `./check.sh` for validation and unit tests. These commands are read-only with respect to system configuration. Package availability, GPU compatibility, deployment and installation are not checked yet.

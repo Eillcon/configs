@@ -1,0 +1,42 @@
+/* Written by theme_manager.py on every palette push. */
+/* Anything put here by hand is lost on the next one. */
+
+@define-color window_bg_color #3b261d;
+@define-color window_fg_color #E6E2D6;
+@define-color view_bg_color #3b261d;
+@define-color view_fg_color #E6E2D6;
+@define-color headerbar_bg_color #473026;
+@define-color headerbar_fg_color #E6E2D6;
+@define-color headerbar_border_color #634c41;
+@define-color headerbar_backdrop_color #3b261d;
+@define-color headerbar_shade_color #634c41;
+@define-color popover_bg_color #473026;
+@define-color popover_fg_color #E6E2D6;
+@define-color card_bg_color #473026;
+@define-color card_fg_color #E6E2D6;
+@define-color dialog_bg_color #473026;
+@define-color dialog_fg_color #E6E2D6;
+@define-color sidebar_bg_color #473026;
+@define-color sidebar_fg_color #E6E2D6;
+@define-color sidebar_border_color #634c41;
+@define-color sidebar_backdrop_color #3b261d;
+@define-color secondary_sidebar_bg_color #473026;
+@define-color secondary_sidebar_fg_color #E6E2D6;
+@define-color accent_color #e47353;
+@define-color accent_bg_color #E36C4B;
+@define-color accent_fg_color #171714;
+@define-color destructive_color #F08181;
+@define-color destructive_bg_color #F08181;
+@define-color destructive_fg_color #171714;
+@define-color success_color #A5C398;
+@define-color success_bg_color #A5C398;
+@define-color success_fg_color #171714;
+@define-color warning_color #E7BD76;
+@define-color warning_bg_color #E7BD76;
+@define-color warning_fg_color #171714;
+@define-color error_color #F08181;
+@define-color error_bg_color #F08181;
+@define-color error_fg_color #171714;
+@define-color borders #634c41;
+
+@define-color window_fg_color_muted #A5AB9A;

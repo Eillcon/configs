@@ -1,0 +1,15 @@
+{
+  "background": "#171519",
+  "surface": "#252327",
+  "surfaceHover": "#353339",
+  "border": "#45434d",
+  "text": "#eef2f7",
+  "textMuted": "#94a1b2",
+  "accent": "#97321B",
+  "accentHover": "#bc482e",
+  "accentText": "#ffffff",
+  "red": "#f38ba8",
+  "green": "#a6e3a1",
+  "yellow": "#f9e2af",
+  "blue": "#89b4fa"
+}

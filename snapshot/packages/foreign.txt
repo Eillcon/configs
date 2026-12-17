@@ -1,0 +1,17 @@
+bibata-cursor-theme-bin
+brave-bin
+cbonsai
+lavat
+mpvpaper
+quickemu
+spicetify-cli
+spotify
+tty-clock
+unimatrix-git
+vesktop-bin
+vscodium-bin
+whitesur-icon-theme
+wl-screenrec
+yay-bin
+yay-bin-debug
+zen-browser-bin

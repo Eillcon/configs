@@ -1,0 +1,118 @@
+# The keys of the profile in use: a bind's description, a tab, and its
+# combination, empty for none. Written by the shell from Settings → Keys
+# and read by hypr/modules/keybinds.lua, so an edit here is overwritten.
+Applications · Open a terminal	SUPER + Return
+Applications · Open the browser	SUPER + B
+Applications · Open the file manager	SUPER + E
+Media · Brightness down	XF86MonBrightnessDown
+Media · Brightness up	XF86MonBrightnessUp
+Media · Mute microphone	XF86AudioMicMute
+Media · Mute microphone (Acer)	XF86Launch6
+Media · Mute output	XF86AudioMute
+Media · Next track	XF86AudioNext
+Media · Play or pause	XF86AudioPlay
+Media · Play or pause, from the pause key	XF86AudioPause
+Media · Previous track	XF86AudioPrev
+Media · Volume down	XF86AudioLowerVolume
+Media · Volume up	XF86AudioRaiseVolume
+Screens · Focus the screen left	SUPER + CTRL + left
+Screens · Focus the screen right	SUPER + CTRL + right
+Screens · Send the window to the screen left	SUPER + ALT + left
+Screens · Send the window to the screen right	SUPER + ALT + right
+Screens · Take the workspace to the screen left	SUPER + ALT + SHIFT + left
+Screens · Take the workspace to the screen right	SUPER + ALT + SHIFT + right
+Session · Exit Hyprland	SUPER + SHIFT + E
+Session · Lock the screen	SUPER + L
+Session · Session menu	SUPER + X
+Session · Session menu, from CTRL + ALT + Delete	CTRL + ALT + Delete
+Session · Session menu, from the power button	XF86PowerOff
+Shell · Arrange the desktop widgets	
+Shell · Capture a region	
+Shell · Capture a region and annotate it	
+Shell · Capture a window	
+Shell · Capture the whole screen	
+Shell · Dismiss the notification	
+Shell · Hide or show the bar	SUPER + CTRL + B
+Shell · Hide or show the desktop widgets	SUPER + CTRL + W
+Shell · Open Wi-Fi, Bluetooth and Sound	
+Shell · Open appearance	SUPER + T
+Shell · Open settings	SUPER + I
+Shell · Open system statistics	SUPER + U
+Shell · Open the camera effects	SUPER + SHIFT + W
+Shell · Open the capture surface	SUPER + S
+Shell · Open the capture surface, from Print	Print
+Shell · Open the cheatsheet in a window	SUPER + SHIFT + H
+Shell · Open the clipboard history	SUPER + V
+Shell · Open the control centre	SUPER + A
+Shell · Open the development servers	SUPER + O
+Shell · Open the games	SUPER + G
+Shell · Open the launcher	SUPER + Space
+Shell · Open the launcher when Super is tapped	SUPER + SUPER_L
+Shell · Open the media panel	
+Shell · Open the notes	SUPER + N
+Shell · Open the packages	SUPER + P
+Shell · Open the palette	SUPER + SHIFT + T
+Shell · Open the pet	SUPER + SHIFT + P
+Shell · Open the screen time	SUPER + Y
+Shell · Open the task board	SUPER + K
+Shell · Open the virtual machines	SUPER + SHIFT + M
+Shell · Open the workspace overview	SUPER + TAB
+Shell · Pick a colour off the screen	SUPER + SHIFT + C
+Shell · Pick an emoji	SUPER + period
+Shell · Read a region as text	
+Shell · Say when Caps Lock turns on or off	Caps_Lock
+Shell · Show every key	SUPER + H
+Shell · Show or hide the on-screen keyboard	
+Shell · Show the workspace numbers while Super is held	SUPER + SUPER_L
+Shell · Start or stop recording the screen	SUPER + R
+Shell · Turn game mode on or off	SUPER + SHIFT + G
+Utilities · Restart the shell	SUPER + SHIFT + R
+Utilities · Turn the screen off or back on	SUPER + SHIFT + D
+Windows · Close the focused window	ALT + Q
+Windows · Cycle the layout	SUPER + SHIFT + TAB
+Windows · Drag the window	ALT + mouse:272
+Windows · Flip the split direction	ALT + J
+Windows · Float or tile the window	ALT + F
+Windows · Focus the window down	ALT + down
+Windows · Focus the window left	ALT + left
+Windows · Focus the window right	ALT + right
+Windows · Focus the window up	ALT + up
+Windows · Full screen	ALT + SHIFT + F
+Windows · Kill the focused window	ALT + SHIFT + Q
+Windows · Maximise, keeping the bar	ALT + M
+Windows · Move the window down	ALT + SHIFT + down
+Windows · Move the window left	ALT + SHIFT + left
+Windows · Move the window right	ALT + SHIFT + right
+Windows · Move the window up	ALT + SHIFT + up
+Windows · Next window	
+Windows · Previous window	
+Windows · Resize the window	ALT + mouse:273
+Windows · Resize the window down	ALT + CTRL + down
+Windows · Resize the window left	ALT + CTRL + left
+Windows · Resize the window right	ALT + CTRL + right
+Windows · Resize the window up	ALT + CTRL + up
+Windows · Toggle pseudo-tiling	
+Workspaces · Go to workspace 1	SUPER + 1
+Workspaces · Go to workspace 10	SUPER + 0
+Workspaces · Go to workspace 2	SUPER + 2
+Workspaces · Go to workspace 3	SUPER + 3
+Workspaces · Go to workspace 4	SUPER + 4
+Workspaces · Go to workspace 5	SUPER + 5
+Workspaces · Go to workspace 6	SUPER + 6
+Workspaces · Go to workspace 7	SUPER + 7
+Workspaces · Go to workspace 8	SUPER + 8
+Workspaces · Go to workspace 9	SUPER + 9
+Workspaces · Move the window to workspace 1	ALT + 1
+Workspaces · Move the window to workspace 10	ALT + 0
+Workspaces · Move the window to workspace 2	ALT + 2
+Workspaces · Move the window to workspace 3	ALT + 3
+Workspaces · Move the window to workspace 4	ALT + 4
+Workspaces · Move the window to workspace 5	ALT + 5
+Workspaces · Move the window to workspace 6	ALT + 6
+Workspaces · Move the window to workspace 7	ALT + 7
+Workspaces · Move the window to workspace 8	ALT + 8
+Workspaces · Move the window to workspace 9	ALT + 9
+Workspaces · Next workspace	SUPER + mouse_down
+Workspaces · Previous workspace	SUPER + mouse_up
+Workspaces · Send the window to the scratchpad or back	SUPER + SHIFT + Z
+Workspaces · Show or hide the scratchpad	SUPER + Z

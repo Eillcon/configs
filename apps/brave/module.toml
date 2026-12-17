@@ -1,6 +1,0 @@
-[application]
-command = "brave"
-terminal = false
-[packages.arch]
-native = []
-aur = ["brave-bin"]

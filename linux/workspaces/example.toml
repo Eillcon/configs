@@ -1,7 +1,0 @@
-# Copy to a named preset and edit. Paths are relative to ~/Projects.
-name = "Example project"
-tag = 3
-layout = "tile"
-directory = "example-project"
-roles = ["editor", "terminal", "browser"]
-urls = []

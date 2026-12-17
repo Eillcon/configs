@@ -1,6 +1,0 @@
-[application]
-command = "kitty"
-terminal = false
-[packages.arch]
-native = ["kitty"]
-aur = []

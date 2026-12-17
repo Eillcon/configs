@@ -1,5 +1,0 @@
-# Plugin trial
-
-The selected.toml manifest pins the official Notes, Timer, Lyrics and community Game Launcher upstream source revisions. Installation fetches exact commits and copies only the selected directories into the local user data path. Native Noctalia enables those IDs. Auto-update is off. No other plugin is automatically activated. Game Launcher needs a compiler; it can compile a helper on demand and access game-library data. Its Steampoacher setting is disabled. Lyrics may send song metadata to online lyrics providers. Source scan was targeted, not a complete security audit. Check the running plugin API and logs before acceptance.
-
-Plugin Hub is excluded: its manifest declares hyprctl and Hyprland tags. Keymap is deprecated and lists multiple compositor executables, so use Mango bindings directly. File Search declares ncdu/jq and other tools including pkill; defer until the native workflow is evaluated. Mango Displays, Performance Plus, controller and screen recorder remain gated by actual hardware/permissions/benefit. See candidates.toml and audits for details.

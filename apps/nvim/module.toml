@@ -1,6 +1,0 @@
-[application]
-command = "nvim"
-terminal = true
-[packages.arch]
-native = ["neovim"]
-aur = []

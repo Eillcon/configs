@@ -1,6 +1,0 @@
-[application]
-command = "thunar"
-terminal = false
-[packages.arch]
-native = ["thunar"]
-aur = []

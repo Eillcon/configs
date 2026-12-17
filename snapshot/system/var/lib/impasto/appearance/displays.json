@@ -1,0 +1,17 @@
+{
+  "displays": {
+    "Red Hat Inc. QEMU Monitor": {
+      "monitors": {
+        "Red Hat Inc. QEMU Monitor": {
+          "mode": "1920x1080@60.00",
+          "scale": 1,
+          "vrr": 1
+        }
+      },
+      "primary": ""
+    }
+  },
+  "identities": {
+    "e2020bcce3f0c2edfbd7be364150dd7d45e737f75df86433308bcba84f9079c1": "Red Hat Inc. QEMU Monitor"
+  }
+}

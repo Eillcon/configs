@@ -257,13 +257,17 @@ end
 local function to_workspace(index)
     return function()
         local monitor = hl.get_active_monitor()
-        local active  = hl.get_active_workspace()
-        local back    = monitor and before[monitor.name]
-        local target  = screen_base(monitor) + index
-        if active and active.id == target and back and back ~= target then
-            target = back
+        local active = hl.get_active_workspace()
+        local target = screen_base(monitor) + index
+
+        if active and active.id == target then
+            return
         end
-        hl.dispatch(hl.dsp.focus({ workspace = target, on_current_monitor = true }))
+
+        hl.dispatch(hl.dsp.focus({
+            workspace = target,
+            on_current_monitor = true
+        }))
     end
 end
 
@@ -440,7 +444,6 @@ bind(mainMod .. " + CTRL + R",  hl.dsp.exec_cmd("pkill -x quickshell; pkill -x q
 -- ── SHELL ───────────────────────────────────────────────────────────────────
 
 -- · global shortcuts registered by the shell
-bind(mainMod .. " + Space",     hl.dsp.global("quickshell:launcher"),   { description = "Shell · Open the launcher" })
 
 -- · Super alone, reported to the shell, which acts on it only when Settings
 -- · says so: a tap opens the launcher, a hold shows the workspace numbers.
@@ -561,13 +564,70 @@ hl.bind("switch:on:Lid Switch",  hl.dsp.global("quickshell:lidClosed"),
 hl.bind("switch:off:Lid Switch", hl.dsp.global("quickshell:lidOpened"),
         { locked = true, description = "Session · The laptop lid was opened" })
 
-bind("ALT + CTRL + left", hl.dsp.window.resize({ x = -40, y = 0 }), { repeating = true, description = "Windows · Resize the window left" })
 
-bind("ALT + CTRL + right", hl.dsp.window.resize({ x = 40, y = 0 }), { repeating = true, description = "Windows · Resize the window right" })
+local function resize_relative(dx, dy)
+    local w = hl.get_active_window()
+    if not w then return end
 
-bind("ALT + CTRL + up", hl.dsp.window.resize({ x = 0, y = -40 }), { repeating = true, description = "Windows · Resize the window up" })
+    local workspace = hl.get_active_workspace()
 
-bind("ALT + CTRL + down", hl.dsp.window.resize({ x = 0, y = 40 }), { repeating = true, description = "Windows · Resize the window down" })
+    if workspace and workspace.tiled_layout == "master" then
+        dy = -dy
+
+        if dy ~= 0 then
+            local above = nil
+            local below = nil
+
+            for _, other in ipairs(hl.get_workspace_windows(w.workspace.id)) do
+                if math.abs(other.at.x - w.at.x) < 10 then
+                    if other.at.y < w.at.y then
+                        if not above or other.at.y > above.at.y then
+                            above = other
+                        end
+                    elseif other.at.y > w.at.y then
+                        below = other
+                    end
+                end
+            end
+
+            -- Move the lower boundary of the top window.
+            if below and not above then
+                hl.dispatch(hl.dsp.window.resize({
+                    window = "address:" .. w.address,
+                    x = math.floor(w.size.x),
+                    y = math.max(100, math.floor(w.size.y - dy)),
+                    exact = true
+                }))
+                return
+            end
+
+            -- Resize the shared upper boundary of the bottom window.
+            if above then
+                hl.dispatch(hl.dsp.window.resize({
+                    window = "address:" .. above.address,
+                    x = math.floor(above.size.x),
+                    y = math.max(100, math.floor(above.size.y - dy)),
+                    exact = true
+                }))
+                return
+            end
+        end
+    end
+
+    hl.dispatch(hl.dsp.window.resize({
+        x = math.max(100, math.floor(w.size.x + dx)),
+        y = math.max(100, math.floor(w.size.y + dy)),
+        exact = true
+    }))
+end
+
+bind("ALT + CTRL + left", function() resize_relative(-40, 0) end, { repeating = true, description = "Windows · Resize the window left" })
+
+bind("ALT + CTRL + right", function() resize_relative(40, 0) end, { repeating = true, description = "Windows · Resize the window right" })
+
+bind("ALT + CTRL + up", function() resize_relative(0, -40) end, { repeating = true, description = "Windows · Resize the window up" })
+
+bind("ALT + CTRL + down", function() resize_relative(0, 40) end, { repeating = true, description = "Windows · Resize the window down" })
 
 -- Custom window management
 bind("ALT + TAB", hl.dsp.global("quickshell:windowOverview"),
@@ -588,7 +648,7 @@ bind("SUPER + Q", hl.dsp.global("quickshell:closeWindow"), {
 
 local workspace_repeat = 0
 
-local function bounded_workspace(step)
+function bounded_workspace(step)
     workspace_repeat = workspace_repeat + 1
     if workspace_repeat % 2 == 0 then return end
 
@@ -603,11 +663,11 @@ local function bounded_workspace(step)
 end
 
 -- Navigate between adjacent workspaces.
-bind("SUPER + left", function() bounded_workspace(-1) end, {
+bind("SUPER + left", hl.dsp.global("quickshell:workspaceLeft"), {
     repeating = true, description = "Workspaces · Previous workspace (keyboard)"
 })
 
-bind("SUPER + right", function() bounded_workspace(1) end, {
+bind("SUPER + right", hl.dsp.global("quickshell:workspaceRight"), {
     repeating = true, description = "Workspaces · Next workspace (keyboard)"
 })
 
@@ -637,4 +697,16 @@ hl.bind("ALT_R", hl.dsp.global("quickshell:overviewRelease"), {
 hl.bind("ALT + SUPER + Q",
     hl.dsp.global("quickshell:overviewClose"), {
     description = "Windows · Close the selected overview window"
+})
+
+hl.bind("SUPER + up",
+    hl.dsp.global("quickshell:workspaceUp"), {
+    description = "Workspaces · Overview up",
+    repeating = true
+})
+
+hl.bind("SUPER + down",
+    hl.dsp.global("quickshell:workspaceDown"), {
+    description = "Workspaces · Overview down",
+    repeating = true
 })

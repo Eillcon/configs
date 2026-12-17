@@ -46,6 +46,12 @@ Singleton {
                 try {
                     root.monitors = JSON.parse(text)
                     root.loaded = true
+
+                    Quickshell.execDetached([
+                        "python3",
+                        Quickshell.shellPath("scripts/display_startup.py"),
+                        "learn"
+                    ])
                 } catch (error) {
                     console.warn("Cannot parse the monitors:", error)
                     return
@@ -208,7 +214,18 @@ Singleton {
 
     // Coalesces canvas drags and the settings file loading (one change per
     // key).
-    onStoreChanged: root.pushSoon.restart()
+    onStoreChanged: {
+        root.pushSoon.restart()
+        root.greeterSync.restart()
+    }
+
+    readonly property Timer greeterSync: Timer {
+        interval: 500
+        onTriggered: Quickshell.execDetached([
+            "python3",
+            Quickshell.shellPath("scripts/sync_displays.py")
+        ])
+    }
 
     readonly property Timer pushSoon: Timer {
         interval: 120

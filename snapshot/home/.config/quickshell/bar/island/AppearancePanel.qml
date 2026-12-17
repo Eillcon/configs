@@ -352,6 +352,10 @@ FocusScope {
         event.accepted = true
     }
 
+    function stepWallpaper(delta: int): void {
+        root.strip.step(delta)
+    }
+
     Keys.onLeftPressed: root.strip.step(-1)
     Keys.onRightPressed: root.strip.step(1)
 
@@ -540,12 +544,9 @@ FocusScope {
         ClippingRectangle {
             anchors.fill: parent
             contentUnderBorder: true
-            radius: 0
+            radius: 10
             color: Theme.surfaceIn(QsWindow.window)
-            border.color: tile.centred ? Theme.accent : Theme.borderIn(QsWindow.window)
-            border.width: tile.centred ? 2 : 1
-
-            Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
+            border.width: 0
 
             Image {
                 anchors.fill: parent
@@ -611,6 +612,20 @@ FocusScope {
             }
 
             AppliedMark { visible: false }
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            z: 20
+            color: "transparent"
+            radius: 10
+            antialiasing: true
+            border.width: 1
+            border.color: tile.centred ? Theme.accent : Theme.borderIn(QsWindow.window)
+
+            Behavior on border.color {
+                ColorAnimation { duration: Theme.durationFast }
+            }
         }
     }
 

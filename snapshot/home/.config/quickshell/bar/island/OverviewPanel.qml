@@ -113,9 +113,22 @@ ColumnLayout {
     // Left and right by one, up and down by a row, wrapping modulo the count.
     // That also keeps a short last row in range, since the count need not
     // divide by the column count.
-    function selectBy(delta: int): void {
-        const at = Math.max(0, root.ids.indexOf(root.selectedId))
-        root.selectedId = root.ids[(at + delta + root.count) % root.count]
+    function selectDirection(dx: int, dy: int): void {
+        const at = root.ids.indexOf(root.selectedId)
+        if (at < 0 || root.columns < 1)
+            return
+
+        const col = at % root.columns
+        const row = Math.floor(at / root.columns)
+        const nextCol = col + dx
+        const nextRow = row + dy
+
+        if (nextCol < 0 || nextCol >= root.columns || nextRow < 0)
+            return
+
+        const next = nextRow * root.columns + nextCol
+        if (next >= 0 && next < root.count)
+            root.selectedId = root.ids[next]
     }
 
     function activate(): void {
@@ -123,10 +136,10 @@ ColumnLayout {
         root.closed()
     }
 
-    Keys.onLeftPressed: root.selectBy(-1)
-    Keys.onRightPressed: root.selectBy(1)
-    Keys.onUpPressed: root.selectBy(-root.columns)
-    Keys.onDownPressed: root.selectBy(root.columns)
+    Keys.onLeftPressed: root.selectDirection(-1, 0)
+    Keys.onRightPressed: root.selectDirection(1, 0)
+    Keys.onUpPressed: root.selectDirection(0, -1)
+    Keys.onDownPressed: root.selectDirection(0, 1)
     Keys.onReturnPressed: root.activate()
     Keys.onEnterPressed: root.activate()
 
@@ -297,14 +310,7 @@ ColumnLayout {
                         // for the current workspace, thick for Enter's target.
                         // They coincide on open and separate on the first
                         // arrow press.
-                        border.width: cell.selected || dropTarget.containsDrag ? 2 : 1
-                        border.color: cell.selected || cell.focused
-                                        || dropTarget.containsDrag
-                            ? Theme.accent : Theme.borderIn(QsWindow.window)
-
-                        Behavior on border.color {
-                            ColorAnimation { duration: Theme.durationFast }
-                        }
+                        border.width: 0
 
                         // The wallpaper. The same picture in every cell, so Qt
                         // loads it once.
@@ -583,6 +589,20 @@ ColumnLayout {
                                 }
                             }
                         }
+                    }
+
+                    // Independent workspace outline above all preview content.
+                    Rectangle {
+                        anchors.fill: parent
+                        z: 20
+                        color: "transparent"
+                        radius: picture.radius
+                        antialiasing: true
+
+                        border.width: cell.selected || dropTarget.containsDrag ? 2 : 1
+                        border.color: cell.selected || cell.focused
+                                      || dropTarget.containsDrag
+                            ? Theme.accent : Theme.borderIn(QsWindow.window)
                     }
 
                     // Which screen a row of workspaces belongs to, and which ten it

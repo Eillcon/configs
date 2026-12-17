@@ -21,7 +21,7 @@ QtObject {
 
     readonly property string script: Quickshell.shellPath("scripts/theme_manager.py")
 
-    property string activeId: "adaptive"
+    property string activeId: Theme.activeId
     property var dynamicColors: null
 
     // The adaptive entry has no static colours: they come from the wallpaper.
@@ -43,20 +43,6 @@ QtObject {
         : [Theme.background, Theme.surface, Theme.accent, Theme.text]
 
     // Restores the persisted choice on startup.
-    readonly property Process stateProcess: Process {
-        command: [root.script, "get-state"]
-        running: true
-        stdout: StdioCollector {
-            // streamFinished, not textChanged: the collector fires per chunk
-            // and JSON.parse on half a document throws.
-            onStreamFinished: {
-                const state = root.parseJson(text, "shell state")
-                if (state && state.activeTheme)
-                    root.setTheme(state.activeTheme, false)
-            }
-        }
-    }
-
     readonly property Process extractProcess: Process {
         command: [root.script, "extract-colors"]
         stdout: StdioCollector {
@@ -151,7 +137,12 @@ QtObject {
         root.pushGreeting()
     }
 
-    Component.onCompleted: root.pushTerminalSettings()
+
+    Component.onCompleted: {
+        root.setTheme(Theme.activeId, false)
+        root.pushTerminalSettings()
+    }
+
 
     readonly property Connections settingsArrival: Connections {
         target: SettingsService

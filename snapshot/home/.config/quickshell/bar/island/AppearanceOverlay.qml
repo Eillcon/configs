@@ -25,6 +25,16 @@ PanelWindow {
     WlrLayershell.namespace: "impasto-appearance"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
+    function navigate(delta: int): void {
+        if (root.shown && picker.item)
+            picker.item.stepWallpaper(delta)
+    }
+
+    function confirm(): void {
+        if (root.shown && picker.item)
+            picker.item.apply()
+    }
+
     function toggle(): void {
         root.shown = !root.shown
     }

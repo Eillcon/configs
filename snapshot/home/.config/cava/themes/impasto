@@ -9,10 +9,10 @@
 # the bars stand on the terminal's own ground.
 
 [color]
-foreground = '#E36C4B'
+foreground = '#8EADCD'
 
 gradient = 1
-gradient_color_1 = '#68392a'
-gradient_color_2 = '#E36C4B'
-gradient_color_3 = '#e37e60'
-gradient_color_4 = '#eca894'
+gradient_color_1 = '#435365'
+gradient_color_2 = '#8EADCD'
+gradient_color_3 = '#9bb6d2'
+gradient_color_4 = '#c5d4e4'

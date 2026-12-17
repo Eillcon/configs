@@ -28,6 +28,7 @@ fnm
 fzf
 ghostscript
 git
+github-cli
 grim
 gst-plugin-pipewire
 gutenprint

@@ -335,6 +335,10 @@ ShellRoot {
         }
         onReleased: {
             HyprlandService.superHeld = false
+            if (appearanceOverlay.shown)
+                appearanceOverlay.confirm()
+            else
+                root.island?.finishWorkspaceOverview()
             superAtClear.restart()
         }
     }
@@ -549,10 +553,54 @@ ShellRoot {
         }
     }
 
+
+    GlobalShortcut {
+        name: "workspaceLeft"
+        onPressed: {
+            if (appearanceOverlay.shown)
+                appearanceOverlay.navigate(-1)
+            else if (root.island?.workspaceOverviewOpen)
+                root.island.navigateWorkspaceOverview(-1, 0)
+            else
+                Hyprland.dispatch("function() bounded_workspace(-1) end")
+        }
+    }
+
+    GlobalShortcut {
+        name: "workspaceRight"
+        onPressed: {
+            if (appearanceOverlay.shown)
+                appearanceOverlay.navigate(1)
+            else if (root.island?.workspaceOverviewOpen)
+                root.island.navigateWorkspaceOverview(1, 0)
+            else
+                Hyprland.dispatch("function() bounded_workspace(1) end")
+        }
+    }
+
+    GlobalShortcut {
+        name: "workspaceUp"
+        onPressed: {
+            if (root.island?.workspaceOverviewOpen)
+                root.island.navigateWorkspaceOverview(0, -1)
+        }
+    }
+
+    GlobalShortcut {
+        name: "workspaceDown"
+        onPressed: {
+            if (root.island?.workspaceOverviewOpen)
+                root.island.navigateWorkspaceOverview(0, 1)
+        }
+    }
+
     GlobalShortcut {
         name: "overview"
         description: "Open the workspace overview"
-        onPressed: root.island?.toggle("overview")
+        onPressed: {
+            if (!root.island?.workspaceOverviewOpen)
+                root.island?.open("overview")
+        }
     }
 
     GlobalShortcut {
@@ -609,7 +657,10 @@ ShellRoot {
     GlobalShortcut {
         name: "appearance"
         description: "Open the island appearance panel"
-        onPressed: root.toggleAppearance()
+        onPressed: {
+            if (!appearanceOverlay.shown)
+                root.toggleAppearance()
+        }
     }
 
     // Same panel, on the palette strip. Each name only closes from its own

@@ -11,6 +11,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 import "../services"
 
@@ -21,8 +22,24 @@ QtObject {
 
     // ── ACTIVE THEME ────────────────────────────────────────────────────────
 
-    property string activeId: "adaptive"
-    property string activeName: "Adaptive (Wallpaper)"
+
+    readonly property FileView startupState: FileView {
+        path: `${SettingsService.stateDirectory}/state.json`
+        blockLoading: true
+    }
+
+    readonly property var startupPalette: {
+        try {
+            const state = JSON.parse(root.startupState.text())
+            return Palettes.byId(state.activeTheme)
+        } catch (error) {
+            return null
+        }
+    }
+
+    property string activeId: root.startupPalette?.id ?? "adaptive"
+
+    property string activeName: root.startupPalette?.name ?? "Adaptive (Wallpaper)"
 
     // ── ISLAND ──────────────────────────────────────────────────────────────
 
@@ -189,12 +206,12 @@ QtObject {
 
     // ── SEMANTIC COLOURS ────────────────────────────────────────────────────
 
-    property color background: "#0c0c0c"
-    property color surface: "#141414"
-    property color surfaceHover: "#202020"
-    property color border: "#282828"
-    property color text: "#ffffff"
-    property color paletteMuted: "#8e8e93"
+    property color background: root.startupPalette?.colors.background ?? "#0c0c0c"
+    property color surface: root.startupPalette?.colors.surface ?? "#141414"
+    property color surfaceHover: root.startupPalette?.colors.surfaceHover ?? "#202020"
+    property color border: root.startupPalette?.colors.border ?? "#282828"
+    property color text: root.startupPalette?.colors.text ?? "#ffffff"
+    property color paletteMuted: root.startupPalette?.colors.textMuted ?? "#8e8e93"
     // The palette's muted grey, lifted toward the text while any ground is
     // liquid: over a pale wallpaper that glass measures mid grey, where the
     // palette's own grey is under 2:1.
@@ -203,14 +220,14 @@ QtObject {
         ? Qt.tint(root.paletteMuted, Qt.alpha(root.text, root.mutedLift))
         : root.paletteMuted
     readonly property real mutedLift: 0.45
-    property color accent: "#0a84ff"
-    property color accentHover: "#409cff"
-    property color accentText: "#ffffff"
+    property color accent: root.startupPalette?.colors.accent ?? "#0a84ff"
+    property color accentHover: root.startupPalette?.colors.accentHover ?? "#409cff"
+    property color accentText: root.startupPalette?.colors.accentText ?? "#ffffff"
 
-    property color red: "#ff453a"
-    property color green: "#32d74b"
-    property color yellow: "#ffd60a"
-    property color blue: "#0a84ff"
+    property color red: root.startupPalette?.colors.red ?? "#ff453a"
+    property color green: root.startupPalette?.colors.green ?? "#32d74b"
+    property color yellow: root.startupPalette?.colors.yellow ?? "#ffd60a"
+    property color blue: root.startupPalette?.colors.blue ?? "#0a84ff"
 
     // Status indicators are fixed: a wallpaper-derived accent must not change
     // what a battery ring means.

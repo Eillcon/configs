@@ -245,6 +245,24 @@ Rectangle {
             panelLoader.item?.closeSelected()
     }
 
+    readonly property bool workspaceOverviewOpen:
+        islandState.openPanel === "overview"
+
+    function navigateWorkspaceOverview(dx, dy): void {
+        if (root.workspaceOverviewOpen)
+            panelLoader.item?.selectDirection(dx, dy)
+    }
+
+    function finishWorkspaceOverview(): void {
+        if (!root.workspaceOverviewOpen)
+            return
+
+        if (panelLoader.item)
+            panelLoader.item.activate()
+        else
+            root.close()
+    }
+
     function finishWindowOverview(): void {
         if (!root.windowOverviewOpen)
             return

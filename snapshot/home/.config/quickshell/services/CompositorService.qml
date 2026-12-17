@@ -153,10 +153,47 @@ Singleton {
         root.store?.["general:layout"] ?? root.value("general:layout", "dwindle")
 
     function cycleLayout(): void {
-        const ids = root.windowLayouts.map(entry => entry.id)
-        const next = root.windowLayouts[(ids.indexOf(root.windowLayout) + 1) % ids.length]
-        root.remember("general:layout", next.id)
-        OsdService.requested(next.icon, `${Tr.t("Layout")} · ${Tr.t(next.label)}`, -1)
+        if (!layoutCycler.running)
+            layoutCycler.running = true
+    }
+
+    readonly property Process layoutCycler: Process {
+        command: ["sh", "-c", `
+            hyprctl eval '
+                local w = hl.get_active_workspace()
+                if w then
+                    local next_layout = {
+                        dwindle = "master",
+                        master = "scrolling",
+                        scrolling = "dwindle"
+                    }
+                    hl.workspace_rule({
+                        workspace = tostring(w.id),
+                        persistent = true,
+                        layout = next_layout[w.tiled_layout] or "dwindle"
+                    })
+                end
+            ' >/dev/null && hyprctl activeworkspace -j
+        `]
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const workspace = JSON.parse(text)
+                    const layout = root.windowLayouts.find(
+                        entry => entry.id === workspace.tiledLayout)
+
+                    if (layout)
+                        OsdService.requested(
+                            layout.icon,
+                            Tr.t("Layout") + " · " + Tr.t(layout.label),
+                            -1
+                        )
+                } catch (e) {
+                    console.warn("Layout notification:", e)
+                }
+            }
+        }
     }
 
     // ── GAME MODE ───────────────────────────────────────────────────────────
@@ -340,7 +377,9 @@ Singleton {
             return
 
         Quickshell.execDetached([
-            "hyprctl", "eval",
+            "sh", "-c",
+            'printf "%s\\n" "$1" > "$HOME/.local/state/quickshell/border-accent" && hyprctl eval "$2"',
+            "accent", hex,
             `hl.config({ general = { col = { active_border = "rgba(${hex}ff)" } } })`
         ])
     }

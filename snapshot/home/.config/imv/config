@@ -2,8 +2,8 @@
 # imv reads only this file; edits here are lost at the next switch.
 
 [options]
-background = 171714
-overlay_text_color = E6E2D6
-overlay_background_color = 171714
+background = 121820
+overlay_text_color = E4EAF0
+overlay_background_color = 121820
 overlay_background_alpha = cc
 overlay_font = monospace:11

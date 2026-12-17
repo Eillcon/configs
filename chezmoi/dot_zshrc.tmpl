@@ -1,0 +1,7 @@
+# Generated application selections
+desktop_editor={{ (index .plan.applications .plan.roles.editor).command | quote }}
+desktop_terminal={{ (index .plan.applications .plan.roles.terminal).command | quote }}
+desktop_mise={{ if has "mise" .plan.selected }}1{{ else }}0{{ end }}
+desktop_yazi={{ if has "yazi" .plan.selected }}1{{ else }}0{{ end }}
+desktop_starship={{ if has "starship" .plan.selected }}1{{ else }}0{{ end }}
+{{ include "../apps/zsh/zshrc" -}}

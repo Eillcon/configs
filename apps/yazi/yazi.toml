@@ -1,0 +1,5 @@
+# Use built-in openers and the selected EDITOR; no unselected viewers.
+[open]
+prepend_rules = [
+    { mime = "text/html", use = "open" },
+]

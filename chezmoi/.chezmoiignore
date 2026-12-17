@@ -10,3 +10,33 @@ README.md
 .config/hypr
 .config/hypr/**
 {{ end }}
+{{ if not (has "zsh" .plan.selected) }}
+.zshrc
+{{ else if not (trim (include "../apps/zsh/zshrc")) }}
+.zshrc
+{{ end }}
+{{ if not (has "zsh" .plan.selected) }}
+.config/zsh/aliases.zsh
+{{ else if not (trim (include "../apps/zsh/aliases.zsh")) }}
+.config/zsh/aliases.zsh
+{{ end }}
+{{ if not (has "starship" .plan.selected) }}
+.config/starship.toml
+{{ else if not (trim (include "../apps/starship/starship.toml")) }}
+.config/starship.toml
+{{ end }}
+{{ if not (has "mise" .plan.selected) }}
+.config/mise/config.toml
+{{ else if not (trim (include "../apps/mise/config.toml")) }}
+.config/mise/config.toml
+{{ end }}
+{{ if not (has "yazi" .plan.selected) }}
+.config/yazi/yazi.toml
+{{ else if not (trim (include "../apps/yazi/yazi.toml")) }}
+.config/yazi/yazi.toml
+{{ end }}
+{{ if not (has "yazi" .plan.selected) }}
+.config/yazi/keymap.toml
+{{ else if not (trim (include "../apps/yazi/keymap.toml")) }}
+.config/yazi/keymap.toml
+{{ end }}

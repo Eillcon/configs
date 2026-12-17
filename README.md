@@ -149,3 +149,7 @@ development runtimes through Mise or apply empty desktop placeholders. These
 are later stages. The verification command checks packages and NVIDIA module
 versions; it does not establish that GPU acceleration or a graphical session
 works. Actual package transactions need testing in the target Arch VM.
+
+## Stage 4: terminal environment
+
+Run ./sync.sh to preview and ./sync.sh --apply to deploy the selected terminal configurations. Zsh is not automatically set as the login shell; run chsh -s /usr/bin/zsh explicitly if desired. Start zsh to test immediately. Foot retains its base font and padding; theme colours are deferred to stage 6. Starship uses the saved Impasto prompt layout; Zoxide and Fzf use native shell integrations, Mise activates only when selected, and y opens Yazi and returns to its final directory. No development runtimes are installed automatically. The Yazi custom file clipboard action is deferred to desktop services; built-in openers avoid requiring unselected viewers. The selected editor and terminal commands are generated from the manifest. Local overrides may be placed in ~/.zshrc.local. Existing configurations should be reviewed in the sync preview before applying.

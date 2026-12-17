@@ -116,6 +116,7 @@ wl-screenrec
 wpa_supplicant
 xdg-desktop-portal-gtk
 xdg-desktop-portal-hyprland
+xdg-terminal-exec
 xdg-user-dirs
 xdg-utils
 yay-bin

@@ -1,0 +1,8 @@
+# Requires multilib and the matching native/32-bit GPU drivers. Proton is managed through Steam.
+[application]
+command = "steam"
+terminal = false
+
+[packages.arch]
+native = ["steam"]
+aur = []

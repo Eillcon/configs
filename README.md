@@ -1,0 +1,22 @@
+# Personal desktop configuration
+
+This branch is a scaffold for reproducing the selected Hyprland/Quickshell desktop on an existing Arch installation. It is not an operating system installer or a runnable desktop yet.
+
+## Package ownership
+
+- `linux/packages.txt`: explicitly selected shared desktop/feature packages; pacman resolves mandatory transitive dependencies.
+- `defaults.toml`: active app roles and additional applications.
+- `apps/<name>/module.toml`: the application's command, native Arch packages and AUR packages.
+- `hardware/<profile>/packages.txt`: machine-specific GPU packages; the kernel and its matching driver module must be selected for the actual machine.
+
+Package text files use one package per line; blank lines and lines beginning with `#` are ignored. Desktop entries prefixed with `aur:` must use a separately reviewed AUR installation route. TOML modules keep native and AUR packages in separate arrays. The future installer should deduplicate native packages from all selected manifests, enable multilib for the selected gaming modules and keep AUR installations separate. Do not install all optional packages mentioned in comments.
+
+No automatic package removal, kernel replacement, bootloader modification, or driver selection is implemented. Services and actual QML, Lua, theme and app configurations remain empty until implemented.
+
+## Dependency rationale
+
+The personal QML interface uses Quickshell, which uses Qt and communicates with Hyprland and system services. SDDM independently uses Qt. Hyprland and Qt both rely on the system graphics stack and Wayland. Shared services include PipeWire/WirePlumber, NetworkManager, BlueZ, UPower, Polkit and systemd. The desktop configuration declares tools it actually needs, not every library pulled in by packages. Steam and Lutris retain Python as a package dependency even if custom Python helpers are later replaced.
+
+The selected icon and cursor packages match the saved desktop snapshot. The chosen recorder is wf-recorder provisionally; test recording on both hardware profiles before finalising. Theme tools, preview tooling, optional helpers and the final package set must be verified against the implemented retained feature dependency closure.
+
+Source baseline: experimental/plugin-approach at acd2ac735e31db34f9303690c33cab353586798c (snapshot/packages and snapshot/home/.config).

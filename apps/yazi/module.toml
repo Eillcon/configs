@@ -1,0 +1,8 @@
+# Explicit optional utilities enable search, navigation and video/image/archive/PDF previews.
+[application]
+command = "yazi"
+terminal = true
+
+[packages.arch]
+native = ["yazi","fd","ripgrep","fzf","ffmpeg","imagemagick","7zip","poppler"]
+aur = []

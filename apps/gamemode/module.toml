@@ -1,0 +1,8 @@
+# lib32-gamemode supports selected 32-bit games; multilib must be enabled.
+[application]
+command = "gamemoderun"
+terminal = false
+
+[packages.arch]
+native = ["gamemode","lib32-gamemode"]
+aur = []

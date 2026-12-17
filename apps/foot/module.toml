@@ -1,0 +1,8 @@
+# Wayland, fcft, fontconfig and related runtime libraries are resolved by pacman.
+[application]
+command = "foot"
+terminal = false
+
+[packages.arch]
+native = ["foot"]
+aur = []

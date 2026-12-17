@@ -1,0 +1,8 @@
+# Pacman resolves Vulkan/Wayland, SQLite, Node.js/npm and other runtime dependencies. GPU provider belongs to hardware configuration.
+[application]
+command = "zed"
+terminal = false
+
+[packages.arch]
+native = ["zed"]
+aur = []

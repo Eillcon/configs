@@ -1,0 +1,78 @@
+# Explicit Arch desktop packages only. Pacman resolves mandatory dependencies.
+# Lines beginning with # are comments. aur:NAME requires an AUR installation
+# route; do not pass that prefix (or those entries) directly to pacman.
+# Scope: already-installed Arch Linux; no kernel or bootloader replacement.
+
+# Core desktop / login / wallpaper
+hyprland
+quickshell
+sddm
+awww
+xdg-desktop-portal
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+xdg-utils
+xdg-user-dirs
+xdg-terminal-exec
+accountsservice
+
+# Qt modules needed for selected appearance features (base, declarative,
+# wayland and svg are already resolved by quickshell)
+qt6-imageformats
+qt6ct
+# Optional: qt6-multimedia, qt6-multimedia-ffmpeg if a retained QML import needs them.
+
+# Audio, networking, Bluetooth, battery and session integration
+pipewire
+wireplumber
+pipewire-pulse
+pipewire-alsa
+libpulse
+networkmanager
+wpa_supplicant
+bluez
+bluez-utils
+upower
+power-profiles-daemon
+polkit
+# Optional: pipewire-jack for JACK applications.
+# Optional: polkit-kde-agent only if the native Quickshell agent cannot register.
+
+# Retained desktop tools
+brightnessctl
+ddcutil
+hyprsunset
+hyprshutdown
+cava
+wl-clipboard
+grim
+imagemagick
+wf-recorder
+fd
+ripgrep
+ffmpeg
+ffmpegthumbnailer
+unicode-emoji
+unicode-cldr-annotations
+python
+git
+# Optional: playerctl if a retained external command needs it.
+# Optional: wl-screenrec as an alternative to wf-recorder, not a second default.
+# Optional: cliphist if replacing the existing clipboard backend.
+# Optional: fastfetch, btop (standalone system inspection).
+# Optional: satty, tesseract, tesseract-data-eng if editing/OCR is retained.
+# Optional: inotify-tools, hyprpicker only if a retained implementation needs them.
+
+# Fonts and current shell icon/cursor appearance
+ttf-jetbrains-mono-nerd
+inter-font
+noto-fonts
+noto-fonts-emoji
+aur:whitesur-icon-theme
+aur:bibata-cursor-theme-bin
+# Optional: noto-fonts-cjk if additional character coverage is needed.
+# Other complete icon themes are not installed by default.
+
+# Deliberately omitted: widget/dock/pet/minigame dependencies, calendar,
+# weather, VM/server/package-management extras, animated wallpaper tools,
+# and applications whose modules were removed.

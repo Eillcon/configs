@@ -1,0 +1,10 @@
+# Active applications only. Each value selects an existing apps/<name>/module.toml.
+[roles]
+browser = "brave"
+editor = "zed"
+terminal = "foot"
+shell = "zsh"
+file_manager = "yazi"
+
+[selection]
+additional = ["starship", "steam", "lutris", "gamemode"]

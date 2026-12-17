@@ -1,0 +1,8 @@
+# Chromium runtime dependencies are resolved by the AUR package.
+[application]
+command = "brave"
+terminal = false
+
+[packages.arch]
+native = []
+aur = ["brave-bin"]

@@ -1,0 +1,8 @@
+# Activated by the Zsh configuration, not as a background service.
+[application]
+command = "starship"
+terminal = false
+
+[packages.arch]
+native = ["starship"]
+aur = []

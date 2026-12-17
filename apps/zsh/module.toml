@@ -1,0 +1,8 @@
+# Starship is separately selected; zoxide and fzf implement the existing shell workflow.
+[application]
+command = "zsh"
+terminal = true
+
+[packages.arch]
+native = ["zsh","zoxide","fzf"]
+aur = []

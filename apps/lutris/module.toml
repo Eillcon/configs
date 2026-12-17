@@ -1,0 +1,8 @@
+# Python, GTK and WebKitGTK are mandatory transitive dependencies. Install Wine and other game runners only when needed.
+[application]
+command = "lutris"
+terminal = false
+
+[packages.arch]
+native = ["lutris"]
+aur = []

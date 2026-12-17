@@ -1,2 +1,12 @@
-# Deployment targets will be added only once their configurations are implemented.
 README.md
+{{ if not (has "foot" .plan.selected) }}
+.config/foot
+.config/foot/**
+{{ else if not (trim (include "../apps/foot/foot.ini")) }}
+.config/foot
+.config/foot/**
+{{ end }}
+{{ if not (trim (include (printf "../%s" .plan.monitors))) }}
+.config/hypr
+.config/hypr/**
+{{ end }}

@@ -1,0 +1,2 @@
+# Virtual graphics only. Select any required guest graphics packages
+# for the hypervisor during package installation. No physical GPU drivers.

@@ -1,0 +1,6 @@
+# VM used to test the personal desktop on a clean Arch installation.
+[roles]
+
+[selection]
+add = []
+exclude = ["steam", "lutris", "gamemode"]

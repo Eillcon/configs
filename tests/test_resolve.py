@@ -9,6 +9,24 @@ spec = importlib.util.spec_from_file_location("resolver", ROOT / "tools/resolve.
 resolver = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(resolver)
 
+def seed_selection(root):
+    """Stable test manifests so changing real device selections is supported."""
+    roles = ('[roles]\nbrowser = "brave"\neditor = "zed"\nterminal = "foot"\n'
+             'shell = "zsh"\nfile_manager = "yazi"\n')
+    (root / "defaults.toml").write_text(
+        roles + '[selection]\nadditional = ["starship", "steam", "lutris", "gamemode", "mise"]\n')
+    for profile in ("desktop", "laptop", "vm"):
+        folder = root / "hardware" / profile
+        folder.mkdir(parents=True, exist_ok=True)
+        exclude = '["steam", "lutris", "gamemode"]' if profile == "vm" else "[]"
+        (folder / "profile.toml").write_text(
+            f"[roles]\n[selection]\nadd = []\nexclude = {exclude}\n")
+        (folder / "packages.txt").write_text(
+            "nvidia-utils\nlib32-nvidia-utils\n" if profile == "desktop" else "")
+        (folder / "monitors.lua").write_text("")
+    (root / "linux/hyprland/monitors.lua").write_text("")
+
+
 class ResolverTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -17,6 +35,7 @@ class ResolverTests(unittest.TestCase):
         for folder in ("apps", "hardware", "linux"):
             shutil.copytree(ROOT / folder, self.root / folder)
         shutil.copy(ROOT / "defaults.toml", self.root)
+        seed_selection(self.root)
         self.profile = self.root / "hardware/laptop/profile.toml"
 
     def override(self, roles="", add="[]", exclude="[]"):
@@ -31,6 +50,15 @@ class ResolverTests(unittest.TestCase):
         self.assertNotIn("nvidia-utils", laptop["packages"]["native"])
         self.assertIn("brave-bin", laptop["packages"]["aur"])
         self.assertEqual(len(laptop["packages"]["native"]), len(set(laptop["packages"]["native"])))
+
+    def test_vm_profile(self):
+        plan = resolver.resolve(self.root, "vm")
+        self.assertEqual(set(plan["selected"]),
+                         set(resolver.resolve(self.root, "desktop")["selected"])
+                         - {"steam", "lutris", "gamemode"})
+        self.assertNotIn("nvidia-utils", plan["packages"]["native"])
+        self.assertNotIn("steam", plan["packages"]["native"])
+        self.assertFalse(any(p.startswith("lib32-") for p in plan["packages"]["native"]))
 
     def test_exclusion(self):
         self.override(exclude='["steam", "lutris", "gamemode", "foot"]')

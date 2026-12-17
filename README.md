@@ -20,3 +20,11 @@ The personal QML interface uses Quickshell, which uses Qt and communicates with 
 The selected icon and cursor packages match the saved desktop snapshot. The chosen recorder is wf-recorder provisionally; test recording on both hardware profiles before finalising. Theme tools, preview tooling, optional helpers and the final package set must be verified against the implemented retained feature dependency closure.
 
 Source baseline: experimental/plugin-approach at acd2ac735e31db34f9303690c33cab353586798c (snapshot/packages and snapshot/home/.config).
+
+## Configuration ownership and deployment
+
+Chezmoi is the selected deployment mechanism. `.chezmoiroot` selects `chezmoi/` as the source root. Keep canonical desktop configuration in `linux/`, application configuration directly in `apps/<name>/`, and machine overrides in `hardware/<profile>/`. Keep application selection in `defaults.toml`. Chezmoi target templates will reference canonical sources rather than duplicate them; only selected applications and the chosen hardware profile should be deployed. `sync.sh` is reserved for updating the deployed configuration. Do not deploy empty placeholders.
+
+Appearance ownership: `linux/appearance/style.json` is intended for shared visual settings; `themes/*.json` for named palettes; `active.json` for generated active appearance. Application theme templates consume the active appearance. Quickshell settings should own feature preferences rather than duplicate shared appearance values. The exact schema and deployment implementation remain to be completed.
+
+Review QML and Python placeholders against retained functionality before implementing them. Prefer native Quickshell APIs and existing utilities over custom persistent processes. Do not remove features solely to reduce file counts. Verify Hyprland configuration syntax against the installed version, import actual wallpaper assets and preserve upstream licence notices when copying code.

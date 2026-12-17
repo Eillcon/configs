@@ -3,6 +3,9 @@
 # route; do not pass that prefix (or those entries) directly to pacman.
 # Scope: already-installed Arch Linux; no kernel or bootloader replacement.
 
+# Configuration deployment
+chezmoi
+
 # Core desktop / login / wallpaper
 hyprland
 quickshell

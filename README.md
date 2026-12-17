@@ -13,6 +13,17 @@ Package text files use one package per line; blank lines and lines beginning wit
 
 No automatic package removal, kernel replacement, bootloader modification, or driver selection is implemented. Services and actual QML, Lua, theme and app configurations remain empty until implemented.
 
+## Device profiles
+
+Each directory under `hardware/` names a profile. Both profiles currently inherit all shared apps. The following rules describe the planned installer and sync behaviour.
+
+1. On first install, choose a profile explicitly. Save its name in local Chezmoi data outside Git. Reuse it on sync and stop if the profile is missing or unknown.
+2. Start with `defaults.toml`. Replace only the role keys specified in the selected `profile.toml`. Apply exclusions to the additional apps, then merge additions. Reject conflicting lists and unknown modules. Always include the resolved role apps.
+3. Combine the selected app packages with `linux/packages.txt` and only this profile's `packages.txt`. Excluding an app skips its deployment and does not uninstall it.
+4. Use shared Hyprland monitor settings unless the profile supplies a non-empty `monitors.lua`, which replaces the shared monitor file.
+
+For example, setting `exclude = ["steam", "lutris", "gamemode"]` in the laptop profile would skip those additional apps there. This example is inactive.
+
 ## Dependency rationale
 
 The personal QML interface uses Quickshell, which uses Qt and communicates with Hyprland and system services. SDDM independently uses Qt. Hyprland and Qt both rely on the system graphics stack and Wayland. Shared services include PipeWire/WirePlumber, NetworkManager, BlueZ, UPower, Polkit and systemd. The desktop configuration declares tools it actually needs, not every library pulled in by packages. Steam and Lutris retain Python as a package dependency even if custom Python helpers are later replaced.
@@ -23,8 +34,9 @@ Source baseline: experimental/plugin-approach at acd2ac735e31db34f9303690c33cab3
 
 ## Configuration ownership and deployment
 
-Chezmoi is the selected deployment mechanism. `.chezmoiroot` selects `chezmoi/` as the source root. Keep canonical desktop configuration in `linux/`, application configuration directly in `apps/<name>/`, and machine overrides in `hardware/<profile>/`. Keep application selection in `defaults.toml`. Chezmoi target templates will reference canonical sources rather than duplicate them; only selected applications and the chosen hardware profile should be deployed. `sync.sh` is reserved for updating the deployed configuration. Do not deploy empty placeholders.
+Chezmoi is the selected deployment mechanism. `.chezmoiroot` selects `chezmoi/` as the source root. Keep canonical desktop configuration in `linux/`, application configuration directly in `apps/<name>/`, and machine overrides in `hardware/<profile>/`. Keep shared application selection in `defaults.toml`. Chezmoi target templates will reference canonical sources rather than duplicate them; only selected applications and the chosen hardware profile should be deployed. `sync.sh` is reserved for updating the deployed configuration. Do not deploy empty placeholders.
 
-Appearance ownership: `linux/appearance/style.json` is intended for shared visual settings; `themes/*.json` for named palettes; `active.json` for generated active appearance. Application theme templates consume the active appearance. Quickshell settings should own feature preferences rather than duplicate shared appearance values. The exact schema and deployment implementation remain to be completed.
+Appearance ownership: `linux/appearance/style.json` is intended for shared visual settings; `themes/*.json` for named palettes; a generated `active.json` outside Git for the active appearance. Application theme templates consume the active appearance. Quickshell settings should own feature preferences rather than duplicate shared appearance values. The exact schema and deployment implementation remain to be completed.
 
 Review QML and Python placeholders against retained functionality before implementing them. Prefer native Quickshell APIs and existing utilities over custom persistent processes. Do not remove features solely to reduce file counts. Verify Hyprland configuration syntax against the installed version, import actual wallpaper assets and preserve upstream licence notices when copying code.
+

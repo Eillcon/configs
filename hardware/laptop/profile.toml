@@ -1,0 +1,8 @@
+# Inherit defaults.toml unless overridden here.
+[roles]
+# Override individual roles with an existing app module name.
+
+[selection]
+# These lists modify only selection.additional.
+add = []
+exclude = []

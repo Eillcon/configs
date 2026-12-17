@@ -1,2 +1,4 @@
-# Virtual graphics only. Select any required guest graphics packages
-# for the hypervisor during package installation. No physical GPU drivers.
+# Mesa OpenGL and a software Vulkan fallback for virtual graphics.
+# The hypervisor's 3D acceleration remains a separate configuration choice.
+mesa
+vulkan-swrast

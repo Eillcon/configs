@@ -9,13 +9,13 @@ This branch is a scaffold for reproducing the selected Hyprland/Quickshell deskt
 - `apps/<name>/module.toml`: the application's command, native Arch packages and AUR packages.
 - `hardware/<profile>/packages.txt`: machine-specific GPU packages; the kernel and its matching driver module must be selected for the actual machine.
 
-Package text files use one package per line; blank lines and lines beginning with `#` are ignored. Desktop entries prefixed with `aur:` must use a separately reviewed AUR installation route. TOML modules keep native and AUR packages in separate arrays. The future installer should deduplicate native packages from all selected manifests, enable multilib for the selected gaming modules and keep AUR installations separate. Do not install all optional packages mentioned in comments.
+Package text files use one package per line; blank lines and lines beginning with `#` are ignored. Desktop entries prefixed with `aur:` must use a separately reviewed AUR installation route. TOML modules keep native and AUR packages in separate arrays. The installer deduplicates native packages, checks multilib requirements and keeps AUR builds separate. Do not install all optional packages mentioned in comments.
 
-No automatic package removal, kernel replacement, bootloader modification, or driver selection is implemented. Services and QML, Lua and theme implementations remain pending. Foot has a base configuration for testing deployment.
+Package installation requests no automatic package removals, kernel replacements or bootloader modifications. The installer selects graphics drivers using hardware and kernel checks. Services and QML, Lua and theme implementations remain pending. Foot has a base configuration for testing deployment.
 
 ## Device profiles
 
-Each directory under `hardware/` names a profile. Desktop and laptop currently inherit all shared apps. The VM profile excludes Steam, Lutris and GameMode and requests no physical GPU drivers. The resolver and sync command implement the following rules. Package installation remains a later stage.
+Each directory under `hardware/` names a profile. Desktop and laptop currently inherit all shared apps. The VM profile excludes Steam, Lutris and GameMode and declares Mesa with a software Vulkan fallback. The resolver and sync command implement the following rules. Package installation uses the same resolved profile.
 
 1. On first install, choose a profile explicitly. Save its name in local Chezmoi data outside Git. Reuse it on sync and stop if the profile is missing or unknown.
 2. Start with `defaults.toml`. Replace only the role keys specified in the selected `profile.toml`. Apply exclusions to the additional apps, then merge additions. Reject conflicting lists and unknown modules. Always include the resolved role apps.
@@ -43,7 +43,7 @@ Review QML and Python placeholders against retained functionality before impleme
 
 ## Stage 1: manifest validation
 
-Requires Python 3.11+ (standard library only). Run `python3 tools/resolve.py --profile desktop` or `--profile laptop` for the effective JSON plan, `--all` for all profiles, and `./check.sh` for validation and unit tests. These commands are read-only with respect to system configuration. Manifest validation checks the declared plan. Package availability and GPU compatibility remain unverified.
+Requires Python 3.11+ (standard library only). Run `python3 tools/resolve.py --profile desktop` or `--profile laptop` for the effective JSON plan, `--all` for all profiles, and `./check.sh` for validation and unit tests. These commands are read-only with respect to system configuration. Manifest validation checks the declared plan. Package availability and GPU compatibility are checked separately during package planning and installation.
 
 ## Stage 2: Chezmoi deployment
 
@@ -85,3 +85,67 @@ selected terminal preferences. No graphical session is started by sync.
 The check script validates all profiles and runs the resolver and deployment
 tests. Deployment tests require real Chezmoi and a non-root user, and report
 skips when either prerequisite is absent. They use disposable home directories.
+
+## Stage 3: package installation
+
+Run from an existing x86_64 Arch or CachyOS installation as your regular user,
+with Python 3.11+, Git and sudo available. Check [Arch News](https://archlinux.org/news/)
+before applying a system upgrade.
+
+```sh
+./install.sh --profile vm --dry-run
+./install.sh --profile vm --apply
+./install.sh --verify
+./sync.sh --verify
+```
+
+The default action previews missing native and AUR packages without changing
+the machine. Apply installs missing packages, verifies them and deploys the
+currently implemented Chezmoi targets. The resolved profile is saved by
+successful deployment. Use --packages-only to install and verify without
+deploying or changing the saved profile. Subsequent calls can omit --profile
+when a profile has been saved. Neither install nor sync updates the Git checkout.
+
+Native packages use a full Pacman upgrade transaction with --needed whenever
+packages or AUR builds are required. Pacman continues to resolve transitive
+dependencies and prompt for its transaction. Already-installed packages are
+not reinstalled. A full system upgrade can update the current kernel; the
+installer does not explicitly replace the selected kernel or edit its bootloader.
+
+For desktop or laptop use --profile desktop or --profile laptop. If gaming or
+other selected packages require multilib, the preview reports its status.
+With --apply --enable-multilib, the installer can uncomment the exact standard
+Arch stanza in /etc/pacman.conf after checking the candidate and preserving a
+numbered backup. For a custom stanza, enable the correct repository manually.
+
+AUR packages are cloned from their package-base repositories into a temporary
+directory as the current user. Review all PKGBUILD and accompanying files in
+the printed directory before confirming each build. Builds run with makepkg
+and Pacman installs their dependencies. Base-devel is installed when AUR
+packages need building. Alternatively, explicitly choose an existing helper
+with --aur-helper paru or --aur-helper yay. No AUR helper is auto-installed.
+The current AUR packages have matching package and package-base names. A new
+split AUR package or AUR-only build dependency may need an existing helper.
+If a build fails, the installer stops before deploying configuration; retrying
+rechecks installed packages and starts from the missing ones.
+
+Graphics selection:
+
+- VM: Mesa and software Vulkan, without physical GPU driver selection.
+- Intel/AMD PCI graphics: select matching Mesa Vulkan packages and 32-bit
+  equivalents if multilib is required. Real GPU support still needs testing.
+- RTX 4060 Ti: validate the detected NVIDIA PCI device IDs. Stock Arch kernels
+  receive their matching open module packages. Existing compatible custom
+  kernel modules are preserved; when DKMS is required, matching headers are
+  included for known kernels or required to be declared for other kernels.
+  After installing, verify the module version against the installed NVIDIA
+  userspace version for each detected installed kernel.
+- Other NVIDIA GPUs or unsupported configurations need an explicit compatible
+  driver policy before installation. No legacy driver or new kernel is guessed.
+  If a module check fails after an upgrade, resolve it before rebooting.
+
+Installation does not enable services, start a graphical session, install
+development runtimes through Mise or apply empty desktop placeholders. These
+are later stages. The verification command checks packages and NVIDIA module
+versions; it does not establish that GPU acceleration or a graphical session
+works. Actual package transactions need testing in the target Arch VM.

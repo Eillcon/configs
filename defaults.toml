@@ -7,4 +7,4 @@ shell = "zsh"
 file_manager = "yazi"
 
 [selection]
-additional = ["starship", "steam", "lutris", "gamemode"]
+additional = ["starship", "steam", "lutris", "gamemode", "mise"]

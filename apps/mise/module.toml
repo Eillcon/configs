@@ -1,0 +1,8 @@
+# Optional development tool manager; not a desktop runtime dependency.
+[application]
+command = "mise"
+terminal = true
+
+[packages.arch]
+native = ["mise"]
+aur = []

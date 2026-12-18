@@ -39,3 +39,9 @@ README.md
 {{ else if not (trim (include "../apps/yazi/keymap.toml")) }}
 .config/yazi/keymap.toml
 {{ end }}
+{{ if not (has "yazi" .plan.selected) }}
+.config/yazi/theme.toml
+{{ end }}
+{{ if not (has "zed" .plan.selected) }}
+.config/zed/themes/personal-desktop.json
+{{ end }}

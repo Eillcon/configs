@@ -1,6 +1,6 @@
 # Personal desktop configuration
 
-This branch is a scaffold for reproducing the selected Hyprland/Quickshell desktop on an existing Arch installation. It is not an operating system installer or a runnable desktop yet.
+This branch reproduces a personal Hyprland/Quickshell desktop on an existing Arch installation. The compositor, terminal environment and shared appearance are implemented; the desktop shell is still being built. It is not an operating system installer.
 
 ## Package ownership
 
@@ -36,7 +36,7 @@ Source baseline: experimental/plugin-approach at acd2ac735e31db34f9303690c33cab3
 
 Chezmoi is the selected deployment mechanism. `.chezmoiroot` selects `chezmoi/` as the source root. Keep canonical desktop configuration in `linux/`, application configuration directly in `apps/<name>/`, and machine overrides in `hardware/<profile>/`. Keep shared application selection in `defaults.toml`. Chezmoi target templates will reference canonical sources rather than duplicate them; only selected applications and the chosen hardware profile should be deployed. `sync.sh` previews or explicitly applies the current checkout using the local device profile. Do not deploy empty placeholders.
 
-Appearance ownership: `linux/appearance/style.json` is intended for shared visual settings; `themes/*.json` for named palettes; a generated `active.json` outside Git for the active appearance. Application theme templates consume the active appearance. Quickshell settings should own feature preferences rather than duplicate shared appearance values. The exact schema and deployment implementation remain to be completed.
+Appearance ownership: `linux/appearance/style.json` is intended for shared visual settings; `themes/*.json` for named palettes; a generated `active.json` outside Git for the active appearance. Application theme templates consume the active appearance. Quickshell settings should own feature preferences rather than duplicate shared appearance values. The generated versioned appearance is deployed at ~/.config/personal-desktop/appearance/active.json; consumers read its colors and style objects. The selected theme and palette mode are remembered with the local device profile.
 
 Review QML and Python placeholders against retained functionality before implementing them. Prefer native Quickshell APIs and existing utilities over custom persistent processes. Do not remove features solely to reduce file counts. Verify Hyprland configuration syntax against the installed version, import actual wallpaper assets and preserve upstream licence notices when copying code.
 
@@ -61,7 +61,7 @@ selected branch. No packages or system services are installed by sync.
 
 Use desktop or laptop instead of vm on the corresponding device. The default
 action is to show a diff. Only --apply writes managed files and saves the
-profile. Subsequent calls can omit --profile. To apply later changes, update
+profile and appearance selections. Subsequent calls can omit --profile. To apply later changes, update
 the Git checkout and run ./sync.sh --apply. Sync does not fetch or pull Git.
 
 The wrapper remembers the profile in
@@ -80,7 +80,7 @@ A non-empty resolved monitor file is deployed to
 Inactive or empty targets are skipped, so existing user files are retained.
 Foot's theme adapter and other application targets will be enabled when their
 configurations are implemented. The font and padding match the previously
-selected terminal preferences. No graphical session is started by sync.
+selected terminal preferences. Sync does not start a graphical session; from an existing Hyprland session it refreshes the current theme.
 
 The check script validates all profiles and runs the resolver and deployment
 tests. Deployment tests require real Chezmoi and a non-root user, and report
@@ -157,7 +157,7 @@ Run ./sync.sh to preview and ./sync.sh --apply to deploy the selected terminal c
 ## Stage 5: Hyprland
 
 Targets Hyprland 0.57.2 Lua configuration. Preview and apply with sync.sh.
-From a TTY run `Hyprland` (or `hyprland` if that is the installed executable).
+From a TTY run `start-hyprland`.
 Super+Enter opens the selected terminal; Super+E opens the selected file manager;
 Super+B opens the browser; Super+Q closes a window; Super+Shift+E exits.
 Alt+arrows focus windows; Super+Shift+arrows move windows; Super+1–9 selects
@@ -168,3 +168,64 @@ or plugins are started automatically. The default US keyboard layout and
 dwindle layout follow the saved snapshot. Nine workspaces follow the earlier
 explicit preference. Theme timing and colours are deferred to stage 6.
 The monitor profile replaces the shared automatic preferred-mode rule.
+
+
+## Stage 6: shared appearance
+
+The F40, ISS and Pantheon wallpaper images and fixed colour palettes are the
+saved personal assets from the snapshot identified above. F40/fixed is the
+initial default to reproduce the saved appearance. The selected palette mode
+and wallpaper are independent of the hardware profile and persist locally.
+
+```sh
+./sync.sh --dry-run
+./sync.sh --apply
+./sync.sh --verify
+hyprctl configerrors
+awww query
+
+# Change the appearance (without installing packages)
+./sync.sh --theme iss --palette fixed --apply
+./sync.sh --theme pantheon --palette fixed --apply
+./sync.sh --theme f40 --palette wallpaper --apply
+./sync.sh --theme f40 --palette fixed --apply
+```
+
+`python3 linux/appearance/apply.py iss --palette fixed` is an equivalent
+theme switch. `--dry-run` previews it. Omitting a selection reuses the saved
+value. A regular sync after pulling does not reset the selected theme. Inspect
+the generated JSON with `python3 linux/appearance/generate.py --theme iss`.
+The generator alone has no deployment side effects.
+
+- `linux/appearance/style.json`: shared fonts, padding, window/corner geometry,
+  opacity, blur, animation duration, icon and cursor preferences.
+- `linux/appearance/themes/*.json`: named semantic palettes. Wallpaper mode
+  samples the selected bundled image using ImageMagick, builds readable dark
+  surfaces and an accent, and retains semantic red/green/yellow/blue.
+- `linux/appearance/wallpapers/*.webp`: original bundled images, deployed
+  byte-for-byte to ~/.local/share/wallpapers.
+- `~/.config/personal-desktop/appearance/active.json`: generated stable schema
+  for future Quickshell components and settings. Do not edit directly.
+- `~/.config/hypr/appearance.lua`: generated compositor tokens, consumed by
+  look.lua, animations.lua, env.lua and autostart.lua.
+- `apps/foot/theme.ini.template`, `apps/yazi/theme.toml.template` and
+  `apps/zed/theme.json.template`: adapters rendered only for selected apps.
+  Starship inherits the terminal ANSI colours. Open a new Foot/Yazi instance
+  after switching. For Zed select *Personal Desktop* once in its theme picker;
+  its existing settings are not overwritten by this stage.
+- `linux/appearance/wallpaper.sh`: starts/reuses the already-selected awww
+  daemon, waits for its socket and applies the image without transition.
+  Hyprland calls it on session start; sync also calls it after successful apply
+  in a live Hyprland session. No new persistent custom process is required.
+
+The window gaps, rounding and borders are the previously verified stage-5
+values. Terminal and future shell backgrounds use 80% opacity; compositor
+window opacity remains 100% to keep text legible. Animation duration is 150 ms;
+zero disables compositor animation. The shell's reusable components, graphical
+theme settings, arbitrary wallpaper picker, GTK/Qt integration and lock/login
+surfaces are addressed in subsequent stages. No desktop widgets or shell
+process are deployed here.
+
+Run `./check.sh` for fixed/generated palette, adapter, live-command mock,
+hardware profile, and real Chezmoi disposable-home tests. Verify actual
+compositor configuration, wallpaper rendering and app appearance on Arch.

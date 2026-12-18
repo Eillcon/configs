@@ -1,0 +1,18 @@
+{
+  "name": "ISS",
+  "colors": {
+    "background": "#121820",
+    "surface": "#202a35",
+    "surfaceHover": "#303944",
+    "border": "#434d57",
+    "text": "#e4eaf0",
+    "textMuted": "#9aa8b8",
+    "accent": "#8eadcd",
+    "accentHover": "#9bb6d2",
+    "accentText": "#121820",
+    "red": "#e58f91",
+    "green": "#9dc7b1",
+    "yellow": "#e1ba82",
+    "blue": "#9cbde0"
+  }
+}

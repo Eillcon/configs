@@ -1,2 +1,4 @@
--- No shell or wallpaper process until those stages are implemented.
--- Hyprland can be launched directly from a TTY.
+local a = require("appearance")
+hl.on("hyprland.start", function()
+    hl.exec_cmd('"$HOME/.local/bin/personal-wallpaper" ' .. a.theme)
+end)

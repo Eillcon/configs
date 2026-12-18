@@ -1,0 +1,18 @@
+# Personal desktop theme; semantic colours also used by Foot.
+[mgr]
+cwd = { fg = "$accent" }
+hovered = { fg = "$accentText", bg = "$accent" }
+preview_hovered = { fg = "$text", bg = "$surfaceHover" }
+border_style = { fg = "$border" }
+
+[tabs]
+active = { fg = "$accentText", bg = "$accent", bold = true }
+inactive = { fg = "$textMuted", bg = "$surface" }
+
+[mode]
+normal_main = { fg = "$accentText", bg = "$accent", bold = true }
+normal_alt = { fg = "$text", bg = "$surface" }
+
+[help]
+border = { fg = "$border" }
+hovered = { fg = "$text", bg = "$surfaceHover" }

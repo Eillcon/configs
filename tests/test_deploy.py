@@ -25,6 +25,8 @@ class DeploymentTests(unittest.TestCase):
         shutil.copytree(ROOT, self.repo, ignore=shutil.ignore_patterns(".git", "__pycache__"))
         seed_selection(self.repo)
         self.env = dict(os.environ, HOME=str(self.home))
+        self.env.pop("WAYLAND_DISPLAY", None)
+        self.env.pop("HYPRLAND_INSTANCE_SIGNATURE", None)
         for key, relative in {
             "XDG_CONFIG_HOME": ".config", "XDG_STATE_HOME": ".local/state",
             "XDG_DATA_HOME": ".local/share", "XDG_CACHE_HOME": ".cache",
@@ -49,7 +51,8 @@ class DeploymentTests(unittest.TestCase):
         self.sync("--profile", "vm", "--apply")
         self.assertEqual(json.loads(self.config.read_text())["data"]["profile"], "vm")
         canonical = self.repo / "apps/foot/foot.ini"
-        self.assertEqual(self.foot.read_bytes(), canonical.read_bytes())
+        self.assertIn("pad=10x10", self.foot.read_text())
+        self.assertIn("[colors-dark]", self.foot.read_text())
         self.assertFalse(self.foot.is_symlink())
         self.assertFalse(self.monitor.exists())
         self.sync("--verify")
@@ -60,7 +63,8 @@ class DeploymentTests(unittest.TestCase):
         canonical.write_text("[main]\npad=12x12\n")
         self.assertIn("pad=12x12", self.sync().stdout)
         self.sync("--apply")
-        self.assertEqual(self.foot.read_bytes(), canonical.read_bytes())
+        self.assertIn("pad=12x12", self.foot.read_text())
+        self.assertIn("[colors-dark]", self.foot.read_text())
         self.sync("--verify")
 
     def test_empty_placeholder_preserves_existing(self):

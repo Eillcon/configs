@@ -1,4 +1,5 @@
-hl.env("XCURSOR_SIZE", "24")
-hl.env("HYPRCURSOR_SIZE", "24")
-hl.env("XCURSOR_THEME", "Bibata-Modern-Classic")
+local a = require("appearance")
+hl.env("XCURSOR_SIZE", tostring(a.cursorSize))
+hl.env("HYPRCURSOR_SIZE", tostring(a.cursorSize))
+hl.env("XCURSOR_THEME", a.cursorTheme)
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")

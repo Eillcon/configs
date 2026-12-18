@@ -1,0 +1,21 @@
+{
+  "fontFamily": "JetBrainsMono Nerd Font Propo",
+  "fontMono": "JetBrainsMono Nerd Font Mono",
+  "terminalFontSize": 10,
+  "padding": 10,
+  "radius": 2,
+  "borderWidth": 1,
+  "gapInner": 1,
+  "gapOuter": 2,
+  "backgroundOpacity": 0.8,
+  "windowOpacity": 1.0,
+  "inactiveWindowOpacity": 1.0,
+  "blurEnabled": true,
+  "blurSize": 6,
+  "blurPasses": 2,
+  "shadowEnabled": false,
+  "animationMs": 150,
+  "cursorSize": 24,
+  "cursorTheme": "Bibata-Modern-Classic",
+  "iconTheme": "WhiteSur-dark"
+}

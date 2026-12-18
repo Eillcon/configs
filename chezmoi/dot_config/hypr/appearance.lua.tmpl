@@ -1,0 +1,9 @@
+-- Generated from the shared appearance. Edit linux/appearance/style.json instead.
+return {
+{{ range $k, $v := .appearance.style -}}
+    {{ $k }} = {{ if kindIs "string" $v }}{{ $v | quote }}{{ else }}{{ $v }}{{ end }},
+{{ end -}}
+    accent = {{ .appearance.colors.accent | quote }},
+    border = {{ .appearance.colors.border | quote }},
+    theme = {{ .appearance.theme | quote }},
+}

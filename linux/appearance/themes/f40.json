@@ -1,0 +1,18 @@
+{
+  "name": "F40",
+  "colors": {
+    "background": "#171714",
+    "surface": "#25241f",
+    "surfaceHover": "#34332e",
+    "border": "#484640",
+    "text": "#e6e2d6",
+    "textMuted": "#a5ab9a",
+    "accent": "#e36c4b",
+    "accentHover": "#e37e60",
+    "accentText": "#171714",
+    "red": "#f08181",
+    "green": "#a5c398",
+    "yellow": "#e7bd76",
+    "blue": "#9cbfc6"
+  }
+}

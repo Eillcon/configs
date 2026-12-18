@@ -7,8 +7,7 @@ README.md
 .config/foot/**
 {{ end }}
 {{ if not (trim (include (printf "../%s" .plan.monitors))) }}
-.config/hypr
-.config/hypr/**
+.config/hypr/monitors.lua
 {{ end }}
 {{ if not (has "zsh" .plan.selected) }}
 .zshrc

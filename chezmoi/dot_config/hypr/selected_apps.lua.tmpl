@@ -1,0 +1,5 @@
+return {
+{{ range $role, $name := .plan.roles -}}
+{{ $role }} = { command = {{ (index $.plan.applications $name).command | quote }}, terminal = {{ (index $.plan.applications $name).terminal }} },
+{{ end -}}
+}

@@ -1,0 +1,2 @@
+-- No shell or wallpaper process until those stages are implemented.
+-- Hyprland can be launched directly from a TTY.

@@ -153,3 +153,18 @@ works. Actual package transactions need testing in the target Arch VM.
 ## Stage 4: terminal environment
 
 Run ./sync.sh to preview and ./sync.sh --apply to deploy the selected terminal configurations. Zsh is not automatically set as the login shell; run chsh -s /usr/bin/zsh explicitly if desired. Start zsh to test immediately. Foot retains its base font and padding; theme colours are deferred to stage 6. Starship uses the saved Impasto prompt layout; Zoxide and Fzf use native shell integrations, Mise activates only when selected, and y opens Yazi and returns to its final directory. No development runtimes are installed automatically. The Yazi custom file clipboard action is deferred to desktop services; built-in openers avoid requiring unselected viewers. The selected editor and terminal commands are generated from the manifest. Local overrides may be placed in ~/.zshrc.local. Existing configurations should be reviewed in the sync preview before applying.
+
+## Stage 5: Hyprland
+
+Targets Hyprland 0.57.2 Lua configuration. Preview and apply with sync.sh.
+From a TTY run `Hyprland` (or `hyprland` if that is the installed executable).
+Super+Enter opens the selected terminal; Super+E opens the selected file manager;
+Super+B opens the browser; Super+Q closes a window; Super+Shift+E exits.
+Alt+arrows focus windows; Super+Shift+arrows move windows; Super+1–9 selects
+workspaces and Super+Shift+1–9 moves and follows. Super+V and Alt+Tab are
+temporary floating and switching binds until the shell is implemented.
+Check `hyprctl configerrors` from Foot. No display manager, shell, wallpaper
+or plugins are started automatically. The default US keyboard layout and
+dwindle layout follow the saved snapshot. Nine workspaces follow the earlier
+explicit preference. Theme timing and colours are deferred to stage 6.
+The monitor profile replaces the shared automatic preferred-mode rule.

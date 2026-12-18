@@ -3,9 +3,15 @@ import ctypes
 import ctypes.util
 import json
 import shutil
+import sys
+import tempfile
+from pathlib import Path
 import subprocess
 import unittest
 from test_deploy import ROOT, DeploymentTests as BaseDeploymentTests
+
+sys.path.insert(0, str(ROOT / "tools"))
+from shortcuts import load_shortcuts
 
 class HyprlandTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("luac"), "Lua compiler not installed")
@@ -16,7 +22,13 @@ class HyprlandTests(unittest.TestCase):
 
     def test_native_bindings(self):
         """Exercise real Lua with a mock Hyprland API, when Lua is available."""
-        source = ("REPO_ROOT = " + json.dumps(str(ROOT)) + "\n"
+        registry = load_shortcuts(ROOT)
+        values = ", ".join("[" + json.dumps(k) + "] = " + json.dumps(v["key"])
+                           for k, v in registry["native"].items())
+        layouts = ", ".join(json.dumps(v) for v in registry["layouts"])
+        source = ("package.preload.shortcuts = function() return {native = {"
+                  + values + "}, layouts = {" + layouts + "}} end\n"
+                  + "REPO_ROOT = " + json.dumps(str(ROOT)) + "\n"
                   + (ROOT / "tests/hyprland_bindings.lua").read_text())
         executable = shutil.which("lua") or shutil.which("lua5.4")
         if executable:
@@ -46,17 +58,28 @@ class HyprlandTests(unittest.TestCase):
             lua.lua_close(state)
 
     def test_reserved_shortcuts(self):
-        entries = json.loads((ROOT / "linux/quickshell/data/shortcuts.json").read_text())["shortcuts"]
+        registry = load_shortcuts(ROOT)
+        entries = registry["shortcuts"]
         keys = [entry["key"].lower() for entry in entries]
         self.assertEqual(len(keys), len(set(keys)))
         mapping = {entry["key"].lower(): entry["action"] for entry in entries}
         self.assertEqual(mapping["super + t"], "appearance")
         self.assertEqual(mapping["alt + tab"], "windowOverview")
-        self.assertEqual(mapping["super + shift + tab"], "layout")
+        self.assertEqual(registry["native"]["layout"]["key"].lower(), "super + shift + tab")
         self.assertEqual(mapping["super + alt_l"], "controls")
         self.assertNotIn("super + space", mapping)
         removed = {"packages", "notes", "board", "pet", "widgets", "machines", "servers", "screentime"}
         self.assertFalse(removed.intersection(mapping.values()))
+
+    def test_shortcut_conflicts(self):
+        registry = load_shortcuts(ROOT)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "linux").mkdir()
+            registry["native"]["layout"]["key"] = "SHIFT + ALT + q"
+            (root / "linux/shortcuts.json").write_text(json.dumps(registry))
+            with self.assertRaisesRegex(ValueError, "Conflicting shortcut"):
+                load_shortcuts(root)
 
 class HyprlandDeploymentTests(BaseDeploymentTests):
     def test_hyprland_targets(self):
@@ -69,6 +92,21 @@ class HyprlandDeploymentTests(BaseDeploymentTests):
         apps = (target / "selected_apps.lua").read_text()
         self.assertIn('terminal = { command = "foot", terminal = false }', apps)
         self.assertIn('file_manager = { command = "yazi", terminal = true }', apps)
+        self.sync("--verify")
+
+    def test_global_shortcut_deployment(self):
+        self.sync("--profile", "vm", "--apply")
+        global_map = self.home / ".config/personal-desktop/shortcuts.json"
+        self.assertEqual(json.loads(global_map.read_text()), load_shortcuts(self.repo))
+        lua = (self.home / ".config/hypr/shortcuts.lua").read_text()
+        self.assertIn('["layout"] = "SUPER + SHIFT + Tab"', lua)
+        source = self.repo / "linux/shortcuts.json"
+        data = json.loads(source.read_text())
+        data["native"]["layout"]["key"] = "SUPER + SHIFT + L"
+        source.write_text(json.dumps(data))
+        self.sync("--apply")
+        self.assertIn('["layout"] = "SUPER + SHIFT + L"',
+                      (self.home / ".config/hypr/shortcuts.lua").read_text())
         self.sync("--verify")
 
     def test_saved_vm_monitor_and_keyboard(self):

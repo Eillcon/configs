@@ -9,6 +9,7 @@ import sys
 import tempfile
 
 from resolve import ROOT, resolve
+from shortcuts import load_shortcuts
 
 sys.path.insert(0, str(ROOT / "linux/appearance"))
 from generate import MODES, THEMES, adapters, resolve_appearance
@@ -57,6 +58,7 @@ def main():
         theme = args.theme or saved.get("theme", "f40")
         palette = args.palette or saved.get("palette", "fixed")
         plan = resolve(ROOT, profile)
+        shortcut_registry = load_shortcuts(ROOT)
         appearance = resolve_appearance(ROOT, theme, palette)
         rendered = adapters(ROOT, appearance, plan["selected"])
         chezmoi = shutil.which("chezmoi")
@@ -68,7 +70,8 @@ def main():
             # Persist only selections; recalculate all effective data every run.
             runtime = work / "chezmoi.json"
             write_json(runtime, {"data": {"profile": profile, "plan": plan,
-                                         "appearance": appearance, "appearanceAdapters": rendered}})
+                                         "appearance": appearance, "appearanceAdapters": rendered,
+                                         "shortcutRegistry": shortcut_registry}})
             if args.apply:
                 state.parent.mkdir(parents=True, exist_ok=True)
                 db = state

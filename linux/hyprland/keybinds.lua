@@ -1,24 +1,26 @@
 -- Retained personal shortcuts that can operate without the desktop shell.
--- Shell-dependent actions are recorded in linux/quickshell/data/shortcuts.json.
+-- All key combinations come from linux/shortcuts.json, rendered at sync.
 local apps = require("programs")
 local count = require("workspaces")
+local shortcuts = require("shortcuts")
 
-local function bind(key, action, description, options)
+local function bind(id, action, description, options)
+    local key = assert(shortcuts.native[id], "Missing shortcut " .. id)
     options = options or {}
     options.description = description
-    hl.bind(key, action, options)
+    if key ~= "" then hl.bind(key, action, options) end
 end
 
-bind("SUPER + Return", hl.dsp.exec_cmd(apps.terminal), "Open terminal")
-bind("SUPER + E", hl.dsp.exec_cmd(apps.file_manager), "Open file manager")
-bind("SUPER + B", hl.dsp.exec_cmd(apps.browser), "Open browser")
+bind("terminal", hl.dsp.exec_cmd(apps.terminal), "Open terminal")
+bind("file_manager", hl.dsp.exec_cmd(apps.file_manager), "Open file manager")
+bind("browser", hl.dsp.exec_cmd(apps.browser), "Open browser")
 
 -- A normal close is graceful. Only the explicit force-close key kills.
-bind("ALT + Q", hl.dsp.window.close(), "Close window")
-bind("SUPER + Q", hl.dsp.window.close(), "Close window (alternative)")
-bind("ALT + SHIFT + Q", hl.dsp.window.kill(), "Force-close window")
-bind("ALT + SHIFT + F", hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }), "Fullscreen")
-bind("ALT + M", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }), "Maximise")
+bind("close", hl.dsp.window.close(), "Close window")
+bind("close_alt", hl.dsp.window.close(), "Close window (alternative)")
+bind("force_close", hl.dsp.window.kill(), "Force-close window")
+bind("fullscreen", hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }), "Fullscreen")
+bind("maximize", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }), "Maximise")
 
 local function toggle_float()
     local window = hl.get_active_window()
@@ -38,7 +40,7 @@ local function toggle_float()
         end
     end
 end
-bind("ALT + F", toggle_float, "Float or tile window")
+bind("floating", toggle_float, "Float or tile window")
 
 local function flip_split()
     local workspace = hl.get_active_workspace()
@@ -49,7 +51,51 @@ local function flip_split()
         hl.dispatch(hl.dsp.layout("orientationnext"))
     end
 end
-bind("ALT + J", flip_split, "Flip split direction")
+bind("flip_split", flip_split, "Flip split direction")
+
+local function cycle_layout()
+    local workspace = hl.get_active_workspace()
+    if not workspace then return end
+    local order = shortcuts.layouts
+    local next_layout = order[1]
+    for index, name in ipairs(order) do
+        if name == workspace.tiled_layout then
+            next_layout = order[index % #order + 1]
+            break
+        end
+    end
+    hl.workspace_rule({ workspace = tostring(workspace.id), persistent = true, layout = next_layout })
+end
+bind("layout", cycle_layout, "Cycle workspace layout")
+
+-- A hidden special workspace, separate from the visible scratchpad.
+local minimized = "special:minimized"
+local minimized_order = {}
+bind("minimizeWindow", function()
+    local window = hl.get_active_window()
+    if not window or not window.workspace or window.workspace.name == minimized then return end
+    minimized_order[#minimized_order + 1] = window.address
+    hl.dispatch(hl.dsp.window.move({ workspace = minimized, follow = false }))
+end, "Minimize focused window")
+bind("restoreWindow", function()
+    local target = hl.get_active_workspace()
+    local hidden = hl.get_workspace(minimized)
+    if not target or not hidden then return end
+    local windows = hl.get_workspace_windows(hidden.id) or {}
+    local recent, live = nil, {}
+    for _, window in pairs(windows) do
+        live[window.address] = window
+        if not recent then recent = window end
+    end
+    while #minimized_order > 0 do
+        local address = table.remove(minimized_order)
+        if live[address] then recent = live[address]; break end
+    end
+    if not recent then return end
+    local address = "address:" .. recent.address
+    hl.dispatch(hl.dsp.window.move({ workspace = target.id, window = address, follow = false }))
+    hl.dispatch(hl.dsp.focus({ window = address }))
+end, "Restore minimized window")
 
 -- Focus only when another window lies in that direction; no wrapping.
 local function focus_direction(direction)
@@ -78,21 +124,20 @@ local directions = {
 }
 for _, item in ipairs(directions) do
     local key, direction = item.key, item.direction
-    bind("ALT + " .. key, function() focus_direction(direction) end, "Focus window " .. key)
-    bind("ALT + SHIFT + " .. key, hl.dsp.window.move({ direction = direction }), "Move window " .. key)
-    bind("ALT + CTRL + " .. key, function()
+    bind("focus_" .. key, function() focus_direction(direction) end, "Focus window " .. key)
+    bind("move_" .. key, hl.dsp.window.move({ direction = direction }), "Move window " .. key)
+    bind("resize_" .. key, function()
         hl.dispatch(hl.dsp.window.resize({ x = item.dx, y = item.dy, relative = true }))
     end, "Resize window " .. key, { repeating = true })
 end
-bind("ALT + mouse:272", hl.dsp.window.drag(), "Drag window", { mouse = true })
-bind("ALT + mouse:273", hl.dsp.window.resize(), "Resize window", { mouse = true })
+bind("drag", hl.dsp.window.drag(), "Drag window", { mouse = true })
+bind("drag_resize", hl.dsp.window.resize(), "Resize window", { mouse = true })
 
 -- Numbered selection is idempotent; 0 maps to workspace 10.
 for i = 1, count do
-    local key = tostring(i % 10)
-    bind("SUPER + " .. key, hl.dsp.focus({ workspace = i, on_current_monitor = true }), "Workspace " .. i)
-    bind("ALT + " .. key, hl.dsp.window.move({ workspace = i, follow = true }), "Move and follow to workspace " .. i)
-    bind("ALT + SHIFT + " .. key, hl.dsp.window.move({ workspace = i, follow = false }), "Move to workspace " .. i .. " without following")
+    bind("workspace_" .. i, hl.dsp.focus({ workspace = i, on_current_monitor = true }), "Workspace " .. i)
+    bind("send_follow_" .. i, hl.dsp.window.move({ workspace = i, follow = true }), "Move and follow to workspace " .. i)
+    bind("send_stay_" .. i, hl.dsp.window.move({ workspace = i, follow = false }), "Move to workspace " .. i .. " without following")
 end
 
 local function adjacent_workspace(step)
@@ -104,13 +149,13 @@ local function adjacent_workspace(step)
         hl.dispatch(hl.dsp.focus({ workspace = target, on_current_monitor = true }))
     end
 end
-bind("SUPER + left", function() adjacent_workspace(-1) end, "Previous workspace", { repeating = true })
-bind("SUPER + right", function() adjacent_workspace(1) end, "Next workspace", { repeating = true })
-bind("SUPER + mouse_up", function() adjacent_workspace(-1) end, "Previous workspace (wheel)")
-bind("SUPER + mouse_down", function() adjacent_workspace(1) end, "Next workspace (wheel)")
+bind("previous_workspace", function() adjacent_workspace(-1) end, "Previous workspace", { repeating = true })
+bind("next_workspace", function() adjacent_workspace(1) end, "Next workspace", { repeating = true })
+bind("previous_workspace_wheel", function() adjacent_workspace(-1) end, "Previous workspace (wheel)")
+bind("next_workspace_wheel", function() adjacent_workspace(1) end, "Next workspace (wheel)")
 
-bind("SUPER + Z", hl.dsp.workspace.toggle_special("scratchpad"), "Toggle scratchpad")
-bind("SUPER + SHIFT + Z", function()
+bind("scratchpad", hl.dsp.workspace.toggle_special("scratchpad"), "Toggle scratchpad")
+bind("scratchpad_send", function()
     local window, monitor = hl.get_active_window(), hl.get_active_monitor()
     if not window or not window.workspace then return end
     if window.workspace.name == "special:scratchpad" then
@@ -124,9 +169,9 @@ end, "Send window to scratchpad or back")
 
 for _, item in ipairs({ directions[1], directions[2] }) do
     local key, direction = item.key, item.direction
-    bind("SUPER + CTRL + " .. key, hl.dsp.focus({ monitor = direction }), "Focus monitor " .. key)
-    bind("SUPER + ALT + " .. key, hl.dsp.window.move({ monitor = direction }), "Move window to monitor " .. key)
-    bind("SUPER + ALT + SHIFT + " .. key, function()
+    bind("monitor_focus_" .. key, hl.dsp.focus({ monitor = direction }), "Focus monitor " .. key)
+    bind("monitor_move_" .. key, hl.dsp.window.move({ monitor = direction }), "Move window to monitor " .. key)
+    bind("monitor_swap_" .. key, function()
         local original = hl.get_active_monitor()
         if not original then return end
         hl.dispatch(hl.dsp.focus({ monitor = direction }))
@@ -139,16 +184,19 @@ for _, item in ipairs({ directions[1], directions[2] }) do
     end, "Swap workspace with monitor " .. key)
 end
 
--- Core controls use already-selected tools. Playback and shell indicators
--- are restored once their Quickshell services are available.
-bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+"), "Volume up", { locked = true, repeating = true })
-bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), "Volume down", { locked = true, repeating = true })
-bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), "Mute output", { locked = true })
-bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), "Mute microphone", { locked = true })
-bind("XF86Launch6", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), "Mute microphone (Acer)", { locked = true })
-bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl set 5%+"), "Brightness up", { locked = true, repeating = true })
-bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -n 1 set 5%-"), "Brightness down", { locked = true, repeating = true })
-bind("SUPER + SHIFT + D", function()
+-- Core controls use system utilities; shell indicators are independent.
+bind("volume_up", hl.dsp.exec_cmd("wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+"), "Volume up", { locked = true, repeating = true })
+bind("volume_down", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), "Volume down", { locked = true, repeating = true })
+bind("mute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), "Mute output", { locked = true })
+bind("mute_mic", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), "Mute microphone", { locked = true })
+bind("mute_mic_acer", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), "Mute microphone (Acer)", { locked = true })
+bind("brightness_up", hl.dsp.exec_cmd("brightnessctl set 5%+"), "Brightness up", { locked = true, repeating = true })
+bind("brightness_down", hl.dsp.exec_cmd("brightnessctl -n 1 set 5%-"), "Brightness down", { locked = true, repeating = true })
+bind("display_power", function()
     hl.timer(function() hl.dispatch(hl.dsp.dpms()) end, { timeout = 500, type = "oneshot" })
 end, "Toggle display power", { locked = true })
-bind("SUPER + SHIFT + E", hl.dsp.exec_cmd("if command -v hyprshutdown >/dev/null 2>&1; then hyprshutdown; else hyprctl dispatch 'hl.dsp.exit()'; fi"), "Exit Hyprland")
+bind("exit", hl.dsp.exec_cmd("if command -v hyprshutdown >/dev/null 2>&1; then hyprshutdown; else hyprctl dispatch 'hl.dsp.exit()'; fi"), "Exit Hyprland")
+bind("playPause", hl.dsp.exec_cmd("playerctl play-pause"), "Play/pause", { locked = true })
+bind("playPause_alt", hl.dsp.exec_cmd("playerctl play-pause"), "Play/pause (pause key)", { locked = true })
+bind("nextTrack", hl.dsp.exec_cmd("playerctl next"), "Next track", { locked = true })
+bind("previousTrack", hl.dsp.exec_cmd("playerctl previous"), "Previous track", { locked = true })

@@ -14,11 +14,13 @@ local function dispatchers(prefix)
     })
 end
 local active_id = 5
+local layout = "dwindle"
+local hidden = nil
 local window = { address = "first", workspace = { id = 5 }, at = { x = 0, y = 0 }, size = { x = 100, y = 100 } }
 local monitor = { name = "Virtual-1", active_workspace = { id = active_id } }
 hl = {
     dsp = dispatchers(""),
-    workspace_rule = function(rule) workspaces[tonumber(rule.workspace)] = rule end,
+    workspace_rule = function(rule) workspaces[tonumber(rule.workspace)] = rule; if rule.layout then layout = rule.layout end end,
     bind = function(key, action, options)
         assert(not registered[key], "duplicate shortcut: " .. key)
         registered[key] = { action = action, options = options }
@@ -26,7 +28,10 @@ hl = {
     dispatch = function(action) table.insert(dispatched, action) end,
     get_active_monitor = function() monitor.active_workspace.id = active_id; return monitor end,
     get_active_window = function() return window end,
-    get_workspace_windows = function()
+    get_active_workspace = function() return { id = active_id, tiled_layout = layout } end,
+    get_workspace = function(name) if name == "special:minimized" then return hidden end end,
+    get_workspace_windows = function(id)
+        if id == -99 then return {window} end
         return { window, { address = "second", at = { x = 200, y = 200 }, size = { x = 100, y = 100 } } }
     end,
 }
@@ -75,4 +80,16 @@ assert(registered["ALT + mouse:272"].options.mouse)
 assert(registered["ALT + mouse:273"].options.mouse)
 assert(not registered["ALT + Tab"], "overview must not be replaced with cycling")
 assert(not registered["SUPER + V"], "clipboard shortcut must not be repurposed")
-assert(not registered["SUPER + SHIFT + Tab"], "layout shortcut reserved for layout service")
+active_id = 5
+press("SUPER + SHIFT + Tab")
+assert(workspaces[5].layout == "master" and workspaces[5].persistent)
+press("SUPER + SHIFT + Tab")
+assert(workspaces[5].layout == "scrolling")
+press("SUPER + SHIFT + Tab")
+assert(workspaces[5].layout == "dwindle")
+assert(press("ALT + N").args.workspace == "special:minimized")
+hidden = { id = -99 }
+assert(press("ALT + SHIFT + N").args.window == "address:first")
+assert(dispatched[1].args.workspace == 5)
+assert(press("XF86AudioPlay").args == "playerctl play-pause")
+assert(press("XF86AudioNext").args == "playerctl next")

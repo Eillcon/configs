@@ -59,7 +59,8 @@ unicode-emoji
 unicode-cldr-annotations
 python
 git
-# Optional: playerctl if a retained external command needs it.
+# Native MPRIS playback shortcuts; no daemon started.
+playerctl
 # Optional: wl-screenrec as an alternative to wf-recorder, not a second default.
 # Optional: cliphist if replacing the existing clipboard backend.
 # Optional: fastfetch, btop (standalone system inspection).

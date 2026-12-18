@@ -175,20 +175,28 @@ Native shortcuts operate independently of Quickshell:
   Alt+Shift+1–9/0: move without following.
 - Super+Left/Right and Super+mouse wheel: bounded adjacent workspace navigation.
 - Super+Z: scratchpad; Super+Shift+Z: send to scratchpad or restore.
+- Alt+N / Alt+Shift+N: minimise to the hidden workspace / restore a minimised window.
+- Super+Shift+Tab: cycle the focused workspace through Dwindle, Master and Scrolling.
 - Super+Ctrl+Left/Right: focus monitor; Super+Alt+Left/Right: send window;
   Super+Alt+Shift+Left/Right: exchange active workspaces between monitors.
-- Volume, microphone, and backlight keys use the selected system utilities.
+- Volume, microphone, backlight and playback keys use the selected system utilities
+  (including playerctl for MPRIS controls).
 - Super+Shift+D: display power; Super+Shift+E: exit.
 
-The saved shell-dependent shortcuts are reserved in
-`linux/quickshell/data/shortcuts.json`, including Super tap, Super+Alt,
-Super+T, Alt+Tab overview (hold Alt, release to select), Super+Tab workspace
-overview and Super+Shift+Tab layout cycle. Those are not bound to missing
-processes. Layout cycling, minimisation/restoration, advanced overview
-navigation and other shell interactions are introduced with their actual
-implementations; Alt+Tab does not fall back to unwanted window cycling.
-Removed features' shortcuts are omitted. The native Alt+Q/Super+Q and
-Alt+arrow actions will gain overview-aware handling when the overview exists.
+All native and shell shortcut combinations and the supported layout order live in
+`linux/shortcuts.json`. Edit that source, not deployed files. Sync validates
+duplicate chords across both backends, renders `~/.config/hypr/shortcuts.lua`
+and deploys `~/.config/personal-desktop/shortcuts.json` for future settings and
+shortcut reference views. An empty native key disables the binding. The
+first layout in the cycle is the default; cycling affects the active workspace
+only and follows runtime compositor state. No shell process is required.
+
+Shell-dependent shortcuts (Super tap, Super+Alt, Super+T, Alt+Tab overview,
+Super+Tab workspace overview, etc.) share the registry but remain inactive
+until the actual service or surface is implemented. Alt+Tab does not fall back
+to unwanted window cycling. The native close/focus/workspace keys will gain
+the recorded overlay-aware handling when those overlays exist. Removed
+features' shortcuts are omitted.
 
 Check `hyprctl configerrors`, `hyprctl monitors` and `hyprctl binds` from Foot.
 The monitor profile replaces the shared automatic preferred-mode rule; the

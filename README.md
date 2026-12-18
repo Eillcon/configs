@@ -11,7 +11,7 @@ This branch reproduces a personal Hyprland/Quickshell desktop on an existing Arc
 
 Package text files use one package per line; blank lines and lines beginning with `#` are ignored. Desktop entries prefixed with `aur:` must use a separately reviewed AUR installation route. TOML modules keep native and AUR packages in separate arrays. The installer deduplicates native packages, checks multilib requirements and keeps AUR builds separate. Do not install all optional packages mentioned in comments.
 
-Package installation requests no automatic package removals, kernel replacements or bootloader modifications. The installer selects graphics drivers using hardware and kernel checks. Services and QML, Lua and theme implementations remain pending. Foot has a base configuration for testing deployment.
+Package installation requests no automatic package removals, kernel replacements or bootloader modifications. The installer selects graphics drivers using hardware and kernel checks. Hyprland and Foot use the shared appearance. Quickshell services are being added in stages.
 
 ## Device profiles
 
@@ -253,7 +253,7 @@ The generator alone has no deployment side effects.
 The window gaps, rounding and borders are the previously verified stage-5
 values. Terminal and future shell backgrounds use 80% opacity; compositor
 window opacity remains 100% to keep text legible. Animation duration is 150 ms;
-zero disables compositor animation. The shell's reusable components, graphical
+zero disables compositor animation. Graphical
 theme settings, arbitrary wallpaper picker, GTK/Qt integration and lock/login
 surfaces are addressed in subsequent stages. No desktop widgets or shell
 process are deployed here.
@@ -261,3 +261,28 @@ process are deployed here.
 Run `./check.sh` for fixed/generated palette, adapter, live-command mock,
 hardware profile, and real Chezmoi disposable-home tests. Verify actual
 compositor configuration, wallpaper rendering and app appearance on Arch.
+
+## Stage 7 — Quickshell foundation
+
+Hyprland starts the personal shell at login. The shell stays invisible until
+requested. The panel and island come in Stage 8. No desktop widgets are enabled.
+
+Chezmoi renders the selected applications, profile, shortcuts and appearance
+into the Settings singleton. Edit the source manifests and run `./sync.sh --apply`
+to regenerate them. Components in `linux/quickshell/components` share colours,
+spacing, typography and motion through `core`. The preview loads on demand and
+is discarded when closed. Its controls are demonstrations and do not change
+system settings.
+
+To test in an existing Hyprland session after syncing, run
+
+```sh
+shell_dir="$HOME/.config/quickshell/personal"
+qs -n -d -p "$shell_dir"
+qs ipc -p "$shell_dir" call desktop status
+qs ipc -p "$shell_dir" call desktop togglePreview
+```
+
+Check both tabs, filter the application shortcuts and move the slider. Close
+with the cross or repeat the toggle command. The status command reports the
+active theme, profile, layout shortcut, terminal command and preview state.

@@ -158,17 +158,41 @@ Run ./sync.sh to preview and ./sync.sh --apply to deploy the selected terminal c
 
 Targets Hyprland 0.57.2 Lua configuration. Preview and apply with sync.sh.
 From a TTY run `start-hyprland`.
-Super+Enter opens the selected terminal; Super+E opens the selected file manager;
-Super+B opens the browser; Super+Q closes a window; Super+Shift+E exits.
-Alt+arrows focus windows; Super+Shift+arrows move windows; Super+1–9 selects
-workspaces and Super+Shift+1–9 moves and follows. Super+V and Alt+Tab are
-temporary floating and switching binds until the shell is implemented.
-Check `hyprctl configerrors` from Foot. No display manager, shell, wallpaper
-or plugins are started automatically. The default US keyboard layout and
-dwindle layout follow the saved snapshot. Nine workspaces follow the earlier
-explicit preference. Theme timing and colours are deferred to stage 6.
-The monitor profile replaces the shared automatic preferred-mode rule.
 
+The saved keyboard layout is GB. The VM profile requests 1920x1080 at 60 Hz
+for the Red Hat QEMU monitor; physical-device profiles continue to use their
+reported preferred modes. Ten shared persistent workspaces follow the
+user's previously approved configuration (0 selects workspace 10).
+
+Native shortcuts operate independently of Quickshell:
+
+- Super+Enter/E/B: terminal/file manager/browser.
+- Alt+arrows: directional window focus; Alt+Shift+arrows: move window;
+  Alt+Ctrl+arrows: resize; Alt+mouse buttons: drag/resize.
+- Alt+Q or Super+Q: graceful close; Alt+Shift+Q: force-close.
+- Alt+F: float/tile; Alt+Shift+F: fullscreen; Alt+M: maximise; Alt+J: flip split.
+- Super+1–9/0: select workspace; Alt+1–9/0: move and follow;
+  Alt+Shift+1–9/0: move without following.
+- Super+Left/Right and Super+mouse wheel: bounded adjacent workspace navigation.
+- Super+Z: scratchpad; Super+Shift+Z: send to scratchpad or restore.
+- Super+Ctrl+Left/Right: focus monitor; Super+Alt+Left/Right: send window;
+  Super+Alt+Shift+Left/Right: exchange active workspaces between monitors.
+- Volume, microphone, and backlight keys use the selected system utilities.
+- Super+Shift+D: display power; Super+Shift+E: exit.
+
+The saved shell-dependent shortcuts are reserved in
+`linux/quickshell/data/shortcuts.json`, including Super tap, Super+Alt,
+Super+T, Alt+Tab overview (hold Alt, release to select), Super+Tab workspace
+overview and Super+Shift+Tab layout cycle. Those are not bound to missing
+processes. Layout cycling, minimisation/restoration, advanced overview
+navigation and other shell interactions are introduced with their actual
+implementations; Alt+Tab does not fall back to unwanted window cycling.
+Removed features' shortcuts are omitted. The native Alt+Q/Super+Q and
+Alt+arrow actions will gain overview-aware handling when the overview exists.
+
+Check `hyprctl configerrors`, `hyprctl monitors` and `hyprctl binds` from Foot.
+The monitor profile replaces the shared automatic preferred-mode rule; the
+VM override explicitly retains a preferred-mode fallback for other outputs.
 
 ## Stage 6: shared appearance
 

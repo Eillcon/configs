@@ -1,5 +1,5 @@
 # Historical Stage 7 selections offered as a review candidate, not approved for install.
-# No kernel assumed; installer must require a selected policy before apply.
+# Kernel order expresses preferred primary and fallback; actual boot menu is not auto-edited.
 # Active applications only. Each value selects an existing apps/<name>/module.toml.
 [roles]
 browser = "brave"
@@ -12,5 +12,5 @@ file_manager = "yazi"
 additional = ["starship", "steam", "lutris", "gamemode", "mise"]
 
 [system]
-kernels = []
+kernels = ["linux-cachyos", "linux-cachyos-lts"]
 compositor = "hyprland"

@@ -29,3 +29,18 @@ Status: implemented sandbox-only; **real Chezmoi gate blocked**, do not proceed 
 - A32 partially addressed: nonblocking lock for apply/recover, temporary Chezmoi state; preview/verify read-only but not concurrency snapshots.
 - Chezmoi source naming, managed, apply and verify usage cross-checked against official command reference. Real invocation untested here; no external package downloaded, no test-double result counted as genuine deployment.
 - Stage 2 next action: on clean Arch VM run commands in linux/README.md with real Chezmoi. Run the actual integration test and commit evidence. Real home is deliberately refused, no system changes or application execution.
+
+### Stage 2 VM acceptance — 2026-12-26
+
+Callum supplied a screenshot of the Arch VM running the requested test suite: **Ran 38 tests, OK**, no skipped-test marker. This is user-provided runtime evidence, not an assistant-executed remote command. It confirms the genuine Chezmoi disposable-home integration test and all prior tests completed successfully, assuming the requested checkout/command was used. Full verbose VM output and exact machine package versions were not provided. Stage 2 sandbox gate accepted; real-home deployment and later stage integrations remain unverified.
+
+## Stage 3 checkpoint — package planner and installer skeleton
+
+User chose CachyOS main + CachyOS LTS fallback on plain Arch, with other selectable kernels and interest in optional RT-Bore-LTO. Central selection is now explicit; stock and RT alternatives mapped without enabling them. No boot default changed. Current host unit suite: 51 tests discovered, 50 passed, one genuine Chezmoi test skipped locally (the previous 38-case suite passed on user's VM). 13 new GPU/kernel plan cases. Bash syntax passes. No Pacman transaction or actual hardware execution on this host.
+
+- A05 partially addressed: shell entry point bootstraps Python on explicitly confirmed apply; central selected kernel and headers consumed by installer. Mise package selected, no runtime selections yet. Bootloader, firmware/microcode and service setup remain pending.
+- A06 addressed in static plan: VM detection required and physical NVIDIA passthrough rejected; physical profiles reject VM.
+- A07 partially addressed: known RTX 4060 Ti only; DKMS across all selected/existing mapped kernel trees; prebuilt driver conflict fails closed, kernel/module version verification before and after AUR. Actual kernel boot and GPU testing pending.
+- A12/A14 partially addressed: full native Pacman transaction, explicit reviewed AUR build, package checks, no force/no-confirm/no package removals. Repository availability, AUR trust and package closure still require VM.
+- A13: multilib changes deliberately manual until validated. CachyOS repository setup deliberately blocked pending reviewed kernel-only trust and repo ordering, since full official setup may replace Arch packages/Pacman; do not claim fresh automated install complete.
+- Next: verify dry-run on the VM, explicitly resolve signed CachyOS repo strategy and test actual package install, boot entry/initramfs and kernel boot before Stage 4. User's agreed kernel policy does not imply blanket authorization to replace package sources.

@@ -1,5 +1,5 @@
 # Historical Stage 1 candidate inventory; not a verified install plan.
-# Explicit package names only: dynamic kernel/GPU/AUR build policy is not implemented.
+# Explicit package names plus stock Arch kernel mappings. Dynamic GPU/build policy is resolved at install time.
 
 [arch.base]
 native = [
@@ -145,5 +145,26 @@ native = [
 ]
 aur = []
 
-[arch.kernels]
-# Empty until kernel choice and boot policy are approved.
+[arch.kernels.linux]
+native = ["linux", "linux-headers"]
+aur = []
+
+[arch.kernels.linux-lts]
+native = ["linux-lts", "linux-lts-headers"]
+aur = []
+
+[arch.kernels.linux-cachyos]
+native = ["linux-cachyos", "linux-cachyos-headers"]
+aur = []
+
+[arch.kernels.linux-cachyos-lts]
+native = ["linux-cachyos-lts", "linux-cachyos-lts-headers"]
+aur = []
+
+[arch.kernels.linux-cachyos-rt-bore]
+native = ["linux-cachyos-rt-bore", "linux-cachyos-rt-bore-headers"]
+aur = []
+
+[arch.kernels.linux-cachyos-rt-bore-lto]
+native = ["linux-cachyos-rt-bore-lto", "linux-cachyos-rt-bore-lto-headers"]
+aur = []

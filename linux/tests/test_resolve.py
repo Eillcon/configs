@@ -20,6 +20,9 @@ class ResolverTests(unittest.TestCase):
         for directory in ("apps", "hardware", "linux"):
             shutil.copytree(ROOT / directory, self.root / directory)
         self.profile = self.root / "hardware/laptop/profile.toml"
+        selections = self.root / "linux/selections.toml"
+        selections.write_text(selections.read_text().replace(
+            'kernels = ["linux-cachyos", "linux-cachyos-lts"]', "kernels = []"))
         self.manifest = self.root / "linux/packages.toml"
 
     def resolve(self, profile="laptop"):
@@ -144,7 +147,7 @@ class ResolverTests(unittest.TestCase):
 
     def test_kernel_mapping_required(self):
         p = self.root / "linux/selections.toml"
-        p.write_text(p.read_text().replace("kernels = []", 'kernels = ["linux"]'))
+        p.write_text(p.read_text().replace("kernels = []", 'kernels = ["linux-unmapped"]'))
         with self.assertRaisesRegex(ValueError, "Unknown kernel mapping"):
             self.resolve()
 

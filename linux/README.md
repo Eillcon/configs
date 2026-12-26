@@ -2,7 +2,7 @@
 
 System setup and orchestration. Stage 1 rework: read-only resolver and centralized manifests.
 
-- `selections.toml`: editable system and role/application selections. Historical Stage 7 choices are a candidate, not permission to install.
+- `selections.toml`: editable system and role/application selections. Historical Stage 7 app choices are a candidate, not permission to install; kernel choices are now user-approved.
 - `packages.toml`: central Arch package mapping for base, reusable application/shell modules, profiles and future selected kernels. The historical package inventory is retained for comparison, not claimed minimal.
 - `components/`: Linux-owned shell configuration metadata.
 - `../apps/*/module.toml`: independent application capabilities; package lists belong in the central manifest.
@@ -45,3 +45,24 @@ Existing differing files are refused by default. In the disposable home, inspect
 Use an idle disposable home, not a shared or concurrently edited directory. Apply/recovery writers are serialized with a lock; previews are not a concurrent snapshot. The journal handles process interruptions but is not a filesystem snapshot or a power-loss guarantee; ACLs/xattrs are not captured. Standard home-relative targets only; nonstandard active XDG and real-home deployment are not supported in this stage. Live Chezmoi gate remains open until the genuine integration test runs without skips. Test doubles exercise Python transaction logic only.
 
 Chezmoi references: https://www.chezmoi.io/reference/source-state-attributes/ and https://www.chezmoi.io/reference/commands/managed/ (target naming and file inventory); https://www.chezmoi.io/reference/commands/apply/ and https://www.chezmoi.io/reference/commands/verify/ (apply/verify).
+
+## Stage 3: package installation (checkpoint; dry run first)
+
+The selected kernel order is `linux-cachyos`, `linux-cachyos-lts` in selections.toml. Stock `linux`/`linux-lts` and optional `linux-cachyos-rt-bore`/`linux-cachyos-rt-bore-lto` are mapped alternatives. Edit the kernel array to add/switch; the installer never removes existing kernels or sets boot default. A bootable fallback must be established separately. RT-Bore-LTO requires an appropriate configured optimized repository and CPU; not a default.
+
+```sh
+./linux/install.sh --profile vm --dry-run
+```
+
+Run on a snapshot of an actual bootable plain x86_64 Arch VM. The dry run requires Python, reports package choices, installed/missing packages, GPU and repository status, and performs no package changes. For actual apply, Python bootstrap is available only with explicit apply/accept/boot confirmation; it performs a full upgrade, so inspect boot mounts, recovery snapshot and Arch News first. No partial upgrade.
+
+CachyOS kernel repository provisioning is **not yet automated**. The official repository setup also offers replacement system packages and a forked Pacman, contrary to a kernel-only approach. Do not run it blindly. Before apply, a reviewed signed repository configuration, package source and architecture compatibility must be verified in VM; see https://wiki.cachyos.org/features/optimized_repos/ and https://packages.cachyos.org/ . No signature relaxation or repository overwrite is implemented. Multilib, when required on physical profiles, must be explicitly enabled/reviewed; no automated edit yet.
+
+Once repo setup, boot mounts and plan are reviewed, use only on the test VM:
+
+```sh
+./linux/install.sh --profile vm --apply --accept-candidate --confirm-boot
+./linux/install.sh --profile vm --verify
+```
+
+The script installs explicit native packages via a full Pacman upgrade and asks for each missing AUR package's source review before building as the normal user. It checks installed names and kernel module trees; NVIDIA supported-device plan uses DKMS across selected and existing supported kernel trees, checks module versions after native and AUR transactions. Unknown physical GPU, VM misclassification and incompatible existing NVIDIA families fail closed. No package removal, bootloader changes, desktop deployment or service activation. No assertion of bootability; actual boot entry and initramfs verification, real package transactions, firmware/microcode and service setup are pending. Do not run on your daily driver.

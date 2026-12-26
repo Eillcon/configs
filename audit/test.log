@@ -1,0 +1,67 @@
+test_inactive_adapters (test_appearance.AppearanceDeploymentTests.test_inactive_adapters) ... skipped 'Chezmoi not installed'
+test_live_refresh_commands (test_appearance.AppearanceDeploymentTests.test_live_refresh_commands) ... skipped 'Chezmoi not installed'
+test_persist_wallpaper_mode (test_appearance.AppearanceDeploymentTests.test_persist_wallpaper_mode) ... skipped 'Chezmoi not installed'
+test_wallpaper_assets_and_theme_switch (test_appearance.AppearanceDeploymentTests.test_wallpaper_assets_and_theme_switch) ... skipped 'Chezmoi not installed'
+test_fixed_palettes_and_adapters (test_appearance.AppearanceTests.test_fixed_palettes_and_adapters) ... ok
+test_invalid_appearance (test_appearance.AppearanceTests.test_invalid_appearance) ... ok
+test_wallpaper_extraction (test_appearance.AppearanceTests.test_wallpaper_extraction) ... ok
+test_bad_profile_does_not_deploy (test_deploy.DeploymentTests.test_bad_profile_does_not_deploy) ... skipped 'Chezmoi is not installed'
+test_empty_placeholder_preserves_existing (test_deploy.DeploymentTests.test_empty_placeholder_preserves_existing) ... skipped 'Chezmoi is not installed'
+test_inactive_app_preserves_existing (test_deploy.DeploymentTests.test_inactive_app_preserves_existing) ... skipped 'Chezmoi is not installed'
+test_monitor_override_and_fallback (test_deploy.DeploymentTests.test_monitor_override_and_fallback) ... skipped 'Chezmoi is not installed'
+test_preview_apply_repeat_and_update (test_deploy.DeploymentTests.test_preview_apply_repeat_and_update) ... skipped 'Chezmoi is not installed'
+test_bad_profile_does_not_deploy (test_hyprland.HyprlandDeploymentTests.test_bad_profile_does_not_deploy) ... skipped 'Chezmoi is not installed'
+test_empty_monitor_does_not_skip_compositor (test_hyprland.HyprlandDeploymentTests.test_empty_monitor_does_not_skip_compositor) ... skipped 'Chezmoi is not installed'
+test_empty_placeholder_preserves_existing (test_hyprland.HyprlandDeploymentTests.test_empty_placeholder_preserves_existing) ... skipped 'Chezmoi is not installed'
+test_global_shortcut_deployment (test_hyprland.HyprlandDeploymentTests.test_global_shortcut_deployment) ... skipped 'Chezmoi is not installed'
+test_hyprland_targets (test_hyprland.HyprlandDeploymentTests.test_hyprland_targets) ... skipped 'Chezmoi is not installed'
+test_inactive_app_preserves_existing (test_hyprland.HyprlandDeploymentTests.test_inactive_app_preserves_existing) ... skipped 'Chezmoi is not installed'
+test_monitor_override_and_fallback (test_hyprland.HyprlandDeploymentTests.test_monitor_override_and_fallback) ... skipped 'Chezmoi is not installed'
+test_preview_apply_repeat_and_update (test_hyprland.HyprlandDeploymentTests.test_preview_apply_repeat_and_update) ... skipped 'Chezmoi is not installed'
+test_saved_vm_monitor_and_keyboard (test_hyprland.HyprlandDeploymentTests.test_saved_vm_monitor_and_keyboard) ... skipped 'Chezmoi is not installed'
+test_lua_syntax (test_hyprland.HyprlandTests.test_lua_syntax) ... skipped 'Lua compiler not installed'
+test_native_bindings (test_hyprland.HyprlandTests.test_native_bindings)
+Exercise real Lua with a mock Hyprland API, when Lua is available. ... ok
+test_reserved_shortcuts (test_hyprland.HyprlandTests.test_reserved_shortcuts) ... ok
+test_shortcut_conflicts (test_hyprland.HyprlandTests.test_shortcut_conflicts) ... ok
+test_cachyos_dkms_requires_matching_headers (test_install.GraphicsTests.test_cachyos_dkms_requires_matching_headers) ... ok
+test_desktop_two_stock_kernels (test_install.GraphicsTests.test_desktop_two_stock_kernels) ... ok
+test_dkms_preserved_on_stock (test_install.GraphicsTests.test_dkms_preserved_on_stock) ... ok
+test_existing_custom_module_preserved (test_install.GraphicsTests.test_existing_custom_module_preserved) ... ok
+test_gpu_mismatch_and_unknown (test_install.GraphicsTests.test_gpu_mismatch_and_unknown) ... ok
+test_laptop_intel_amd (test_install.GraphicsTests.test_laptop_intel_amd) ... ok
+test_multilib_config_only_changes_standard_stanza (test_install.GraphicsTests.test_multilib_config_only_changes_standard_stanza) ... ok
+test_nvidia_module_version_verification (test_install.GraphicsTests.test_nvidia_module_version_verification) ... ok
+test_sysfs_filters_non_graphics (test_install.GraphicsTests.test_sysfs_filters_non_graphics) ... ok
+test_vm_no_physical_driver (test_install.GraphicsTests.test_vm_no_physical_driver) ... ok
+test_apply_installs_missing_only_then_deploys (test_install.InstallerTests.test_apply_installs_missing_only_then_deploys) ... ok
+test_declined_aur_review_does_not_build (test_install.InstallerTests.test_declined_aur_review_does_not_build) ... ok
+test_failure_prevents_deployment (test_install.InstallerTests.test_failure_prevents_deployment) ... ok
+test_manual_review_before_build (test_install.InstallerTests.test_manual_review_before_build) ... ok
+test_multilib_explicit_enable (test_install.InstallerTests.test_multilib_explicit_enable) ... ok
+test_multilib_guard (test_install.InstallerTests.test_multilib_guard) ... ok
+test_packages_only (test_install.InstallerTests.test_packages_only) ... ok
+test_preview_is_read_only (test_install.InstallerTests.test_preview_is_read_only) ... ok
+test_verify_fails_when_missing (test_install.InstallerTests.test_verify_fails_when_missing) ... ok
+test_shared_data (test_quickshell.ShellTests.test_shared_data) ... skipped 'Needs unprivileged Chezmoi'
+test_shell_deployment (test_quickshell.ShellTests.test_shell_deployment) ... skipped 'Needs unprivileged Chezmoi'
+test_exclusion (test_resolve.ResolverTests.test_exclusion) ... ok
+test_invalid (test_resolve.ResolverTests.test_invalid) ... ok
+test_monitor_override (test_resolve.ResolverTests.test_monitor_override) ... ok
+test_profiles (test_resolve.ResolverTests.test_profiles) ... ok
+test_role_override (test_resolve.ResolverTests.test_role_override) ... ok
+test_vm_profile (test_resolve.ResolverTests.test_vm_profile) ... ok
+test_bad_profile_does_not_deploy (test_terminal.TerminalDeploymentTests.test_bad_profile_does_not_deploy) ... skipped 'Chezmoi is not installed'
+test_empty_placeholder_preserves_existing (test_terminal.TerminalDeploymentTests.test_empty_placeholder_preserves_existing) ... skipped 'Chezmoi is not installed'
+test_inactive_app_preserves_existing (test_terminal.TerminalDeploymentTests.test_inactive_app_preserves_existing) ... skipped 'Chezmoi is not installed'
+test_inactive_mise (test_terminal.TerminalDeploymentTests.test_inactive_mise) ... skipped 'Chezmoi is not installed'
+test_monitor_override_and_fallback (test_terminal.TerminalDeploymentTests.test_monitor_override_and_fallback) ... skipped 'Chezmoi is not installed'
+test_preview_apply_repeat_and_update (test_terminal.TerminalDeploymentTests.test_preview_apply_repeat_and_update) ... skipped 'Chezmoi is not installed'
+test_terminal_targets (test_terminal.TerminalDeploymentTests.test_terminal_targets) ... skipped 'Chezmoi is not installed'
+test_toml (test_terminal.TerminalTests.test_toml) ... ok
+test_zsh_syntax (test_terminal.TerminalTests.test_zsh_syntax) ... ok
+
+----------------------------------------------------------------------
+Ran 61 tests in 0.707s
+
+OK (skipped=28)

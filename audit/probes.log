@@ -1,0 +1,7 @@
+Lua syntax via liblua5.4: 15 files; 0 failures []
+Bash syntax: 4 files; 0 failures
+Missing mandatory native terminal ID: ACCEPTED (bind asserts at runtime)
+Unknown native ID and invalid keysym: ACCEPTED
+Terminal role accepts terminal-only Yazi: yazi {'command': 'yazi', 'terminal': True}
+Empty shared monitor fallback: linux/hyprland/monitors.lua (template ignores target, compositor requires it)
+VM profile with NVIDIA physical GPU: {'vulkan-swrast', 'mesa'}

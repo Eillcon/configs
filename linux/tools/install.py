@@ -11,6 +11,7 @@ import sys
 import tempfile
 
 from resolve import ROOT, require, resolve
+import repositories
 
 STOCK_KERNELS = {"linux", "linux-lts"}
 CACHY_KERNELS = {"linux-cachyos", "linux-cachyos-lts", "linux-cachyos-rt-bore", "linux-cachyos-rt-bore-lto"}
@@ -95,7 +96,32 @@ def make_plan(plan, devices, virtual, installed, kernels):
 
 
 def configured_repos():
-    return set(output("pacman-conf", "--repo-list").splitlines())
+    return repositories.repo_order()
+
+
+def kernel_source_ready(plan, repos):
+    selected = set(plan["kernels"])
+    if not selected & CACHY_KERNELS:
+        return True
+    return ("cachyos" in repos and ("linux-cachyos-rt-bore-lto" not in selected
+            or bool(set(repos) & {"cachyos-v3", "cachyos-v4"})))
+
+
+def native_targets(plan, repos):
+    # Generic repository has lower precedence but selected kernel packages are
+    # always explicitly addressed. Optimized RT-LTO requires separately reviewed repo.
+    result = []
+    for pkg in plan["native"]:
+        if pkg == "cachyos-keyring" or any(pkg in {k, k+"-headers"} for k in CACHY_KERNELS):
+            if pkg.startswith("linux-cachyos-rt-bore-lto"):
+                source = next((r for r in repos if r in {"cachyos-v3", "cachyos-v4"}), None)
+                require(source, "RT-Bore-LTO needs separately reviewed optimized repository")
+            else:
+                source = "cachyos"
+            result.append(source + "/" + pkg)
+        else:
+            result.append(pkg)
+    return result
 
 
 def boot_preflight():
@@ -154,6 +180,10 @@ def main():
                         help="Explicitly authorize historical candidate package list")
     parser.add_argument("--confirm-boot", action="store_true",
                         help="Confirm boot mounts and recovery snapshot reviewed")
+    parser.add_argument("--enable-cachyos", action="store_true",
+                        help="Explicitly authorize adding generic signed CachyOS repository and trusting its signing key")
+    parser.add_argument("--enable-multilib", action="store_true",
+                        help="Explicitly authorize enabling the stock multilib stanza")
     args = parser.parse_args()
     try:
         require(os.geteuid() != 0, "Run as your normal user, not root")
@@ -163,25 +193,25 @@ def main():
         installed = installed_packages()
         plan = make_plan(resolved, gpu_devices(), is_vm(), installed, installed_kernels(installed))
         repos = configured_repos()
+        repositories.check_order(repos)
+        require(not (args.enable_cachyos or args.enable_multilib) or args.apply,
+                "Repository changes require --apply")
         plan["missing_native"] = sorted(set(plan["native"]) - installed)
         plan["missing_aur"] = sorted(set(plan["aur"]) - installed)
         plan["multilib_ready"] = not plan["multilib"] or "multilib" in repos
-        plan["kernel_source_ready"] = (not (set(plan["kernels"]) & CACHY_KERNELS)
-                                       or bool(repos & {"cachyos", "cachyos-v3", "cachyos-v4", "cachyos-znver4"}))
-        if "linux-cachyos-rt-bore-lto" in plan["kernels"]:
-            plan["kernel_source_ready"] = bool(repos & {"cachyos-v3", "cachyos-v4"})
+        plan["kernel_source_ready"] = kernel_source_ready(plan, repos)
         plan["repository_setup"] = ("configured; package availability not verified until transaction"
-                                    if plan["kernel_source_ready"] else "CachyOS repository required; review kernel-only provisioning before apply")
+                                    if plan["kernel_source_ready"] else "CachyOS repository required; --enable-cachyos authorizes generic repository")
         print(json.dumps(plan, indent=2), flush=True)
-        print("Full native transaction:", shlex.join(["sudo", "pacman", "-Syu", "--needed", "--", *plan["native"]]))
+        if "linux-cachyos-rt-bore-lto" not in plan["kernels"] or plan["kernel_source_ready"]:
+            print("Full native transaction:", shlex.join(["sudo", "pacman", "-Syu", "--needed", "--", *native_targets(plan, repos)]))
         if not args.apply and not args.verify:
             if not plan["kernels"]:
                 print("Kernel selection unset; apply blocked until selected in linux/selections.toml.")
             return 0
         require(plan["kernels"], "Select kernels in linux/selections.toml before apply/verify")
-        require(plan["multilib_ready"], "Multilib required but disabled; review and enable its stanza manually")
-        require(plan["kernel_source_ready"], "CachyOS signed repository not configured; see linux/README.md")
         if args.verify:
+            require(plan["multilib_ready"] and plan["kernel_source_ready"], "Required repository not configured")
             verify_packages(plan["native"], plan["aur"])
             verify_kernels(plan)
             return 0
@@ -190,8 +220,24 @@ def main():
         require(shutil.which("sudo"), "sudo required; configure admin privileges first")
         require(not plan["missing_aur"] or sys.stdin.isatty(), "AUR review requires interactive terminal")
         boot_preflight()
+        add_cachy = not plan["kernel_source_ready"] and args.enable_cachyos
+        add_multi = not plan["multilib_ready"] and args.enable_multilib
+        require(plan["kernel_source_ready"] or add_cachy,
+                "CachyOS repository required; review plan and rerun with --enable-cachyos")
+        require(plan["multilib_ready"] or add_multi,
+                "Multilib required; review plan and rerun with --enable-multilib")
+        require("linux-cachyos-rt-bore-lto" not in plan["kernels"] or
+                bool(set(repos) & {"cachyos-v3", "cachyos-v4"}),
+                "RT-Bore-LTO requires separate optimized repository and CPU review")
+        repositories.provision(add_cachy, add_multi)
+        repos = configured_repos()
+        repositories.check_order(repos)
+        require(kernel_source_ready(plan, repos), "Kernel repository not ready")
+        for repo in {target.split("/", 1)[0] for target in native_targets(plan, repos) if "/" in target}:
+            repositories.check_signature_policy(repo)
+        require(not plan["multilib"] or "multilib" in repos, "Multilib still unavailable")
         # No partial upgrades or no-confirm, no forced overwrite, no package removal.
-        run("sudo", "pacman", "-Syu", "--needed", "--", *plan["native"])
+        run("sudo", "pacman", "-Syu", "--needed", "--", *native_targets(plan, repos))
         verify_packages(plan["native"], [])
         verify_kernels(plan)
         install_aur(plan["aur"])

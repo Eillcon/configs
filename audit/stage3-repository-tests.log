@@ -1,0 +1,81 @@
+test_disposable_home_end_to_end (test_deploy.ChezmoiIntegration.test_disposable_home_end_to_end) ... skipped 'Real Chezmoi and unprivileged user required'
+test_added_module_target_automatically_discovered (test_deploy.UnitTests.test_added_module_target_automatically_discovered) ... ok
+test_approved_replacement (test_deploy.UnitTests.test_approved_replacement) ... Profile: vm; selected targets: 3; not yet deployed: brave, foot, starship, zed, zsh
+Profile: vm; selected targets: 3; not yet deployed: brave, foot, starship, zed, zsh
+ok
+test_concurrent_lock (test_deploy.UnitTests.test_concurrent_lock) ... ok
+test_dry_run_no_destination_writes (test_deploy.UnitTests.test_dry_run_no_destination_writes) ... Profile: vm; selected targets: 3; not yet deployed: brave, foot, starship, zed, zsh
+ok
+test_duplicate_target (test_deploy.UnitTests.test_duplicate_target) ... ok
+test_empty_source (test_deploy.UnitTests.test_empty_source) ... ok
+test_excluded_app_targets (test_deploy.UnitTests.test_excluded_app_targets) ... ok
+test_failure_removes_only_new_targets (test_deploy.UnitTests.test_failure_removes_only_new_targets) ... Profile: vm; selected targets: 3; not yet deployed: brave, foot, starship, zed, zsh
+Previous file contents and selection state restored.
+ok
+test_fault_rollback_preserves_bytes_permissions_and_state (test_deploy.UnitTests.test_fault_rollback_preserves_bytes_permissions_and_state) ... Profile: vm; selected targets: 3; not yet deployed: brave, foot, starship, zed, zsh
+Profile: vm; selected targets: 3; not yet deployed: brave, foot, starship, zed, zsh
+Previous file contents and selection state restored.
+ok
+test_hardlink_destination (test_deploy.UnitTests.test_hardlink_destination) ... ok
+test_interrupted_recovery (test_deploy.UnitTests.test_interrupted_recovery) ... Profile: vm; selected targets: 3; not yet deployed: brave, foot, starship, zed, zsh
+Previous file contents and selection state restored.
+ok
+test_path_traversal_and_chezmoi_attributes (test_deploy.UnitTests.test_path_traversal_and_chezmoi_attributes) ... ok
+test_preserve_unrelated_inactive_and_local_files (test_deploy.UnitTests.test_preserve_unrelated_inactive_and_local_files) ... Profile: vm; selected targets: 3; not yet deployed: brave, foot, starship, zed, zsh
+Profile: vm; selected targets: 3; not yet deployed: brave, foot, starship, zed, zsh
+Profile: vm; selected targets: 2; not yet deployed: brave, foot, starship, zed, zsh
+ok
+test_real_home_refused (test_deploy.UnitTests.test_real_home_refused) ... ok
+test_repeat_apply_and_saved_profile (test_deploy.UnitTests.test_repeat_apply_and_saved_profile) ... Profile: vm; selected targets: 3; not yet deployed: brave, foot, starship, zed, zsh
+Profile: vm; selected targets: 3; not yet deployed: brave, foot, starship, zed, zsh
+Profile: vm; selected targets: 3; not yet deployed: brave, foot, starship, zed, zsh
+ok
+test_selected_targets (test_deploy.UnitTests.test_selected_targets) ... ok
+test_symlink_destination (test_deploy.UnitTests.test_symlink_destination) ... ok
+test_symlink_source (test_deploy.UnitTests.test_symlink_source) ... ok
+test_confirmed_kernel_selection (test_install.InstallPlanTests.test_confirmed_kernel_selection) ... ok
+test_laptop_amd (test_install.InstallPlanTests.test_laptop_amd) ... ok
+test_laptop_intel (test_install.InstallPlanTests.test_laptop_intel) ... ok
+test_nvidia_all_kernels_headers (test_install.InstallPlanTests.test_nvidia_all_kernels_headers) ... ok
+test_nvidia_other_device_fails (test_install.InstallPlanTests.test_nvidia_other_device_fails) ... ok
+test_nvidia_prebuilt_driver_conflict (test_install.InstallPlanTests.test_nvidia_prebuilt_driver_conflict) ... ok
+test_nvidia_unknown_existing_kernel (test_install.InstallPlanTests.test_nvidia_unknown_existing_kernel) ... ok
+test_physical_profile_in_vm_rejected (test_install.InstallPlanTests.test_physical_profile_in_vm_rejected) ... ok
+test_unknown_gpu (test_install.InstallPlanTests.test_unknown_gpu) ... ok
+test_virtual_profile (test_install.InstallPlanTests.test_virtual_profile) ... ok
+test_vm_on_physical_rejected (test_install.InstallPlanTests.test_vm_on_physical_rejected) ... ok
+test_vm_passthrough_rejected (test_install.InstallPlanTests.test_vm_passthrough_rejected) ... ok
+test_wrong_desktop_gpu (test_install.InstallPlanTests.test_wrong_desktop_gpu) ... ok
+test_append_does_not_change_original (test_repositories.RepoTests.test_append_does_not_change_original) ... ok
+test_existing_repo_not_overwritten (test_repositories.RepoTests.test_existing_repo_not_overwritten) ... ok
+test_explicit_package_targets (test_repositories.RepoTests.test_explicit_package_targets) ... ok
+test_full_primary_fingerprint_only (test_repositories.RepoTests.test_full_primary_fingerprint_only) ... ok
+test_multilib_only_stock_stanza (test_repositories.RepoTests.test_multilib_only_stock_stanza) ... ok
+test_no_signing_wrong_key (test_repositories.RepoTests.test_no_signing_wrong_key) ... ok
+test_refuse_cachyos_precedence (test_repositories.RepoTests.test_refuse_cachyos_precedence) ... ok
+test_rt_lto_requires_repo (test_repositories.RepoTests.test_rt_lto_requires_repo) ... ok
+test_secure_effective_signature_policy (test_repositories.RepoTests.test_secure_effective_signature_policy) ... ok
+test_actual_historical_package_sets (test_resolve.ResolverTests.test_actual_historical_package_sets) ... ok
+test_actual_historical_profile_packages (test_resolve.ResolverTests.test_actual_historical_profile_packages) ... ok
+test_add_exclude_conflict (test_resolve.ResolverTests.test_add_exclude_conflict) ... ok
+test_compatible_new_terminal_and_prefix (test_resolve.ResolverTests.test_compatible_new_terminal_and_prefix) ... ok
+test_duplicate_package_rejected (test_resolve.ResolverTests.test_duplicate_package_rejected) ... ok
+test_exclusion (test_resolve.ResolverTests.test_exclusion) ... ok
+test_invalid_profile (test_resolve.ResolverTests.test_invalid_profile) ... ok
+test_invalid_role (test_resolve.ResolverTests.test_invalid_role) ... ok
+test_kernel_mapping_required (test_resolve.ResolverTests.test_kernel_mapping_required) ... ok
+test_launch_argv (test_resolve.ResolverTests.test_launch_argv) ... ok
+test_missing_central_mapping (test_resolve.ResolverTests.test_missing_central_mapping) ... ok
+test_missing_or_empty_monitor_fails (test_resolve.ResolverTests.test_missing_or_empty_monitor_fails) ... ok
+test_missing_terminal_prefix (test_resolve.ResolverTests.test_missing_terminal_prefix) ... ok
+test_monitor_override (test_resolve.ResolverTests.test_monitor_override) ... ok
+test_package_source_conflict (test_resolve.ResolverTests.test_package_source_conflict) ... ok
+test_read_only_cli (test_resolve.ResolverTests.test_read_only_cli) ... ok
+test_reject_excluded_active_role (test_resolve.ResolverTests.test_reject_excluded_active_role) ... ok
+test_unknown_module (test_resolve.ResolverTests.test_unknown_module) ... ok
+test_vm_excludes_gaming (test_resolve.ResolverTests.test_vm_excludes_gaming) ... ok
+
+----------------------------------------------------------------------
+Ran 60 tests in 0.257s
+
+OK (skipped=1)

@@ -25,7 +25,8 @@ if ! command -v python3 >/dev/null; then
                 i=$((i+1)); profile="${args[i]}" ;;
             --accept-candidate) accept=true ;;
             --confirm-boot) boot=true ;;
-            --help|-h) echo "Usage: install.sh --profile vm|laptop|desktop [--dry-run|--apply|--verify] [--accept-candidate --confirm-boot]"; exit 0 ;;
+            --enable-cachyos|--enable-multilib) ;;
+            --help|-h) echo "Usage: install.sh --profile vm|laptop|desktop [--dry-run|--apply|--verify] [--accept-candidate --confirm-boot] [--enable-cachyos] [--enable-multilib]"; exit 0 ;;
             *) echo "Unknown argument: $arg" >&2; exit 2 ;;
         esac
     done

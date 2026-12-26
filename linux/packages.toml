@@ -154,17 +154,17 @@ native = ["linux-lts", "linux-lts-headers"]
 aur = []
 
 [arch.kernels.linux-cachyos]
-native = ["linux-cachyos", "linux-cachyos-headers"]
+native = ["linux-cachyos", "linux-cachyos-headers", "cachyos-keyring"]
 aur = []
 
 [arch.kernels.linux-cachyos-lts]
-native = ["linux-cachyos-lts", "linux-cachyos-lts-headers"]
+native = ["linux-cachyos-lts", "linux-cachyos-lts-headers", "cachyos-keyring"]
 aur = []
 
 [arch.kernels.linux-cachyos-rt-bore]
-native = ["linux-cachyos-rt-bore", "linux-cachyos-rt-bore-headers"]
+native = ["linux-cachyos-rt-bore", "linux-cachyos-rt-bore-headers", "cachyos-keyring"]
 aur = []
 
 [arch.kernels.linux-cachyos-rt-bore-lto]
-native = ["linux-cachyos-rt-bore-lto", "linux-cachyos-rt-bore-lto-headers"]
+native = ["linux-cachyos-rt-bore-lto", "linux-cachyos-rt-bore-lto-headers", "cachyos-keyring"]
 aur = []

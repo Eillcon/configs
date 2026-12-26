@@ -44,3 +44,11 @@ User chose CachyOS main + CachyOS LTS fallback on plain Arch, with other selecta
 - A12/A14 partially addressed: full native Pacman transaction, explicit reviewed AUR build, package checks, no force/no-confirm/no package removals. Repository availability, AUR trust and package closure still require VM.
 - A13: multilib changes deliberately manual until validated. CachyOS repository setup deliberately blocked pending reviewed kernel-only trust and repo ordering, since full official setup may replace Arch packages/Pacman; do not claim fresh automated install complete.
 - Next: verify dry-run on the VM, explicitly resolve signed CachyOS repo strategy and test actual package install, boot entry/initramfs and kernel boot before Stage 4. User's agreed kernel policy does not imply blanket authorization to replace package sources.
+
+### Stage 3 repository provisioning checkpoint — 2026-12-26
+
+User provided an Arch VM screenshot of the dry-run plan, showing the selected CachyOS kernel/header packages, missing AUR packages, multilib_ready=true, kernel_source_ready=false. The bottom of the output returned to the prompt; full test output and exit status were not shown. No actual package installation is evidenced.
+
+- Implemented opt-in generic CachyOS repo append after Arch repos, explicit CachyOS kernel/keyring targets, upstream full signing-key fingerprint and package signature policy checks, stock multilib opt-in, validation of candidate repo set/order, atomic config replacement and private/original-mode backup. Repo trust is system-wide; not a strict package sandbox. Ordinary upgrades permitted; unqualified install usage excluded; source/version/dependency compatibility still unverified.
+- Added nine repository-policy tests (60 total, 59 passed, one genuine Chezmoi integration skipped locally); no privileged commands executed by test suite. Official references recorded in linux/README.md. The opt-in flags are required for newly enabling repos, not for existing valid ones. Existing incompatible/custom setups fail closed.
+- Actual apply next only in snapshotted VM. No stage migration or bootloader changes. Review output, AUR sources and any package transaction errors before reboot; don't reboot before kernel boot entries and initramfs are verified.

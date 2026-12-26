@@ -56,12 +56,12 @@ The selected kernel order is `linux-cachyos`, `linux-cachyos-lts` in selections.
 
 Run on a snapshot of an actual bootable plain x86_64 Arch VM. The dry run requires Python, reports package choices, installed/missing packages, GPU and repository status, and performs no package changes. For actual apply, Python bootstrap is available only with explicit apply/accept/boot confirmation; it performs a full upgrade, so inspect boot mounts, recovery snapshot and Arch News first. No partial upgrade.
 
-CachyOS kernel repository provisioning is **not yet automated**. The official repository setup also offers replacement system packages and a forked Pacman, contrary to a kernel-only approach. Do not run it blindly. Before apply, a reviewed signed repository configuration, package source and architecture compatibility must be verified in VM; see https://wiki.cachyos.org/features/optimized_repos/ and https://packages.cachyos.org/ . No signature relaxation or repository overwrite is implemented. Multilib, when required on physical profiles, must be explicitly enabled/reviewed; no automated edit yet.
+CachyOS kernel repository provisioning is opt-in via `--enable-cachyos`. The generic x86_64 repository is placed **after** all existing Arch repositories to preserve normal package precedence. The full upstream fingerprint is checked before local trust is granted, package signatures must be required/trusted, and the keyring and kernel packages are explicitly repository-qualified. The repo permits normal upgrades, but is not enabled for unqualified install/dependency selection; unresolved dependencies fail rather than changing repo priority. This is a conservative rework-specific strategy, not the official full optimization setup. No guarantee of strict package isolation: Pacman trust is system-wide, and repository upgrades may affect matching installed packages absent from Arch. No signature relaxation, CPU architecture rewrite, or replacement of Pacman. Multilib can be enabled with `--enable-multilib` only for the stock commented stanza. Existing repository order is not changed. Config replacement is atomic with a numbered/random-suffix backup of original bytes and metadata; key import and package transactions are not atomic with the config. No automatic rollback of a failed package upgrade. Sources: https://wiki.cachyos.org/features/optimized_repos/ ; https://github.com/CachyOS/wiki/blob/next/src/content/docs/cachyos_basic/download.mdx (full fingerprint); https://man.archlinux.org/man/pacman.conf.5 (priority, signature and Usage semantics); https://man.archlinux.org/man/pacman-key.8 . Real repository setup remains unverified.
 
 Once repo setup, boot mounts and plan are reviewed, use only on the test VM:
 
 ```sh
-./linux/install.sh --profile vm --apply --accept-candidate --confirm-boot
+./linux/install.sh --profile vm --apply --accept-candidate --confirm-boot --enable-cachyos
 ./linux/install.sh --profile vm --verify
 ```
 

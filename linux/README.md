@@ -70,3 +70,17 @@ The script installs explicit native packages via a full Pacman upgrade and asks 
 ### Confirmed header dependency exception
 
 Generic main CachyOS headers require pahole >=1:1.32-2; at the VM test Arch supplied 1:1.32-1. The main kernel mapping now requests the compatible `cachyos/pahole` explicitly in the same full upgrade. This is a narrowly scoped vendor dependency, not a switch in repository precedence. See the Stage 3 progress evidence for official package metadata. Do not skip required kernel headers or install a dependency in a separate partial upgrade; reassess this override as upstream versions change.
+
+### Stage 3 boot gate: observed Archinstall UKI VM
+
+The user's VM has systemd-boot, /boot-mounted ESP, a working Arch type #2 UKI, and CachyOS single-default mkinitcpio presets using split initramfs output. For this specific layout, a guarded boot configuration tool prepares distinct persistent CachyOS UKIs, without replacing the Arch preset or its EFI image.
+
+```sh
+./linux/boot.sh --profile vm --dry-run
+./linux/boot.sh --profile vm --apply
+./linux/boot.sh --profile vm --verify
+```
+
+Only use on the snapshotted VM. Checks existing /boot ESP, Secure Boot disabled, current command-line file and stock UKI, selected installed kernels, actual kernel image files, supported preset structure and conservative free space. The existing root parameters are reused from /etc/kernel/cmdline, not guessed. Each new preset has a backup; existing default_image is commented and two separately named default_uki targets are configured. Existing split images are not deleted. Each mkinitcpio run is followed by PE sections/bootctl inspection and final entry-list verification. Existing Arch UKI hash is checked. New-target failure removes the failed build and restores its preset; prior successful new entry and backup retained. Do not edit concurrently. No bootloader installation, persistent default setting, signing or actual reboot is performed.
+
+The tool is intentionally scoped to the observed VM layout. A different ESP mount, Secure Boot enabled, absent images, custom presets or unexpected layout stops operation for review. Test one-shot boot of each new entry before changing default; retain Arch recovery. References: https://wiki.archlinux.org/title/UKI ; https://man.archlinux.org/man/mkinitcpio.8 ; https://man.archlinux.org/man/bootctl.1 . Local tests are transformation/failure mocks only; actual UKI generation and boot remain unverified until the user runs them in the VM.

@@ -1,0 +1,4 @@
+[application]
+command = "mise"
+terminal = true
+roles = []

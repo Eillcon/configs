@@ -1,0 +1,5 @@
+[application]
+command = "foot"
+terminal = false
+roles = ["terminal"]
+terminal_prefix = []

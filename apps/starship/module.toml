@@ -1,0 +1,4 @@
+[application]
+command = "starship"
+terminal = false
+roles = []

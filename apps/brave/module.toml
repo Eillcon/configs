@@ -1,0 +1,4 @@
+[application]
+command = "brave"
+terminal = false
+roles = ["browser"]

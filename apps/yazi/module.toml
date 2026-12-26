@@ -1,0 +1,4 @@
+[application]
+command = "yazi"
+terminal = true
+roles = ["file_manager"]

@@ -1,0 +1,4 @@
+[application]
+command = "gamemoderun"
+terminal = false
+roles = []

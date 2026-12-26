@@ -1,0 +1,4 @@
+[application]
+command = "lutris"
+terminal = false
+roles = []

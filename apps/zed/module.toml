@@ -1,0 +1,4 @@
+[application]
+command = "zed"
+terminal = false
+roles = ["editor"]

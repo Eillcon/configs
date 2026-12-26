@@ -1,0 +1,4 @@
+[application]
+command = "steam"
+terminal = false
+roles = []

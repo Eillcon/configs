@@ -2,12 +2,12 @@
 
 Personal Linux, application and hardware configurations.
 
-- `linux/`: system setup and installation orchestration.
+- `linux/`: system setup, central package/selection manifests and installation orchestration.
 - `apps/`: independent application configurations.
 - `hardware/`: device-specific configurations.
 
 Goal: reproduce the selected environment on a new computer using a single Linux installer, Chezmoi and Mise. Initial target: Arch-based distributions.
 
-See [AGENTS.md](AGENTS.md) for fixed requirements. Previous implementation: https://github.com/Eillcon/old_configs.
+See [AGENTS.md](AGENTS.md) for fixed requirements, [AUDIT.md](AUDIT.md) for the historical audit, and [PROGRESS.md](PROGRESS.md) for the rework checkpoint. Previous implementation: https://github.com/Eillcon/old_configs.
 
-Status: requirements established; installer and component selection pending.
+Status: Stage 1 read-only resolver and manifest checkpoint; no installer or deployment yet.

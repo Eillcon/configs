@@ -21,6 +21,7 @@ class InstallPlanTests(unittest.TestCase):
             self.assertIn(k, p["native"])
             self.assertIn(k + "-headers", p["native"])
         self.assertNotIn("linux-cachyos-rt-bore", p["native"])
+        self.assertIn("pahole", p["native"])
 
     def test_virtual_profile(self):
         p = self.plan("vm", {("0x80ee", "0xbeef")}, True)

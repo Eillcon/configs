@@ -73,6 +73,14 @@ class RepoTests(unittest.TestCase):
             ["pacman", "cachyos/linux-cachyos", "cachyos/linux-cachyos-lts-headers",
              "cachyos/cachyos-keyring", "linux"])
 
+    def test_main_cachyos_headers_require_explicit_pahole(self):
+        p = {"native": ["linux-cachyos", "linux-cachyos-headers", "pahole", "pacman"]}
+        self.assertEqual(install.native_targets(p, ["core", "extra", "cachyos"]),
+                         ["cachyos/linux-cachyos", "cachyos/linux-cachyos-headers",
+                          "cachyos/pahole", "pacman"])
+        self.assertEqual(install.native_targets({"native": ["linux", "linux-headers", "pahole"]},
+                                                ["core", "extra"]), ["linux", "linux-headers", "pahole"])
+
     def test_rt_lto_requires_repo(self):
         p = {"kernels": ["linux-cachyos", "linux-cachyos-rt-bore-lto"],
              "native": ["linux-cachyos-rt-bore-lto-headers"]}

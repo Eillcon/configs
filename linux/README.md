@@ -66,3 +66,7 @@ Once repo setup, boot mounts and plan are reviewed, use only on the test VM:
 ```
 
 The script installs explicit native packages via a full Pacman upgrade and asks for each missing AUR package's source review before building as the normal user. It checks installed names and kernel module trees; NVIDIA supported-device plan uses DKMS across selected and existing supported kernel trees, checks module versions after native and AUR transactions. Unknown physical GPU, VM misclassification and incompatible existing NVIDIA families fail closed. No package removal, bootloader changes, desktop deployment or service activation. No assertion of bootability; actual boot entry and initramfs verification, real package transactions, firmware/microcode and service setup are pending. Do not run on your daily driver.
+
+### Confirmed header dependency exception
+
+Generic main CachyOS headers require pahole >=1:1.32-2; at the VM test Arch supplied 1:1.32-1. The main kernel mapping now requests the compatible `cachyos/pahole` explicitly in the same full upgrade. This is a narrowly scoped vendor dependency, not a switch in repository precedence. See the Stage 3 progress evidence for official package metadata. Do not skip required kernel headers or install a dependency in a separate partial upgrade; reassess this override as upstream versions change.

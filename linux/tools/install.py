@@ -112,7 +112,11 @@ def native_targets(plan, repos):
     # always explicitly addressed. Optimized RT-LTO requires separately reviewed repo.
     result = []
     for pkg in plan["native"]:
-        if pkg == "cachyos-keyring" or any(pkg in {k, k+"-headers"} for k in CACHY_KERNELS):
+        # Explicitly qualify the confirmed header build dependency; do not elevate
+        # the entire CachyOS repository or bypass version checks.
+        if pkg == "pahole" and "linux-cachyos-headers" in plan["native"]:
+            result.append("cachyos/pahole")
+        elif pkg == "cachyos-keyring" or any(pkg in {k, k+"-headers"} for k in CACHY_KERNELS):
             if pkg.startswith("linux-cachyos-rt-bore-lto"):
                 source = next((r for r in repos if r in {"cachyos-v3", "cachyos-v4"}), None)
                 require(source, "RT-Bore-LTO needs separately reviewed optimized repository")

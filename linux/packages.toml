@@ -154,7 +154,8 @@ native = ["linux-lts", "linux-lts-headers"]
 aur = []
 
 [arch.kernels.linux-cachyos]
-native = ["linux-cachyos", "linux-cachyos-headers", "cachyos-keyring"]
+# Current generic CachyOS headers require pahole >= 1:1.32-2; Arch supplies 1:1.32-1.
+native = ["linux-cachyos", "linux-cachyos-headers", "cachyos-keyring", "pahole"]
 aur = []
 
 [arch.kernels.linux-cachyos-lts]

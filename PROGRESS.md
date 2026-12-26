@@ -18,3 +18,14 @@ Status: static/host tests passed, not install-ready. No Stage 8.
 ## Next gate: Stage 2
 
 Implement Chezmoi selected target ownership, preflight and recoverable apply/verify (A04/A10/A15/A32); use resolver role/argv results and keep the stage boundary. Verify real Chezmoi in clean disposable home with existing files, failure recovery and repeated apply before declaring deployment complete. Do not enable or install anything on user's primary machine. Later stages retain historical functionality as the reference, not as blanket selection approval. A01, A05–A09 and all remaining findings are open; see audit/issues.md. No Stage 8 before full acceptance.
+
+## Checkpoint: Stage 2 — selected deployment and recovery
+
+Status: implemented sandbox-only; **real Chezmoi gate blocked**, do not proceed to Stage 3 until verified. 38 tests discovered, 37 passed, one genuine Chezmoi integration test skipped (binary unavailable in audit host). Earlier Stage 1 tests still pass. Exact log: audit/stage2-rework-tests.log.
+
+- A10 partially addressed: module-local deployment ownership, auto-discovery of selected modules, source/target validation and collision detection; no duplication of actual configuration sources. Real Chezmoi managed-path allowlist checked before apply. Three historical files copied exactly (Mise and two Yazi configs); deferred modules reported. Monitor, Foot, shell, theme and all Stage 7 desktop components stay deferred until complete dependencies/consumers are migrated. No Stage 8.
+- A04 partially addressed: journal records existing bytes/modes, state and newly created target paths before running Chezmoi. Apply followed by Chezmoi verify and byte comparison; failed execution restores pre-apply files/state. Explicit recovery for interrupted process, private retained backups after changes, refusal of unapproved local overwrites. No claim of power-loss atomicity, ACL/xattr preservation or live rollback. Fault injection tests passed.
+- A15 bounded: test homes only, documented standard home-relative paths and isolated Chezmoi XDG paths. No real-home XDG support yet.
+- A32 partially addressed: nonblocking lock for apply/recover, temporary Chezmoi state; preview/verify read-only but not concurrency snapshots.
+- Chezmoi source naming, managed, apply and verify usage cross-checked against official command reference. Real invocation untested here; no external package downloaded, no test-double result counted as genuine deployment.
+- Stage 2 next action: on clean Arch VM run commands in linux/README.md with real Chezmoi. Run the actual integration test and commit evidence. Real home is deliberately refused, no system changes or application execution.

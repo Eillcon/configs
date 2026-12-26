@@ -1,0 +1,3 @@
+[files]
+"yazi.toml" = ".config/yazi/yazi.toml"
+"keymap.toml" = ".config/yazi/keymap.toml"

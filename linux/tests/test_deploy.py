@@ -1,0 +1,225 @@
+"""Stage 2 unit/fault injection plus optional genuine Chezmoi integration."""
+import importlib
+import json
+import os
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "linux/tools"))
+import deploy
+import targets
+import resolve
+
+M = ".config/mise/config.toml"
+Y = ".config/yazi/yazi.toml"
+K = ".config/yazi/keymap.toml"
+
+
+def simulated_runner(home, selected, action, executable):
+    """Test double for transaction logic only; not evidence of Chezmoi operation."""
+    if action == "apply":
+        for target, (_, content) in selected.items():
+            p = home / target
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(content)
+    elif action == "verify":
+        for target, (_, content) in selected.items():
+            if (home / target).read_bytes() != content:
+                raise ValueError("not verified")
+
+
+class UnitTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        for folder in ("linux", "apps", "hardware"):
+            shutil.copytree(ROOT / folder, self.root / folder)
+        self.state = self.home / deploy.STATE_DIR
+
+    def apply(self, profile="vm", action="apply", replace=False, runner=simulated_runner):
+        return deploy.execute(self.home, profile, action, replace, self.root, runner)
+
+    def test_selected_targets(self):
+        t, deferred = targets.collect(self.root, resolve.resolve(self.root, "vm"))
+        self.assertEqual(set(t), {M,Y,K})
+        self.assertIn("foot", deferred)
+        self.assertNotIn("steam", deferred)
+
+    def test_excluded_app_targets(self):
+        p = self.root / "hardware/vm/profile.toml"
+        p.write_text(p.read_text().replace('"gamemode"]', '"gamemode", "mise"]'))
+        t, _ = targets.collect(self.root, resolve.resolve(self.root, "vm"))
+        self.assertEqual(set(t), {Y,K})
+
+    def test_added_module_target_automatically_discovered(self):
+        p = self.root / "apps/brave"
+        (p / "prefs.json").write_text("{}\n")
+        (p / "deploy.toml").write_text('[files]\n"prefs.json" = ".config/brave/prefs.json"\n')
+        t, _ = targets.collect(self.root, resolve.resolve(self.root, "vm"))
+        self.assertIn(".config/brave/prefs.json", t)
+
+    def test_duplicate_target(self):
+        p = self.root / "apps/brave"
+        (p / "prefs").write_text("x")
+        (p / "deploy.toml").write_text(f'[files]\n"prefs" = "{M}"\n')
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            targets.collect(self.root, resolve.resolve(self.root, "vm"))
+
+    def test_path_traversal_and_chezmoi_attributes(self):
+        for bad in ("/etc/passwd", ".config/../secret", ".config/run_script",
+                    ".config/exact_dir/x", ".config/x.tmpl", ".config/x.age",
+                    ".local/state/x", ".config/chezmoi/config.json"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                targets.target_parts(bad)
+        with self.assertRaises(ValueError):
+            targets.regular_source(self.root / "apps/mise", "../zsh")
+
+    def test_empty_source(self):
+        (self.root / "apps/mise/config.toml").write_text(" ")
+        with self.assertRaisesRegex(ValueError, "Empty"):
+            targets.collect(self.root, resolve.resolve(self.root, "vm"))
+
+    def test_symlink_source(self):
+        p = self.root / "apps/mise/config.toml"
+        p.unlink()
+        p.symlink_to("/etc/passwd")
+        with self.assertRaisesRegex(ValueError, "Symlink"):
+            targets.collect(self.root, resolve.resolve(self.root, "vm"))
+
+    def test_symlink_destination(self):
+        p = self.home / ".config"
+        p.symlink_to(self.root, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "Symlink"):
+            self.apply()
+
+    def test_hardlink_destination(self):
+        p = self.home / M
+        p.parent.mkdir(parents=True)
+        p.write_text("existing")
+        os.link(p, self.home / "hardlink")
+        with self.assertRaisesRegex(ValueError, "regular file"):
+            self.apply()
+
+    def test_dry_run_no_destination_writes(self):
+        self.apply(action="diff")
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_repeat_apply_and_saved_profile(self):
+        self.apply()
+        first = (self.state / "state.json").read_bytes()
+        self.apply(profile=None)
+        self.assertEqual(first, (self.state / "state.json").read_bytes())
+        self.apply(profile=None, action="verify")
+        self.assertFalse((self.state / "pending.json").exists())
+
+    def test_preserve_unrelated_inactive_and_local_files(self):
+        p = self.home / ".config/other/prefs"
+        p.parent.mkdir(parents=True)
+        p.write_text("unrelated")
+        self.apply()
+        (self.home / M).write_text("local")
+        with self.assertRaisesRegex(ValueError, "locally modified"):
+            self.apply()
+        profile = self.root / "hardware/vm/profile.toml"
+        profile.write_text(profile.read_text().replace('"gamemode"]', '"gamemode", "mise"]'))
+        self.apply()
+        self.assertEqual((self.home / M).read_text(), "local")
+        self.assertEqual(p.read_text(), "unrelated")
+
+    def test_approved_replacement(self):
+        p = self.home / M
+        p.parent.mkdir(parents=True)
+        p.write_text("existing")
+        with self.assertRaisesRegex(ValueError, "Existing"):
+            self.apply()
+        self.apply(replace=True)
+        self.assertEqual(p.read_bytes(), (self.root / "apps/mise/config.toml").read_bytes())
+        backups = list(self.state.glob("backup-*.json"))
+        self.assertEqual(len(backups), 1)
+        import base64
+        self.assertEqual(base64.b64decode(json.loads(backups[0].read_text())["files"][M]["data"]), b"existing")
+
+    def test_fault_rollback_preserves_bytes_permissions_and_state(self):
+        self.apply()
+        p = self.home / M
+        p.write_text("locally changed")
+        p.chmod(0o640)
+        before = (self.state / "state.json").read_bytes()
+        def failing(home, selected, action, executable):
+            p.write_text("wrong")
+            p.chmod(0o600)
+            raise RuntimeError("injected failure")
+        with self.assertRaisesRegex(RuntimeError, "injected"):
+            self.apply(replace=True, runner=failing)
+        self.assertEqual(p.read_text(), "locally changed")
+        self.assertEqual(p.stat().st_mode & 0o777, 0o640)
+        self.assertEqual((self.state / "state.json").read_bytes(), before)
+        self.assertFalse((self.state / "pending.json").exists())
+
+    def test_failure_removes_only_new_targets(self):
+        def failing(home, selected, action, executable):
+            simulated_runner(home, selected, action, executable)
+            (home / ".config/yazi/unrelated").write_text("keep")
+            raise RuntimeError("failed")
+        with self.assertRaises(RuntimeError):
+            self.apply(runner=failing)
+        self.assertFalse((self.home / M).exists())
+        self.assertFalse((self.home / Y).exists())
+        self.assertEqual((self.home / ".config/yazi/unrelated").read_text(), "keep")
+        self.assertFalse((self.state / "state.json").exists())
+
+    def test_interrupted_recovery(self):
+        self.apply()
+        saved = deploy.read_json(self.state / "state.json")
+        t, _ = targets.collect(self.root, resolve.resolve(self.root, "vm"))
+        deploy.atomic_json(self.state / "pending.json", deploy.snapshot(self.home, t, saved))
+        (self.home / M).write_text("partial update")
+        with self.assertRaisesRegex(ValueError, "Interrupted"):
+            self.apply()
+        self.apply(profile=None, action="recover")
+        self.assertEqual((self.home / M).read_bytes(), t[M][1])
+
+    def test_concurrent_lock(self):
+        self.state.mkdir(mode=0o700)
+        with deploy.lock(self.state):
+            with self.assertRaises(BlockingIOError):
+                self.apply()
+
+    def test_real_home_refused(self):
+        with self.assertRaises(ValueError):
+            deploy.safe_home(Path.home())
+
+
+@unittest.skipUnless(shutil.which("chezmoi") and os.geteuid() != 0,
+                     "Real Chezmoi and unprivileged user required")
+class ChezmoiIntegration(unittest.TestCase):
+    def test_disposable_home_end_to_end(self):
+        with tempfile.TemporaryDirectory() as d:
+            home = deploy.safe_home(d)
+            deploy.execute(home, "vm", "diff")
+            self.assertEqual(list(home.iterdir()), [])
+            p = home / ".config/other"
+            p.mkdir(parents=True)
+            (p / "unrelated").write_text("keep")
+            deploy.execute(home, "vm", "apply")
+            deploy.execute(home, None, "verify")
+            deploy.execute(home, None, "apply")
+            self.assertEqual((home / M).read_bytes(), (ROOT / "apps/mise/config.toml").read_bytes())
+            self.assertEqual((p / "unrelated").read_text(), "keep")
+            (home / M).write_text("local")
+            with self.assertRaises(ValueError):
+                deploy.execute(home, None, "apply")
+            deploy.execute(home, None, "apply", replace=True)
+            deploy.execute(home, None, "verify")
+
+
+if __name__ == "__main__":
+    unittest.main()

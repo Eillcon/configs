@@ -10,4 +10,4 @@ Goal: reproduce the selected environment on a new computer using a single Linux 
 
 See [AGENTS.md](AGENTS.md) for fixed requirements, [AUDIT.md](AUDIT.md) for the historical audit, and [PROGRESS.md](PROGRESS.md) for the rework checkpoint. Previous implementation: https://github.com/Eillcon/old_configs.
 
-Status: Stage 1 read-only resolver and manifest checkpoint; no installer or deployment yet.
+Status: Stage 2 sandbox-only Chezmoi deployment implemented; real integration gate pending. No package installer or live deployment.

@@ -4,6 +4,7 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 export PYTHONDONTWRITEBYTECODE=1
 if [[ ${1:-} == --require-chezmoi ]]; then
     command -v chezmoi >/dev/null || { echo "Real Chezmoi required for deployment gate" >&2; exit 1; }
+    command -v Hyprland >/dev/null || { echo "Real Hyprland required for compositor gate" >&2; exit 1; }
     [[ $EUID != 0 ]] || { echo "Run as an unprivileged user" >&2; exit 1; }
     shift
 fi

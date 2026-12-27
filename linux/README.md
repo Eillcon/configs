@@ -1,6 +1,6 @@
 # Linux
 
-System setup and orchestration. Stage 1 rework: read-only resolver and centralized manifests.
+System setup and orchestration. Stages 1–4 accepted on the VM; Stage 5 implemented with runtime verification pending.
 
 - `selections.toml`: editable system and role/application selections. Historical Stage 7 app choices are a candidate, not permission to install; kernel choices are now user-approved.
 - `packages.toml`: central Arch package mapping for base, reusable application/shell modules, profiles and future selected kernels. The historical package inventory is retained for comparison, not claimed minimal.
@@ -17,7 +17,7 @@ python3 linux/tools/resolve.py --all
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s linux/tests -v
 ```
 
-The candidate plan always reports `install_ready: false`. No installer, Chezmoi deployment, shell configuration, actual package transactions or Stage 8 features are implemented by this checkpoint. Kernel choices, exact GPU policies, and phase-specific package requirements remain open. See [progress](../PROGRESS.md).
+The resolver's `install_ready: false` flag remains conservative: physical hardware and end-to-end fresh-install acceptance are still open. See [progress](../PROGRESS.md) for current checkpoints; historical instructions below record individual stages.
 
 ## Stage 2: selected configuration deployment (test home only)
 
@@ -100,3 +100,22 @@ zsh
 Use this on the verified VM only. If existing differing targets are refused, inspect the preview and opt into replacement only after review (`--replace-existing` with apply; original bytes backed up privately). An interrupted apply can be recovered with `./linux/sync.sh --home --recover`. Normal user, account home, standard XDG paths, no symlinks/hardlinks. Existing edited/inactive files are not silently removed. `~/.zshrc.local` remains unmanaged. Only after confirming the shell works, optionally change login shell with `chsh -s /usr/bin/zsh`.
 
 The Zsh aliases retain the historical intent except pi now performs a full package upgrade with installation, avoiding partial upgrades; Yazi's cwd temporary file is cleaned with a Zsh always block. Mise is activated only when selected; no development runtimes selected, so none installed. The Starship prompt is the retained historical Impasto-derived configuration, with its original attribution and GPL-3.0 text in apps/starship. Foot config check can run without a Wayland session; actual window rendering and desktop application launch are later-stage tests. References: https://man.archlinux.org/man/extra/foot/foot.1.en and https://github.com/andreumassanet/impasto .
+
+## Stage 5: Hyprland native desktop
+
+The audited 0.57 Lua compositor modules, 82 native key definitions (ten workspaces with 0 = 10), layout cycle, input, monitor selection and visual baseline are deployed by Chezmoi. The authoritative shortcuts registry reserves shell actions without binding them prematurely. The compositor's launch commands derive from the central resolver (terminal argv prefix for Yazi), not a duplicate application list. F40 border/accent colours and shared style tokens seed the compositor; full theme selection, wallpaper, runtime styling including pixel/industrial profiles and Quickshell are not implemented here. No autostart or login manager changes.
+
+Run from the repository root in the Arch VM, as the normal user, in a TTY before starting a graphical session:
+
+```sh
+git pull --ff-only
+./linux/check.sh --require-chezmoi
+./linux/sync.sh --home --dry-run
+./linux/sync.sh --home --apply
+./linux/sync.sh --home --verify
+start-hyprland
+```
+
+The real Chezmoi runner checks the complete staged Lua configuration with `Hyprland --config <staged hyprland.lua> --verify-config` before touching target files; a nonzero status stops deployment. The upstream 0.57 entry point returns nonzero on config errors (https://github.com/hyprwm/Hyprland/blob/v0.57.0/src/main.cpp), and the Lua manager sets its module search directory from the explicitly selected config path (https://github.com/hyprwm/Hyprland/blob/v0.57.0/src/config/lua/ConfigManager.cpp). Actual executable/version behavior must still be tested in the VM; this host has no Hyprland. The shortcut registry accepts documented common key symbols, F1–F35 and supported mouse codes, rejects missing/unknown native IDs and duplicate global chords; contextual strings are descriptions, not active bindings.
+
+A plain empty desktop without panel or wallpaper is expected. Super+Enter opens Foot; Super+E opens Yazi; Super+1/2/0 selects workspaces; Alt+Q gracefully closes a window; Super+Shift+Tab cycles layout; Super+Shift+E exits. From Foot run `hyprctl configerrors` and `hyprctl monitors`; check no errors and the expected resolution. If unable to open the terminal, switch to a TTY with Ctrl+Alt+F2. Do not enable SDDM, lock screen, wallpaper daemon or Quickshell yet. Native window, layout, monitor, input and application launches require actual session tests; mock dispatcher results are not compositor runtime evidence. See the progress document and retained test log.

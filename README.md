@@ -10,4 +10,4 @@ Goal: reproduce the selected environment on a new computer using a single Linux 
 
 See [AGENTS.md](AGENTS.md) for fixed requirements, [AUDIT.md](AUDIT.md) for the historical audit, and [PROGRESS.md](PROGRESS.md) for the rework checkpoint. Previous implementation: https://github.com/Eillcon/old_configs.
 
-Status: Stages 2 and 3 VM package/boot checks accepted by user. Stage 4 shell/application configuration implemented; VM runtime gate pending.
+Status: Stages 1–4 VM checkpoints accepted by user. Stage 5 native Hyprland implemented; VM compositor gate pending.

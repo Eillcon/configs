@@ -3,7 +3,7 @@ from pathlib import Path, PurePosixPath
 import re
 
 from resolve import read, require, table
-from render import render
+from render import render, generate
 
 # No generated scripts, removals, directories with exact semantics, or secrets.
 PART = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
@@ -52,18 +52,21 @@ def regular_source(folder, value):
 def collect(root, plan):
     result = {}
     deferred = []
+    modules = []
     for owner in plan["selected"]:
         folders = [base / owner for base in (root / "apps", root / "linux/components")
                    if (base / owner / "module.toml").is_file()]
         require(len(folders) == 1, f"Ambiguous module owner: {owner}")
-        folder = folders[0]
+        modules.append((owner, folders[0]))
+    modules.append((plan["system"]["compositor"], root / "linux" / plan["system"]["compositor"]))
+    for owner, folder in modules:
         require(not folder.is_symlink() and not folder.parent.is_symlink(), "Symlink module directory")
         manifest = folder / "deploy.toml"
         require(not manifest.is_symlink(), f"Symlink deployment manifest: {manifest}")
         if not manifest.exists():
             deferred.append(owner)
             continue
-        data = table(read(manifest), {"files", "render"}, owner, {"files"})
+        data = table(read(manifest), {"files", "render", "generated"}, owner, {"files"})
         files = data["files"]
         renders = data.get("render", {})
         require(isinstance(files, dict), f"{owner}: files must be a table")
@@ -76,6 +79,14 @@ def collect(root, plan):
             require(content.strip(), f"Empty deployment source: {p}")
             if source in renders:
                 content = render(root, owner, source, target, renders[source], content, plan)
+            result[target] = (owner, content)
+        generated = data.get("generated", {})
+        require(isinstance(generated, dict), f"{owner}: generated must be a table")
+        for target, kind in generated.items():
+            target_parts(target)
+            require(target not in result, f"Duplicate deployment target: {target}")
+            content = generate(root, owner, target, kind, plan)
+            require(content.strip(), f"Empty generated target: {target}")
             result[target] = (owner, content)
     paths = sorted(result)
     for target in paths:

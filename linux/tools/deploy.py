@@ -197,6 +197,12 @@ def run_chezmoi(home, targets, action, executable):
                 from targets import source_name
                 subprocess.run([zsh, "-n", str(source / source_name(target))],
                                check=True, stdin=subprocess.DEVNULL, timeout=15)
+        if ".config/hypr/hyprland.lua" in targets:
+            hyprland = shutil.which("Hyprland")
+            require(hyprland, "Hyprland required for compositor config verification")
+            from targets import source_name
+            subprocess.run([hyprland, "--config", str(source / source_name(".config/hypr/hyprland.lua")),
+                            "--verify-config"], check=True, stdin=subprocess.DEVNULL, timeout=30)
         config = work / "chezmoi.json"
         config.write_text("{}\n")
         # Dedicated ephemeral database: no scripts, externals, or run-once state.

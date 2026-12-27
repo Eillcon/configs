@@ -9,7 +9,7 @@ import tempfile
 import time
 import unittest
 
-from test_deploy import ROOT, STAGE7
+from test_deploy import ROOT, STAGE7, STAGE8
 from targets import collect
 from resolve import resolve
 
@@ -32,10 +32,10 @@ def revision(content):
 class ShellTests(unittest.TestCase):
     def test_exact_inventory(self):
         targets, _ = collect(ROOT, resolve(ROOT, "vm"))
-        self.assertEqual({p for p in targets if p.startswith(PREFIX)}, STAGE7 - {".config/hypr/shell.lua"})
-        self.assertTrue(all(targets[p][1].strip() for p in STAGE7))
+        self.assertEqual({p for p in targets if p.startswith(PREFIX)}, (STAGE7 | STAGE8) - {".config/hypr/shell.lua"})
+        self.assertTrue(all(targets[p][1].strip() for p in STAGE7 | STAGE8))
         self.assertIn(b"active: false", targets[PREFIX + "shell.qml"][1])
-        for name in ("panel", "dock", "island", "launcher", "lock", "settings", "services"):
+        for name in ("dock", "launcher", "lock", "settings", "services"):
             self.assertFalse(any(p.startswith(PREFIX + name + "/") for p in targets))
 
     def test_generated_contract_and_revision(self):
@@ -54,6 +54,29 @@ class ShellTests(unittest.TestCase):
             revisions.add(revision(content))
         self.assertEqual(len(revisions), 3)
 
+    def test_panel_profile_contract_and_validation(self):
+        plan = resolve(ROOT, "vm")
+        targets, _ = collect(ROOT, plan)
+        data = property_data(targets[SETTINGS][1], "panel")
+        self.assertEqual(data, json.loads((ROOT / "linux/quickshell/panel.json").read_text()))
+        self.assertEqual((data["height"], data["sideMargin"], data["islandWidth"], data["opacity"]), (24, 3, 240, 0.6))
+        self.assertEqual(len([key for key in property_data(targets[SETTINGS][1], "shortcuts")["native"]
+                              if re.fullmatch(r"workspace_[0-9]+", key)]), 10)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("linux", "apps", "hardware"):
+                shutil.copytree(ROOT/name, root/name)
+            p = root / "linux/quickshell/panel.json"
+            before = revision(collect(root, resolve(root, "vm"))[0][SETTINGS][1])
+            data["height"] = 28
+            p.write_text(json.dumps(data))
+            after = revision(collect(root, resolve(root, "vm"))[0][SETTINGS][1])
+            self.assertNotEqual(before, after)
+            data["height"] = -1
+            p.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, "Invalid panel height"):
+                collect(root, resolve(root, "vm"))
+
     def test_preflight_source_changes_revision(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -69,7 +92,7 @@ class ShellTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             home = Path(d)
             targets, _ = collect(ROOT, resolve(ROOT, "vm"))
-            for target in STAGE7:
+            for target in STAGE7 | STAGE8:
                 p = home / target
                 p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_bytes(targets[target][1])
@@ -124,7 +147,7 @@ class LiveShellTests(unittest.TestCase):
             script = directory / "session.sh"
             env = dict(os.environ, HOME=str(home), XDG_CONFIG_HOME=str(home / ".config"),
                        XDG_STATE_HOME=str(home / ".local/state"), XDG_DATA_HOME=str(home / ".local/share"),
-                       XDG_CACHE_HOME=str(home / ".cache"))
+                       XDG_CACHE_HOME=str(home / ".cache"), CONFIGS_SHELL_TEST="1")
             # Keep the live compositor runtime directory/display, isolate config and state.
             def ipc(method, check=True):
                 return subprocess.run(["qs","ipc","-p",str(directory),"call","desktop",method],
@@ -161,6 +184,8 @@ class LiveShellTests(unittest.TestCase):
                 shell_command("start")
                 s = wait_for(lambda x: x["revision"] == revision(selected[SETTINGS][1]))
                 self.assertFalse(s["preview"])
+                self.assertGreater(s["panelCount"], 0)
+                self.assertTrue(all(not p["visible"] and p["height"] == 24 for p in s["panels"]))
                 self.assertEqual(s["terminal"], plan["launch_argv"]["terminal"])
                 for _ in range(2):
                     ipc("togglePreview")

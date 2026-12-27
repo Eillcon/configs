@@ -74,10 +74,24 @@ def generate(root, owner, target, kind, plan):
                 "Unexpected Quickshell Settings renderer")
         from resolve import read
         import hashlib
+        from appearance.generate import read_json
+        panel = read_json(root, "linux/quickshell/panel.json")
+        ranges = {"height": (18, 64), "sideMargin": (0, 24), "spacing": (0, 24),
+                  "islandWidth": (120, 600), "notchRadius": (0, 20),
+                  "clockFontPixels": (8, 32), "dateFontPixels": (8, 32),
+                  "workspaceDot": (2, 12)}
+        require(isinstance(panel, dict) and set(panel) == set(ranges) | {"opacity", "clockFormat", "dateFormat"},
+                "Invalid panel profile keys")
+        for key, (low, high) in ranges.items():
+            require(type(panel[key]) is int and low <= panel[key] <= high, f"Invalid panel {key}")
+        require(type(panel["opacity"]) in (int, float) and 0 < panel["opacity"] <= 1, "Invalid panel opacity")
+        for key in ("clockFormat", "dateFormat"):
+            require(isinstance(panel[key], str) and 0 < len(panel[key]) <= 32 and
+                    all(32 <= ord(c) < 127 for c in panel[key]), f"Invalid panel {key}")
         data = {"appearance": plan["appearance"],
                 "shortcuts": validate(regular_source(root, "linux/shortcuts.json").read_bytes()),
                 "applications": plan["applications"], "roles": plan["roles"],
-                "launchArgv": plan["launch_argv"], "profile": plan["profile"]}
+                "launchArgv": plan["launch_argv"], "profile": plan["profile"], "panel": panel}
         serialized = json.dumps(data, sort_keys=True, ensure_ascii=True)
         revision = hashlib.sha256(serialized.encode())
         folder = root / "linux/quickshell"
@@ -118,5 +132,7 @@ def generate(root, owner, target, kind, plan):
             value[role+"_command"] = plan["applications"][plan["roles"][role]]["command"]
     else:
         style = component(plan["appearance"], "hyprland")
-        value = {**style["style"], **style["colors"]}
+        value = {**style["style"], **style["colors"],
+                 "panelBlurEnabled": all(component(plan["appearance"], name)["style"]["blurEnabled"]
+                                         for name in ("hyprland", "panel", "island"))}
     return ("-- Generated from repository sources; do not edit.\nreturn " + lua(value) + "\n").encode()

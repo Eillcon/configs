@@ -29,6 +29,7 @@ STAGE7 = {".config/hypr/shell.lua", ".config/quickshell/personal/core/Settings.q
           "Button","Card","CoverArt","DesktopText","Divider","Graph","Heading","Icon","IconButton","Input",
           "LayerSurface","ListRow","NotchShape","Pill","Popup","Preview","Progress","Ring","ScrollArea",
           "SettingGroup","SettingRow","Slider","Spectrum","Surface","Tabs","Toggle")}
+STAGE8 = {".config/quickshell/personal/panel/Panel.qml", ".config/quickshell/personal/island/Island.qml"}
 STAGE4 = {".zshrc", ".config/zsh/aliases.zsh", ".config/foot/foot.ini", ".config/starship.toml"}
 
 
@@ -62,7 +63,7 @@ class UnitTests(unittest.TestCase):
 
     def test_selected_targets(self):
         t, deferred = targets.collect(self.root, resolve.resolve(self.root, "vm"))
-        self.assertEqual(set(t), {M,Y,K} | STAGE4 | STAGE5 | STAGE6 | STAGE7)
+        self.assertEqual(set(t), {M,Y,K} | STAGE4 | STAGE5 | STAGE6 | STAGE7 | STAGE8)
         self.assertNotIn("foot", deferred)
         self.assertNotIn("steam", deferred)
 
@@ -70,7 +71,7 @@ class UnitTests(unittest.TestCase):
         p = self.root / "hardware/vm/profile.toml"
         p.write_text(p.read_text().replace('"gamemode"]', '"gamemode", "mise"]'))
         t, _ = targets.collect(self.root, resolve.resolve(self.root, "vm"))
-        self.assertEqual(set(t), {Y,K} | STAGE4 | STAGE5 | STAGE6 | STAGE7)
+        self.assertEqual(set(t), {Y,K} | STAGE4 | STAGE5 | STAGE6 | STAGE7 | STAGE8)
 
     def test_added_module_target_automatically_discovered(self):
         p = self.root / "apps/brave"

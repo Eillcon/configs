@@ -4,17 +4,31 @@ import Quickshell.Io
 import Quickshell.Wayland
 import "core"
 import "components" as UI
+import "panel" as Bar
 
 ShellRoot {
     // Deploy the complete configuration transaction first, then restart on
     // a changed revision. Avoid watching individual files mid-transaction.
     Component.onCompleted: Quickshell.watchFiles = false
+    SystemClock { id: wallClock; precision: SystemClock.Minutes }
+    Variants {
+        id: panels
+        model: Quickshell.screens
+        Bar.Panel {
+            required property var modelData
+            screen: modelData
+            clock: wallClock.date
+            testMode: Quickshell.env("CONFIGS_SHELL_TEST") === "1"
+        }
+    }
     IpcHandler {
         target: "desktop"
         function status(): string {
             return JSON.stringify({theme: Theme.name, profile: Settings.profile,
                 layout: Commands.keys("layout"), terminal: Commands.argv("terminal"),
-                revision: Settings.revision, preview: preview.active,
+                revision: Settings.revision, panelCount: panels.instances.length,
+                panels: panels.instances.map(p => ({screen: p.screen ? p.screen.name : "", height: p.barHeight, visible: p.visible, workspace: p.activeWorkspace})),
+                preview: preview.active,
                 previewReady: preview.active && preview.item !== null})
         }
         function togglePreview(): void { preview.active = !preview.active }

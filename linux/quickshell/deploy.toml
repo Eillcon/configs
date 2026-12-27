@@ -34,5 +34,8 @@
 "shell.qml" = ".config/quickshell/personal/shell.qml"
 "session.sh" = ".config/quickshell/personal/session.sh"
 
+"panel/Panel.qml" = ".config/quickshell/personal/panel/Panel.qml"
+"island/Island.qml" = ".config/quickshell/personal/island/Island.qml"
+
 [generated]
 ".config/quickshell/personal/core/Settings.qml" = "quickshell_settings"

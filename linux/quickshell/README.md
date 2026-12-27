@@ -1,10 +1,10 @@
-# Stage 7: personal shell foundation
+# Personal shell: Stage 7 foundation and Stage 8A resting bar
 
-Only the implemented core singletons, 26 historical components and the lazy
-preview are deployed. The explicit deploy.toml allowlist excludes every
-unimplemented original placeholder (services, panel, island, launcher,
-notifications, settings, lock, capture etc.). No production surfaces or
-reserved shell shortcuts become active. The preview uses the original shared
+The Stage 7 foundation deploys the implemented core singletons, 26 historical
+components and lazy preview. Stage 8A additionally deploys the resting panel
+and island only. The explicit deploy.toml allowlist excludes unimplemented
+services, launcher, notifications, settings, lock, capture, etc. No reserved
+shortcut becomes active. The preview uses the original shared
 appearance and demonstration controls; it is not yet a theme picker,
 system control centre, or recreation of the earlier Impasto desktop.
 
@@ -64,3 +64,34 @@ https://manpages.debian.org/unstable/quickshell/qs.1.en.html ,
 https://wiki.hypr.land/configuring/core/autostart/ .
 
 Quickshell reported it was built against Qt 6.12.0 but running with Qt 6.12.1 on the VM. This package ABI warning is distinct from the reproducible stale-revision failure; check installed Quickshell/Qt package versions and use a full supported repository upgrade when a matching build is available. Do not downgrade libraries or silently ignore the warning.
+
+## Stage 8A — resting grouped bar
+
+The saved Impasto settings in Eillcon/old_configs at ec33d2d were the reference:
+24 px high, 3 px side margin, grouped capsules, attached island, HH:mm and
+date, workspace dots, tray on the left. The recovered source specifies a
+240 px resting island, 6 px notch fillets, 0.60 bar opacity and 8 px spacing.
+`panel.json` is the validated source for these baseline values; Chezmoi generates
+the panel object and includes it in the revision. Theme-specific panel/island
+style and color overrides can change opacity, radius and font; no new visual
+variant (including Impasto refraction) claimed. Ordinary compositor blur is
+opted out if either component or compositor disables it.
+
+Each screen has one height-bounded top layer; the clock is centred on the
+screen, not relative to the side groups. Workspace IDs derive from the current
+native shortcuts. The left group exposes real workspace state and system tray
+icons, with tray overflow hidden on narrow screens (no overflow menu yet).
+The right group displays the real default PipeWire sink and toggles mute.
+No polling subprocess, fake notification count, network status or activity
+data. Notification, split/layout, network, Bluetooth, animated media/timer
+activities, full island expansion and refraction are **not** implemented in
+this first slice. Do not call this the completed Impasto layout.
+
+Actual test uses a temporary config with a hidden, non-reserving bar and no
+tray registration; it checks construction and revision only. Real visual and
+interaction gate: apply/verify in the VM, inspect the top panel, switch numbered
+workspaces via keyboard and mouse, confirm clock centre and no overlap,
+verify sound/mute and real tray items if available, switch themes and inspect
+`qs ipc -c personal call desktop status`. Confirm the 24 px reservation with
+a tiled window. Check `qs log -c personal` for errors. Multi-screen/hotplug
+and real performance still require hardware tests.

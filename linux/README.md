@@ -196,3 +196,11 @@ for lifecycle, testing, and limitations. Stage 8 surfaces are explicitly
 excluded. The rejected native acrylic refraction trial remains reverted;
 the original appearance reference will be revisited separately once the
 actual applicable surface is implemented.
+
+## Stage 8A: resting panel and island
+
+See [Quickshell README](quickshell/README.md). This is the first slice of Stage
+8, based on the recovered saved Impasto layout: grouped rest bar, centered
+attached clock/date island, workspace strip, actual tray and default audio
+sink. The remaining status modules and expanded island are deferred, not
+represented by placeholder icons. No new packages or global shortcuts.

@@ -13,13 +13,14 @@ Canvas {
     onPaint: {
         const ctx = getContext("2d")
         ctx.clearRect(0, 0, width, height)
-        if (samples.length < 2) return
+        if (samples.length < 2 || width <= 2 || height <= 2) return
         ctx.strokeStyle = stroke
         ctx.lineWidth = 2
+        const inset = ctx.lineWidth / 2
         ctx.beginPath()
         samples.forEach((value, i) => {
-            const x = i * width / (samples.length - 1)
-            const y = height - (Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0) * height
+            const x = inset + i * (width - 2 * inset) / (samples.length - 1)
+            const y = height - inset - (Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0) * (height - 2 * inset)
             if (i === 0) ctx.moveTo(x, y)
             else ctx.lineTo(x, y)
         })

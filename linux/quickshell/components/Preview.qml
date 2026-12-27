@@ -42,7 +42,9 @@ Surface {
                             ListRow {
                                 required property string modelData
                                 visible: text.toLowerCase().includes(filter.text.toLowerCase())
-                                text: Commands.keys(modelData).join(", ") + "    " + Commands.argv(modelData).join(" ")
+                                shortcutText: Commands.keys(modelData).join(", ")
+                                detailText: Commands.argv(modelData).join(" ")
+                                text: shortcutText + " " + detailText
                                 onClicked: details.open()
                                 Popup {
                                     id: details
@@ -55,17 +57,38 @@ Surface {
             }
             Q.Column {
                 visible: tabs.currentIndex === 1
+                width: body.width
                 spacing: Style.gap
-                NotchShape { width: body.width; Icon { anchors.centerIn: parent; text: Icons.play } }
-                Flow {
-                    width: body.width
-                    spacing: Style.padding
+                NotchShape { width: parent.width; Icon { anchors.centerIn: parent; text: Icons.play } }
+                Row {
+                    width: parent.width
+                    spacing: Math.min(Style.padding, width / 4)
                     Card {
-                        width: 160
+                        id: artwork
+                        width: Math.min(160, (parent.width - parent.spacing) * 0.4)
+                        clip: true
                         CoverArt { anchors.fill: parent; source: root.wallpaper }
                     }
-                    Graph { samples: [0.2, 0.3, level.value, 0.4, 0.7, 0.3] }
-                    Spectrum { levels: [0.3, 0.6, level.value, 0.8, 0.4] }
+                    Card {
+                        width: Math.max(0, parent.width - artwork.width - parent.spacing)
+                        height: artwork.height
+                        clip: true
+                        Q.Column {
+                            anchors.fill: parent
+                            anchors.margins: Math.min(Style.gap, parent.width / 8, parent.height / 8)
+                            spacing: Math.min(Style.gap, height / 4)
+                            Graph {
+                                width: parent.width
+                                height: (parent.height - parent.spacing) * 0.55
+                                samples: [0.2, 0.45, 0.32, 0.78, 0.55, 0.3].map(v => v * level.value)
+                            }
+                            Spectrum {
+                                width: parent.width
+                                height: (parent.height - parent.spacing) * 0.45
+                                levels: [0.3, 0.6, 0.85, 0.7, 0.4, 0.55, 0.35].map(v => v * level.value)
+                            }
+                        }
+                    }
                 }
             }
             Toggle { id: enabledSwitch; text: "Enable slider"; checked: true }

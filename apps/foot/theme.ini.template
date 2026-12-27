@@ -2,6 +2,7 @@
 foreground=$textHex
 background=$backgroundHex
 alpha=$backgroundOpacity
+blur=$footBlur
 cursor=$backgroundHex $accentHex
 selection-foreground=$accentTextHex
 selection-background=$accentHex

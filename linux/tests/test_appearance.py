@@ -59,11 +59,27 @@ class AppearanceTests(unittest.TestCase):
             ini.read_string(t[".config/foot/foot.ini"][1].decode())
             self.assertEqual(ini["colors-dark"]["background"], c["background"][1:])
             self.assertEqual(ini["colors-dark"]["alpha"], str(a["style"]["backgroundOpacity"]))
+            self.assertEqual(ini["colors-dark"]["blur"], "yes")
             self.assertEqual(tomllib.loads(t[".config/yazi/theme.toml"][1].decode())["mgr"]["cwd"]["fg"], c["accent"])
             self.assertEqual(json.loads(t[".config/zed/themes/personal-desktop.json"][1])["themes"][0]["style"]["text.accent"], c["accent"])
             self.assertIn(c["accent"].encode(), t[".config/hypr/appearance.lua"][1])
             for name, data in wallpapers(self.root).items():
                 self.assertEqual(t[f".local/share/wallpapers/{name}.webp"][1], data)
+
+    def test_foot_blur_respects_theme_and_component_overrides(self):
+        path = self.root / "linux/appearance/themes/test-blur.json"
+        original = json.loads((path.parent / "f40.json").read_bytes())
+        for override in (
+            {"style": {"blurEnabled": False}},
+            {"components": {"hyprland": {"style": {"blurEnabled": False}}}},
+            {"components": {"foot": {"style": {"blurEnabled": False}}}},
+            {"components": {"foot": {"style": {"backgroundOpacity": 1.0}}}},
+        ):
+            with self.subTest(override=override):
+                path.write_text(json.dumps(dict(original, **override)))
+                ini = configparser.ConfigParser()
+                ini.read_string(self.targets("test-blur")[".config/foot/foot.ini"][1].decode())
+                self.assertEqual(ini["colors-dark"]["blur"], "no")
 
     def test_component_profiles_and_wallpaper_independence(self):
         path = self.root / "linux/appearance/themes/test-pixel.json"

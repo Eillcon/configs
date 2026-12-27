@@ -31,8 +31,15 @@ def render(root, owner, source, target, kind, content, plan):
         require(owner == "foot" and target == ".config/foot/foot.ini", "Unexpected Foot renderer target")
         from targets import regular_source
         template = regular_source(root, "apps/foot/theme.ini.template").read_text()
-        return (Template(text).substitute(values(plan["appearance"], owner)) + "\n" +
-                Template(template).substitute(values(plan["appearance"], owner))).encode()
+        tokens = values(plan["appearance"], owner)
+        # Since Hyprland 0.56, clients using ext-background-effect-v1 must
+        # request blur. Keep the request governed by both theme overrides.
+        enabled = (tokens["blurEnabled"] and
+                   component(plan["appearance"], "hyprland")["style"]["blurEnabled"] and
+                   tokens["backgroundOpacity"] < 1)
+        tokens["footBlur"] = "yes" if enabled else "no"
+        return (Template(text).substitute(tokens) + "\n" +
+                Template(template).substitute(tokens)).encode()
     if kind in ("yazi_theme", "zed_theme"):
         expected = {"yazi_theme": ("yazi", ".config/yazi/theme.toml"),
                     "zed_theme": ("zed", ".config/zed/themes/personal-desktop.json")}

@@ -46,7 +46,7 @@ real home and use:
     qs ipc -c personal call desktop status
     qs ipc -c personal call desktop togglePreview
 
-Check buttons, both tabs, search filter, slider, toggle, popup dismissal,
+Check buttons, both tabs, search filter, slider, toggle, non-interactive shortcut rows,
 Escape, close/reopen and actual readability/size/blur. Review logs if needed:
 
     qs log -c personal

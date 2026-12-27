@@ -185,3 +185,7 @@ Callum supplied screenshots and a 19.7-second recording of actual VM preview int
 ### Stage 7 popup alignment follow-up — 2026-12-27
 
 Callum reported application names still appear on the left on click. Click opens a distinct row popup whose default position was not changed by the previous right-aligned list layout. Explicitly anchor that popup below the clicked row's right edge, bound its width, and right-align its content. No global popup or application behavior changes. Local 98 tests: 94 passed, four runtime skips; see audit/stage7-popup-align.log. VM popup positioning remains to verify.
+
+### Stage 7 remove redundant shortcut popup — 2026-12-27
+
+Callum clarified he does not want the clicked application-name popup at all. Removed the preview's redundant popup and made the shortcut reference rows non-interactive, retaining right-aligned commands and filtering. Retain the reusable Popup component for other future uses; no changes to application launch bindings. Local suite 98 tests: 94 passed, four runtime skips; see audit/stage7-no-shortcut-popup.log. Actual VM verification pending.

@@ -12,7 +12,7 @@ ShellRoot {
     // a changed revision. Avoid watching individual files mid-transaction.
     Component.onCompleted: Quickshell.watchFiles = false
     SystemClock { id: wallClock; precision: SystemClock.Minutes }
-    Notices.Service { id: notices }
+    Notices.Service { id: notificationService }
     Variants {
         id: panels
         model: Quickshell.screens
@@ -20,7 +20,7 @@ ShellRoot {
             required property var modelData
             screen: modelData
             clock: wallClock.date
-            notices: notices
+            notices: notificationService
             testMode: Quickshell.env("CONFIGS_SHELL_TEST") === "1"
         }
     }

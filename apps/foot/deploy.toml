@@ -1,0 +1,5 @@
+[files]
+"foot.ini" = ".config/foot/foot.ini"
+
+[render]
+"foot.ini" = "foot_base"

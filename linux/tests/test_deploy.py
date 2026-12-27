@@ -17,6 +17,7 @@ import resolve
 M = ".config/mise/config.toml"
 Y = ".config/yazi/yazi.toml"
 K = ".config/yazi/keymap.toml"
+STAGE4 = {".zshrc", ".config/zsh/aliases.zsh", ".config/foot/foot.ini", ".config/starship.toml"}
 
 
 def simulated_runner(home, selected, action, executable):
@@ -49,15 +50,15 @@ class UnitTests(unittest.TestCase):
 
     def test_selected_targets(self):
         t, deferred = targets.collect(self.root, resolve.resolve(self.root, "vm"))
-        self.assertEqual(set(t), {M,Y,K})
-        self.assertIn("foot", deferred)
+        self.assertEqual(set(t), {M,Y,K} | STAGE4)
+        self.assertNotIn("foot", deferred)
         self.assertNotIn("steam", deferred)
 
     def test_excluded_app_targets(self):
         p = self.root / "hardware/vm/profile.toml"
         p.write_text(p.read_text().replace('"gamemode"]', '"gamemode", "mise"]'))
         t, _ = targets.collect(self.root, resolve.resolve(self.root, "vm"))
-        self.assertEqual(set(t), {Y,K})
+        self.assertEqual(set(t), {Y,K} | STAGE4)
 
     def test_added_module_target_automatically_discovered(self):
         p = self.root / "apps/brave"

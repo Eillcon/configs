@@ -76,3 +76,16 @@ User screenshot shows successful mkinitcpio unified kernel image generation and 
 ### Stage 3 VM boot test report — 2026-12-27
 
 After instructions to one-shot boot both CachyOS and CachyOS LTS, Callum reported "working". This is user-reported boot success; exact uname output and persistent default confirmation were not provided. The original Arch recovery entry was retained by the verified UKI generation. Next set the primary CachyOS entry as persistent default only if BOTH one-shot boot tests completed successfully; verify the running release and bootctl default after reboot. No laptop/physical GPU boot or fresh end-to-end system service/deployment acceptance is claimed.
+
+### Stage 3 VM default acceptance — 2026-12-27
+
+After one-shot tests and the instruction to set the main CachyOS entry as persistent default then reboot/verify, Callum responded "Yes". Accept user confirmation of the VM boot gate; exact post-reboot uname output is not independently supplied. Physical machine, services and end-to-end installer gates remain open.
+
+## Stage 4 — terminal and application workflow checkpoint
+
+- Migrated seven selected targets: Zsh startup + aliases under linux/components/zsh, Foot base config and original Starship prompt in apps, plus existing Mise and Yazi files. Original Style JSON supplies exact historical Foot font (JetBrainsMono Nerd Font Mono, size 10) and padding 10x10; no Stage 6 palette applied. No copied desktop assets. Impasto prompt retains its existing header and upstream GPL-3.0 license and attribution in apps/starship.
+- Added explicit bounded module render mappings. Shell editor/terminal and activation flags derive from resolved roles/selection; no duplicate generated repository source or activation of unselected apps. Selected modules without implemented configs remain deferred. App config paths validated, TOML and Zsh syntax checked before Chezmoi writes.
+- A25 partially addressed: pi now invokes pacman -Syu rather than -S; Yazi temporary cwd file uses Zsh always cleanup; local .zshrc.local unmanaged. GUI launcher/desktop environment variables remain Stage 5+, no login-shell switch automatic.
+- Stage 2 sandbox behavior retained. New --home flag explicitly permits VM's real unprivileged account home only, with standard XDG paths; previous overwrite guards, backups, recoverable apply and exact inventory retained. User must run preview then apply. No real home changes in assistant environment. No unrelated configs or system services modified.
+- 77 tests discovered, 75 passed, two skips for real Chezmoi and installed application group. Actual local Zsh startup/syntax and cwd wrapper (Yazi test double) passed. VM check should run all 77 without skips; Foot actual config validation, Starship prompt render, installed tool activation are included. No actual Wayland session yet. See audit/stage4-tests.log.
+- Stage 4 gate: run tests, real-VM-home preview/apply/verify, start Zsh and confirm expected prompt/aliases, editor/terminal env, yazi cwd, optionally set login shell. Do not proceed to Stage 5 until passed. Mise runtimes unspecified; no tool versions invented. Actual visual theme and live GUI deferred.

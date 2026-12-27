@@ -3,6 +3,7 @@ from pathlib import Path, PurePosixPath
 import re
 
 from resolve import read, require, table
+from render import render
 
 # No generated scripts, removals, directories with exact semantics, or secrets.
 PART = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
@@ -62,14 +63,19 @@ def collect(root, plan):
         if not manifest.exists():
             deferred.append(owner)
             continue
-        files = table(read(manifest), {"files"}, owner)["files"]
+        data = table(read(manifest), {"files", "render"}, owner, {"files"})
+        files = data["files"]
+        renders = data.get("render", {})
         require(isinstance(files, dict), f"{owner}: files must be a table")
+        require(isinstance(renders, dict) and set(renders) <= set(files), f"{owner}: invalid renderer mapping")
         for source, target in files.items():
             target_parts(target)
             require(target not in result, f"Duplicate deployment target: {target}")
             p = regular_source(folder, source)
             content = p.read_bytes()
             require(content.strip(), f"Empty deployment source: {p}")
+            if source in renders:
+                content = render(root, owner, source, target, renders[source], content, plan)
             result[target] = (owner, content)
     paths = sorted(result)
     for target in paths:

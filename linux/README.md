@@ -84,3 +84,19 @@ The user's VM has systemd-boot, /boot-mounted ESP, a working Arch type #2 UKI, a
 Only use on the snapshotted VM. Checks existing /boot ESP, Secure Boot disabled, current command-line file and stock UKI, selected installed kernels, actual kernel image files, supported preset structure and conservative free space. The existing root parameters are reused from /etc/kernel/cmdline, not guessed. Each new preset has a backup; existing default_image is commented and two separately named default_uki targets are configured. Existing split images are not deleted. Each mkinitcpio run is followed by PE sections/bootctl inspection and final entry-list verification. Existing Arch UKI hash is checked. New-target failure removes the failed build and restores its preset; prior successful new entry and backup retained. Do not edit concurrently. No bootloader installation, persistent default setting, signing or actual reboot is performed.
 
 The tool is intentionally scoped to the observed VM layout. A different ESP mount, Secure Boot enabled, absent images, custom presets or unexpected layout stops operation for review. Test one-shot boot of each new entry before changing default; retain Arch recovery. References: https://wiki.archlinux.org/title/UKI ; https://man.archlinux.org/man/mkinitcpio.8 ; https://man.archlinux.org/man/bootctl.1 . Local tests are transformation/failure mocks only; actual UKI generation and boot remain unverified until the user runs them in the VM.
+
+## Stage 4: terminal workflow
+
+The Stage 4 targets are now the selected Zsh rc and aliases, Foot base config, Starship prompt, Mise config, and Yazi settings/keymap. The source remains module-local. The only generated files are assembled in the temporary Chezmoi source: Zsh role flags come from the resolved selection; Foot font and padding come from the historical shared appearance style (colours still deferred to Stage 6). Real-home deployment is an explicit VM-only gate; no login shell changes, compositor startup, services or live reload. The existing Arch recovery boot entry remains.
+
+```sh
+./linux/check.sh --require-chezmoi
+./linux/sync.sh --home --dry-run
+./linux/sync.sh --home --apply
+./linux/sync.sh --home --verify
+zsh
+```
+
+Use this on the verified VM only. If existing differing targets are refused, inspect the preview and opt into replacement only after review (`--replace-existing` with apply; original bytes backed up privately). An interrupted apply can be recovered with `./linux/sync.sh --home --recover`. Normal user, account home, standard XDG paths, no symlinks/hardlinks. Existing edited/inactive files are not silently removed. `~/.zshrc.local` remains unmanaged. Only after confirming the shell works, optionally change login shell with `chsh -s /usr/bin/zsh`.
+
+The Zsh aliases retain the historical intent except pi now performs a full package upgrade with installation, avoiding partial upgrades; Yazi's cwd temporary file is cleaned with a Zsh always block. Mise is activated only when selected; no development runtimes selected, so none installed. The Starship prompt is the retained historical Impasto-derived configuration, with its original attribution and GPL-3.0 text in apps/starship. Foot config check can run without a Wayland session; actual window rendering and desktop application launch are later-stage tests. References: https://man.archlinux.org/man/extra/foot/foot.1.en and https://github.com/andreumassanet/impasto .

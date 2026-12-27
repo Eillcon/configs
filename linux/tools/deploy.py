@@ -1,4 +1,4 @@
-"""Stage 2 sandbox-only Chezmoi deployment; no packages, services or reload."""
+"""Chezmoi deployment with explicit Stage 4 real-home VM opt-in."""
 import argparse
 import base64
 from contextlib import contextmanager
@@ -6,6 +6,8 @@ import fcntl
 import hashlib
 import json
 import os
+import pwd
+import tomllib
 from pathlib import Path
 import shutil
 import stat
@@ -32,6 +34,24 @@ def safe_home(value):
     require(home.stat().st_uid == os.getuid() and stat.S_IMODE(home.stat().st_mode) == 0o700,
             "Test home must be owned by you and mode 0700 (mktemp -d)")
     require(os.geteuid() != 0, "Do not run as root")
+    return home
+
+
+
+def safe_live_home():
+    """Stage 4 live test is intentionally limited to the actual unprivileged VM home."""
+    require(os.geteuid() != 0, "Do not run as root")
+    home = Path.home().absolute()
+    account = Path(pwd.getpwuid(os.getuid()).pw_dir)
+    require(home == account and home == home.resolve() and home.is_dir(),
+            "HOME must be the actual nonsymlink account home")
+    require(home.stat().st_uid == os.getuid() and not (stat.S_IMODE(home.stat().st_mode) & 0o022),
+            "Home must be user-owned and not group/world writable")
+    for variable, suffix in (("XDG_CONFIG_HOME", ".config"), ("XDG_DATA_HOME", ".local/share")):
+        value = os.environ.get(variable)
+        require(not value or Path(value) == home / suffix, f"Nonstandard {variable} is not yet supported")
+    result = subprocess.run(["systemd-detect-virt", "--vm"], capture_output=True, text=True)
+    require(result.returncode == 0, "Stage 4 real-home apply is limited to the verified VM")
     return home
 
 
@@ -167,6 +187,16 @@ def run_chezmoi(home, targets, action, executable):
         source = work / "source"
         source.mkdir()
         stage(source, targets)
+        # Validate rendered shell and TOML files before touching destination.
+        for target, (_, content) in targets.items():
+            if target.endswith(".toml"):
+                tomllib.loads(content.decode("utf-8"))
+            if target == ".zshrc" or target.endswith(".zsh"):
+                zsh = shutil.which("zsh")
+                require(zsh, "Zsh required to validate shell config")
+                from targets import source_name
+                subprocess.run([zsh, "-n", str(source / source_name(target))],
+                               check=True, stdin=subprocess.DEVNULL, timeout=15)
         config = work / "chezmoi.json"
         config.write_text("{}\n")
         # Dedicated ephemeral database: no scripts, externals, or run-once state.
@@ -252,7 +282,9 @@ def execute(home, profile, action, replace=False, root=ROOT, runner=run_chezmoi)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--test-home", required=True, help="Existing private disposable directory, not your home")
+    destination = parser.add_mutually_exclusive_group(required=True)
+    destination.add_argument("--test-home", help="Existing private disposable directory, not your home")
+    destination.add_argument("--home", action="store_true", help="Explicit real-home deployment on the verified VM only")
     parser.add_argument("--profile")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--dry-run", action="store_true")
@@ -260,13 +292,17 @@ def main():
     modes.add_argument("--verify", action="store_true")
     modes.add_argument("--recover", action="store_true")
     parser.add_argument("--replace-existing", action="store_true",
-                        help="Allow overwriting differing existing test files after explicit review")
+                        help="Allow overwriting differing existing files after explicit review; backups retained")
     args = parser.parse_args()
     try:
         require(not args.replace_existing or args.apply, "--replace-existing requires --apply")
         require(not args.recover or not args.profile, "--recover does not select a profile")
         action = "apply" if args.apply else "verify" if args.verify else "recover" if args.recover else "diff"
-        execute(safe_home(args.test_home), args.profile, action, args.replace_existing)
+        if args.home:
+            require(args.profile in (None, "vm"), "Real-home stage supports VM profile only")
+            execute(safe_live_home(), "vm" if action != "recover" else None, action, args.replace_existing)
+        else:
+            execute(safe_home(args.test_home), args.profile, action, args.replace_existing)
     except (ValueError, OSError, TypeError, KeyError, subprocess.SubprocessError) as exc:
         print(f"Deployment failed: {exc}", file=sys.stderr)
         return 1

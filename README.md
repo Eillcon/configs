@@ -10,4 +10,4 @@ Goal: reproduce the selected environment on a new computer using a single Linux 
 
 See [AGENTS.md](AGENTS.md) for fixed requirements, [AUDIT.md](AUDIT.md) for the historical audit, and [PROGRESS.md](PROGRESS.md) for the rework checkpoint. Previous implementation: https://github.com/Eillcon/old_configs.
 
-Status: Stage 2 sandbox and Stage 3 package installation verified on user Arch VM. Stage 3 UKI boot configuration implemented; actual boot unverified.
+Status: Stages 2 and 3 VM package/boot checks accepted by user. Stage 4 shell/application configuration implemented; VM runtime gate pending.

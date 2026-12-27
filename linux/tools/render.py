@@ -8,6 +8,10 @@ import shlex
 from string import Template
 
 from resolve import require
+from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from appearance.generate import component, values, resolve_appearance, wallpapers
 
 
 def render(root, owner, source, target, kind, content, plan):
@@ -25,15 +29,15 @@ def render(root, owner, source, target, kind, content, plan):
         return ("\n".join(prefix) + "\n" + text).encode()
     if kind == "foot_base":
         require(owner == "foot" and target == ".config/foot/foot.ini", "Unexpected Foot renderer target")
-        style = json.loads((root / "linux/appearance/style.json").read_text())
-        font = style["fontMono"]
-        size = style["terminalFontSize"]
-        padding = style["padding"]
-        require(isinstance(font, str) and font and all(c.isalnum() or c in " -_" for c in font),
-                "Unsafe terminal font")
-        require(type(size) is int and 6 <= size <= 72, "Invalid terminal font size")
-        require(type(padding) is int and 0 <= padding <= 100, "Invalid terminal padding")
-        return Template(text).substitute(fontMono=font, terminalFontSize=size, padding=padding).encode()
+        from targets import regular_source
+        template = regular_source(root, "apps/foot/theme.ini.template").read_text()
+        return (Template(text).substitute(values(plan["appearance"], owner)) + "\n" +
+                Template(template).substitute(values(plan["appearance"], owner))).encode()
+    if kind in ("yazi_theme", "zed_theme"):
+        expected = {"yazi_theme": ("yazi", ".config/yazi/theme.toml"),
+                    "zed_theme": ("zed", ".config/zed/themes/personal-desktop.json")}
+        require(expected[kind] == (owner, target), "Unexpected application theme target")
+        return Template(text).substitute(values(plan["appearance"], owner)).encode()
     raise ValueError(f"Unknown renderer: {kind} in {source}")
 
 
@@ -58,7 +62,10 @@ def lua(value):
 def generate(root, owner, target, kind, plan):
     from targets import regular_source
     from shortcuts import validate
-    import re
+    if kind == "active_appearance":
+        require(owner == "appearance" and target == ".config/personal-desktop/appearance/active.json",
+                "Unexpected active appearance target")
+        return (json.dumps(plan["appearance"], indent=2, sort_keys=True) + "\n").encode()
     allowed = {f"hypr_{n}": f".config/hypr/{n}.lua" for n in ("monitors","appearance","programs","shortcuts")}
     allowed["hypr_registry"] = ".config/personal-desktop/shortcuts.json"
     require(owner == plan["system"]["compositor"] == "hyprland" and allowed.get(kind) == target,
@@ -76,16 +83,6 @@ def generate(root, owner, target, kind, plan):
         for role in ("terminal", "editor"):
             value[role+"_command"] = plan["applications"][plan["roles"][role]]["command"]
     else:
-        value = json.loads(regular_source(root, "linux/appearance/style.json").read_bytes())
-        colors = json.loads(regular_source(root, "linux/appearance/themes/f40.json").read_bytes())["colors"]
-        for key in ("accent", "border"):
-            require(isinstance(colors[key], str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", colors[key]), "Invalid compositor colour")
-        for key, bounds in {"gapInner":(0,100), "gapOuter":(0,100), "borderWidth":(0,20), "radius":(0,100), "blurSize":(1,100), "blurPasses":(1,10), "animationMs":(0,5000), "cursorSize":(1,128)}.items():
-            require(type(value[key]) is int and bounds[0] <= value[key] <= bounds[1], f"Invalid style: {key}")
-        for key in ("windowOpacity", "inactiveWindowOpacity"):
-            require(type(value[key]) in (int,float) and 0 <= value[key] <= 1, f"Invalid style: {key}")
-        for key in ("shadowEnabled","blurEnabled"):
-            require(type(value[key]) is bool, f"Invalid style: {key}")
-        require(isinstance(value["cursorTheme"], str) and value["cursorTheme"].strip(), "Invalid cursor theme")
-        value = dict(value, **colors)
+        style = component(plan["appearance"], "hyprland")
+        value = {**style["style"], **style["colors"]}
     return ("-- Generated from repository sources; do not edit.\nreturn " + lua(value) + "\n").encode()

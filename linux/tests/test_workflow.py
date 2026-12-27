@@ -44,7 +44,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("font=JetBrainsMono Nerd Font Mono:size=10", content)
         self.assertIn("pad=10x10", content)
         self.assertNotIn("${", content)
-        self.assertNotIn("[colors", content)
+        self.assertIn("[colors-dark]", content)
 
     def test_selected_role_environment(self):
         content = plan_targets()[".zshrc"][1].decode()

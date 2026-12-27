@@ -189,6 +189,11 @@ def run_chezmoi(home, targets, action, executable):
         stage(source, targets)
         # Validate rendered shell and TOML files before touching destination.
         for target, (_, content) in targets.items():
+            if target.endswith(".json"):
+                json.loads(content)
+            if target.endswith(".sh"):
+                from targets import source_name
+                subprocess.run(["bash", "-n", str(source / source_name(target))], check=True, timeout=15)
             if target.endswith(".toml"):
                 tomllib.loads(content.decode("utf-8"))
             if target == ".zshrc" or target.endswith(".zsh"):
@@ -197,12 +202,24 @@ def run_chezmoi(home, targets, action, executable):
                 from targets import source_name
                 subprocess.run([zsh, "-n", str(source / source_name(target))],
                                check=True, stdin=subprocess.DEVNULL, timeout=15)
+        if ".config/foot/foot.ini" in targets:
+            foot = shutil.which("foot")
+            require(foot, "Foot required for terminal configuration verification")
+            from targets import source_name
+            subprocess.run([foot, "--check-config", "--config", str(source / source_name(".config/foot/foot.ini"))],
+                           check=True, stdin=subprocess.DEVNULL, timeout=15)
         if ".config/hypr/hyprland.lua" in targets:
             hyprland = shutil.which("Hyprland")
             require(hyprland, "Hyprland required for compositor config verification")
             from targets import source_name
+            # Isolate verification from an already-running session's IPC sockets.
+            runtime = work / "runtime"
+            runtime.mkdir(mode=0o700)
+            verify_env = dict(os.environ, XDG_RUNTIME_DIR=str(runtime))
+            for variable in ("HYPRLAND_INSTANCE_SIGNATURE", "WAYLAND_DISPLAY", "DISPLAY"):
+                verify_env.pop(variable, None)
             subprocess.run([hyprland, "--config", str(source / source_name(".config/hypr/hyprland.lua")),
-                            "--verify-config"], check=True, stdin=subprocess.DEVNULL, timeout=30)
+                            "--verify-config"], check=True, env=verify_env, stdin=subprocess.DEVNULL, timeout=30)
         config = work / "chezmoi.json"
         config.write_text("{}\n")
         # Dedicated ephemeral database: no scripts, externals, or run-once state.
@@ -233,7 +250,7 @@ def run_chezmoi(home, targets, action, executable):
                         f"Deployed bytes differ: {target}")
 
 
-def execute(home, profile, action, replace=False, root=ROOT, runner=run_chezmoi):
+def execute(home, profile, action, replace=False, root=ROOT, runner=run_chezmoi, *, theme=None, palette=None, wallpaper=None, live=False):
     executable = shutil.which("chezmoi")
     require(action == "recover" or executable is not None or runner is not run_chezmoi,
             "Chezmoi is required; no deployment performed")
@@ -253,10 +270,13 @@ def execute(home, profile, action, replace=False, root=ROOT, runner=run_chezmoi)
         selected = profile or (saved or {}).get("profile")
         require(selected, "Select --profile vm, laptop or desktop")
         plan = resolve(root, selected)
-        targets, deferred = collect(root, plan)
+        theme_id = theme or (saved or {}).get("theme", "f40")
+        palette_mode = palette or (saved or {}).get("palette", "fixed")
+        wallpaper_id = (saved or {}).get("wallpaper") if wallpaper is None else (None if wallpaper == "default" else wallpaper)
+        targets, deferred = collect(root, plan, theme_id, palette_mode, wallpaper_id)
         for target in sorted(targets):
             safe_target(home, target)
-        print(f"Profile: {selected}; selected targets: {len(targets)}; not yet deployed: {', '.join(deferred)}",
+        print(f"Profile: {selected}; theme: {theme_id}/{palette_mode}; selected targets: {len(targets)}; not yet deployed: {', '.join(deferred)}",
               file=sys.stderr)
         if action != "apply":
             runner(home, targets, action, executable)
@@ -268,7 +288,7 @@ def execute(home, profile, action, replace=False, root=ROOT, runner=run_chezmoi)
             runner(home, targets, "apply", executable)
             hashes = dict((saved or {}).get("hashes", {}))
             hashes.update({target: digest(content) for target, (_, content) in targets.items()})
-            atomic_json(saved_file, {"profile": selected, "hashes": hashes})
+            atomic_json(saved_file, {"profile": selected, "theme": theme_id, "palette": palette_mode, "wallpaper": wallpaper_id, "hashes": hashes})
             # Retain pre-apply bytes after successful changes; unchanged repeats need no backup.
             changed = any(original is None or base64.b64decode(original["data"]) != targets[target][1]
                           for target, original in before["files"].items())
@@ -279,11 +299,26 @@ def execute(home, profile, action, replace=False, root=ROOT, runner=run_chezmoi)
         except BaseException:
             rollback(home, directory, before)
             raise
+        # Live refresh is deliberately after the committed file transaction.
+        # A failed reload reports an error without claiming file rollback.
+        if live and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and os.environ.get("WAYLAND_DISPLAY"):
+            refresh_live(home)
     if action == "apply":
         with lock(directory):
             work()
     else:
         work()
+
+
+def refresh_live(home):
+    try:
+        subprocess.run(["hyprctl", "reload"], check=True, timeout=15)
+        result = subprocess.run(["hyprctl", "configerrors"], check=True, capture_output=True, text=True, timeout=15)
+        require(not result.stdout.strip(), f"Hyprland reports config errors: {result.stdout}")
+        subprocess.run(["bash", str(home / ".config/personal-desktop/appearance/wallpaper.sh")],
+                       check=True, stdin=subprocess.DEVNULL, timeout=100)
+    except (ValueError, OSError, subprocess.SubprocessError) as exc:
+        raise ValueError(f"Files committed; live refresh failed (retry sync or restart session): {exc}") from exc
 
 
 def main():
@@ -292,6 +327,9 @@ def main():
     destination.add_argument("--test-home", help="Existing private disposable directory, not your home")
     destination.add_argument("--home", action="store_true", help="Explicit real-home deployment on the verified VM only")
     parser.add_argument("--profile")
+    parser.add_argument("--theme", help="Theme profile ID; defaults to saved choice")
+    parser.add_argument("--palette", choices=("fixed","wallpaper"))
+    parser.add_argument("--wallpaper", help="Wallpaper ID, or default to use theme's wallpaper")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--dry-run", action="store_true")
     modes.add_argument("--apply", action="store_true")
@@ -302,13 +340,13 @@ def main():
     args = parser.parse_args()
     try:
         require(not args.replace_existing or args.apply, "--replace-existing requires --apply")
-        require(not args.recover or not args.profile, "--recover does not select a profile")
+        require(not args.recover or not any((args.profile,args.theme,args.palette,args.wallpaper)), "--recover does not select appearance or profile")
         action = "apply" if args.apply else "verify" if args.verify else "recover" if args.recover else "diff"
         if args.home:
             require(args.profile in (None, "vm"), "Real-home stage supports VM profile only")
-            execute(safe_live_home(), "vm" if action != "recover" else None, action, args.replace_existing)
+            execute(safe_live_home(), "vm" if action != "recover" else None, action, args.replace_existing, theme=args.theme, palette=args.palette, wallpaper=args.wallpaper, live=True)
         else:
-            execute(safe_home(args.test_home), args.profile, action, args.replace_existing)
+            execute(safe_home(args.test_home), args.profile, action, args.replace_existing, theme=args.theme, palette=args.palette, wallpaper=args.wallpaper)
     except (ValueError, OSError, TypeError, KeyError, subprocess.SubprocessError) as exc:
         print(f"Deployment failed: {exc}", file=sys.stderr)
         return 1

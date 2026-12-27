@@ -1,0 +1,5 @@
+[files]
+"theme.json.template" = ".config/zed/themes/personal-desktop.json"
+
+[render]
+"theme.json.template" = "zed_theme"

@@ -10,6 +10,7 @@
 "windowrules.lua" = ".config/hypr/windowrules.lua"
 "workspaces.lua" = ".config/hypr/workspaces.lua"
 "xdph.conf" = ".config/hypr/xdph.conf"
+"wallpaper.lua" = ".config/hypr/wallpaper.lua"
 
 [generated]
 ".config/hypr/monitors.lua" = "hypr_monitors"

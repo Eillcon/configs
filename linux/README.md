@@ -119,3 +119,56 @@ start-hyprland
 The real Chezmoi runner checks the complete staged Lua configuration with `Hyprland --config <staged hyprland.lua> --verify-config` before touching target files; a nonzero status stops deployment. The upstream 0.57 entry point returns nonzero on config errors (https://github.com/hyprwm/Hyprland/blob/v0.57.0/src/main.cpp), and the Lua manager sets its module search directory from the explicitly selected config path (https://github.com/hyprwm/Hyprland/blob/v0.57.0/src/config/lua/ConfigManager.cpp). Actual executable/version behavior must still be tested in the VM; this host has no Hyprland. The shortcut registry accepts documented common key symbols, F1–F35 and supported mouse codes, rejects missing/unknown native IDs and duplicate global chords; contextual strings are descriptions, not active bindings.
 
 A plain empty desktop without panel or wallpaper is expected. Super+Enter opens Foot; Super+E opens Yazi; Super+1/2/0 selects workspaces; Alt+Q gracefully closes a window; Super+Shift+Tab cycles layout; Super+Shift+E exits. From Foot run `hyprctl configerrors` and `hyprctl monitors`; check no errors and the expected resolution. If unable to open the terminal, switch to a TTY with Ctrl+Alt+F2. Do not enable SDDM, lock screen, wallpaper daemon or Quickshell yet. Native window, layout, monitor, input and application launches require actual session tests; mock dispatcher results are not compositor runtime evidence. See the progress document and retained test log.
+
+## Stage 6: shared appearance
+
+Restores the original F40, ISS and Pantheon wallpapers and fixed palettes,
+with F40/fixed initially selected. The selected theme and palette mode are
+persisted in the existing recoverable Chezmoi state and are independent of
+the machine profile. An optional independent wallpaper choice persists too.
+The profile schema supports shared style overrides and per-component
+visual tokens/variant identifiers (details in [appearance/README.md](appearance/README.md)).
+No Quickshell surface or additional custom process is installed. The
+historical wallpaper daemon starts/reuses only on actual graphical session
+startup or after a successful real-home apply in a live Hyprland session.
+
+From the repository root on the verified VM, in Foot:
+
+```sh
+git pull --ff-only
+./linux/check.sh --require-chezmoi
+./linux/sync.sh --home --apply
+./linux/sync.sh --home --verify
+awww query
+hyprctl configerrors
+```
+
+Then test theme switches:
+
+```sh
+./linux/sync.sh --home --theme iss --apply
+./linux/sync.sh --home --theme pantheon --apply
+./linux/sync.sh --home --theme f40 --palette wallpaper --apply
+./linux/sync.sh --home --theme f40 --palette fixed --apply
+```
+
+A plain sync uses the saved appearance; preview with --dry-run before
+changes if desired. Inspect pure generated data with
+`python3 linux/appearance/generate.py --theme iss`. Independent wallpaper
+example: `./linux/sync.sh --home --wallpaper iss --apply`; reset with
+`--wallpaper default`. No package transactions during theme switching.
+
+The file transaction verifies staged Hyprland and Foot configs, TOML/JSON
+and Bash syntax, writes via Chezmoi, then commits the state; only after that
+does an actual live-home apply reload Hyprland, check configerrors and
+refresh the wallpaper. A failed refresh reports files committed and does
+not pretend to undo session state. Session startup calls the same wallpaper
+script; it serializes daemon startup per Wayland display, checks readiness
+and preserves startup diagnostics under XDG_RUNTIME_DIR. No wallpaper
+daemon is started from preview, verification, disposable-home deployments
+or outside a live session. Actual output/rendering, process reuse, and app
+theme loading still need VM verification. Open new Foot and Yazi windows
+after a switch; in Zed select Personal Desktop manually once. Existing
+Zed settings and unrelated files remain unmanaged. GTK/Qt, full shell
+theming, login/lock styling and the requested pixel/reactor components
+are deferred to their actual implementation stages.

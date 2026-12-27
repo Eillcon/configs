@@ -18,6 +18,9 @@ M = ".config/mise/config.toml"
 Y = ".config/yazi/yazi.toml"
 K = ".config/yazi/keymap.toml"
 STAGE5 = {".config/hypr/" + n for n in ("env.lua", "look.lua", "animations.lua", "layouts.lua", "workspaces.lua", "windowrules.lua", "layerrules.lua", "input.lua", "keybinds.lua", "hyprland.lua", "xdph.conf", "monitors.lua", "appearance.lua", "programs.lua", "shortcuts.lua")} | {".config/personal-desktop/shortcuts.json"}
+STAGE6 = {".config/hypr/wallpaper.lua", ".config/personal-desktop/appearance/active.json",
+          ".config/personal-desktop/appearance/wallpaper.sh", ".config/yazi/theme.toml",
+          ".config/zed/themes/personal-desktop.json"} | {f".local/share/wallpapers/{n}.webp" for n in ("f40","iss","pantheon")}
 STAGE4 = {".zshrc", ".config/zsh/aliases.zsh", ".config/foot/foot.ini", ".config/starship.toml"}
 
 
@@ -51,7 +54,7 @@ class UnitTests(unittest.TestCase):
 
     def test_selected_targets(self):
         t, deferred = targets.collect(self.root, resolve.resolve(self.root, "vm"))
-        self.assertEqual(set(t), {M,Y,K} | STAGE4 | STAGE5)
+        self.assertEqual(set(t), {M,Y,K} | STAGE4 | STAGE5 | STAGE6)
         self.assertNotIn("foot", deferred)
         self.assertNotIn("steam", deferred)
 
@@ -59,7 +62,7 @@ class UnitTests(unittest.TestCase):
         p = self.root / "hardware/vm/profile.toml"
         p.write_text(p.read_text().replace('"gamemode"]', '"gamemode", "mise"]'))
         t, _ = targets.collect(self.root, resolve.resolve(self.root, "vm"))
-        self.assertEqual(set(t), {Y,K} | STAGE4 | STAGE5)
+        self.assertEqual(set(t), {Y,K} | STAGE4 | STAGE5 | STAGE6)
 
     def test_added_module_target_automatically_discovered(self):
         p = self.root / "apps/brave"
@@ -200,7 +203,7 @@ class UnitTests(unittest.TestCase):
             deploy.safe_home(Path.home())
 
 
-@unittest.skipUnless(shutil.which("chezmoi") and shutil.which("Hyprland") and os.geteuid() != 0,
+@unittest.skipUnless(shutil.which("chezmoi") and shutil.which("Hyprland") and shutil.which("foot") and os.geteuid() != 0,
                      "Real Chezmoi, Hyprland and unprivileged user required")
 class ChezmoiIntegration(unittest.TestCase):
     def test_disposable_home_end_to_end(self):

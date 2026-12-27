@@ -1,0 +1,260 @@
+"""Resolve a palette and shared style, without writing to the user's home."""
+import argparse
+import colorsys
+from functools import lru_cache
+import json
+import math
+from pathlib import Path
+import re
+import shutil
+from string import Template
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[2]
+MODES = ("fixed", "wallpaper")
+COLORS = set("background surface surfaceHover border text textMuted accent accentHover accentText red green yellow blue".split())
+HEX = re.compile(r"#[0-9a-fA-F]{6}")
+STYLE = {
+    "fontFamily": str, "fontMono": str, "terminalFontSize": int, "padding": int,
+    "radius": int, "borderWidth": int, "gapInner": int, "gapOuter": int,
+    "backgroundOpacity": float, "windowOpacity": float, "inactiveWindowOpacity": float,
+    "blurEnabled": bool, "blurSize": int, "blurPasses": int, "shadowEnabled": bool,
+    "animationMs": int, "cursorSize": int, "cursorTheme": str, "iconTheme": str,
+}
+
+
+def rgb(color):
+    return tuple(int(color[i:i+2], 16) for i in (1, 3, 5))
+
+
+def hexcolor(channels):
+    return "#" + "".join(f"{round(channel):02x}" for channel in channels)
+
+
+def mix(first, second, portion):
+    return hexcolor(a*(1-portion)+b*portion for a, b in zip(rgb(first), rgb(second)))
+
+
+def luminance(color):
+    def linear(channel):
+        v = channel / 255
+        return v / 12.92 if v <= .04045 else ((v+.055)/1.055)**2.4
+    return sum(x*y for x, y in zip(map(linear, rgb(color)), (.2126, .7152, .0722)))
+
+
+def contrast(first, second):
+    a, b = sorted((luminance(first), luminance(second)))
+    return (b+.05)/(a+.05)
+
+
+def readable(color, background, minimum=4.5):
+    for step in range(21):
+        candidate = mix(color, "#ffffff", step/20)
+        if contrast(candidate, background) >= minimum:
+            return candidate
+    raise ValueError("Cannot produce readable wallpaper palette")
+
+
+RANGES = {"terminalFontSize": (6, 72), "padding": (0, 100), "radius": (0, 100),
+          "borderWidth": (0, 20), "gapInner": (0, 100), "gapOuter": (0, 100),
+          "blurSize": (1, 100), "blurPasses": (1, 10), "animationMs": (0, 5000),
+          "cursorSize": (1, 128)}
+ID = re.compile(r"[a-z][a-z0-9-]{0,63}")
+COMPONENTS = {"hyprland", "foot", "yazi", "zed", "panel", "dock", "island", "launcher",
+              "notifications", "controls", "overview", "lock", "login"}
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def identifier(value):
+    require(isinstance(value, str) and ID.fullmatch(value), f"Invalid appearance ID: {value!r}")
+    return value
+
+
+def regular(root, path):
+    current = root
+    for part in Path(path).parts:
+        require(part not in (".", "..", "/"), "Unsafe appearance path")
+        current = current / part
+        require(not current.is_symlink(), f"Symlink appearance source: {current}")
+    require(current.is_file() and current.stat().st_nlink == 1, f"Invalid appearance source: {current}")
+    return current
+
+
+def unique_pairs(pairs):
+    result = {}
+    for k, v in pairs:
+        require(k not in result, f"Duplicate appearance key: {k}")
+        result[k] = v
+    return result
+
+
+def read_json(root, path):
+    return json.loads(regular(root, path).read_bytes(), object_pairs_hook=unique_pairs)
+
+
+def validate_style(style, partial=False):
+    require(isinstance(style, dict) and set(style) <= set(STYLE)
+            and (partial or set(style) == set(STYLE)), "Invalid style keys")
+    for key, value in style.items():
+        kind = STYLE[key]
+        if kind is float:
+            valid = type(value) in (float, int) and math.isfinite(value) and 0 < value <= 1
+        elif kind is int:
+            low, high = RANGES[key]
+            valid = type(value) is int and low <= value <= high
+        elif kind is str:
+            valid = type(value) is str and bool(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,127}", value))
+        else:
+            valid = type(value) is bool
+        require(valid, f"Invalid style token: {key}")
+    return style
+
+
+def validate_colors(colors, partial=False):
+    require(isinstance(colors, dict) and set(colors) <= COLORS and (partial or set(colors) == COLORS)
+            and all(isinstance(c, str) and HEX.fullmatch(c) for c in colors.values()), "Invalid palette")
+    return {key: value.lower() for key, value in colors.items()}
+
+
+def validate_contrast(colors):
+    for fg, bg in (("text","background"), ("text","surface"), ("text","surfaceHover"),
+                   ("textMuted","surface"), ("accent","surface"), ("accentText","accent"),
+                   ("accentText","accentHover"), ("textMuted","background"), ("accent","background"),
+                   *((key, "background") for key in ("red","green","yellow","blue"))):
+        require(contrast(colors[fg], colors[bg]) >= 4.5, f"Low palette contrast: {fg} on {bg}")
+
+
+def catalog(root, folder, ext):
+    path = root / "linux/appearance" / folder
+    require(path.is_dir() and not path.is_symlink() and not path.parent.is_symlink(), "Invalid appearance catalog")
+    return {identifier(p.stem): regular(root, p.relative_to(root)) for p in sorted(path.glob("*" + ext))}
+
+
+@lru_cache(maxsize=12)
+def decode_image(data):
+    require(len(data) <= 20 * 1024 * 1024 and data[:4] == b"RIFF" and data[8:12] == b"WEBP",
+            "Invalid or oversized WebP wallpaper")
+    magick = shutil.which("magick")
+    require(magick, "ImageMagick (magick) required for wallpaper validation")
+    subprocess.run([magick, "-regard-warnings", "-limit", "memory", "128MiB", "-limit", "map", "256MiB",
+                    "-limit", "disk", "512MiB", "webp:-", "-resize", "1x1!", "null:"],
+                   input=data, capture_output=True, check=True, timeout=20)
+
+
+def wallpapers(root):
+    result = {}
+    for name, path in catalog(root, "wallpapers", ".webp").items():
+        require(path.stat().st_size <= 20 * 1024 * 1024, "Oversized wallpaper")
+        data = path.read_bytes()
+        decode_image(data)
+        result[name] = data
+    return result
+
+
+def wallpaper_colors(data, base):
+    magick = shutil.which("magick")
+    if not magick:
+        raise ValueError("Wallpaper palette generation requires ImageMagick (magick)")
+    result = subprocess.run(
+        [magick, "webp:-", "-thumbnail", "64x64!", "-alpha", "off",
+         "-colorspace", "sRGB", "-colors", "12", "-depth", "8",
+         "-format", "%c", "histogram:info:-"],
+        input=data, capture_output=True, check=True, timeout=20,
+    )
+    samples = [(int(n), color.lower()) for n, color in
+               re.findall(r"^\s*(\d+):.*?\s(#[0-9a-fA-F]{6})(?=\s)", result.stdout.decode(), re.M)]
+    if not samples:
+        raise ValueError("No colours extracted from wallpaper")
+    # Prefer visible saturated colours; weight against rare individual pixels.
+    def score(sample):
+        count, color = sample
+        _, saturation, value = colorsys.rgb_to_hsv(*(c/255 for c in rgb(color)))
+        return (count**.45) * (.2 + saturation) * (.25 + value)
+    dominant = max(samples, key=lambda sample: sample[0])[1]
+    accent = max(samples, key=score)[1]
+    background = mix("#101014", dominant, .12)
+    surface = mix(background, dominant, .16)
+    surface_hover = mix(surface, "#ffffff", .08)
+    accent = readable(accent, surface_hover)
+    accent_text = max(("#101014", "#ffffff"), key=lambda c: contrast(c, accent))
+    return {**base, "background": background, "surface": surface,
+            "surfaceHover": surface_hover, "border": mix(surface, "#ffffff", .20),
+            "text": readable("#e6e6e6", surface_hover), "textMuted": readable("#a0a0a0", surface_hover),
+            "accent": accent, "accentHover": mix(accent, "#ffffff", .15),
+            "accentText": accent_text}
+
+
+def resolve_appearance(root, theme="f40", mode="fixed", wallpaper=None, assets=None):
+    identifier(theme)
+    require(mode in MODES, "Unknown palette mode")
+    themes = catalog(root, "themes", ".json")
+    require(theme in themes, f"Unknown theme: {theme}")
+    palette = read_json(root, themes[theme].relative_to(root))
+    require(isinstance(palette, dict) and {"name", "colors"} <= set(palette)
+            and set(palette) <= {"name","colors","style","wallpaper","components"}, "Invalid theme profile")
+    require(isinstance(palette["name"], str) and 0 < len(palette["name"]) <= 128
+            and all(ord(c) >= 32 for c in palette["name"]), "Invalid theme name")
+    style = validate_style(read_json(root, "linux/appearance/style.json"))
+    style = {**style, **validate_style(palette.get("style", {}), partial=True)}
+    colors = validate_colors(palette["colors"])
+    assets = wallpapers(root) if assets is None else assets
+    wallpaper_id = identifier(wallpaper if wallpaper is not None else palette.get("wallpaper", theme))
+    require(wallpaper_id in assets, f"Unknown wallpaper: {wallpaper_id}")
+    if mode == "wallpaper":
+        colors = wallpaper_colors(assets[wallpaper_id], colors)
+    validate_contrast(colors)
+    components = palette.get("components", {})
+    require(isinstance(components, dict) and set(components) <= COMPONENTS, "Unknown appearance component")
+    resolved = {}
+    for name, profile in components.items():
+        require(isinstance(profile, dict) and set(profile) <= {"variant","style","colors"}, "Invalid component profile")
+        variant = identifier(profile.get("variant", "default"))
+        require(name not in {"hyprland", "foot", "yazi", "zed"} or variant == "default",
+                f"Unsupported adapter variant: {name}")
+        component_style = {**style, **validate_style(profile.get("style", {}), partial=True)}
+        component_colors = {**colors, **validate_colors(profile.get("colors", {}), partial=True)}
+        validate_contrast(component_colors)
+        resolved[name] = {"variant": variant, "style": component_style, "colors": component_colors}
+    return {"version": 1, "theme": theme, "name": palette["name"], "paletteMode": mode,
+            "wallpaper": f".local/share/wallpapers/{wallpaper_id}.webp",
+            "wallpaperId": wallpaper_id, "style": style, "colors": colors, "components": resolved}
+
+
+def component(appearance, owner):
+    return appearance["components"].get(owner, {"variant": "default", "style": appearance["style"],
+                                                "colors": appearance["colors"]})
+
+
+def values(appearance, owner):
+    selected = component(appearance, owner)
+    style, colors = selected["style"], selected["colors"]
+    values = {**style, **colors}
+    values.update({f"{k}Hex": v[1:] for k, v in colors.items()})
+    ansi = [colors["background"], colors["red"], colors["green"], colors["yellow"],
+            colors["blue"], mix(colors["red"], colors["blue"], .5),
+            colors["accent"], colors["text"]]
+    bright = [colors["textMuted"]] + [mix(c, "#ffffff", .20) for c in ansi[1:7]] + ["#ffffff"]
+    for i, (regular, intense) in enumerate(zip(ansi, bright)):
+        values[f"regular{i}"] = regular[1:]
+        values[f"bright{i}"] = intense[1:]
+    return values
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--theme", default="f40")
+    parser.add_argument("--palette", choices=MODES, default="fixed")
+    parser.add_argument("--wallpaper")
+    args = parser.parse_args()
+    try:
+        print(json.dumps(resolve_appearance(ROOT, args.theme, args.palette, args.wallpaper), indent=2))
+    except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        parser.exit(1, f"Appearance error: {exc}\n")
+
+
+if __name__ == "__main__":
+    main()

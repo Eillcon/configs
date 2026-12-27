@@ -3,7 +3,7 @@ from pathlib import Path, PurePosixPath
 import re
 
 from resolve import read, require, table
-from render import render, generate
+from render import render, generate, resolve_appearance, wallpapers
 
 # No generated scripts, removals, directories with exact semantics, or secrets.
 PART = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
@@ -49,7 +49,9 @@ def regular_source(folder, value):
     return current
 
 
-def collect(root, plan):
+def collect(root, plan, theme="f40", palette="fixed", wallpaper=None):
+    assets = wallpapers(root)
+    plan = {**plan, "appearance": resolve_appearance(root, theme, palette, wallpaper, assets)}
     result = {}
     deferred = []
     modules = []
@@ -59,6 +61,7 @@ def collect(root, plan):
         require(len(folders) == 1, f"Ambiguous module owner: {owner}")
         modules.append((owner, folders[0]))
     modules.append((plan["system"]["compositor"], root / "linux" / plan["system"]["compositor"]))
+    modules.append(("appearance", root / "linux/appearance"))
     for owner, folder in modules:
         require(not folder.is_symlink() and not folder.parent.is_symlink(), "Symlink module directory")
         manifest = folder / "deploy.toml"
@@ -88,6 +91,11 @@ def collect(root, plan):
             content = generate(root, owner, target, kind, plan)
             require(content.strip(), f"Empty generated target: {target}")
             result[target] = (owner, content)
+    for name, content in assets.items():
+        target = f".local/share/wallpapers/{name}.webp"
+        target_parts(target)
+        require(target not in result, f"Duplicate deployment target: {target}")
+        result[target] = ("appearance", content)
     paths = sorted(result)
     for target in paths:
         require(not any(target.startswith(other + "/") for other in paths if other != target),

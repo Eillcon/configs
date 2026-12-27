@@ -1,0 +1,5 @@
+[files]
+"wallpaper.sh" = ".config/personal-desktop/appearance/wallpaper.sh"
+
+[generated]
+".config/personal-desktop/appearance/active.json" = "active_appearance"

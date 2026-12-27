@@ -1,0 +1,18 @@
+{
+  "name": "Pantheon",
+  "colors": {
+    "background": "#141414",
+    "surface": "#242424",
+    "surfaceHover": "#343434",
+    "border": "#474747",
+    "text": "#e8e8e8",
+    "textMuted": "#929292",
+    "accent": "#c4c4c4",
+    "accentHover": "#c9c9c9",
+    "accentText": "#141414",
+    "red": "#e18484",
+    "green": "#9dbb9b",
+    "yellow": "#d9bc80",
+    "blue": "#9bb7ce"
+  }
+}

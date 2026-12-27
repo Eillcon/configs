@@ -1,3 +1,7 @@
 [files]
 "yazi.toml" = ".config/yazi/yazi.toml"
 "keymap.toml" = ".config/yazi/keymap.toml"
+"theme.toml.template" = ".config/yazi/theme.toml"
+
+[render]
+"theme.toml.template" = "yazi_theme"

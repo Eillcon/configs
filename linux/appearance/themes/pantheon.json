@@ -1,5 +1,6 @@
 {
   "name": "Pantheon",
+  "preset": "minimal",
   "colors": {
     "background": "#141414",
     "surface": "#242424",

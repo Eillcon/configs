@@ -1,5 +1,6 @@
 {
   "name": "ISS",
+  "preset": "minimal",
   "colors": {
     "background": "#121820",
     "surface": "#202a35",

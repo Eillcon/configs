@@ -37,6 +37,38 @@ class AppearanceTests(unittest.TestCase):
     def apply(self, action="apply", **options):
         deploy.execute(self.home, "vm", action, root=self.root, runner=simulated_runner, **options)
 
+    def test_preset_inheritance_and_reset(self):
+        folder = self.root / "linux/appearance"
+        theme_path = folder / "themes/f40.json"
+        original = json.loads(theme_path.read_text())
+        baseline = resolve_appearance(self.root)
+        theme_path.write_text(json.dumps(dict(original, preset="minimal")))
+        self.assertEqual(resolve_appearance(self.root), baseline)
+        preset_path = folder / "presets/custom.json"
+        preset_path.write_text(json.dumps({"name": "Custom", "style": {"gapInner": 8, "windowRadius": 9},
+            "components": {"foot": {"style": {"terminalFontSize": 14, "padding": 12}}}}))
+        theme = dict(original, preset="custom", style={"windowRadius": 5},
+                     components={"foot": {"style": {"padding": 3}}})
+        theme_path.write_text(json.dumps(theme))
+        a = resolve_appearance(self.root)
+        self.assertEqual((a["style"]["gapInner"], a["style"]["windowRadius"]), (8, 5))
+        self.assertEqual(a["components"]["foot"]["style"]["terminalFontSize"], 14)
+        self.assertEqual(a["components"]["foot"]["style"]["padding"], 3)
+        del theme["style"]["windowRadius"]
+        del theme["components"]["foot"]["style"]["padding"]
+        theme_path.write_text(json.dumps(theme))
+        a = resolve_appearance(self.root)
+        self.assertEqual(a["style"]["windowRadius"], 9)
+        self.assertEqual(a["components"]["foot"]["style"]["padding"], 12)
+        for invalid in ("missing", "../custom", None):
+            theme_path.write_text(json.dumps(dict(theme, preset=invalid)))
+            with self.assertRaises(ValueError):
+                resolve_appearance(self.root)
+        theme_path.write_text(json.dumps(theme))
+        preset_path.write_text(json.dumps({"name": "Bad", "style": {"gapInner": -1}}))
+        with self.assertRaises(ValueError):
+            resolve_appearance(self.root)
+
     def test_fixed_and_wallpaper_palettes(self):
         for name in ("f40","iss","pantheon"):
             fixed = resolve_appearance(ROOT, name)

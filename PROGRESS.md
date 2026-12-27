@@ -243,3 +243,7 @@ Callum approved user-created presets and themes derived from them. Preserve a si
 ### Next gate — Stage 8C: appearance preset foundation
 
 Before further visual components, inspect current appearance generator, schema/validation, component profiles and selection persistence. Implement backwards-compatible preset inheritance and independent theme overrides, with regression tests proving unchanged current appearance. Then resume remaining Stage 8 notification capsule and island expansion against the pinned Impasto reference. Full settings GUI follows the functional backend. Stage 8C is planned, not implemented or verified by this entry.
+
+### Stage 8C first slice — preset resolver
+
+Added named style/component presets with default minimal profile, explicit theme references and backwards-compatible implicit minimal fallback. Existing resolved output shape retained; theme/component token merge and validation reuse the current resolver. Added regression tests for inheritance, reset and invalid references. Panel geometry profile, palette/wallpaper inheritance, GUI editing and full migration remain pending. Tests authored but not executed in this session; VM gate required before acceptance. No old repository changes.

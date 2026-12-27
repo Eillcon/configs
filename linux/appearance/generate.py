@@ -188,6 +188,43 @@ def wallpaper_colors(data, base):
             "accentText": accent_text}
 
 
+def validate_components(components):
+    require(isinstance(components, dict) and set(components) <= COMPONENTS, "Unknown appearance component")
+    for name, profile in components.items():
+        require(isinstance(profile, dict) and set(profile) <= {"variant", "style", "colors"}, "Invalid component profile")
+        variant = identifier(profile.get("variant", "default"))
+        require(name not in {"hyprland", "foot", "yazi", "zed"} or variant == "default",
+                f"Unsupported adapter variant: {name}")
+        validate_style(profile.get("style", {}), partial=True)
+        validate_colors(profile.get("colors", {}), partial=True)
+    return components
+
+
+def merge_components(base, overrides):
+    result = {}
+    for name in base.keys() | overrides.keys():
+        a, b = base.get(name, {}), overrides.get(name, {})
+        result[name] = {
+            "variant": b.get("variant", a.get("variant", "default")),
+            "style": {**a.get("style", {}), **b.get("style", {})},
+            "colors": {**a.get("colors", {}), **b.get("colors", {})},
+        }
+    return result
+
+
+def resolve_preset(root, preset_id):
+    identifier(preset_id)
+    presets = catalog(root, "presets", ".json")
+    require(preset_id in presets, f"Unknown preset: {preset_id}")
+    preset = read_json(root, presets[preset_id].relative_to(root))
+    require(isinstance(preset, dict) and set(preset) <= {"name", "style", "components"},
+            "Invalid preset profile")
+    require(isinstance(preset.get("name"), str) and 0 < len(preset["name"]) <= 128
+            and all(ord(c) >= 32 for c in preset["name"]), "Invalid preset name")
+    return (validate_style(preset.get("style", {}), partial=True),
+            validate_components(preset.get("components", {})))
+
+
 def resolve_appearance(root, theme="f40", mode="fixed", wallpaper=None, assets=None):
     identifier(theme)
     require(mode in MODES, "Unknown palette mode")
@@ -195,11 +232,12 @@ def resolve_appearance(root, theme="f40", mode="fixed", wallpaper=None, assets=N
     require(theme in themes, f"Unknown theme: {theme}")
     palette = read_json(root, themes[theme].relative_to(root))
     require(isinstance(palette, dict) and {"name", "colors"} <= set(palette)
-            and set(palette) <= {"name","colors","style","wallpaper","components"}, "Invalid theme profile")
+            and set(palette) <= {"name","colors","style","wallpaper","components","preset"}, "Invalid theme profile")
     require(isinstance(palette["name"], str) and 0 < len(palette["name"]) <= 128
             and all(ord(c) >= 32 for c in palette["name"]), "Invalid theme name")
     style = validate_style(read_json(root, "linux/appearance/style.json"))
-    style = {**style, **validate_style(palette.get("style", {}), partial=True)}
+    preset_style, preset_components = resolve_preset(root, palette.get("preset", "minimal"))
+    style = {**style, **preset_style, **validate_style(palette.get("style", {}), partial=True)}
     colors = validate_colors(palette["colors"])
     assets = wallpapers(root) if assets is None else assets
     wallpaper_id = identifier(wallpaper if wallpaper is not None else palette.get("wallpaper", theme))
@@ -207,7 +245,7 @@ def resolve_appearance(root, theme="f40", mode="fixed", wallpaper=None, assets=N
     if mode == "wallpaper":
         colors = wallpaper_colors(assets[wallpaper_id], colors)
     validate_contrast(colors)
-    components = palette.get("components", {})
+    components = merge_components(preset_components, validate_components(palette.get("components", {})))
     require(isinstance(components, dict) and set(components) <= COMPONENTS, "Unknown appearance component")
     resolved = {}
     for name, profile in components.items():

@@ -1,5 +1,6 @@
 {
   "name": "F40",
+  "preset": "minimal",
   "colors": {
     "background": "#171714",
     "surface": "#25241f",

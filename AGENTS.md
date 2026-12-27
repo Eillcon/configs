@@ -16,3 +16,5 @@ This is Callum's general personal configuration repository. The repository is th
 
 ## Working method
 Record decisions and progress in the repository. Verify requirements against actual behaviour before declaring completion. Test installation on a clean supported system. Do not claim unperformed tests. Do not repeatedly ask for already established requirements. Prefer concrete actions and report blockers.
+
+- Appearance presets are reusable named profiles; themes inherit a preset and override individual tokens. Preserve a single validated resolver and transactional deployment. Future GUI edits source profiles, not generated files; reset removes the override. No automatic Git push from GUI.

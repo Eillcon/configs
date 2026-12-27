@@ -8,10 +8,13 @@ import Quickshell.Networking
 import Quickshell.Bluetooth
 import "../core"
 import "../island" as UI
+import "../notifications" as Notices
 
 PanelWindow {
     id: panel
     required property date clock
+    required property var notices
+    readonly property bool showingNotices: notices.output === panel.screen && (notices.historyOpen || notices.current !== null)
     required property bool testMode
     readonly property var profile: Settings.componentStyle("panel")
     readonly property var tokens: profile.style
@@ -191,13 +194,36 @@ PanelWindow {
     }
 
     Rectangle {
-        id: connectivity
+        id: bell
         x: island.x + island.width + panel.gap
         y: Settings.panel.sideTopInset
         height: panel.sideHeight
+        width: Math.min(panel.sideRoom, bellText.implicitWidth + 22)
+        radius: panel.capsuleRadius
+        color: panel.ground
+        Text {
+            id: bellText
+            anchors.centerIn: parent
+            text: (panel.notices.dnd ? "󰂛" : "󰂚") + " " + panel.notices.history.length
+            font.family: panel.tokens.fontMono
+            font.pixelSize: Settings.panel.dateFontPixels
+            color: panel.colors.text
+        }
+        MouseArea { anchors.fill: parent; onClicked: panel.notices.toggleHistory(panel.screen) }
+    }
+    Notices.Popup {
+        screen: panel.screen
+        service: panel.notices
+        shown: panel.showingNotices && !panel.testMode
+    }
+    Rectangle {
+        id: connectivity
+        x: bell.x + bell.width + panel.gap
+        y: Settings.panel.sideTopInset
+        height: panel.sideHeight
         readonly property int groupPad: panel.connectivityEntries.length > 1 ? 4 : 0
-        readonly property real chipLimit: Math.max(0, (panel.sideRoom - 2 * groupPad) / Math.max(1, panel.connectivityEntries.length))
-        width: Math.min(panel.sideRoom, statusRow.implicitWidth + 2 * groupPad)
+        readonly property real chipLimit: Math.max(0, (panel.sideRoom - bell.width - panel.gap - 2 * groupPad) / Math.max(1, panel.connectivityEntries.length))
+        width: Math.min(Math.max(0, panel.sideRoom - bell.width - panel.gap), statusRow.implicitWidth + 2 * groupPad)
         visible: width > 0 && chipLimit >= 12
         color: panel.ground
         radius: panel.capsuleRadius

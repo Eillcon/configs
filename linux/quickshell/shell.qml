@@ -5,12 +5,14 @@ import Quickshell.Wayland
 import "core"
 import "components" as UI
 import "panel" as Bar
+import "notifications" as Notices
 
 ShellRoot {
     // Deploy the complete configuration transaction first, then restart on
     // a changed revision. Avoid watching individual files mid-transaction.
     Component.onCompleted: Quickshell.watchFiles = false
     SystemClock { id: wallClock; precision: SystemClock.Minutes }
+    Notices.Service { id: notices }
     Variants {
         id: panels
         model: Quickshell.screens
@@ -18,6 +20,7 @@ ShellRoot {
             required property var modelData
             screen: modelData
             clock: wallClock.date
+            notices: notices
             testMode: Quickshell.env("CONFIGS_SHELL_TEST") === "1"
         }
     }

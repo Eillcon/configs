@@ -37,5 +37,8 @@
 "panel/Panel.qml" = ".config/quickshell/personal/panel/Panel.qml"
 "island/Island.qml" = ".config/quickshell/personal/island/Island.qml"
 
+"notifications/Service.qml" = ".config/quickshell/personal/notifications/Service.qml"
+"notifications/Popup.qml" = ".config/quickshell/personal/notifications/Popup.qml"
+
 [generated]
 ".config/quickshell/personal/core/Settings.qml" = "quickshell_settings"

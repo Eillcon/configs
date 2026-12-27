@@ -251,3 +251,7 @@ Added named style/component presets with default minimal profile, explicit theme
 ### Stage 8C second slice
 
 Owner confirmed previous VM gate completed. Added inherited palette, wallpaper and panel geometry with theme overrides and existing independent wallpaper selection. Panel validation moved into shared resolver; generated Settings consumes resolved panel. Existing panel.json remains baseline. New regression test authored; execution and VM appearance confirmation pending. GUI and remaining component-specific geometry still deferred.
+
+### Stage 8D initial notification prototype
+
+Referenced pinned Impasto NotificationService, NotificationsModule and NotificationLayer. Added session-only bounded notification history, DND, dismissal, action buttons, timeout, centered bounded popup and separate bell capsule before connectivity. Test mode does not register notification server. This is not full Impasto parity: no persistent history, images, animated island morph, per-app rules or multi-output focus selection yet. QML runtime and layout tests not executed; VM gate pending. Do not mark stage complete.

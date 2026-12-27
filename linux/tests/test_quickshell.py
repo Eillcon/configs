@@ -197,7 +197,9 @@ class LiveShellTests(unittest.TestCase):
                     self.assertGreater(g["leftWidth"], 0)
                     self.assertAlmostEqual(g["islandX"] + g["islandWidth"] / 2, g["width"] / 2, delta=1)
                     self.assertAlmostEqual(g["islandX"] - (g["leftX"] + g["leftWidth"]), 8, delta=1)
-                    self.assertAlmostEqual(g["rightX"] - (g["islandX"] + g["islandWidth"]), 8, delta=1)
+                    self.assertGreater(g["bellWidth"], 0)
+                    self.assertAlmostEqual(g["bellX"] - (g["islandX"] + g["islandWidth"]), 8, delta=1)
+                    self.assertAlmostEqual(g["rightX"] - (g["bellX"] + g["bellWidth"]), 8, delta=1)
                     self.assertEqual((g["sideY"], g["sideHeight"]), (3, 21))
                 if shutil.which("nmcli"):
                     devices = subprocess.run(["nmcli", "-t", "-f", "TYPE,STATE", "device", "status"],

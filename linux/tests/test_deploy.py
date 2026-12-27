@@ -29,7 +29,9 @@ STAGE7 = {".config/hypr/shell.lua", ".config/quickshell/personal/core/Settings.q
           "Button","Card","CoverArt","DesktopText","Divider","Graph","Heading","Icon","IconButton","Input",
           "LayerSurface","ListRow","NotchShape","Pill","Popup","Preview","Progress","Ring","ScrollArea",
           "SettingGroup","SettingRow","Slider","Spectrum","Surface","Tabs","Toggle")}
-STAGE8 = {".config/quickshell/personal/panel/Panel.qml", ".config/quickshell/personal/island/Island.qml"}
+STAGE8 = {".config/quickshell/personal/panel/Panel.qml", ".config/quickshell/personal/island/Island.qml",
+          ".config/quickshell/personal/notifications/Popup.qml",
+          ".config/quickshell/personal/notifications/Service.qml"}
 STAGE4 = {".zshrc", ".config/zsh/aliases.zsh", ".config/foot/foot.ini", ".config/starship.toml"}
 
 

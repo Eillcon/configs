@@ -255,3 +255,5 @@ Owner confirmed previous VM gate completed. Added inherited palette, wallpaper a
 ### Stage 8D initial notification prototype
 
 Referenced pinned Impasto NotificationService, NotificationsModule and NotificationLayer. Added session-only bounded notification history, DND, dismissal, action buttons, timeout, centered bounded popup and separate bell capsule before connectivity. Test mode does not register notification server. This is not full Impasto parity: no persistent history, images, animated island morph, per-app rules or multi-output focus selection yet. QML runtime and layout tests not executed; VM gate pending. Do not mark stage complete.
+
+Stage 8D VM gate: owner reported 102 tests, four failures (three stale inventory assertions and one obsolete island-to-connectivity gap assertion). Updated exact inventory and exposed measured bell geometry; live test now checks both 8 px gaps. Retest pending; notification delivery not yet verified.

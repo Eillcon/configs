@@ -30,7 +30,7 @@ PanelWindow {
     readonly property var geometryStatus: ({
         width: layoutWidth, islandX: island.x, islandWidth: island.width,
         leftX: leftZone.x, leftWidth: leftZone.width, rightX: connectivity.x,
-        rightWidth: connectivity.width, sideY: leftZone.y, sideHeight: workspaceStrip.height
+        rightWidth: connectivity.width, bellX: bell.x, bellWidth: bell.width, sideY: leftZone.y, sideHeight: workspaceStrip.height
     })
     readonly property color ground: Qt.alpha(colors.background, custom ? tokens.backgroundOpacity : Settings.panel.opacity)
     readonly property real capsuleRadius: custom ? Math.min(sideHeight / 2, tokens.radius) : sideHeight / 2

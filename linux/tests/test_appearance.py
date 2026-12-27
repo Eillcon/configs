@@ -76,7 +76,7 @@ class AppearanceTests(unittest.TestCase):
             {"components": {"foot": {"style": {"backgroundOpacity": 1.0}}}},
         ):
             with self.subTest(override=override):
-                path.write_text(json.dumps(dict(original, **override)))
+                path.write_text(json.dumps(dict(original, wallpaper="f40", **override)))
                 ini = configparser.ConfigParser()
                 ini.read_string(self.targets("test-blur")[".config/foot/foot.ini"][1].decode())
                 self.assertEqual(ini["colors-dark"]["blur"], "no")

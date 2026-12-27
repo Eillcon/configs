@@ -6,11 +6,7 @@ Profile: vm; theme: iss/fixed; selected targets: 31; not yet deployed: brave
 Previous file contents and selection state restored.
 ok
 test_fixed_and_wallpaper_palettes (test_appearance.AppearanceTests.test_fixed_and_wallpaper_palettes) ... ok
-test_foot_blur_respects_theme_and_component_overrides (test_appearance.AppearanceTests.test_foot_blur_respects_theme_and_component_overrides) ... 
-  test_foot_blur_respects_theme_and_component_overrides (test_appearance.AppearanceTests.test_foot_blur_respects_theme_and_component_overrides) (override={'style': {'blurEnabled': False}}) ... ERROR
-  test_foot_blur_respects_theme_and_component_overrides (test_appearance.AppearanceTests.test_foot_blur_respects_theme_and_component_overrides) (override={'components': {'hyprland': {'style': {'blurEnabled': False}}}}) ... ERROR
-  test_foot_blur_respects_theme_and_component_overrides (test_appearance.AppearanceTests.test_foot_blur_respects_theme_and_component_overrides) (override={'components': {'foot': {'style': {'blurEnabled': False}}}}) ... ERROR
-  test_foot_blur_respects_theme_and_component_overrides (test_appearance.AppearanceTests.test_foot_blur_respects_theme_and_component_overrides) (override={'components': {'foot': {'style': {'backgroundOpacity': 1.0}}}}) ... ERROR
+test_foot_blur_respects_theme_and_component_overrides (test_appearance.AppearanceTests.test_foot_blur_respects_theme_and_component_overrides) ... ok
 test_inactive_adapters_not_deployed (test_appearance.AppearanceTests.test_inactive_adapters_not_deployed) ... ok
 test_invalid_profiles_and_images (test_appearance.AppearanceTests.test_invalid_profiles_and_images) ... ok
 test_live_refresh_success_and_post_commit_failure (test_appearance.AppearanceTests.test_live_refresh_success_and_post_commit_failure) ... ok
@@ -124,86 +120,10 @@ test_real_home_guard_rejects_not_vm (test_workflow.WorkflowTests.test_real_home_
 test_safe_package_install_alias (test_workflow.WorkflowTests.test_safe_package_install_alias) ... ok
 test_selected_role_environment (test_workflow.WorkflowTests.test_selected_role_environment) ... ok
 
-======================================================================
-ERROR: test_foot_blur_respects_theme_and_component_overrides (test_appearance.AppearanceTests.test_foot_blur_respects_theme_and_component_overrides) (override={'style': {'blurEnabled': False}})
 ----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/workspace/scratch/dcba89317d1d/rework/linux/tests/test_appearance.py", line 81, in test_foot_blur_respects_theme_and_component_overrides
-    ini.read_string(self.targets("test-blur")[".config/foot/foot.ini"][1].decode())
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/workspace/scratch/dcba89317d1d/rework/linux/tests/test_appearance.py", line 35, in targets
-    return collect(self.root, resolve(self.root, "vm"), theme, palette, wallpaper)[0]
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/workspace/scratch/dcba89317d1d/rework/linux/tools/targets.py", line 54, in collect
-    plan = {**plan, "appearance": resolve_appearance(root, theme, palette, wallpaper, assets)}
-                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/workspace/scratch/dcba89317d1d/rework/linux/appearance/generate.py", line 206, in resolve_appearance
-    require(wallpaper_id in assets, f"Unknown wallpaper: {wallpaper_id}")
-  File "/workspace/scratch/dcba89317d1d/rework/linux/appearance/generate.py", line 69, in require
-    raise ValueError(message)
-ValueError: Unknown wallpaper: test-blur
+Ran 93 tests in 3.846s
 
-======================================================================
-ERROR: test_foot_blur_respects_theme_and_component_overrides (test_appearance.AppearanceTests.test_foot_blur_respects_theme_and_component_overrides) (override={'components': {'hyprland': {'style': {'blurEnabled': False}}}})
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/workspace/scratch/dcba89317d1d/rework/linux/tests/test_appearance.py", line 81, in test_foot_blur_respects_theme_and_component_overrides
-    ini.read_string(self.targets("test-blur")[".config/foot/foot.ini"][1].decode())
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/workspace/scratch/dcba89317d1d/rework/linux/tests/test_appearance.py", line 35, in targets
-    return collect(self.root, resolve(self.root, "vm"), theme, palette, wallpaper)[0]
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/workspace/scratch/dcba89317d1d/rework/linux/tools/targets.py", line 54, in collect
-    plan = {**plan, "appearance": resolve_appearance(root, theme, palette, wallpaper, assets)}
-                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/workspace/scratch/dcba89317d1d/rework/linux/appearance/generate.py", line 206, in resolve_appearance
-    require(wallpaper_id in assets, f"Unknown wallpaper: {wallpaper_id}")
-  File "/workspace/scratch/dcba89317d1d/rework/linux/appearance/generate.py", line 69, in require
-    raise ValueError(message)
-ValueError: Unknown wallpaper: test-blur
-
-======================================================================
-ERROR: test_foot_blur_respects_theme_and_component_overrides (test_appearance.AppearanceTests.test_foot_blur_respects_theme_and_component_overrides) (override={'components': {'foot': {'style': {'blurEnabled': False}}}})
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/workspace/scratch/dcba89317d1d/rework/linux/tests/test_appearance.py", line 81, in test_foot_blur_respects_theme_and_component_overrides
-    ini.read_string(self.targets("test-blur")[".config/foot/foot.ini"][1].decode())
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/workspace/scratch/dcba89317d1d/rework/linux/tests/test_appearance.py", line 35, in targets
-    return collect(self.root, resolve(self.root, "vm"), theme, palette, wallpaper)[0]
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/workspace/scratch/dcba89317d1d/rework/linux/tools/targets.py", line 54, in collect
-    plan = {**plan, "appearance": resolve_appearance(root, theme, palette, wallpaper, assets)}
-                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/workspace/scratch/dcba89317d1d/rework/linux/appearance/generate.py", line 206, in resolve_appearance
-    require(wallpaper_id in assets, f"Unknown wallpaper: {wallpaper_id}")
-  File "/workspace/scratch/dcba89317d1d/rework/linux/appearance/generate.py", line 69, in require
-    raise ValueError(message)
-ValueError: Unknown wallpaper: test-blur
-
-======================================================================
-ERROR: test_foot_blur_respects_theme_and_component_overrides (test_appearance.AppearanceTests.test_foot_blur_respects_theme_and_component_overrides) (override={'components': {'foot': {'style': {'backgroundOpacity': 1.0}}}})
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/workspace/scratch/dcba89317d1d/rework/linux/tests/test_appearance.py", line 81, in test_foot_blur_respects_theme_and_component_overrides
-    ini.read_string(self.targets("test-blur")[".config/foot/foot.ini"][1].decode())
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/workspace/scratch/dcba89317d1d/rework/linux/tests/test_appearance.py", line 35, in targets
-    return collect(self.root, resolve(self.root, "vm"), theme, palette, wallpaper)[0]
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/workspace/scratch/dcba89317d1d/rework/linux/tools/targets.py", line 54, in collect
-    plan = {**plan, "appearance": resolve_appearance(root, theme, palette, wallpaper, assets)}
-                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/workspace/scratch/dcba89317d1d/rework/linux/appearance/generate.py", line 206, in resolve_appearance
-    require(wallpaper_id in assets, f"Unknown wallpaper: {wallpaper_id}")
-  File "/workspace/scratch/dcba89317d1d/rework/linux/appearance/generate.py", line 69, in require
-    raise ValueError(message)
-ValueError: Unknown wallpaper: test-blur
-
-----------------------------------------------------------------------
-Ran 93 tests in 4.314s
-
-FAILED (errors=4, skipped=3)
+OK (skipped=3)
 ESP free: 1024 MiB; original Arch UKI retained
 linux-cachyos: /boot/EFI/Linux/configs-linux-cachyos.efi (create)
 ESP free: 1024 MiB; original Arch UKI retained

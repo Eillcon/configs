@@ -27,7 +27,7 @@ ShellRoot {
             return JSON.stringify({theme: Theme.name, profile: Settings.profile,
                 layout: Commands.keys("layout"), terminal: Commands.argv("terminal"),
                 revision: Settings.revision, panelCount: panels.instances.length,
-                panels: panels.instances.map(p => ({screen: p.screen ? p.screen.name : "", height: p.barHeight, visible: p.visible, workspace: p.activeWorkspace, geometry: p.geometryStatus})),
+                panels: panels.instances.map(p => ({screen: p.screen ? p.screen.name : "", height: p.barHeight, visible: p.visible, workspace: p.activeWorkspace, geometry: p.geometryStatus, connectivity: p.connectivityIds, networkKind: p.networkKind})),
                 preview: preview.active,
                 previewReady: preview.active && preview.item !== null})
         }

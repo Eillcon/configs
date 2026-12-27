@@ -4,6 +4,8 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Services.SystemTray
 import Quickshell.Services.Pipewire
+import Quickshell.Networking
+import Quickshell.Bluetooth
 import "../core"
 import "../island" as UI
 
@@ -24,16 +26,46 @@ PanelWindow {
     // Expose measured item geometry rather than a declaration of intended placement.
     readonly property var geometryStatus: ({
         width: layoutWidth, islandX: island.x, islandWidth: island.width,
-        leftX: leftZone.x, leftWidth: leftZone.width, rightX: sound.x,
-        rightWidth: sound.width, sideY: leftZone.y, sideHeight: workspaceStrip.height
+        leftX: leftZone.x, leftWidth: leftZone.width, rightX: connectivity.x,
+        rightWidth: connectivity.width, sideY: leftZone.y, sideHeight: workspaceStrip.height
     })
     readonly property color ground: Qt.alpha(colors.background, custom ? tokens.backgroundOpacity : Settings.panel.opacity)
     readonly property real capsuleRadius: custom ? Math.min(sideHeight / 2, tokens.radius) : sideHeight / 2
     readonly property var monitor: screen ? Hyprland.monitorFor(screen) : null
     readonly property int activeWorkspace: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : 0
     readonly property var workspaceIds: Object.keys(Settings.shortcuts.native).filter(k => /^workspace_[0-9]+$/.test(k)).map(k => Number(k.split("_")[1])).sort((a,b) => a-b)
-    readonly property var audio: Pipewire.defaultAudioSink ? Pipewire.defaultAudioSink.audio : null
-    readonly property bool audioAvailable: audio !== null && Number.isFinite(audio.volume)
+    readonly property var sink: Pipewire.defaultAudioSink
+    readonly property var audio: sink && sink.ready ? sink.audio : null
+    readonly property bool audioAvailable: !!audio && Number.isFinite(audio.volume)
+    readonly property int volume: audioAvailable ? Math.round(audio.volume * 100) : 0
+
+    // Native Quickshell APIs provide event-driven state; no nmcli polling.
+    readonly property var networkDevices: Networking.devices.values
+    readonly property var wired: networkDevices.find(d => d.type === DeviceType.Wired && d.connected) ?? null
+    readonly property var wifi: networkDevices.find(d => d.type === DeviceType.Wifi && d.connected) ?? null
+    readonly property var wifiNetwork: wifi ? wifi.networks.values.find(n => n.connected) ?? null : null
+    readonly property string networkKind: Networking.backend === NetworkBackendType.None ? "unavailable" : wired ? "wired" : wifi ? "wifi" : "disconnected"
+    readonly property string networkLabel: Networking.backend === NetworkBackendType.None ? "Unavailable"
+        : wired ? "Wired" : wifi ? (wifiNetwork ? wifiNetwork.name : "Wi-Fi")
+        : !Networking.wifiEnabled && networkDevices.some(d => d.type === DeviceType.Wifi) ? "Off" : "Not connected"
+    readonly property string networkGlyph: wired ? "󰈁" : wifi ? "󰤨"
+        : !Networking.wifiEnabled ? "󰤮" : "󰤯"
+    readonly property var adapter: Bluetooth.defaultAdapter
+    readonly property var connectedDevices: adapter ? adapter.devices.values.filter(d => d.connected) : []
+    readonly property string bluetoothLabel: !adapter ? "" : !adapter.enabled ? "Off"
+        : connectedDevices.length === 0 ? "No devices"
+        : connectedDevices.length === 1 ? connectedDevices[0].deviceName || "1 device" : connectedDevices.length + " devices"
+    readonly property string bluetoothGlyph: !adapter || !adapter.enabled ? "󰂲"
+        : connectedDevices.length > 0 ? "󰂱" : "󰂯"
+    // Saved Impasto barRight: notifications | network, bluetooth, volume.
+    // No notification service ownership until its actual display is implemented.
+    readonly property var connectivityEntries: [
+        {id: "network", glyph: networkGlyph, label: networkLabel, dim: !wired && !wifi},
+        ...(adapter ? [{id: "bluetooth", glyph: bluetoothGlyph, label: bluetoothLabel, dim: !adapter.enabled}] : []),
+        ...(audioAvailable ? [{id: "volume", glyph: audio.muted ? "󰝟" : volume === 0 ? "󰕿" : volume < 50 ? "󰖀" : "󰕾",
+            label: audio.muted ? "Muted" : volume + "%", dim: audio.muted}] : [])
+    ]
+    readonly property var connectivityIds: connectivityEntries.map(item => item.id)
 
     anchors { top: true; left: true; right: true }
     implicitHeight: barHeight
@@ -159,27 +191,64 @@ PanelWindow {
     }
 
     Rectangle {
-        id: sound
+        id: connectivity
         x: island.x + island.width + panel.gap
         y: Settings.panel.sideTopInset
         height: panel.sideHeight
-        width: Math.min(panel.sideRoom, soundLabel.implicitWidth + 16)
-        visible: panel.audioAvailable && width > 0
+        readonly property int groupPad: panel.connectivityEntries.length > 1 ? 4 : 0
+        readonly property real chipLimit: Math.max(0, (panel.sideRoom - 2 * groupPad) / Math.max(1, panel.connectivityEntries.length))
+        width: Math.min(panel.sideRoom, statusRow.implicitWidth + 2 * groupPad)
+        visible: width > 0 && chipLimit >= 12
         color: panel.ground
         radius: panel.capsuleRadius
-        Text {
-            id: soundLabel
+        clip: true
+        Row {
+            id: statusRow
             anchors.centerIn: parent
-            width: Math.max(0, Math.min(implicitWidth, sound.width - 8))
-            elide: Text.ElideRight
-            text: panel.audioAvailable ? (panel.audio.muted ? "Muted" : "Vol " + Math.round(panel.audio.volume * 100) + "%") : ""
-            font.family: panel.tokens.fontFamily
-            font.pixelSize: Settings.panel.dateFontPixels
-            color: panel.colors.text
-        }
-        MouseArea {
-            anchors.fill: parent
-            onClicked: if (panel.audioAvailable) panel.audio.muted = !panel.audio.muted
+            spacing: 0
+            Repeater {
+                model: panel.connectivityEntries
+                Item {
+                    id: chip
+                    required property var modelData
+                    readonly property int pad: panel.connectivityEntries.length > 1 ? 8 : 11
+                    readonly property real fitPad: Math.min(pad, Math.max(0, (connectivity.chipLimit - mark.implicitWidth) / 2))
+                    readonly property real figureWidth: Math.max(0, Math.min(figure.implicitWidth,
+                        connectivity.chipLimit - 2 * fitPad - mark.implicitWidth - 5))
+                    width: Math.min(connectivity.chipLimit, 2 * fitPad + mark.implicitWidth +
+                        (figureWidth > 0 ? 5 + figureWidth : 0))
+                    height: panel.sideHeight
+                    Accessible.name: modelData.id + ": " + modelData.label
+                    Accessible.role: modelData.id === "volume" ? Accessible.Button : Accessible.StaticText
+                    Text {
+                        id: mark
+                        x: chip.fitPad
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: chip.modelData.glyph
+                        font.family: panel.tokens.fontMono
+                        font.pixelSize: Math.round(panel.barHeight * 0.44)
+                        color: chip.modelData.dim ? panel.colors.textMuted : panel.colors.text
+                    }
+                    Text {
+                        id: figure
+                        x: mark.x + mark.implicitWidth + 5
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: chip.figureWidth > 0
+                        width: chip.figureWidth
+                        elide: Text.ElideRight
+                        text: chip.modelData.label
+                        font.family: panel.tokens.fontFamily
+                        font.pixelSize: Settings.panel.dateFontPixels
+                        font.weight: Font.DemiBold
+                        color: panel.colors.text
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: chip.modelData.id === "volume"
+                        onClicked: if (panel.audioAvailable) panel.audio.muted = !panel.audio.muted
+                    }
+                }
+            }
         }
     }
 }

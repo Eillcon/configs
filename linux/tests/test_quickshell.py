@@ -189,6 +189,9 @@ class LiveShellTests(unittest.TestCase):
                 self.assertGreater(s["panelCount"], 0)
                 self.assertTrue(all(not p["visible"] and p["height"] == 24 for p in s["panels"]))
                 for p in s["panels"]:
+                    ids = p["connectivity"]
+                    self.assertEqual(ids, [id for id in ("network", "bluetooth", "volume") if id in ids])
+                    self.assertIn("network", ids)
                     g = p["geometry"]
                     self.assertGreater(g["width"], 0)
                     self.assertGreater(g["leftWidth"], 0)
@@ -196,6 +199,16 @@ class LiveShellTests(unittest.TestCase):
                     self.assertAlmostEqual(g["islandX"] - (g["leftX"] + g["leftWidth"]), 8, delta=1)
                     self.assertAlmostEqual(g["rightX"] - (g["islandX"] + g["islandWidth"]), 8, delta=1)
                     self.assertEqual((g["sideY"], g["sideHeight"]), (3, 21))
+                if shutil.which("nmcli"):
+                    devices = subprocess.run(["nmcli", "-t", "-f", "TYPE,STATE", "device", "status"],
+                                             capture_output=True, text=True, timeout=5,
+                                             env=dict(os.environ, LC_ALL="C"))
+                    if devices.returncode == 0:
+                        links = devices.stdout.splitlines()
+                        expected = ("wired" if any(line.startswith("ethernet:connected") for line in links)
+                                    else "wifi" if any(line.startswith("wifi:connected") for line in links) else None)
+                        if expected:
+                            wait_for(lambda x: all(p["networkKind"] == expected for p in x["panels"]))
                 self.assertEqual(s["terminal"], plan["launch_argv"]["terminal"])
                 for _ in range(2):
                     ipc("togglePreview")

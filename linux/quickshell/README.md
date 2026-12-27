@@ -99,3 +99,22 @@ verify sound/mute and real tray items if available, switch themes and inspect
 `qs ipc -c personal call desktop status`. Confirm the 24 px reservation with
 a tiled window. Check `qs log -c personal` for errors. Multi-screen/hotplug
 and real performance still require hardware tests.
+
+## Stage 8B — connectivity capsule
+Saved barRight is notifications, split, network, bluetooth, volume. The split
+separates the notification capsule from the connectivity capsule. The latter
+now includes the original icon-plus-figure chips in the saved order and uses
+the reference 4 px shared capsule pad, 8 px (11 when alone) chip padding, 5 px
+figure spacing and 11 px symbol/figure sizing. NetworkManager, BlueZ and
+PipeWire provide live event-driven state; no subprocess polling or new
+packages. A disconnected network remains visible, Bluetooth is hidden when
+no adapter exists, volume is hidden until the sink is ready. Network and
+Bluetooth are read-only in this slice; volume click retains the existing
+mute action. Labels elide if space is limited. Bluetooth device label shows
+its device name, not an address; if unnamed the count is shown.
+
+The older Impasto NetworkService referenced DeviceType.Ethernet; the documented
+Quickshell 0.3.2 enum is DeviceType.Wired. The live test cross-checks a connected
+link against nmcli when available without changing network state. Notification
+server ownership, history, presentation and expanded island controls remain
+deferred; no placeholder count or silent notification capture.

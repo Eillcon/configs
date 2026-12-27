@@ -1,0 +1,292 @@
+"""Stage 6 real image decoding, theme selection and mocked live refresh."""
+import configparser
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+import unittest
+from unittest.mock import patch
+
+from test_deploy import ROOT, simulated_runner
+from targets import collect
+from resolve import resolve
+import deploy
+from appearance.generate import resolve_appearance, wallpapers, contrast, decode_image, MODES
+
+ACTIVE = ".config/personal-desktop/appearance/active.json"
+
+
+class AppearanceTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name) / "repo"
+        self.home = Path(temp.name) / "home"
+        self.home.mkdir(mode=0o700)
+        for name in ("linux","apps","hardware"):
+            self.root.mkdir(exist_ok=True)
+            shutil.copytree(ROOT / name, self.root / name)
+
+    def targets(self, theme="f40", palette="fixed", wallpaper=None):
+        return collect(self.root, resolve(self.root, "vm"), theme, palette, wallpaper)[0]
+
+    def apply(self, action="apply", **options):
+        deploy.execute(self.home, "vm", action, root=self.root, runner=simulated_runner, **options)
+
+    def test_preset_inheritance_and_reset(self):
+        folder = self.root / "linux/appearance"
+        theme_path = folder / "themes/f40.json"
+        original = json.loads(theme_path.read_text())
+        baseline = resolve_appearance(self.root)
+        theme_path.write_text(json.dumps(dict(original, preset="minimal")))
+        self.assertEqual(resolve_appearance(self.root), baseline)
+        preset_path = folder / "presets/custom.json"
+        preset_path.write_text(json.dumps({"name": "Custom", "style": {"gapInner": 8, "windowRadius": 9},
+            "components": {"foot": {"style": {"terminalFontSize": 14, "padding": 12}}}}))
+        theme = dict(original, preset="custom", style={"windowRadius": 5},
+                     components={"foot": {"style": {"padding": 3}}})
+        theme_path.write_text(json.dumps(theme))
+        a = resolve_appearance(self.root)
+        self.assertEqual((a["style"]["gapInner"], a["style"]["windowRadius"]), (8, 5))
+        self.assertEqual(a["components"]["foot"]["style"]["terminalFontSize"], 14)
+        self.assertEqual(a["components"]["foot"]["style"]["padding"], 3)
+        del theme["style"]["windowRadius"]
+        del theme["components"]["foot"]["style"]["padding"]
+        theme_path.write_text(json.dumps(theme))
+        a = resolve_appearance(self.root)
+        self.assertEqual(a["style"]["windowRadius"], 9)
+        self.assertEqual(a["components"]["foot"]["style"]["padding"], 12)
+        for invalid in ("missing", "../custom", None):
+            theme_path.write_text(json.dumps(dict(theme, preset=invalid)))
+            with self.assertRaises(ValueError):
+                resolve_appearance(self.root)
+        theme_path.write_text(json.dumps(theme))
+        preset_path.write_text(json.dumps({"name": "Bad", "style": {"gapInner": -1}}))
+        with self.assertRaises(ValueError):
+            resolve_appearance(self.root)
+
+    def test_preset_palette_wallpaper_and_panel(self):
+        folder = self.root / "linux/appearance"
+        original = json.loads((folder / "themes/f40.json").read_text())
+        preset = {"name": "Custom", "colors": original["colors"], "wallpaper": "iss",
+                  "panel": {"height": 30, "spacing": 12}}
+        (folder / "presets/custom.json").write_text(json.dumps(preset))
+        path = folder / "themes/custom.json"
+        theme = {"name": "Custom", "preset": "custom", "panel": {"spacing": 9}}
+        path.write_text(json.dumps(theme))
+        a = resolve_appearance(self.root, "custom")
+        self.assertEqual(a["colors"], original["colors"])
+        self.assertEqual(a["wallpaperId"], "iss")
+        self.assertEqual((a["panel"]["height"], a["panel"]["spacing"]), (30, 9))
+        generated = self.targets("custom")[".config/quickshell/personal/core/Settings.qml"][1]
+        self.assertIn(b'"height": 30', generated)
+        self.assertEqual(resolve_appearance(self.root, "custom", wallpaper="f40")["wallpaperId"], "f40")
+        del theme["panel"]["spacing"]
+        path.write_text(json.dumps(theme))
+        self.assertEqual(resolve_appearance(self.root, "custom")["panel"]["spacing"], 12)
+        theme["panel"]["height"] = 0
+        path.write_text(json.dumps(theme))
+        with self.assertRaises(ValueError):
+            resolve_appearance(self.root, "custom")
+
+    def test_fixed_and_wallpaper_palettes(self):
+        for name in ("f40","iss","pantheon"):
+            fixed = resolve_appearance(ROOT, name)
+            for mode in MODES:
+                with self.subTest(theme=name, mode=mode):
+                    a = resolve_appearance(ROOT, name, mode)
+                    self.assertEqual(a, resolve_appearance(ROOT, name, mode))
+                    if mode == "wallpaper":
+                        self.assertNotEqual(a["colors"], fixed["colors"])
+                    c = a["colors"]
+                    self.assertGreaterEqual(contrast(c["text"], c["surfaceHover"]), 4.5)
+                    self.assertGreaterEqual(contrast(c["accentText"], c["accent"]), 4.5)
+
+    def test_actual_adapters_for_each_theme(self):
+        for name in ("f40","iss","pantheon"):
+            t = self.targets(name)
+            a = json.loads(t[ACTIVE][1])
+            c = a["colors"]
+            ini = configparser.ConfigParser()
+            ini.read_string(t[".config/foot/foot.ini"][1].decode())
+            self.assertEqual(ini["colors-dark"]["background"], c["background"][1:])
+            self.assertEqual(ini["colors-dark"]["alpha"], str(a["style"]["backgroundOpacity"]))
+            self.assertEqual(ini["colors-dark"]["blur"], "yes")
+            self.assertEqual(tomllib.loads(t[".config/yazi/theme.toml"][1].decode())["mgr"]["cwd"]["fg"], c["accent"])
+            self.assertEqual(json.loads(t[".config/zed/themes/personal-desktop.json"][1])["themes"][0]["style"]["text.accent"], c["accent"])
+            self.assertIn(c["accent"].encode(), t[".config/hypr/appearance.lua"][1])
+            for name, data in wallpapers(self.root).items():
+                self.assertEqual(t[f".local/share/wallpapers/{name}.webp"][1], data)
+
+    def test_window_geometry_is_independent_of_panel_radius(self):
+        for theme in ("f40", "iss", "pantheon"):
+            with self.subTest(theme=theme):
+                targets = self.targets(theme)
+                appearance = json.loads(targets[ACTIVE][1])
+                style = appearance["style"]
+                self.assertEqual((style["windowRadius"], style["gapInner"], style["gapOuter"]), (5, 3, 5))
+                self.assertEqual(style["radius"], 2)
+                generated = targets[".config/hypr/appearance.lua"][1]
+                for token, value in (("windowRadius", 5), ("gapInner", 3), ("gapOuter", 5)):
+                    self.assertIn(f'["{token}"] = {value}'.encode(), generated)
+        path = self.root / "linux/appearance/themes/test-geometry.json"
+        theme = json.loads((path.parent / "f40.json").read_bytes())
+        theme["components"] = {"hyprland": {"style": {"windowRadius": 0, "gapInner": 6}}}
+        theme["wallpaper"] = "f40"
+        path.write_text(json.dumps(theme))
+        targets = self.targets("test-geometry")
+        self.assertIn(b'["windowRadius"] = 0', targets[".config/hypr/appearance.lua"][1])
+        self.assertIn(b'["gapInner"] = 6', targets[".config/hypr/appearance.lua"][1])
+        self.assertEqual(json.loads(targets[ACTIVE][1])["style"]["windowRadius"], 5)
+
+    def test_foot_blur_respects_theme_and_component_overrides(self):
+        path = self.root / "linux/appearance/themes/test-blur.json"
+        original = json.loads((path.parent / "f40.json").read_bytes())
+        for override in (
+            {"style": {"blurEnabled": False}},
+            {"components": {"hyprland": {"style": {"blurEnabled": False}}}},
+            {"components": {"foot": {"style": {"blurEnabled": False}}}},
+            {"components": {"foot": {"style": {"backgroundOpacity": 1.0}}}},
+        ):
+            with self.subTest(override=override):
+                path.write_text(json.dumps(dict(original, wallpaper="f40", **override)))
+                ini = configparser.ConfigParser()
+                ini.read_string(self.targets("test-blur")[".config/foot/foot.ini"][1].decode())
+                self.assertEqual(ini["colors-dark"]["blur"], "no")
+
+    def test_component_profiles_and_wallpaper_independence(self):
+        path = self.root / "linux/appearance/themes/test-pixel.json"
+        a = json.loads((path.parent / "f40.json").read_bytes())
+        a.update(name="Test pixel", wallpaper="iss", style={"radius":0},
+                 components={"dock":{"variant":"pixel","style":{"padding":4}},
+                             "foot":{"style":{"terminalFontSize":12}}})
+        path.write_text(json.dumps(a))
+        t = self.targets("test-pixel", wallpaper="pantheon")
+        state = json.loads(t[ACTIVE][1])
+        self.assertEqual(state["wallpaperId"], "pantheon")
+        self.assertEqual(state["style"]["radius"], 0)
+        self.assertEqual(state["components"]["dock"]["variant"], "pixel")
+        self.assertIn(b":size=12", t[".config/foot/foot.ini"][1])
+        self.assertIn(b'["radius"] = 0', t[".config/hypr/appearance.lua"][1])
+        before = self.targets()
+        self.assertEqual(t[".config/hypr/keybinds.lua"], before[".config/hypr/keybinds.lua"])
+        self.assertEqual(t[".config/hypr/programs.lua"], before[".config/hypr/programs.lua"])
+
+    def test_theme_selection_persist_preview_verify_and_reset(self):
+        self.apply()
+        active = self.home / ACTIVE
+        baseline = active.read_bytes()
+        self.apply(action="diff", theme="iss")
+        self.assertEqual(active.read_bytes(), baseline)
+        self.apply(theme="iss", palette="wallpaper", wallpaper="pantheon")
+        a = json.loads(active.read_bytes())
+        self.assertEqual((a["theme"], a["paletteMode"], a["wallpaperId"]), ("iss","wallpaper","pantheon"))
+        self.apply(action="verify")
+        self.apply(theme="f40")
+        a = json.loads(active.read_bytes())
+        self.assertEqual((a["theme"],a["paletteMode"],a["wallpaperId"]), ("f40","wallpaper","pantheon"))
+        self.apply(palette="fixed", wallpaper="default")
+        self.assertEqual(active.read_bytes(), baseline)
+        self.apply(action="verify")
+
+    def test_failure_recovers_theme_and_files(self):
+        self.apply()
+        state = self.home / deploy.STATE_DIR / "state.json"
+        before = state.read_bytes()
+        active = self.home / ACTIVE
+        initial = active.read_bytes()
+        def fail(home, targets, action, executable):
+            simulated_runner(home, targets, action, executable)
+            raise RuntimeError("injected failure")
+        with self.assertRaisesRegex(RuntimeError, "injected"):
+            deploy.execute(self.home, "vm", "apply", root=self.root, runner=fail, theme="iss")
+        self.assertEqual(state.read_bytes(), before)
+        self.assertEqual(active.read_bytes(), initial)
+
+    def test_invalid_profiles_and_images(self):
+        for theme, mode, wallpaper in (("../f40","fixed",None),("f40","wrong",None),("f40","fixed","../iss")):
+            with self.subTest(theme=theme, mode=mode), self.assertRaises(ValueError):
+                resolve_appearance(self.root, theme, mode, wallpaper)
+        path = self.root / "linux/appearance/themes/f40.json"
+        orig = json.loads(path.read_text())
+        for change in ({"style":{"gapInner":999}}, {"style":{"windowRadius":-1}}, {"style":{"terminalFontSize":0}}, {"components":{"dock":{"variant":"../x"}}},
+                       {"components":{"foot":{"variant":"pixel"}}}, {"name":3}, {"colors":dict(orig["colors"],text="#171714")}):
+            path.write_text(json.dumps(dict(orig, **change)))
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                resolve_appearance(self.root)
+        path.write_text(json.dumps(orig))
+        with self.assertRaises((ValueError, subprocess.CalledProcessError)):
+            decode_image(b"RIFF\0\0\0\0WEBP")
+
+    def test_inactive_adapters_not_deployed(self):
+        plan = resolve(self.root, "vm")
+        plan["selected"] = [x for x in plan["selected"] if x not in {"yazi","zed","foot"}]
+        t, _ = collect(self.root, plan)
+        for tname in (".config/yazi/theme.toml", ".config/zed/themes/personal-desktop.json", ".config/foot/foot.ini"):
+            self.assertNotIn(tname, t)
+
+    def test_live_refresh_success_and_post_commit_failure(self):
+        with patch.object(deploy.subprocess, "run") as run:
+            run.return_value.stdout = ""
+            deploy.refresh_live(self.home)
+            self.assertEqual(run.call_args_list[0].args[0], ["hyprctl", "reload"])
+            self.assertEqual(run.call_args_list[2].args[0][0], "bash")
+            self.assertEqual(run.call_args_list[3].args[0][-1], "start")
+            run.return_value.stdout = "invalid config"
+            with self.assertRaisesRegex(ValueError,"Files committed"):
+                deploy.refresh_live(self.home)
+
+    def test_wallpaper_reuses_existing_daemon(self):
+        self.apply()
+        runtime = self.home / "runtime"
+        runtime.mkdir(mode=0o700)
+        bin_dir = self.home / "bin"
+        bin_dir.mkdir()
+        log = self.home / "commands"
+        for name in ("awww", "awww-daemon"):
+            p = bin_dir / name
+            p.write_text('#!/bin/sh\nprintf "%s %s\\n" "${0##*/}" "$*" >> "$TEST_LOG"\n')
+            p.chmod(0o700)
+        env = dict(os.environ, HOME=str(self.home), XDG_RUNTIME_DIR=str(runtime),
+                   WAYLAND_DISPLAY="wayland-test", TEST_LOG=str(log),
+                   PATH=str(bin_dir)+os.pathsep+os.environ["PATH"])
+        subprocess.run(["bash", str(self.home / ".config/personal-desktop/appearance/wallpaper.sh")],
+                       check=True, env=env, timeout=10)
+        self.assertIn("awww img --transition-type none ", log.read_text())
+        self.assertNotIn("awww-daemon", log.read_text())
+
+    def test_wallpaper_daemon_failure_reported(self):
+        self.apply()
+        runtime = self.home / "runtime"
+        runtime.mkdir(mode=0o700)
+        bin_dir = self.home / "bin"
+        bin_dir.mkdir()
+        for name in ("awww", "awww-daemon"):
+            path = bin_dir / name
+            path.write_text("#!/bin/sh\nexit 1\n")
+            path.chmod(0o700)
+        env = dict(os.environ, HOME=str(self.home), XDG_RUNTIME_DIR=str(runtime), WAYLAND_DISPLAY="wayland-test",
+                   PATH=str(bin_dir)+os.pathsep+os.environ["PATH"])
+        result = subprocess.run(["bash", str(self.home / ".config/personal-desktop/appearance/wallpaper.sh")],
+                                env=env, capture_output=True, text=True, timeout=10)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("awww did not become ready", result.stderr)
+        self.assertTrue(list(runtime.glob("configs-awww-*")))
+
+
+@unittest.skipUnless(all(shutil.which(x) for x in ("chezmoi","Hyprland","foot")) and os.geteuid()!=0,
+                     "Real Chezmoi, Hyprland and Foot required")
+class AppearanceIntegration(unittest.TestCase):
+    def test_real_chezmoi_theme_switch(self):
+        with tempfile.TemporaryDirectory() as d:
+            home = deploy.safe_home(d)
+            deploy.execute(home, "vm", "apply")
+            deploy.execute(home, None, "apply", theme="iss", palette="wallpaper")
+            self.assertEqual(json.loads((home/ACTIVE).read_bytes())["theme"], "iss")
+            deploy.execute(home, None, "verify")
+            deploy.execute(home, None, "apply", theme="f40", palette="fixed")
+            deploy.execute(home, None, "verify")

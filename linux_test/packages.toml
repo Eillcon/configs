@@ -1,0 +1,171 @@
+# Historical Stage 1 candidate inventory; not a verified install plan.
+# Explicit package names plus stock Arch kernel mappings. Dynamic GPU/build policy is resolved at install time.
+
+[arch.base]
+native = [
+    "chezmoi",
+    "hyprland",
+    "quickshell",
+    "sddm",
+    "awww",
+    "xdg-desktop-portal",
+    "xdg-desktop-portal-hyprland",
+    "xdg-desktop-portal-gtk",
+    "xdg-utils",
+    "xdg-user-dirs",
+    "xdg-terminal-exec",
+    "accountsservice",
+    "qt6-imageformats",
+    "qt6ct",
+    "pipewire",
+    "wireplumber",
+    "pipewire-pulse",
+    "pipewire-alsa",
+    "libpulse",
+    "networkmanager",
+    "wpa_supplicant",
+    "bluez",
+    "bluez-utils",
+    "upower",
+    "power-profiles-daemon",
+    "polkit",
+    "brightnessctl",
+    "ddcutil",
+    "hyprsunset",
+    "hyprshutdown",
+    "cava",
+    "wl-clipboard",
+    "grim",
+    "imagemagick",
+    "wf-recorder",
+    "fd",
+    "ripgrep",
+    "ffmpeg",
+    "ffmpegthumbnailer",
+    "unicode-emoji",
+    "unicode-cldr-annotations",
+    "python",
+    "git",
+    "playerctl",
+    "ttf-jetbrains-mono-nerd",
+    "inter-font",
+    "noto-fonts",
+    "noto-fonts-emoji",
+]
+aur = [
+    "whitesur-icon-theme",
+    "bibata-cursor-theme-bin",
+]
+
+[arch.modules.brave]
+native = []
+aur = [
+    "brave-bin",
+]
+
+[arch.modules.foot]
+native = [
+    "foot",
+]
+aur = []
+
+[arch.modules.gamemode]
+native = [
+    "gamemode",
+    "lib32-gamemode",
+]
+aur = []
+
+[arch.modules.lutris]
+native = [
+    "lutris",
+]
+aur = []
+
+[arch.modules.mise]
+native = [
+    "mise",
+]
+aur = []
+
+[arch.modules.starship]
+native = [
+    "starship",
+]
+aur = []
+
+[arch.modules.steam]
+native = [
+    "steam",
+]
+aur = []
+
+[arch.modules.yazi]
+native = [
+    "yazi",
+    "fd",
+    "ripgrep",
+    "fzf",
+    "ffmpeg",
+    "imagemagick",
+    "7zip",
+    "poppler",
+]
+aur = []
+
+[arch.modules.zed]
+native = [
+    "zed",
+]
+aur = []
+
+[arch.modules.zsh]
+native = [
+    "zsh",
+    "zoxide",
+    "fzf",
+]
+aur = []
+
+[arch.profiles.desktop]
+native = [
+    "nvidia-utils",
+    "lib32-nvidia-utils",
+]
+aur = []
+
+[arch.profiles.laptop]
+native = []
+aur = []
+
+[arch.profiles.vm]
+native = [
+    "mesa",
+    "vulkan-swrast",
+]
+aur = []
+
+[arch.kernels.linux]
+native = ["linux", "linux-headers"]
+aur = []
+
+[arch.kernels.linux-lts]
+native = ["linux-lts", "linux-lts-headers"]
+aur = []
+
+[arch.kernels.linux-cachyos]
+# Current generic CachyOS headers require pahole >= 1:1.32-2; Arch supplies 1:1.32-1.
+native = ["linux-cachyos", "linux-cachyos-headers", "cachyos-keyring", "pahole"]
+aur = []
+
+[arch.kernels.linux-cachyos-lts]
+native = ["linux-cachyos-lts", "linux-cachyos-lts-headers", "cachyos-keyring"]
+aur = []
+
+[arch.kernels.linux-cachyos-rt-bore]
+native = ["linux-cachyos-rt-bore", "linux-cachyos-rt-bore-headers", "cachyos-keyring"]
+aur = []
+
+[arch.kernels.linux-cachyos-rt-bore-lto]
+native = ["linux-cachyos-rt-bore-lto", "linux-cachyos-rt-bore-lto-headers", "cachyos-keyring"]
+aur = []

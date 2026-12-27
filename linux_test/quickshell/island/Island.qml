@@ -1,0 +1,78 @@
+import QtQuick
+import "../core"
+
+// The resting clock face. No simulated activity indicators.
+Item {
+    id: root
+    required property date clock
+    readonly property var profile: Settings.componentStyle("island")
+    readonly property var tokens: profile.style
+    readonly property var colors: profile.colors
+    readonly property bool custom: !!Settings.appearance.components.island
+    readonly property real corner: Math.min(height / 2, custom ? tokens.radius : height / 2)
+    readonly property real opacityValue: custom ? tokens.backgroundOpacity : Settings.panel.opacity
+
+    Rectangle {
+        anchors.fill: parent
+        radius: root.corner
+        topLeftRadius: 0
+        topRightRadius: 0
+        color: Qt.alpha(root.colors.background, root.opacityValue)
+    }
+    // Small outward concave fillets join the attached island to the top edge.
+    // Only redraw when geometry or theme changes, never per frame.
+    Repeater {
+        model: [false, true]
+        Canvas {
+            required property bool modelData
+            width: Math.min(Settings.panel.notchRadius, root.corner)
+            height: width
+            x: modelData ? root.width : -width
+            property color ground: Qt.alpha(root.colors.background, root.opacityValue)
+            onGroundChanged: requestPaint()
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            onPaint: {
+                const ctx = getContext("2d")
+                ctx.clearRect(0, 0, width, height)
+                if (width <= 0 || height <= 0) return
+                ctx.fillStyle = ground
+                ctx.beginPath()
+                if (!modelData) {
+                    ctx.moveTo(0, 0)
+                    ctx.lineTo(width, 0)
+                    ctx.lineTo(width, height)
+                    ctx.quadraticCurveTo(width, 0, 0, 0)
+                } else {
+                    ctx.moveTo(0, 0)
+                    ctx.lineTo(width, 0)
+                    ctx.quadraticCurveTo(0, 0, 0, height)
+                }
+                ctx.closePath()
+                ctx.fill()
+            }
+        }
+    }
+    Row {
+        id: clockRow
+        anchors.centerIn: parent
+        spacing: Settings.panel.spacing
+        Text {
+            id: timeLabel
+            anchors.verticalCenter: parent.verticalCenter
+            text: Qt.formatDateTime(root.clock, Settings.panel.clockFormat)
+            font.family: root.tokens.fontFamily
+            font.pixelSize: root.custom ? Math.min(root.height - 2, root.tokens.terminalFontSize * 1.3) : Settings.panel.clockFontPixels
+            font.weight: Font.DemiBold
+            color: root.colors.text
+        }
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: timeLabel.implicitWidth + clockRow.spacing + implicitWidth <= root.width - 8
+            text: Qt.formatDateTime(root.clock, Settings.panel.dateFormat)
+            font.family: root.tokens.fontFamily
+            font.pixelSize: root.custom ? Math.min(root.height - 2, root.tokens.terminalFontSize) : Settings.panel.dateFontPixels
+            color: root.colors.textMuted
+        }
+    }
+}

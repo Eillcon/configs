@@ -1,0 +1,6 @@
+[files]
+"zshrc" = ".zshrc"
+"aliases.zsh" = ".config/zsh/aliases.zsh"
+
+[render]
+"zshrc" = "zsh_roles"

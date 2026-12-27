@@ -19,6 +19,8 @@ STYLE = {
     "radius": int, "borderWidth": int, "gapInner": int, "gapOuter": int,
     "backgroundOpacity": float, "windowOpacity": float, "inactiveWindowOpacity": float,
     "blurEnabled": bool, "blurSize": int, "blurPasses": int, "shadowEnabled": bool,
+    "blurVariant": str, "blurRefraction": float, "blurClarity": float,
+    "blurBulb": float, "blurAberration": float,
     "animationMs": int, "cursorSize": int, "cursorTheme": str, "iconTheme": str,
 }
 
@@ -101,7 +103,13 @@ def validate_style(style, partial=False):
             and (partial or set(style) == set(STYLE)), "Invalid style keys")
     for key, value in style.items():
         kind = STYLE[key]
-        if kind is float:
+        if key == "blurVariant":
+            valid = value in ("kawase", "acrylic")
+        elif key in {"blurRefraction", "blurClarity", "blurBulb", "blurAberration"}:
+            low, high = {"blurRefraction": (0,48), "blurClarity": (0,1),
+                         "blurBulb": (4,256), "blurAberration": (0,0.25)}[key]
+            valid = type(value) in (float, int) and math.isfinite(value) and low <= value <= high
+        elif kind is float:
             valid = type(value) in (float, int) and math.isfinite(value) and 0 < value <= 1
         elif kind is int:
             low, high = RANGES[key]

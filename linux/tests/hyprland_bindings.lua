@@ -89,3 +89,14 @@ assert(press("ALT + SHIFT + N").args.window == "address:first")
 assert(dispatched[1].args.workspace == 5)
 assert(press("XF86AudioPlay").args == "playerctl play-pause")
 assert(press("XF86AudioNext").args == "playerctl next")
+
+-- Execute actual look.lua and verify theme values are passed to hl.config.
+local config
+hl.config = function(value) config = value end
+require("look")
+local style = require("appearance")
+assert(config.decoration.blur.variant == style.blurVariant)
+assert(config.decoration.blur.acrylic.refraction == style.blurRefraction)
+assert(config.decoration.blur.acrylic.clarity == style.blurClarity)
+assert(config.decoration.blur.acrylic.bulb == style.blurBulb)
+assert(config.decoration.blur.acrylic.aberration == style.blurAberration)

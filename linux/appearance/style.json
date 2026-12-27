@@ -17,5 +17,10 @@
   "animationMs": 150,
   "cursorSize": 24,
   "cursorTheme": "Bibata-Modern-Classic",
-  "iconTheme": "WhiteSur-dark"
+  "iconTheme": "WhiteSur-dark",
+  "blurVariant": "acrylic",
+  "blurRefraction": 16.0,
+  "blurClarity": 0.65,
+  "blurBulb": 32.0,
+  "blurAberration": 0.015
 }

@@ -81,6 +81,29 @@ class AppearanceTests(unittest.TestCase):
                 ini.read_string(self.targets("test-blur")[".config/foot/foot.ini"][1].decode())
                 self.assertEqual(ini["colors-dark"]["blur"], "no")
 
+    def test_refraction_style_and_bounds(self):
+        target = self.targets()
+        a = json.loads(target[ACTIVE][1])
+        self.assertEqual(a["style"]["blurVariant"], "acrylic")
+        self.assertEqual(a["style"]["blurRefraction"], 16)
+        self.assertIn(b'["blurVariant"] = "acrylic"', target[".config/hypr/appearance.lua"][1])
+        path = self.root / "linux/appearance/themes/test-glass.json"
+        original = json.loads((path.parent / "f40.json").read_bytes())
+        original["wallpaper"] = "f40"
+        original["components"] = {"hyprland": {"style": {"blurVariant": "kawase", "blurRefraction": 0}}}
+        path.write_text(json.dumps(original))
+        t = self.targets("test-glass")
+        self.assertIn(b'["blurVariant"] = "kawase"', t[".config/hypr/appearance.lua"][1])
+        self.assertIn(b'["blurRefraction"] = 0', t[".config/hypr/appearance.lua"][1])
+        self.assertEqual(t[".config/hypr/keybinds.lua"], target[".config/hypr/keybinds.lua"])
+        for key, value in (("blurVariant", "bogus"), ("blurRefraction", 49), ("blurRefraction", -1),
+                           ("blurClarity", 1.1), ("blurBulb", 3), ("blurAberration", 0.3)):
+            with self.subTest(key=key, value=value):
+                original["components"]["hyprland"]["style"] = {key: value}
+                path.write_text(json.dumps(original))
+                with self.assertRaisesRegex(ValueError, key):
+                    self.targets("test-glass")
+
     def test_component_profiles_and_wallpaper_independence(self):
         path = self.root / "linux/appearance/themes/test-pixel.json"
         a = json.loads((path.parent / "f40.json").read_bytes())

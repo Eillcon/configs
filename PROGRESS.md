@@ -72,3 +72,7 @@ Added a narrow VM-only boot configuration command with read-only preflight, Secu
 ### Stage 3 VM UKI generation verified — 2026-12-27
 
 User screenshot shows successful mkinitcpio unified kernel image generation and inspection for linux-cachyos (7.3.9-1-cachyos) and linux-cachyos-lts (6.18.68-1-cachyos-lts), and the verifier reports all three systemd-boot entries: arch-linux.efi, configs-linux-cachyos.efi, configs-linux-cachyos-lts.efi. Preset backups were made. Since the verifier completed, original Arch UKI hash preservation was checked. This is user-provided runtime evidence of UKI generation/registration, not proof either new kernel boots. Next test each with bootctl set-oneshot, reboot, and report uname -r; keep the original default until both tests succeed.
+
+### Stage 3 VM boot test report — 2026-12-27
+
+After instructions to one-shot boot both CachyOS and CachyOS LTS, Callum reported "working". This is user-reported boot success; exact uname output and persistent default confirmation were not provided. The original Arch recovery entry was retained by the verified UKI generation. Next set the primary CachyOS entry as persistent default only if BOTH one-shot boot tests completed successfully; verify the running release and bootctl default after reboot. No laptop/physical GPU boot or fresh end-to-end system service/deployment acceptance is claimed.

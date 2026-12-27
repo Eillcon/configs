@@ -1,4 +1,0 @@
-[application]
-command = "zsh"
-terminal = true
-roles = ["shell"]

@@ -11,6 +11,7 @@
 "workspaces.lua" = ".config/hypr/workspaces.lua"
 "xdph.conf" = ".config/hypr/xdph.conf"
 "wallpaper.lua" = ".config/hypr/wallpaper.lua"
+"shell.lua" = ".config/hypr/shell.lua"
 
 [generated]
 ".config/hypr/monitors.lua" = "hypr_monitors"

@@ -158,6 +158,7 @@ class AppearanceTests(unittest.TestCase):
             deploy.refresh_live(self.home)
             self.assertEqual(run.call_args_list[0].args[0], ["hyprctl", "reload"])
             self.assertEqual(run.call_args_list[2].args[0][0], "bash")
+            self.assertEqual(run.call_args_list[3].args[0][-1], "start")
             run.return_value.stdout = "invalid config"
             with self.assertRaisesRegex(ValueError,"Files committed"):
                 deploy.refresh_live(self.home)

@@ -317,6 +317,8 @@ def refresh_live(home):
         require(not result.stdout.strip(), f"Hyprland reports config errors: {result.stdout}")
         subprocess.run(["bash", str(home / ".config/personal-desktop/appearance/wallpaper.sh")],
                        check=True, stdin=subprocess.DEVNULL, timeout=100)
+        subprocess.run(["bash", str(home / ".config/quickshell/personal/session.sh"), "start"],
+                       check=True, stdin=subprocess.DEVNULL, timeout=150)
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
         raise ValueError(f"Files committed; live refresh failed (retry sync or restart session): {exc}") from exc
 

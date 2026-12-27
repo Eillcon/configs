@@ -1,0 +1,6 @@
+singleton Settings 1.0 Settings.qml
+singleton Theme 1.0 Theme.qml
+singleton Style 1.0 Style.qml
+singleton Motion 1.0 Motion.qml
+singleton Icons 1.0 Icons.qml
+singleton Commands 1.0 Commands.qml

@@ -1,0 +1,39 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import "core"
+import "components" as UI
+
+ShellRoot {
+    IpcHandler {
+        target: "desktop"
+        function status(): string {
+            return JSON.stringify({theme: Theme.name, profile: Settings.profile,
+                layout: Commands.keys("layout"), terminal: Commands.argv("terminal"),
+                revision: Settings.revision, preview: preview.active,
+                previewReady: preview.active && preview.item !== null})
+        }
+        function togglePreview(): void { preview.active = !preview.active }
+        function closePreview(): void { preview.active = false }
+    }
+    LazyLoader {
+        id: preview
+        active: false
+        UI.LayerSurface {
+            id: window
+            // The preview is a bounded surface on one screen, not an overlay over all outputs.
+            screen: Quickshell.screens.length ? Quickshell.screens[0] : null
+            implicitWidth: Math.min(content.implicitWidth, Math.max(1, (screen ? screen.width : 440) - 32))
+            implicitHeight: Math.min(content.implicitHeight, Math.max(1, (screen ? screen.height : 720) - 32))
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+            UI.Preview {
+                id: content
+                anchors.fill: parent
+                wallpaper: "file://" + Quickshell.env("HOME") + "/" + Settings.appearance.wallpaper
+                onDismissed: preview.active = false
+                Shortcut { sequence: "Escape"; onActivated: preview.active = false }
+            }
+        }
+    }
+}

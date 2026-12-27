@@ -172,3 +172,27 @@ after a switch; in Zed select Personal Desktop manually once. Existing
 Zed settings and unrelated files remain unmanaged. GTK/Qt, full shell
 theming, login/lock styling and the requested pixel/reactor components
 are deferred to their actual implementation stages.
+
+## Stage 7: Quickshell foundation
+
+Run from Foot inside the verified Arch VM:
+
+```sh
+git pull --ff-only
+./linux/check.sh --require-chezmoi
+./linux/sync.sh --home --apply
+./linux/sync.sh --home --verify
+qs ipc -c personal call desktop status
+qs ipc -c personal call desktop togglePreview
+```
+
+The shell starts invisibly, with no permanent panel/dock/island. The
+preview shows the retained controls and visual components sharing the
+selected theme. Test filter, tabs, popup, toggle, slider, close/Escape
+and reopen. No system settings are actually changed by the demonstration.
+The real Quickshell smoke test requires a live Wayland session; if it
+skips, the gate is not accepted. See [quickshell/README.md](quickshell/README.md)
+for lifecycle, testing, and limitations. Stage 8 surfaces are explicitly
+excluded. The rejected native acrylic refraction trial remains reverted;
+the original appearance reference will be revisited separately once the
+actual applicable surface is implemented.

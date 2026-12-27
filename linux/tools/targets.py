@@ -62,6 +62,7 @@ def collect(root, plan, theme="f40", palette="fixed", wallpaper=None):
         modules.append((owner, folders[0]))
     modules.append((plan["system"]["compositor"], root / "linux" / plan["system"]["compositor"]))
     modules.append(("appearance", root / "linux/appearance"))
+    modules.append(("quickshell", root / "linux/quickshell"))
     for owner, folder in modules:
         require(not folder.is_symlink() and not folder.parent.is_symlink(), "Symlink module directory")
         manifest = folder / "deploy.toml"

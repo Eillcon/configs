@@ -69,6 +69,33 @@ def lua(value):
 def generate(root, owner, target, kind, plan):
     from targets import regular_source
     from shortcuts import validate
+    if kind == "quickshell_settings":
+        require(owner == "quickshell" and target == ".config/quickshell/personal/core/Settings.qml",
+                "Unexpected Quickshell Settings renderer")
+        from resolve import read
+        import hashlib
+        data = {"appearance": plan["appearance"],
+                "shortcuts": validate(regular_source(root, "linux/shortcuts.json").read_bytes()),
+                "applications": plan["applications"], "roles": plan["roles"],
+                "launchArgv": plan["launch_argv"], "profile": plan["profile"]}
+        serialized = json.dumps(data, sort_keys=True, ensure_ascii=True)
+        revision = hashlib.sha256(serialized.encode())
+        folder = root / "linux/quickshell"
+        manifest = read(regular_source(folder, "deploy.toml"))
+        for path in sorted(manifest["files"]):
+            revision.update(path.encode() + b"\0" + regular_source(folder, path).read_bytes() + b"\0")
+        lines = ["pragma Singleton", "import QtQuick", "", "QtObject {"]
+        for key, value in data.items():
+            if key == "profile":
+                lines.append(f"    readonly property string profile: {json.dumps(value)}")
+            else:
+                lines.append(f"    readonly property var {key}: ({json.dumps(value, ensure_ascii=True)})")
+        lines += ['    function componentStyle(name: string): var {',
+                  '        return appearance.components[name] || {variant: "default", style: appearance.style, colors: appearance.colors}',
+                  '    }', '}']
+        revision.update('\n'.join(lines).encode())
+        lines.insert(-1, f'    readonly property string revision: "{revision.hexdigest()}"')
+        return ("\n".join(lines) + "\n").encode()
     if kind == "active_appearance":
         require(owner == "appearance" and target == ".config/personal-desktop/appearance/active.json",
                 "Unexpected active appearance target")

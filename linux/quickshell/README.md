@@ -16,9 +16,12 @@ per-component resolved tokens for future explicit variants, without claiming
 that a pixel-art or industrial variant has already been rendered.
 
 Hyprland starts the shell via the named path in its startup event; the same
-idempotent helper runs when real-home apply completes. It checks IPC revision,
-waits briefly for Quickshell reload, then restarts only the identified personal
-configuration if necessary. It uses a private runtime lock and qs -n to
+idempotent helper runs when real-home apply completes. It checks IPC revision and restarts only the identified personal
+configuration when the revision changes. Quickshell file watching is disabled:
+atomic Settings.qml replacement did not trigger a reload in the VM, and
+watching files during a multi-file transaction can load incomplete data.
+The explicit restart follows the committed file transaction. It uses a
+private per-config runtime lock and qs -n to
 prevent duplicate starts. It never indiscriminately kills other shells.
 The shutdown handler requests path-filtered stop; logout cleanup is still a
 VM test, not a guarantee. If the live reload or shell readiness fails, the file
@@ -35,8 +38,8 @@ system services are active.
 
 Actual Wayland test: run check.sh from Foot in the existing VM session. The
 test launches a temporary path-filtered Quickshell configuration and verifies
-status, actual lazy surface loading, close/reopen, generated theme reload,
-reopen after reload, and child process cleanup. If absent or outside Wayland,
+status, actual lazy surface loading, close/reopen, generated theme restart via the same production lifecycle helper,
+reopen after restart, and scoped process/IPC cleanup. If absent or outside Wayland,
 this runtime test is skipped, not counted as a pass. Then deploy to the VM's
 real home and use:
 
@@ -50,7 +53,7 @@ Escape, close/reopen and actual readability/size/blur. Review logs if needed:
 
 Repeat normal sync with a different theme; status should report the new
 theme/revision, then reopen the preview to confirm colors. The preview may
-close/reset during a shell reload (no persistent demonstration state).
+close/reset during a shell restart (no persistent demonstration state).
 Test logout/login and one intended shell instance. Rendering and actual
 keyboard/mouse behavior are not verified by static tests.
 
@@ -59,3 +62,5 @@ https://quickshell.org/docs/v0.3.1/types/Quickshell/PanelWindow/ ,
 https://quickshell.org/docs/v0.3.2/types/Quickshell.Io/IpcHandler/ ,
 https://manpages.debian.org/unstable/quickshell/qs.1.en.html ,
 https://wiki.hypr.land/configuring/core/autostart/ .
+
+Quickshell reported it was built against Qt 6.12.0 but running with Qt 6.12.1 on the VM. This package ABI warning is distinct from the reproducible stale-revision failure; check installed Quickshell/Qt package versions and use a full supported repository upgrade when a matching build is available. Do not downgrade libraries or silently ignore the warning.

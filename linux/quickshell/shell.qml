@@ -6,6 +6,9 @@ import "core"
 import "components" as UI
 
 ShellRoot {
+    // Deploy the complete configuration transaction first, then restart on
+    // a changed revision. Avoid watching individual files mid-transaction.
+    Component.onCompleted: Quickshell.watchFiles = false
     IpcHandler {
         target: "desktop"
         function status(): string {

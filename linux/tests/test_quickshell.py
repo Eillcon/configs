@@ -10,7 +10,7 @@ import time
 import unittest
 
 from test_deploy import ROOT, STAGE7
-from targets import collect, stage
+from targets import collect
 from resolve import resolve
 
 PREFIX = ".config/quickshell/personal/"
@@ -94,74 +94,99 @@ esac
             for _ in range(2):
                 subprocess.run(["bash", str(script), "start"], check=True, env=env, timeout=15)
             self.assertEqual((home/"log").read_text(), "launch\n")
+            changed, _ = collect(ROOT, resolve(ROOT, "vm"), "iss")
+            (home / SETTINGS).write_bytes(changed[SETTINGS][1])
+            env["TEST_REVISION"] = revision(changed[SETTINGS][1])
+            subprocess.run(["bash", str(script), "start"], check=True, env=env, timeout=15)
+            self.assertEqual((home/"log").read_text(), "launch\nstop\nlaunch\n")
+            subprocess.run(["bash", str(script), "start"], check=True, env=env, timeout=15)
+            self.assertEqual((home/"log").read_text(), "launch\nstop\nlaunch\n")
             subprocess.run(["bash", str(script), "stop"], check=True, env=env, timeout=15)
-            self.assertEqual((home/"log").read_text(), "launch\nstop\n")
+            self.assertEqual((home/"log").read_text(), "launch\nstop\nlaunch\nstop\n")
+
 
 
 @unittest.skipUnless(shutil.which("qs") and os.environ.get("WAYLAND_DISPLAY") and os.environ.get("XDG_RUNTIME_DIR"),
                      "Installed Quickshell and a live Wayland session required")
 class LiveShellTests(unittest.TestCase):
     def test_actual_qml_preview_ipc_reload_and_cleanup(self):
-        """Dedicated temporary config, never control/kill the personal instance."""
+        """Use the real production lifecycle helper, isolated from the personal config."""
         with tempfile.TemporaryDirectory(prefix="configs-stage7-test-") as d:
-            root = Path(d)
+            home = Path(d)
             plan = resolve(ROOT, "vm")
             selected, _ = collect(ROOT, plan)
-            stage(root, {k:v for k,v in selected.items() if k.startswith(PREFIX)})
-            directory = root / "dot_config/quickshell/personal"
-            logfile = root / "runtime.log"
-            with logfile.open("wb") as log:
-                process = subprocess.Popen(["qs", "-n", "-p", str(directory)], stdout=log, stderr=subprocess.STDOUT)
-                def ipc(method):
-                    return subprocess.run(["qs","ipc","-p",str(directory),"call","desktop",method],
-                                          check=True, capture_output=True, text=True, timeout=4).stdout.strip()
-                def wait_for(predicate, limit=12):
-                    last = None
-                    deadline = time.monotonic() + limit
-                    while time.monotonic() < deadline and process.poll() is None:
-                        try:
-                            state = json.loads(ipc("status"))
-                            if predicate(state):
-                                return state
-                            last = state
-                        except (ValueError, subprocess.SubprocessError) as exc:
-                            last = str(exc)
-                        time.sleep(0.2)
-                    self.fail(f"Quickshell readiness failure: {last}\n{logfile.read_text(errors='replace')[-4000:]}")
+            for target, (_, data) in selected.items():
+                if target.startswith(PREFIX) or target.startswith(".local/share/wallpapers/"):
+                    p = home / target
+                    p.parent.mkdir(parents=True, exist_ok=True)
+                    p.write_bytes(data)
+            directory = home / PREFIX
+            script = directory / "session.sh"
+            env = dict(os.environ, HOME=str(home), XDG_CONFIG_HOME=str(home / ".config"),
+                       XDG_STATE_HOME=str(home / ".local/state"), XDG_DATA_HOME=str(home / ".local/share"),
+                       XDG_CACHE_HOME=str(home / ".cache"))
+            # Keep the live compositor runtime directory/display, isolate config and state.
+            def ipc(method, check=True):
+                return subprocess.run(["qs","ipc","-p",str(directory),"call","desktop",method],
+                                      check=check, capture_output=True, text=True, timeout=4, env=env)
+            def logs():
                 try:
-                    s = wait_for(lambda x: x["revision"] == revision(selected[SETTINGS][1]))
-                    self.assertFalse(s["preview"])
-                    self.assertEqual(s["terminal"], plan["launch_argv"]["terminal"])
-                    for _ in range(2):
-                        ipc("togglePreview")
-                        wait_for(lambda x: x["preview"] and x["previewReady"])
-                        ipc("closePreview")
-                        wait_for(lambda x: not x["preview"] and not x["previewReady"])
-                    # Replace generated settings only, exercise actual Quickshell watch/reload.
-                    ipc("togglePreview")
-                    wait_for(lambda x: x["previewReady"])
-                    new, _ = collect(ROOT, plan, "iss")
-                    settings = directory / "core/Settings.qml"
-                    replacement = settings.with_suffix(".new")
-                    replacement.write_bytes(new[SETTINGS][1])
-                    replacement.replace(settings)
-                    wait_for(lambda x: x["theme"] == "iss" and x["revision"] == revision(new[SETTINGS][1]), limit=15)
-                    ipc("closePreview")
-                    wait_for(lambda x: not x["previewReady"])
-                    ipc("togglePreview")
-                    wait_for(lambda x: x["previewReady"])
-                    ipc("closePreview")
-                    wait_for(lambda x: not x["previewReady"])
-                finally:
-                    if process.poll() is None:
-                        process.terminate()
-                        try:
-                            process.wait(timeout=5)
-                        except subprocess.TimeoutExpired:
-                            process.kill()
-                            process.wait(timeout=5)
-                    # Assert process exit; never use broad killall/pkill.
-                    self.assertIsNotNone(process.poll())
+                    result = subprocess.run(["qs","log","-p",str(directory)], env=env,
+                                            capture_output=True, text=True, errors="replace", timeout=5)
+                    return result.stdout + result.stderr
+                except subprocess.SubprocessError:
+                    return ""
+            def shell_command(action):
+                result = subprocess.run(["bash",str(script),action], env=env, capture_output=True,
+                                        text=True, timeout=150)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr + logs()[-4000:])
+            def wait_for(predicate, limit=12):
+                last = None
+                deadline = time.monotonic() + limit
+                while time.monotonic() < deadline:
+                    try:
+                        state = json.loads(ipc("status").stdout)
+                        if predicate(state):
+                            return state
+                        last = state
+                    except (ValueError, subprocess.SubprocessError) as exc:
+                        last = str(exc)
+                    time.sleep(0.2)
+                self.fail(f"Quickshell readiness failure: {last}\n{logs()[-4000:]}")
+            def assert_no_qml_errors():
                 errors = re.findall(r"(?im)^.*(?:TypeError:|ReferenceError:|is not a type|Cannot assign|Binding loop detected).*",
-                                    logfile.read_text(errors="replace"))
+                                    logs())
                 self.assertFalse(errors, "\n".join(errors[-15:]))
+            try:
+                shell_command("start")
+                s = wait_for(lambda x: x["revision"] == revision(selected[SETTINGS][1]))
+                self.assertFalse(s["preview"])
+                self.assertEqual(s["terminal"], plan["launch_argv"]["terminal"])
+                for _ in range(2):
+                    ipc("togglePreview")
+                    wait_for(lambda x: x["preview"] and x["previewReady"])
+                    ipc("closePreview")
+                    wait_for(lambda x: not x["preview"] and not x["previewReady"])
+                assert_no_qml_errors()
+                ipc("togglePreview")
+                wait_for(lambda x: x["previewReady"])
+                new, _ = collect(ROOT, plan, "iss")
+                settings = home / SETTINGS
+                replacement = settings.with_suffix(".new")
+                replacement.write_bytes(new[SETTINGS][1])
+                replacement.replace(settings)
+                # Exercise the SAME explicit revision-checked restart used after real sync.
+                shell_command("start")
+                wait_for(lambda x: x["theme"] == "iss" and x["revision"] == revision(new[SETTINGS][1]))
+                ipc("closePreview")
+                wait_for(lambda x: not x["previewReady"])
+                ipc("togglePreview")
+                wait_for(lambda x: x["previewReady"])
+                ipc("closePreview")
+                wait_for(lambda x: not x["previewReady"])
+                assert_no_qml_errors()
+            finally:
+                # Exactly the isolated test config, never a broad killall/pkill.
+                shell_command("stop")
+                self.assertNotEqual(ipc("status", check=False).returncode, 0,
+                                    "Temporary shell still responds after stop")

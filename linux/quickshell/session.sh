@@ -5,11 +5,25 @@ set -euo pipefail
 [[ -O "$XDG_RUNTIME_DIR" && -d "$XDG_RUNTIME_DIR" && ! -L "$XDG_RUNTIME_DIR" ]] || exit 1
 dir="$HOME/.config/quickshell/personal"
 umask 077
-exec 9>"$XDG_RUNTIME_DIR/configs-quickshell.lock"
+# Different config paths (including disposable tests) have independent locks.
+lock_id=$(printf '%s' "$dir" | sha256sum | cut -d' ' -f1)
+exec 9>"$XDG_RUNTIME_DIR/configs-quickshell-$lock_id.lock"
 flock -w 35 9
+status() {
+    timeout 2 qs ipc -p "$dir" call desktop status 2>/dev/null
+}
+wait_stopped() {
+    for ((i=0; i<10; i++)); do
+        if ! status >/dev/null; then return 0; fi
+        sleep 0.2
+    done
+    echo "Personal shell still responds after stop" >&2
+    return 1
+}
 if [[ ${1:-} == stop ]]; then
-    # Path-filtered, never kill another configuration.
+    # Path-filtered; no broad process matching or killing other configurations.
     timeout 8 qs kill -p "$dir" || true
+    wait_stopped
     exit 0
 fi
 [[ ${1:-} == start ]] || { echo "Usage: session.sh start|stop" >&2; exit 2; }
@@ -22,24 +36,17 @@ if not match:
 print(match.group(1))
 PY
 )
-status() {
-    timeout 2 qs ipc -p "$dir" call desktop status 2>/dev/null
-}
 current_revision() {
-    python3 -c 'import json,sys; print(json.load(sys.stdin)["revision"])' 2>/dev/null
+    python3 -c 'import json,re,sys; r=json.load(sys.stdin)["revision"]; assert re.fullmatch("[a-f0-9]{64}", r); print(r)' 2>/dev/null
 }
 if raw=$(status); then
-    # Allow Quickshell's own file watcher to pick up new generated sources.
-    for ((i=0; i<12; i++)); do
-        rev=$(printf '%s' "$raw" | current_revision) || rev=""
-        if [[ "$rev" == "$expected" ]]; then exit 0; fi
-        sleep 0.2
-        raw=$(status) || raw=""
-    done
-    # Only restart an instance that actually exposes our desktop IPC.
-    if [[ -n "$rev" ]]; then timeout 8 qs kill -p "$dir"; else
-        echo "Personal shell IPC did not return a valid revision" >&2; exit 1
-    fi
+    rev=$(printf '%s' "$raw" | current_revision) || { echo "Invalid personal shell status" >&2; exit 1; }
+    if [[ "$rev" == "$expected" ]]; then exit 0; fi
+    # A changed revision deliberately starts a clean shell from committed files.
+    # Atomic file replacement was observed not to trigger a hot reload in the VM.
+    echo "Personal shell revision changed; restarting personal shell."
+    timeout 8 qs kill -p "$dir"
+    wait_stopped
 fi
 # -n prevents duplicates even if startup/login and deployment overlap.
 timeout 12 qs -n -d -p "$dir" 9>&-

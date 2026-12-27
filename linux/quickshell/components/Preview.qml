@@ -40,6 +40,7 @@ Surface {
                         Q.Repeater {
                             model: ["terminal", "file_manager", "browser"]
                             ListRow {
+                                id: shortcutRow
                                 required property string modelData
                                 visible: text.toLowerCase().includes(filter.text.toLowerCase())
                                 shortcutText: Commands.keys(modelData).join(", ")
@@ -48,7 +49,15 @@ Surface {
                                 onClicked: details.open()
                                 Popup {
                                     id: details
-                                    DesktopText { text: Settings.roles[modelData] }
+                                    parent: shortcutRow
+                                    width: Math.min(shortcutRow.width, detailLabel.implicitWidth + leftPadding + rightPadding)
+                                    x: Math.max(0, shortcutRow.width - width)
+                                    y: shortcutRow.height + Style.gap
+                                    contentItem: DesktopText {
+                                        id: detailLabel
+                                        horizontalAlignment: Text.AlignRight
+                                        text: Settings.roles[shortcutRow.modelData]
+                                    }
                                 }
                             }
                         }

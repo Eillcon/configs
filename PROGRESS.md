@@ -247,3 +247,7 @@ Before further visual components, inspect current appearance generator, schema/v
 ### Stage 8C first slice — preset resolver
 
 Added named style/component presets with default minimal profile, explicit theme references and backwards-compatible implicit minimal fallback. Existing resolved output shape retained; theme/component token merge and validation reuse the current resolver. Added regression tests for inheritance, reset and invalid references. Panel geometry profile, palette/wallpaper inheritance, GUI editing and full migration remain pending. Tests authored but not executed in this session; VM gate required before acceptance. No old repository changes.
+
+### Stage 8C second slice
+
+Owner confirmed previous VM gate completed. Added inherited palette, wallpaper and panel geometry with theme overrides and existing independent wallpaper selection. Panel validation moved into shared resolver; generated Settings consumes resolved panel. Existing panel.json remains baseline. New regression test authored; execution and VM appearance confirmation pending. GUI and remaining component-specific geometry still deferred.

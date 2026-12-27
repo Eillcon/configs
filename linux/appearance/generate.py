@@ -212,17 +212,42 @@ def merge_components(base, overrides):
     return result
 
 
+def validate_panel(panel):
+    ranges = {"height": (18, 64), "sideMargin": (0, 24), "spacing": (0, 24),
+              "islandWidth": (120, 600), "notchRadius": (0, 20),
+              "clockFontPixels": (8, 32), "dateFontPixels": (8, 32),
+              "workspaceDot": (2, 12), "sideTopInset": (0, 12),
+              "workspaceActiveWidth": (6, 48), "workspaceSpacing": (0, 24),
+              "workspacePadding": (0, 40), "trayPadding": (0, 16)}
+    require(isinstance(panel, dict) and set(panel) == set(ranges) | {"opacity", "clockFormat", "dateFormat"},
+            "Invalid panel profile keys")
+    for key, (low, high) in ranges.items():
+        require(type(panel[key]) is int and low <= panel[key] <= high, f"Invalid panel {key}")
+    require(panel["sideTopInset"] < panel["height"], "Invalid panel side height")
+    require(panel["workspaceActiveWidth"] >= panel["workspaceDot"], "Invalid workspace active width")
+    require(type(panel["opacity"]) in (int, float) and 0 < panel["opacity"] <= 1, "Invalid panel opacity")
+    for key in ("clockFormat", "dateFormat"):
+        require(isinstance(panel[key], str) and 0 < len(panel[key]) <= 32 and
+                all(32 <= ord(c) < 127 for c in panel[key]), f"Invalid panel {key}")
+    return panel
+
+
+def panel_overrides(value):
+    require(isinstance(value, dict), "Invalid panel overrides")
+    return value
+
+
 def resolve_preset(root, preset_id):
     identifier(preset_id)
     presets = catalog(root, "presets", ".json")
     require(preset_id in presets, f"Unknown preset: {preset_id}")
     preset = read_json(root, presets[preset_id].relative_to(root))
-    require(isinstance(preset, dict) and set(preset) <= {"name", "style", "components"},
+    require(isinstance(preset, dict) and set(preset) <= {"name", "style", "components", "colors", "wallpaper", "panel"},
             "Invalid preset profile")
     require(isinstance(preset.get("name"), str) and 0 < len(preset["name"]) <= 128
             and all(ord(c) >= 32 for c in preset["name"]), "Invalid preset name")
     return (validate_style(preset.get("style", {}), partial=True),
-            validate_components(preset.get("components", {})))
+            validate_components(preset.get("components", {})), preset)
 
 
 def resolve_appearance(root, theme="f40", mode="fixed", wallpaper=None, assets=None):
@@ -231,16 +256,20 @@ def resolve_appearance(root, theme="f40", mode="fixed", wallpaper=None, assets=N
     themes = catalog(root, "themes", ".json")
     require(theme in themes, f"Unknown theme: {theme}")
     palette = read_json(root, themes[theme].relative_to(root))
-    require(isinstance(palette, dict) and {"name", "colors"} <= set(palette)
-            and set(palette) <= {"name","colors","style","wallpaper","components","preset"}, "Invalid theme profile")
+    require(isinstance(palette, dict) and {"name"} <= set(palette)
+            and set(palette) <= {"name","colors","style","wallpaper","components","preset","panel"}, "Invalid theme profile")
     require(isinstance(palette["name"], str) and 0 < len(palette["name"]) <= 128
             and all(ord(c) >= 32 for c in palette["name"]), "Invalid theme name")
     style = validate_style(read_json(root, "linux/appearance/style.json"))
-    preset_style, preset_components = resolve_preset(root, palette.get("preset", "minimal"))
+    preset_style, preset_components, preset = resolve_preset(root, palette.get("preset", "minimal"))
     style = {**style, **preset_style, **validate_style(palette.get("style", {}), partial=True)}
-    colors = validate_colors(palette["colors"])
+    colors = validate_colors({**validate_colors(preset.get("colors", {}), partial=True),
+                              **validate_colors(palette.get("colors", {}), partial=True)})
+    panel = validate_panel({**read_json(root, "linux/quickshell/panel.json"),
+                            **panel_overrides(preset.get("panel", {})),
+                            **panel_overrides(palette.get("panel", {}))})
     assets = wallpapers(root) if assets is None else assets
-    wallpaper_id = identifier(wallpaper if wallpaper is not None else palette.get("wallpaper", theme))
+    wallpaper_id = identifier(wallpaper if wallpaper is not None else palette.get("wallpaper", preset.get("wallpaper", theme)))
     require(wallpaper_id in assets, f"Unknown wallpaper: {wallpaper_id}")
     if mode == "wallpaper":
         colors = wallpaper_colors(assets[wallpaper_id], colors)
@@ -259,7 +288,7 @@ def resolve_appearance(root, theme="f40", mode="fixed", wallpaper=None, assets=N
         resolved[name] = {"variant": variant, "style": component_style, "colors": component_colors}
     return {"version": 1, "theme": theme, "name": palette["name"], "paletteMode": mode,
             "wallpaper": f".local/share/wallpapers/{wallpaper_id}.webp",
-            "wallpaperId": wallpaper_id, "style": style, "colors": colors, "components": resolved}
+            "wallpaperId": wallpaper_id, "style": style, "colors": colors, "components": resolved, "panel": panel}
 
 
 def component(appearance, owner):

@@ -69,6 +69,30 @@ class AppearanceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             resolve_appearance(self.root)
 
+    def test_preset_palette_wallpaper_and_panel(self):
+        folder = self.root / "linux/appearance"
+        original = json.loads((folder / "themes/f40.json").read_text())
+        preset = {"name": "Custom", "colors": original["colors"], "wallpaper": "iss",
+                  "panel": {"height": 30, "spacing": 12}}
+        (folder / "presets/custom.json").write_text(json.dumps(preset))
+        path = folder / "themes/custom.json"
+        theme = {"name": "Custom", "preset": "custom", "panel": {"spacing": 9}}
+        path.write_text(json.dumps(theme))
+        a = resolve_appearance(self.root, "custom")
+        self.assertEqual(a["colors"], original["colors"])
+        self.assertEqual(a["wallpaperId"], "iss")
+        self.assertEqual((a["panel"]["height"], a["panel"]["spacing"]), (30, 9))
+        generated = self.targets("custom")[".config/quickshell/personal/core/Settings.qml"][1]
+        self.assertIn(b'"height": 30', generated)
+        self.assertEqual(resolve_appearance(self.root, "custom", wallpaper="f40")["wallpaperId"], "f40")
+        del theme["panel"]["spacing"]
+        path.write_text(json.dumps(theme))
+        self.assertEqual(resolve_appearance(self.root, "custom")["panel"]["spacing"], 12)
+        theme["panel"]["height"] = 0
+        path.write_text(json.dumps(theme))
+        with self.assertRaises(ValueError):
+            resolve_appearance(self.root, "custom")
+
     def test_fixed_and_wallpaper_palettes(self):
         for name in ("f40","iss","pantheon"):
             fixed = resolve_appearance(ROOT, name)

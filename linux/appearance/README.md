@@ -63,3 +63,7 @@ backgrounds; translucent backgrounds and app-specific syntax states still
 require visual testing. Asset validation caches decoded byte inputs within
 one process only; no persistent cache. Use the central sync transaction,
 not direct edits of deployed appearance.json or app files.
+
+## Presets
+
+Named JSON profiles in presets/ may supply style, components, colors, wallpaper and panel. Themes select a preset (minimal by default) and override individual keys. The combined palette must contain all 13 semantic colors. Panel keys inherit linux/quickshell/panel.json; theme panel keys override preset panel keys. Removing an override restores inheritance. Explicit wallpaper selection takes precedence. The existing panel baseline is unchanged. GUI editing remains deferred.

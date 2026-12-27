@@ -74,24 +74,7 @@ def generate(root, owner, target, kind, plan):
                 "Unexpected Quickshell Settings renderer")
         from resolve import read
         import hashlib
-        from appearance.generate import read_json
-        panel = read_json(root, "linux/quickshell/panel.json")
-        ranges = {"height": (18, 64), "sideMargin": (0, 24), "spacing": (0, 24),
-                  "islandWidth": (120, 600), "notchRadius": (0, 20),
-                  "clockFontPixels": (8, 32), "dateFontPixels": (8, 32),
-                  "workspaceDot": (2, 12), "sideTopInset": (0, 12),
-                  "workspaceActiveWidth": (6, 48), "workspaceSpacing": (0, 24),
-                  "workspacePadding": (0, 40), "trayPadding": (0, 16)}
-        require(isinstance(panel, dict) and set(panel) == set(ranges) | {"opacity", "clockFormat", "dateFormat"},
-                "Invalid panel profile keys")
-        for key, (low, high) in ranges.items():
-            require(type(panel[key]) is int and low <= panel[key] <= high, f"Invalid panel {key}")
-        require(panel["sideTopInset"] < panel["height"], "Invalid panel side height")
-        require(panel["workspaceActiveWidth"] >= panel["workspaceDot"], "Invalid workspace active width")
-        require(type(panel["opacity"]) in (int, float) and 0 < panel["opacity"] <= 1, "Invalid panel opacity")
-        for key in ("clockFormat", "dateFormat"):
-            require(isinstance(panel[key], str) and 0 < len(panel[key]) <= 32 and
-                    all(32 <= ord(c) < 127 for c in panel[key]), f"Invalid panel {key}")
+        panel = plan["appearance"]["panel"]
         data = {"appearance": plan["appearance"],
                 "shortcuts": validate(regular_source(root, "linux/shortcuts.json").read_bytes()),
                 "applications": plan["applications"], "roles": plan["roles"],

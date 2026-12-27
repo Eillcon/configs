@@ -60,6 +60,8 @@ class ShellTests(unittest.TestCase):
         data = property_data(targets[SETTINGS][1], "panel")
         self.assertEqual(data, json.loads((ROOT / "linux/quickshell/panel.json").read_text()))
         self.assertEqual((data["height"], data["sideMargin"], data["islandWidth"], data["opacity"]), (24, 3, 240, 0.6))
+        self.assertEqual((data["spacing"], data["sideTopInset"], data["workspaceDot"], data["workspaceActiveWidth"],
+                          data["workspaceSpacing"], data["workspacePadding"], data["trayPadding"]), (8, 3, 6, 22, 8, 20, 3))
         self.assertEqual(len([key for key in property_data(targets[SETTINGS][1], "shortcuts")["native"]
                               if re.fullmatch(r"workspace_[0-9]+", key)]), 10)
         with tempfile.TemporaryDirectory() as directory:
@@ -186,6 +188,14 @@ class LiveShellTests(unittest.TestCase):
                 self.assertFalse(s["preview"])
                 self.assertGreater(s["panelCount"], 0)
                 self.assertTrue(all(not p["visible"] and p["height"] == 24 for p in s["panels"]))
+                for p in s["panels"]:
+                    g = p["geometry"]
+                    self.assertGreater(g["width"], 0)
+                    self.assertGreater(g["leftWidth"], 0)
+                    self.assertAlmostEqual(g["islandX"] + g["islandWidth"] / 2, g["width"] / 2, delta=1)
+                    self.assertAlmostEqual(g["islandX"] - (g["leftX"] + g["leftWidth"]), 8, delta=1)
+                    self.assertAlmostEqual(g["rightX"] - (g["islandX"] + g["islandWidth"]), 8, delta=1)
+                    self.assertEqual((g["sideY"], g["sideHeight"]), (3, 21))
                 self.assertEqual(s["terminal"], plan["launch_argv"]["terminal"])
                 for _ in range(2):
                     ipc("togglePreview")

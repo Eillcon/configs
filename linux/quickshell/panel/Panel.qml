@@ -18,9 +18,17 @@ PanelWindow {
     readonly property int barHeight: Settings.panel.height
     readonly property real edge: Settings.panel.sideMargin
     readonly property real gap: Settings.panel.spacing
-    readonly property real sideRoom: Math.max(0, (width - island.width) / 2 - edge - gap - Settings.panel.notchRadius)
+    readonly property real layoutWidth: testMode && screen ? screen.width : width
+    readonly property int sideHeight: barHeight - Settings.panel.sideTopInset
+    readonly property real sideRoom: Math.max(0, (layoutWidth - island.width) / 2 - edge - gap)
+    // Expose measured item geometry rather than a declaration of intended placement.
+    readonly property var geometryStatus: ({
+        width: layoutWidth, islandX: island.x, islandWidth: island.width,
+        leftX: leftZone.x, leftWidth: leftZone.width, rightX: sound.x,
+        rightWidth: sound.width, sideY: leftZone.y, sideHeight: workspaceStrip.height
+    })
     readonly property color ground: Qt.alpha(colors.background, custom ? tokens.backgroundOpacity : Settings.panel.opacity)
-    readonly property real capsuleRadius: custom ? Math.min(barHeight / 2, tokens.radius) : barHeight / 2
+    readonly property real capsuleRadius: custom ? Math.min(sideHeight / 2, tokens.radius) : sideHeight / 2
     readonly property var monitor: screen ? Hyprland.monitorFor(screen) : null
     readonly property int activeWorkspace: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : 0
     readonly property var workspaceIds: Object.keys(Settings.shortcuts.native).filter(k => /^workspace_[0-9]+$/.test(k)).map(k => Number(k.split("_")[1])).sort((a,b) => a-b)
@@ -41,31 +49,35 @@ PanelWindow {
     // Absolute centring: left and right content may change independently.
     UI.Island {
         id: island
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        width: Math.min(Settings.panel.islandWidth, Math.max(1, panel.width * 0.42))
+        x: (panel.layoutWidth - width) / 2
+        y: 0
+        width: Math.min(Settings.panel.islandWidth, Math.max(1, panel.layoutWidth * 0.42))
         height: panel.barHeight
         clock: panel.clock
     }
 
     Row {
         id: leftZone
-        anchors.left: parent.left
-        anchors.leftMargin: panel.edge
-        anchors.verticalCenter: parent.verticalCenter
+        // Impasto Bar.qml grouped placement: against the island, not the screen edge.
+        x: island.x - panel.gap - width
+        y: Settings.panel.sideTopInset
+        width: workspaceStrip.width + (trayRow.visibleCount > 0 ? tray.width + spacing : 0)
+        height: panel.sideHeight
         spacing: panel.gap
         Rectangle {
             id: tray
-            height: panel.barHeight
-            width: trayRow.width + 8
+            height: panel.sideHeight
+            width: trayRow.visibleCount * trayRow.slot + 2 * Settings.panel.trayPadding
             visible: trayRow.visibleCount > 0
             radius: panel.capsuleRadius
             color: panel.ground
             Row {
                 id: trayRow
                 anchors.centerIn: parent
-                spacing: 3
-                readonly property int visibleCount: Math.min(trayRepeater.count, Math.max(0, Math.floor((panel.sideRoom - workspaceStrip.width - panel.gap - 8) / 19)))
+                spacing: 0
+                readonly property int slot: Math.max(1, panel.barHeight - 6)
+                readonly property int mark: Math.round(panel.barHeight * 0.44)
+                readonly property int visibleCount: Math.min(trayRepeater.count, Math.max(0, Math.floor((panel.sideRoom - workspaceStrip.width - panel.gap - 2 * Settings.panel.trayPadding) / slot)))
                 Repeater {
                     id: trayRepeater
                     model: panel.testMode ? [] : SystemTray.items
@@ -73,12 +85,12 @@ PanelWindow {
                         required property var modelData
                         required property int index
                         visible: index < trayRow.visibleCount
-                        width: 16
-                        height: panel.barHeight
+                        width: trayRow.slot
+                        height: trayRow.slot
                         Image {
                             anchors.centerIn: parent
-                            width: 16
-                            height: 16
+                            width: trayRow.mark
+                            height: trayRow.mark
                             source: parent.visible ? modelData.icon : ""
                             fillMode: Image.PreserveAspectFit
                         }
@@ -99,8 +111,13 @@ PanelWindow {
         }
         Rectangle {
             id: workspaceStrip
-            height: panel.barHeight
-            width: Math.min(panel.sideRoom, panel.workspaceIds.length * 16 + 8)
+            readonly property int count: panel.workspaceIds.length
+            readonly property real naturalWidth: Math.max(0, count * Settings.panel.workspaceDot +
+                (panel.workspaceIds.includes(panel.activeWorkspace) ? Settings.panel.workspaceActiveWidth - Settings.panel.workspaceDot : 0) +
+                Math.max(0, count - 1) * Settings.panel.workspaceSpacing + Settings.panel.workspacePadding)
+            readonly property real fit: Math.min(1, width / Math.max(1, naturalWidth))
+            height: panel.sideHeight
+            width: Math.min(panel.sideRoom, naturalWidth)
             visible: width > 0
             radius: panel.capsuleRadius
             color: panel.ground
@@ -114,17 +131,22 @@ PanelWindow {
                         readonly property bool active: panel.activeWorkspace === modelData
                         readonly property var workspace: Hyprland.workspaces.values.find(w => w.id === modelData)
                         readonly property bool occupied: !!workspace && workspace.toplevels.values.length > 0
-                        width: Math.max(0, (workspaceStrip.width - 8) / Math.max(1, panel.workspaceIds.length))
-                        height: panel.barHeight
+                        readonly property real mark: active ? Settings.panel.workspaceActiveWidth : Settings.panel.workspaceDot
+                        width: (mark + Settings.panel.workspaceSpacing) * workspaceStrip.fit
+                        height: panel.sideHeight
                         Rectangle {
                             anchors.centerIn: parent
-                            width: Math.min(slot.width, Settings.panel.workspaceDot * (slot.active ? 2 : 1))
-                            height: Math.min(width, Settings.panel.workspaceDot)
+                            width: slot.mark * workspaceStrip.fit
+                            height: Math.min(width, Settings.panel.workspaceDot * workspaceStrip.fit)
                             radius: Math.min(width, height) / 2
-                            color: slot.active ? panel.colors.text : slot.occupied ? panel.colors.textMuted : Qt.alpha(panel.colors.textMuted, 0.48)
+                            color: slot.active || slot.occupied || mouse.containsMouse ? panel.colors.accent
+                                : panel.custom ? panel.colors.textMuted : "#4d4d4d"
+                            opacity: slot.active || mouse.containsMouse ? 1 : slot.occupied ? 0.55 : 1
                         }
                         MouseArea {
+                            id: mouse
                             anchors.fill: parent
+                            hoverEnabled: true
                             onClicked: {
                                 if (slot.workspace) slot.workspace.activate()
                                 else Hyprland.dispatch("workspace " + slot.modelData)
@@ -138,10 +160,9 @@ PanelWindow {
 
     Rectangle {
         id: sound
-        anchors.right: parent.right
-        anchors.rightMargin: panel.edge
-        anchors.verticalCenter: parent.verticalCenter
-        height: panel.barHeight
+        x: island.x + island.width + panel.gap
+        y: Settings.panel.sideTopInset
+        height: panel.sideHeight
         width: Math.min(panel.sideRoom, soundLabel.implicitWidth + 16)
         visible: panel.audioAvailable && width > 0
         color: panel.ground

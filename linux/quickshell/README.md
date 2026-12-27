@@ -78,7 +78,10 @@ variant (including Impasto refraction) claimed. Ordinary compositor blur is
 opted out if either component or compositor disables it.
 
 Each screen has one height-bounded top layer; the clock is centred on the
-screen, not relative to the side groups. Workspace IDs derive from the current
+screen, not relative to the side groups. In the saved grouped arrangement
+the left and right groups sit 8 px from the island edges, not the screen
+edges. Side capsules start 3 px down and are 21 px high; the workspace marks
+use the reference 6/22 px geometry. See audit/stage8-layout-reference.md. Workspace IDs derive from the current
 native shortcuts. The left group exposes real workspace state and system tray
 icons, with tray overflow hidden on narrow screens (no overflow menu yet).
 The right group displays the real default PipeWire sink and toggles mute.
@@ -88,7 +91,8 @@ activities, full island expansion and refraction are **not** implemented in
 this first slice. Do not call this the completed Impasto layout.
 
 Actual test uses a temporary config with a hidden, non-reserving bar and no
-tray registration; it checks construction and revision only. Real visual and
+tray registration; it checks construction, revision and item geometry (center,
+gaps, inset and side height). Real visual and
 interaction gate: apply/verify in the VM, inspect the top panel, switch numbered
 workspaces via keyboard and mouse, confirm clock centre and no overlap,
 verify sound/mute and real tray items if available, switch themes and inspect

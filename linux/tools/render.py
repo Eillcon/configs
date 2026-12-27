@@ -76,8 +76,8 @@ def generate(root, owner, target, kind, plan):
         import hashlib
         from appearance.generate import read_json
         panel = read_json(root, "linux/quickshell/panel.json")
-        ranges = {"height": (18, 64), "sideMargin": (0, 24), "spacing": (0, 24), "clockSpacing": (0, 24),
-                  "islandWidth": (120, 600), "notchRadius": (0, 20), "cornerRadius": (0, 32),
+        ranges = {"height": (18, 64), "sideMargin": (0, 24), "spacing": (0, 24),
+                  "islandWidth": (120, 600), "notchRadius": (0, 20),
                   "clockFontPixels": (8, 32), "dateFontPixels": (8, 32),
                   "workspaceDot": (2, 12), "sideTopInset": (0, 12),
                   "workspaceActiveWidth": (6, 48), "workspaceSpacing": (0, 24),

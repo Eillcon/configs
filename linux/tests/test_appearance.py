@@ -66,6 +66,27 @@ class AppearanceTests(unittest.TestCase):
             for name, data in wallpapers(self.root).items():
                 self.assertEqual(t[f".local/share/wallpapers/{name}.webp"][1], data)
 
+    def test_window_geometry_is_independent_of_panel_radius(self):
+        for theme in ("f40", "iss", "pantheon"):
+            with self.subTest(theme=theme):
+                targets = self.targets(theme)
+                appearance = json.loads(targets[ACTIVE][1])
+                style = appearance["style"]
+                self.assertEqual((style["windowRadius"], style["gapInner"], style["gapOuter"]), (5, 3, 5))
+                self.assertEqual(style["radius"], 2)
+                generated = targets[".config/hypr/appearance.lua"][1]
+                for token, value in (("windowRadius", 5), ("gapInner", 3), ("gapOuter", 5)):
+                    self.assertIn(f'["{token}"] = {value}'.encode(), generated)
+        path = self.root / "linux/appearance/themes/test-geometry.json"
+        theme = json.loads((path.parent / "f40.json").read_bytes())
+        theme["components"] = {"hyprland": {"style": {"windowRadius": 0, "gapInner": 6}}}
+        theme["wallpaper"] = "f40"
+        path.write_text(json.dumps(theme))
+        targets = self.targets("test-geometry")
+        self.assertIn(b'["windowRadius"] = 0', targets[".config/hypr/appearance.lua"][1])
+        self.assertIn(b'["gapInner"] = 6', targets[".config/hypr/appearance.lua"][1])
+        self.assertEqual(json.loads(targets[ACTIVE][1])["style"]["windowRadius"], 5)
+
     def test_foot_blur_respects_theme_and_component_overrides(self):
         path = self.root / "linux/appearance/themes/test-blur.json"
         original = json.loads((path.parent / "f40.json").read_bytes())
@@ -136,7 +157,7 @@ class AppearanceTests(unittest.TestCase):
                 resolve_appearance(self.root, theme, mode, wallpaper)
         path = self.root / "linux/appearance/themes/f40.json"
         orig = json.loads(path.read_text())
-        for change in ({"style":{"gapInner":999}}, {"style":{"terminalFontSize":0}}, {"components":{"dock":{"variant":"../x"}}},
+        for change in ({"style":{"gapInner":999}}, {"style":{"windowRadius":-1}}, {"style":{"terminalFontSize":0}}, {"components":{"dock":{"variant":"../x"}}},
                        {"components":{"foot":{"variant":"pixel"}}}, {"name":3}, {"colors":dict(orig["colors"],text="#171714")}):
             path.write_text(json.dumps(dict(orig, **change)))
             with self.subTest(change=change), self.assertRaises(ValueError):

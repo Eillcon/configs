@@ -1,9 +1,9 @@
 {
   "height": 24,
   "sideMargin": 3,
-  "spacing": 10,
+  "spacing": 8,
   "islandWidth": 240,
-  "notchRadius": 5,
+  "notchRadius": 6,
   "opacity": 0.6,
   "clockFormat": "HH:mm",
   "dateFormat": "ddd d MMM",
@@ -14,7 +14,5 @@
   "workspaceActiveWidth": 22,
   "workspaceSpacing": 8,
   "workspacePadding": 20,
-  "trayPadding": 3,
-  "cornerRadius": 5,
-  "clockSpacing": 8
+  "trayPadding": 3
 }

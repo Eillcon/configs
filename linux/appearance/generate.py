@@ -16,7 +16,7 @@ COLORS = set("background surface surfaceHover border text textMuted accent accen
 HEX = re.compile(r"#[0-9a-fA-F]{6}")
 STYLE = {
     "fontFamily": str, "fontMono": str, "terminalFontSize": int, "padding": int,
-    "radius": int, "borderWidth": int, "gapInner": int, "gapOuter": int,
+    "radius": int, "windowRadius": int, "borderWidth": int, "gapInner": int, "gapOuter": int,
     "backgroundOpacity": float, "windowOpacity": float, "inactiveWindowOpacity": float,
     "blurEnabled": bool, "blurSize": int, "blurPasses": int, "shadowEnabled": bool,
     "animationMs": int, "cursorSize": int, "cursorTheme": str, "iconTheme": str,
@@ -55,7 +55,7 @@ def readable(color, background, minimum=4.5):
     raise ValueError("Cannot produce readable wallpaper palette")
 
 
-RANGES = {"terminalFontSize": (6, 72), "padding": (0, 100), "radius": (0, 100),
+RANGES = {"terminalFontSize": (6, 72), "padding": (0, 100), "radius": (0, 100), "windowRadius": (0, 100),
           "borderWidth": (0, 20), "gapInner": (0, 100), "gapOuter": (0, 100),
           "blurSize": (1, 100), "blurPasses": (1, 10), "animationMs": (0, 5000),
           "cursorSize": (1, 128)}

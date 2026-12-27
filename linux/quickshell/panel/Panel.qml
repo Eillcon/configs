@@ -27,11 +27,10 @@ PanelWindow {
     readonly property var geometryStatus: ({
         width: layoutWidth, islandX: island.x, islandWidth: island.width,
         leftX: leftZone.x, leftWidth: leftZone.width, rightX: connectivity.x,
-        rightWidth: connectivity.width, sideY: leftZone.y, sideHeight: workspaceStrip.height,
-        leftRadius: workspaceStrip.radius, rightRadius: connectivity.radius, islandRadius: island.corner
+        rightWidth: connectivity.width, sideY: leftZone.y, sideHeight: workspaceStrip.height
     })
     readonly property color ground: Qt.alpha(colors.background, custom ? tokens.backgroundOpacity : Settings.panel.opacity)
-    readonly property real capsuleRadius: Math.min(sideHeight / 2, custom ? tokens.radius : Settings.panel.cornerRadius)
+    readonly property real capsuleRadius: custom ? Math.min(sideHeight / 2, tokens.radius) : sideHeight / 2
     readonly property var monitor: screen ? Hyprland.monitorFor(screen) : null
     readonly property int activeWorkspace: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : 0
     readonly property var workspaceIds: Object.keys(Settings.shortcuts.native).filter(k => /^workspace_[0-9]+$/.test(k)).map(k => Number(k.split("_")[1])).sort((a,b) => a-b)

@@ -27,7 +27,7 @@ optional component entries are visual-only, not QML/scripts/commands:
 {
   "name": "Example pixel theme",
   "wallpaper": "f40",
-  "style": { "radius": 0, "blurEnabled": false, "animationMs": 0 },
+  "style": { "radius": 0, "windowRadius": 0, "blurEnabled": false, "animationMs": 0 },
   "components": {
     "dock": { "variant": "pixel", "style": { "padding": 4 } },
     "panel": { "variant": "pixel", "style": { "borderWidth": 2 } },
@@ -51,7 +51,10 @@ a maximum 20 MiB per file; Chezmoi discovers these automatically. Themes
 must reference an existing wallpaper. Use --wallpaper <id> to set a persistent
 independent override, or --wallpaper default to use the selected theme's
 default image. Wallpaper palette generation samples the chosen file and
-does not infer material, shape, font or layout. The generated active.json
+does not infer material, shape, font or layout. Window rounding (windowRadius, default 5 px) is independent of the shared
+UI radius. Hyprland inner and outer gaps default to 3 and 5 px respectively;
+these tokens can be overridden per theme or Hyprland component.
+The generated active.json
 is a read-only consumer contract, not a source of truth.
 
 All source images are decoded with ImageMagick before deployment. Style

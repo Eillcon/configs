@@ -9,7 +9,7 @@ hl.config({
         layout = require("shortcuts").layouts[1], resize_on_border = true, allow_tearing = false,
     },
     decoration = {
-        rounding = a.radius, active_opacity = a.windowOpacity, inactive_opacity = a.inactiveWindowOpacity,
+        rounding = a.windowRadius, active_opacity = a.windowOpacity, inactive_opacity = a.inactiveWindowOpacity,
         shadow = { enabled = a.shadowEnabled },
         blur = { enabled = a.blurEnabled, size = a.blurSize, passes = a.blurPasses, new_optimizations = true },
     },

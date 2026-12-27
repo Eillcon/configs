@@ -59,11 +59,9 @@ class ShellTests(unittest.TestCase):
         targets, _ = collect(ROOT, plan)
         data = property_data(targets[SETTINGS][1], "panel")
         self.assertEqual(data, json.loads((ROOT / "linux/quickshell/panel.json").read_text()))
-        self.assertEqual((data["cornerRadius"], data["notchRadius"]), (5, 5))
         self.assertEqual((data["height"], data["sideMargin"], data["islandWidth"], data["opacity"]), (24, 3, 240, 0.6))
         self.assertEqual((data["spacing"], data["sideTopInset"], data["workspaceDot"], data["workspaceActiveWidth"],
-                          data["workspaceSpacing"], data["workspacePadding"], data["trayPadding"]), (10, 3, 6, 22, 8, 20, 3))
-        self.assertEqual(data["clockSpacing"], 8)
+                          data["workspaceSpacing"], data["workspacePadding"], data["trayPadding"]), (8, 3, 6, 22, 8, 20, 3))
         self.assertEqual(len([key for key in property_data(targets[SETTINGS][1], "shortcuts")["native"]
                               if re.fullmatch(r"workspace_[0-9]+", key)]), 10)
         with tempfile.TemporaryDirectory() as directory:
@@ -198,10 +196,9 @@ class LiveShellTests(unittest.TestCase):
                     self.assertGreater(g["width"], 0)
                     self.assertGreater(g["leftWidth"], 0)
                     self.assertAlmostEqual(g["islandX"] + g["islandWidth"] / 2, g["width"] / 2, delta=1)
-                    self.assertAlmostEqual(g["islandX"] - (g["leftX"] + g["leftWidth"]), 10, delta=1)
-                    self.assertAlmostEqual(g["rightX"] - (g["islandX"] + g["islandWidth"]), 10, delta=1)
+                    self.assertAlmostEqual(g["islandX"] - (g["leftX"] + g["leftWidth"]), 8, delta=1)
+                    self.assertAlmostEqual(g["rightX"] - (g["islandX"] + g["islandWidth"]), 8, delta=1)
                     self.assertEqual((g["sideY"], g["sideHeight"]), (3, 21))
-                    self.assertEqual((g["leftRadius"], g["rightRadius"], g["islandRadius"]), (5, 5, 5))
                 if shutil.which("nmcli"):
                     devices = subprocess.run(["nmcli", "-t", "-f", "TYPE,STATE", "device", "status"],
                                              capture_output=True, text=True, timeout=5,

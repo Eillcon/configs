@@ -31,6 +31,12 @@ hl = {
         return { window, { address = "second", at = { x = 200, y = 200 }, size = { x = 100, y = 100 } } }
     end,
 }
+-- Exercise the generated window geometry without changing shell geometry.
+local config
+hl.config = function(value) config = value end
+require("look")
+assert(config.general.gaps_in == 3 and config.general.gaps_out == 5)
+assert(config.decoration.rounding == 5)
 require("workspaces")
 require("keybinds")
 

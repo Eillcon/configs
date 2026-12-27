@@ -118,10 +118,3 @@ Quickshell 0.3.2 enum is DeviceType.Wired. The live test cross-checks a connecte
 link against nmcli when available without changing network state. Notification
 server ownership, history, presentation and expanded island controls remain
 deferred; no placeholder count or silent notification capture.
-
-User-selected Stage 8 corner radius: 5 px on the side capsules and the
-attached island lower corners/fillets. The attached top edge remains square.
-Explicit per-theme panel/island radius overrides remain supported. The
-user also requested slightly larger between-capsule gaps: 10 px, with
-8 px clock spacing retained. The original 8 px grouped reference is
-historical, not the current preference.

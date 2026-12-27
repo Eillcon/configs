@@ -9,7 +9,7 @@ Item {
     readonly property var tokens: profile.style
     readonly property var colors: profile.colors
     readonly property bool custom: !!Settings.appearance.components.island
-    readonly property real corner: Math.min(height / 2, custom ? tokens.radius : Settings.panel.cornerRadius)
+    readonly property real corner: Math.min(height / 2, custom ? tokens.radius : height / 2)
     readonly property real opacityValue: custom ? tokens.backgroundOpacity : Settings.panel.opacity
 
     Rectangle {
@@ -56,7 +56,7 @@ Item {
     Row {
         id: clockRow
         anchors.centerIn: parent
-        spacing: Settings.panel.clockSpacing
+        spacing: Settings.panel.spacing
         Text {
             id: timeLabel
             anchors.verticalCenter: parent.verticalCenter

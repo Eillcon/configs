@@ -189,3 +189,7 @@ Callum reported application names still appear on the left on click. Click opens
 ### Stage 7 remove redundant shortcut popup — 2026-12-27
 
 Callum clarified he does not want the clicked application-name popup at all. Removed the preview's redundant popup and made the shortcut reference rows non-interactive, retaining right-aligned commands and filtering. Retain the reusable Popup component for other future uses; no changes to application launch bindings. Local suite 98 tests: 94 passed, four runtime skips; see audit/stage7-no-shortcut-popup.log. Actual VM verification pending.
+
+### Stage 7 live deployment and Qt warning — 2026-12-27
+
+VM screenshot shows real-home apply with ISS then F40, both Hyprland config parse results `config ok` and the personal shell revision change restarting the specific instance, followed by configuration loaded. The Qt build mismatch remains: Quickshell 0.3.2-1 built against Qt 6.12.0, while installed Qt libraries report 6.12.1. Mesa DRI2 warnings also remain. This proves successful observed config parsing and restart, not visual palette verification or ABI compatibility. Check available repository build before package changes; logout/login and actual visual confirmation still pending. Stage 8 not started.

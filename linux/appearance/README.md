@@ -60,18 +60,3 @@ backgrounds; translucent backgrounds and app-specific syntax states still
 require visual testing. Asset validation caches decoded byte inputs within
 one process only; no persistent cache. Use the central sync transaction,
 not direct edits of deployed appearance.json or app files.
-
-### Native acrylic glass
-
-Hyprland 0.57's native acrylic blur variant provides refraction with no
-additional shell process. Shared style defaults now choose acrylic with
-16 px refraction, 0.65 clarity, 32 px edge width and 0.015 chromatic
-aberration; these are initial tuning values, not copied from the historical
-snapshot. Per-theme or Hyprland-component style overrides can select
-`blurVariant: "kawase"` for cheaper conventional blur, set
-`blurRefraction: 0` for no displacement, or disable blur entirely.
-The valid ranges follow Hyprland 0.57's configuration reference:
-https://wiki.hypr.land/0.57.0/configuring/core/config-options/#acrylic .
-The effect is visible only on surfaces that are translucent and request
-blur; opaque apps remain opaque for readability. Actual appearance and
-GPU cost need VM and physical hardware verification.

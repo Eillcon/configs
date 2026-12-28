@@ -65,6 +65,8 @@ def calculate(expression, color=None):
     result = {"exact": exact, "decimal": decimal, "latex": s.latex(value)}
     if color and re.fullmatch(r"#[0-9a-fA-F]{6}", color):
         try:
+            import matplotlib
+            matplotlib.rcParams['savefig.transparent'] = True
             from matplotlib.mathtext import math_to_image
             from matplotlib.font_manager import FontProperties
             buffer = io.BytesIO()

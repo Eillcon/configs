@@ -21,7 +21,7 @@ fi
 [[ -z "${WAYLAND_DISPLAY:-}" && -z "${DISPLAY:-}" && -z "${UMBRIEL_SOCKET:-}" && -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] || { echo "Run from a fresh TTY, not inside a compositor"; exit 1; }
 : "${XDG_RUNTIME_DIR:?Log in locally as your normal user}"
 [[ -O "$XDG_RUNTIME_DIR" && -d "$XDG_RUNTIME_DIR" && ! -L "$XDG_RUNTIME_DIR" ]]
-for cmd in start-umbriel umbriel noctalia foot zsh yazi python3 magick pgrep flock; do
+for cmd in umbriel noctalia foot zsh yazi python3 magick pgrep flock; do
     command -v "$cmd" >/dev/null || { echo "Missing $cmd; run bash linux/noctalia/fresh.sh --install"; exit 1; }
 done
 version="$(noctalia --version)"
@@ -61,4 +61,7 @@ python3 "$root/render.py" --fresh --connector "$connector" --output "$NOCTALIA_C
 noctalia config validate "$NOCTALIA_CONFIG_HOME/noctalia"
 umbriel config validate -c "$NOCTALIA_CONFIG_HOME/noctalia/umbriel.toml"
 echo "Starting isolated Umbriel/Noctalia VM session. Super+Shift+E requests exit. Lock screen disabled; do not suspend or lock in this test."
-start-umbriel -c "$NOCTALIA_CONFIG_HOME/noctalia/umbriel.toml" 9>&-
+# Umbriel 1.1.0's systemd start-umbriel path discards CLI arguments:
+# umbriel.service executes the bare binary, not the supplied -c profile.
+# Direct invocation is required to retain the private generated configuration.
+umbriel -c "$NOCTALIA_CONFIG_HOME/noctalia/umbriel.toml" 9>&-

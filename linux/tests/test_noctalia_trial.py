@@ -93,13 +93,16 @@ test -f "$3/config.toml"
 """)
             stub("umbriel", """
 if [ "$1" = --version ]; then echo "umbriel ${TEST_WM_VERSION:-1.1.0}"; exit; fi
+if [ "$1" = -c ]; then
+  echo "umbriel-launch $*" >> "$TEST_LOG"
+  test -f "$2" && test -f "$NOCTALIA_CONFIG_HOME/noctalia/foot.ini"
+  exit
+fi
 echo "umbriel $*" >> "$TEST_LOG"
 test "$1 $2 $3" = 'config validate -c' && test -f "$4" && test -z "${TEST_REJECT:-}"
 """)
-            stub("start-umbriel", """
-echo "start-umbriel $*" >> "$TEST_LOG"
-test "$1" = -c && test -f "$2" && test -f "$NOCTALIA_CONFIG_HOME/noctalia/foot.ini"
-""")
+            # Simulate the upstream managed launcher dropping CLI arguments.
+            stub("start-umbriel", 'echo "unexpected wrapper launch" >> "$TEST_LOG"; exit 99')
             env = {**os.environ, "PATH": str(bin_dir) + ":" + os.environ["PATH"],
                    "XDG_RUNTIME_DIR": str(runtime), "UMBRIEL_OUTPUT": "Virtual-1", "TEST_LOG": str(log)}
             for k in ("WAYLAND_DISPLAY", "DISPLAY", "UMBRIEL_SOCKET", "HYPRLAND_INSTANCE_SIGNATURE"):
@@ -111,12 +114,12 @@ test "$1" = -c && test -f "$2" && test -f "$NOCTALIA_CONFIG_HOME/noctalia/foot.i
             log.unlink()
             subprocess.run(cmd + ["--theme", "f40"], check=True, env=env, capture_output=True)
             self.assertEqual([line.split()[0] for line in log.read_text().splitlines()],
-                             ["noctalia", "umbriel", "start-umbriel"])
+                             ["noctalia", "umbriel", "umbriel-launch"])
             self.assertFalse(list(runtime.glob("configs-noctalia-fresh.*")))
             log.unlink()
             result = subprocess.run(cmd, env={**env, "TEST_REJECT": "1"}, capture_output=True)
             self.assertNotEqual(result.returncode, 0)
-            self.assertNotIn("start-umbriel", log.read_text())
+            self.assertNotIn("umbriel-launch", log.read_text())
             self.assertFalse(list(runtime.glob("configs-noctalia-fresh.*")))
             log.unlink()
             result = subprocess.run(cmd, env={**env, "TEST_WM_VERSION": "2.0.0"}, capture_output=True)

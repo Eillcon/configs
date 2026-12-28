@@ -41,6 +41,8 @@ ShellRoot {
         active: false
         UI.LayerSurface {
             id: picker
+            dismissOnOutside: true
+            onOutsideDismissed: cancel()
             screen: Quickshell.screens.length ? Quickshell.screens[0] : null
             implicitWidth: Math.min(screen ? screen.width * 0.85 : 1200, 1200)
             implicitHeight: Math.round(implicitWidth * 0.27)
@@ -160,6 +162,8 @@ ShellRoot {
         active: false
         UI.LayerSurface {
             id: window
+            dismissOnOutside: true
+            onOutsideDismissed: preview.active = false
             // The preview is a bounded surface on one screen, not an overlay over all outputs.
             screen: Quickshell.screens.length ? Quickshell.screens[0] : null
             implicitWidth: Math.min(content.implicitWidth, Math.max(1, (screen ? screen.width : 440) - 32))

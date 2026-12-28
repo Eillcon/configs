@@ -842,6 +842,8 @@ PanelWindow {
             readonly property bool calculatorMode: launcherSearch.text.trim().startsWith("=") || (/\d/.test(launcherSearch.text) && /[+*/%()-]/.test(launcherSearch.text) && /^[0-9+*/%(). -]+$/.test(launcherSearch.text))
             property var calculatorResult: null
             readonly property var calculatorProfile: Settings.componentStyle("calculator")
+            readonly property string calculatorColor: calculatorProfile.colors.text
+            onCalculatorColorChanged: if (panel.launcherOpen && calculatorMode) scheduleCalculation()
             function scheduleCalculation() {
                 calculatorResult = null
                 calculationDelay.restart()
@@ -853,7 +855,7 @@ PanelWindow {
                     if (!panel.launcherOpen || !launcherBody.calculatorMode) return
                     if (calculatorProcess.running) { restart(); return }
                     calculatorProcess.expression = launcherSearch.text.trim()
-                    calculatorProcess.command = ["python3", Quickshell.env("HOME") + "/.config/quickshell/personal/calculator/calculate.py", calculatorProcess.expression.replace(/^=/, "").trim()]
+                    calculatorProcess.command = ["python3", Quickshell.env("HOME") + "/.config/quickshell/personal/calculator/calculate.py", calculatorProcess.expression.replace(/^=/, "").trim(), launcherBody.calculatorColor]
                     calculatorProcess.running = true
                 }
             }
@@ -876,7 +878,7 @@ PanelWindow {
                     const result = calculatorResult
                     if (!result) return [{kind:"calcStatus", name:"Calculating…"}]
                     if (result.error) return [{kind:"calcStatus", name:result.error}]
-                    return [{kind:"calc", name:result.exact, payload:result.exact, decimal:result.decimal, latex:result.latex}]
+                    return [{kind:"calc", name:result.exact, payload:result.exact, decimal:result.decimal, latex:result.latex, image:result.image}]
                 }
                 if (raw.startsWith(">")) return raw.slice(1).trim() ? [{kind:"run", name:"Run " + raw.slice(1).trim(), icon:"utilities-terminal", payload:raw.slice(1).trim()}] : []
                 if (raw.startsWith("?")) return raw.slice(1).trim() ? [{kind:"web", name:"Search web: " + raw.slice(1).trim(), icon:"web-browser", payload:raw.slice(1).trim()}] : []
@@ -948,7 +950,7 @@ PanelWindow {
             ListView {
                 id: launcherList
                 width: parent.width
-                height: Math.min(7, count) * island.tokens.terminalFontSize * 4
+                height: launcherBody.calculatorMode && launcherBody.calculatorResult?.image ? island.tokens.terminalFontSize * 9 : Math.min(7, count) * island.tokens.terminalFontSize * 4
                 visible: count > 0
                 clip: true
                 model: launcherBody.results
@@ -958,7 +960,7 @@ PanelWindow {
                     required property var modelData
                     required property int index
                     width: ListView.view.width
-                    height: island.tokens.terminalFontSize * 4
+                    height: modelData.kind === "calc" && modelData.image ? island.tokens.terminalFontSize * 9 : island.tokens.terminalFontSize * 4
                     radius: island.tokens.radius
                     color: ListView.isCurrentItem ? Settings.componentStyle("hover").colors.surfaceHover : "transparent"
                     Row {
@@ -989,7 +991,17 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - island.tokens.terminalFontSize * 2.6 - parent.spacing
                             spacing: 2
+                            Image {
+                                id: mathImage
+                                width: parent.width
+                                height: visible ? island.tokens.terminalFontSize * 5 : 0
+                                source: appRow.modelData.image ?? ""
+                                visible: status === Image.Ready
+                                fillMode: Image.PreserveAspectFit
+                                horizontalAlignment: Image.AlignLeft
+                            }
                             Text {
+                                visible: !mathImage.visible
                                 width: parent.width
                                 elide: Text.ElideRight
                                 text: appRow.modelData.name

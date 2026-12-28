@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "linux" / "appearance"))
 from generate import component, resolve_appearance, values, contrast
 
-def render(appearance):
+def render(appearance, native_wallpaper=False):
     s = component(appearance, "panel")["style"]
     c = component(appearance, "panel")["colors"]
     panel = appearance["panel"]
@@ -35,6 +35,7 @@ def render(appearance):
         **{mode: {key: "#" + v[f"{prefix}{i}"] for i, key in enumerate(names)}
            for mode, prefix in (("normal", "regular"), ("bright", "bright"))}}
     palette = {"version": 2, "base": "Personal", "dark": role}
+    wallpaper_path = ROOT / "linux/appearance/wallpapers" / (appearance["wallpaperId"] + ".webp")
     # First visual approximation: one inset notch, grouped capsules, no external templates.
     # Native integer radius, not a floating value. Keep min height for native widget fit.
     cfg = f'''# Generated preview; edit linux/appearance, not this file.
@@ -128,7 +129,13 @@ builtin_ids = []
 enable_community_templates = false
 
 [wallpaper]
-enabled = false
+enabled = {b(native_wallpaper)}
+directory = {q(str(wallpaper_path.parent))}
+transition_duration = 0
+transition_on_startup = false
+
+[wallpaper.default]
+path = {q(str(wallpaper_path))}
 
 [notification]
 history_retention_hours = 1
@@ -144,21 +151,75 @@ auto_update = "none"
     tomllib.loads(cfg)
     return cfg, palette
 
+def fresh_hyprland(appearance):
+    """Small test-only compositor config; do not deploy over the normal config."""
+    s = component(appearance, "hyprland")["style"]
+    c = component(appearance, "hyprland")["colors"]
+    b = lambda value: str(value).lower()
+    return f"""-- Generated fresh-VM preview; normal compositor config remains untouched.
+hl.monitor({{ output = "", mode = "preferred", position = "auto", scale = 1 }})
+hl.config({{
+    general = {{
+        gaps_in = {s["gapInner"]}, gaps_out = {s["gapOuter"]}, border_size = {s["borderWidth"]},
+        col = {{ active_border = "rgba({c["accent"][1:]}ff)", inactive_border = "rgba({c["border"][1:]}ff)" }},
+        layout = "dwindle",
+    }},
+    decoration = {{
+        rounding = {s["windowRadius"]},
+        active_opacity = {s["windowOpacity"]}, inactive_opacity = {s["inactiveWindowOpacity"]},
+        shadow = {{ enabled = {b(s["shadowEnabled"])} }},
+        blur = {{ enabled = {b(s["blurEnabled"])}, size = {s["blurSize"]}, passes = {s["blurPasses"]} }},
+    }},
+    misc = {{ disable_hyprland_logo = true, force_default_wallpaper = -1 }},
+}})
+hl.layer_rule({{
+    name = "noctalia-trial-no-anim",
+    match = {{ namespace = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$" }},
+    no_anim = true,
+}})
+hl.layer_rule({{
+    name = "noctalia-trial-blur",
+    match = {{ namespace = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$" }},
+    blur = {b(s["blurEnabled"])}, ignore_alpha = 0.5, blur_popups = {b(s["blurEnabled"])},
+}})
+for i = 1, 10 do
+    hl.workspace_rule({{ workspace = tostring(i), persistent = true }})
+    local key = i == 10 and "0" or tostring(i)
+    hl.bind("SUPER + " .. key, hl.dsp.focus({{ workspace = i, on_current_monitor = true }}))
+    hl.bind("ALT + " .. key, hl.dsp.window.move({{ workspace = i, follow = true }}))
+end
+hl.bind("SUPER + Return", hl.dsp.exec_cmd("foot"))
+hl.bind("SUPER + Space", hl.dsp.exec_cmd("noctalia msg panel-toggle launcher"))
+hl.bind("SUPER + N", hl.dsp.exec_cmd("noctalia msg panel-toggle control-center notifications"))
+hl.bind("SUPER + comma", hl.dsp.exec_cmd("noctalia msg settings-toggle"))
+hl.bind("ALT + Q", hl.dsp.window.close())
+hl.bind("SUPER + F", hl.dsp.window.fullscreen({{ mode = "fullscreen", action = "toggle" }}))
+hl.bind("SUPER + SHIFT + E", hl.dsp.exit())
+hl.on("hyprland.start", function()
+    hl.exec_cmd("foot")
+    hl.exec_cmd("noctalia")
+end)
+"""
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--theme", default="f40")
     p.add_argument("--palette", choices=("fixed", "wallpaper"), default="fixed")
     p.add_argument("--wallpaper")
     p.add_argument("--output", required=True, type=Path)
+    p.add_argument("--fresh", action="store_true", help="Own the wallpaper and generate a test compositor config")
     args = p.parse_args()
     profile = resolve_appearance(ROOT, args.theme, args.palette, args.wallpaper)
-    cfg, colors = render(profile)
+    cfg, colors = render(profile, native_wallpaper=args.fresh)
     out = args.output
     # Only write a fresh directory, never overwrite a real config.
     out.mkdir(mode=0o700, parents=False, exist_ok=False)
     (out / "palettes").mkdir(mode=0o700)
     (out / "config.toml").write_text(cfg)
     (out / "palettes" / "personal.json").write_text(json.dumps(colors, indent=2) + "\n")
+    if args.fresh:
+        (out / "hyprland.lua").write_text(fresh_hyprland(profile))
     print(f"Generated {args.theme} ({args.palette}) → {out}")
 
 if __name__ == "__main__":

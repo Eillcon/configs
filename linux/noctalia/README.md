@@ -18,3 +18,16 @@ Recovery if the terminal closes uncleanly: exit Noctalia via the trial terminal 
 Static generator test: F40/ISS/Pantheon render valid TOML and palette JSON from existing source. Installed binary must validate config on VM; no live render, GPU performance, lock, or integration test performed in the cloud. Before integrating via normal installer, record screenshots, PSS/CPU/GPU and core workflow evidence; then add component selection and package manifest mapping, IPC bindings, transactional config generator, visual theme picker and reviewed plugins individually. Do not enable a second clipboard, notification, polkit or wallpaper owner. Never replace working app theme adapters with independent Noctalia writers. Preserve original repository and existing Quickshell module.
 
 Noctalia references: https://docs.noctalia.dev/noctalia/v5.8.0/configuration/ and https://docs.noctalia.dev/noctalia/v5.8.0/bar/.
+
+## Clean Arch-family VM (no previously installed desktop)
+
+From the normal user's local TTY, no existing compositor required:
+```sh
+sudo pacman -Syu --needed git python
+git clone --branch experimental/noctalia https://github.com/Eillcon/configs.git ~/configs
+cd ~/configs
+bash linux/noctalia/fresh.sh --install
+bash linux/noctalia/fresh.sh --theme f40
+```
+
+The install action reads the isolated trial package set in the central package manifest; it performs a regular full package upgrade, but does not invoke the production installer, install Quickshell, change the selected kernel/bootloader/login manager, or enable system services. This assumes a working network and sudo. The launch action generates a disposable Hyprland configuration and Noctalia profile with native wallpaper ownership, matching the existing theme source. Super+Return opens Foot; Super+Space launcher; Super+comma settings; Super+N notifications; Super+1…0 selects ten workspaces; Alt+Q closes a window; Super+Shift+E exits to the TTY. These are temporary preview bindings, not a replacement for the approved full keymap. No native lock or suspend test yet. On a VM without NetworkManager/BlueZ active, corresponding widgets will lack device data; don't change the existing network backend solely for preview. Relaunch with --theme iss or --theme pantheon for contrast. Do not use this as permanent daily login; it will regenerate private config on each run. If installed versions differ or validation fails, stop and send the error.

@@ -101,7 +101,12 @@ def resolve(root, profile):
     require(not set(roles.values()) & exclude, "Cannot exclude an active role; override its role first")
     selected = sorted((additional - exclude) | add | set(roles.values()))
     catalog = table(read(root / "linux/packages.toml"), {"arch"}, "package manifest")["arch"]
-    catalog = table(catalog, {"base", "modules", "profiles", "kernels"}, "arch")
+    catalog = table(catalog, {"base", "modules", "profiles", "kernels", "trials"}, "arch",
+                    {"base", "modules", "profiles", "kernels"})
+    # Explicit isolated trials are validated but never alter normal package selections.
+    require(isinstance(catalog.get("trials", {}), dict), "Invalid trial package mappings")
+    for key, value in catalog.get("trials", {}).items():
+        package_set(value, "trials." + name(key, "trial"))
     require(set(catalog["modules"]) == set(modules), "Module package mapping mismatch")
     profiles = {p.parent.name for p in (root / "hardware").glob("*/profile.toml")}
     require(set(catalog["profiles"]) == profiles, "Profile package mapping mismatch")

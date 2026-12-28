@@ -31,5 +31,25 @@ class NoctaliaTrialTests(unittest.TestCase):
                 self.assertEqual(config["plugins"]["auto_update"], "none")
                 self.assertNotEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
 
+    def test_fresh_preview_owns_wallpaper_without_installing_old_shell(self):
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "noctalia"
+            subprocess.run([sys.executable, str(ROOT / "linux/noctalia/render.py"),
+                            "--fresh", "--theme", "iss", "--output", str(out)],
+                           check=True, capture_output=True)
+            config = tomllib.loads((out / "config.toml").read_text())
+            self.assertTrue(config["wallpaper"]["enabled"])
+            self.assertTrue(Path(config["wallpaper"]["default"]["path"]).is_file())
+            self.assertTrue(config["wallpaper"]["default"]["path"].endswith("iss.webp"))
+            lua = (out / "hyprland.lua").read_text()
+            self.assertIn('hl.exec_cmd("noctalia")', lua)
+            self.assertIn('hl.bind("SUPER + SHIFT + E", hl.dsp.exit())', lua)
+            self.assertNotIn("quickshell", lua)
+            packages = tomllib.loads((ROOT / "linux/packages.toml").read_text())
+            trial = packages["arch"]["trials"]["noctalia"]
+            self.assertIn("noctalia", trial["native"])
+            self.assertNotIn("quickshell", trial["native"])
+            self.assertFalse(trial["aur"])
+
 if __name__ == "__main__":
     unittest.main()

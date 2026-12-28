@@ -14,7 +14,10 @@ Item {
     readonly property var tokens: profile.style
     readonly property var colors: profile.colors
     implicitHeight: Math.min(360, content.implicitHeight + 2 * tokens.padding)
-    visible: shown
+    visible: opacity > 0
+    opacity: shown ? 1 : 0
+    enabled: shown
+    Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
     Shortcut { sequence: "Escape"; onActivated: { service.historyOpen = false; service.current = null } }
     Rectangle {
         anchors.fill: parent
@@ -48,6 +51,7 @@ Item {
                         TapHandler { acceptedButtons: Qt.RightButton; onTapped: root.service.remove(modelData) }
                         RowLayout {
                             Layout.fillWidth: true
+                            TapHandler { onTapped: root.service.activate(modelData) }
                             spacing: root.tokens.padding
                             Rectangle {
                                 Layout.preferredWidth: root.tokens.terminalFontSize * 3
@@ -125,7 +129,7 @@ Item {
                             spacing: root.tokens.padding
                             Repeater {
                                 id: actionRepeater
-                                model: modelData.live ? Array.from(modelData.live.actions) : []
+                                model: modelData.live ? Array.from(modelData.live.actions).filter(a => a.identifier !== "default") : []
                                 UI.Button { appearance: root.profile;
                                     required property var modelData
                                     required property int index

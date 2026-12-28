@@ -11,7 +11,7 @@ import signal
 import sys
 
 resource.setrlimit(resource.RLIMIT_CPU, (3, 4))
-resource.setrlimit(resource.RLIMIT_AS, (1536 * 1024**2, 768 * 1024**2))
+resource.setrlimit(resource.RLIMIT_AS, (1536 * 1024**2, 1536 * 1024**2))
 signal.alarm(6)
 import sympy as s
 

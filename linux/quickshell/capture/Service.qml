@@ -48,6 +48,12 @@ Item {
     // The surface works in logical coordinates and the crop in physical ones;
     // `ratio` converts, for the screen that was picked.
     property var photos: ({})
+    property var clients: []
+    Process {
+        id: clientProbe
+        command: ["hyprctl", "-j", "clients"]
+        stdout: StdioCollector { onStreamFinished: { try { root.clients = JSON.parse(text) } catch(e) { root.clients = [] } } }
+    }
     property int photoWidth: 0
     property int photoHeight: 0
 
@@ -135,6 +141,7 @@ Item {
             root.setKind(kind)
         root.to = destination !== "" && root.offers(destination) ? destination : "file"
         root.busy = true
+        clientProbe.running = true
         root.launch.interval = after
         root.launch.restart()
     }

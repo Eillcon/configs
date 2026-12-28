@@ -19,6 +19,34 @@ Item {
     enabled: shown
     Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
     Shortcut { sequence: "Escape"; onActivated: { service.historyOpen = false; service.current = null } }
+    component HistoryControl: Rectangle {
+        id: control
+        required property string glyph
+        required property string description
+        property bool selected: false
+        signal triggered()
+        Layout.preferredWidth: Math.round(root.tokens.terminalFontSize * 2.2)
+        Layout.preferredHeight: Layout.preferredWidth
+        radius: width / 2
+        color: selected ? root.colors.accent : mouse.containsMouse ? root.colors.surfaceHover : "transparent"
+        Text {
+            anchors.centerIn: parent
+            text: control.glyph
+            font.family: root.tokens.fontMono
+            font.pixelSize: root.tokens.terminalFontSize * 1.3
+            color: control.selected ? root.colors.accentText : root.colors.text
+        }
+        MouseArea {
+            id: mouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: control.triggered()
+        }
+        ToolTip.visible: mouse.containsMouse
+        ToolTip.text: description
+        ToolTip.delay: 500
+    }
     Rectangle {
         anchors.fill: parent
         color: "transparent"
@@ -37,12 +65,21 @@ Item {
                 RowLayout {
                     visible: root.service.historyOpen
                     Layout.fillWidth: true
-                    Text { font.family: root.tokens.fontFamily; font.pixelSize: Settings.panel.clockFontPixels; text: "Notifications"; color: root.colors.text; Layout.fillWidth: true }
-                    UI.Button { appearance: root.profile; text: root.service.dnd ? "DND on" : "DND off"; onClicked: root.service.dnd = !root.service.dnd }
-                    UI.Button { appearance: root.profile; text: "Clear"; onClicked: root.service.clear() }
-                    UI.Button { appearance: root.profile; text: "Close"; onClicked: root.service.historyOpen = false }
+                    spacing: Math.max(4, root.tokens.padding / 2)
+                    Text { font.family: root.tokens.fontFamily; font.pixelSize: Settings.panel.clockFontPixels; font.weight: Font.DemiBold; text: "Notifications"; color: root.colors.text; Layout.fillWidth: true }
+                    HistoryControl { glyph: root.service.dnd ? "󰂛" : "󰂚"; description: root.service.dnd ? "Disable do not disturb" : "Enable do not disturb"; selected: root.service.dnd; onTriggered: root.service.dnd = !root.service.dnd }
+                    HistoryControl { glyph: "󰆴"; description: "Clear notifications"; onTriggered: root.service.clear() }
+                    HistoryControl { glyph: "󰅖"; description: "Close notifications"; onTriggered: root.service.historyOpen = false }
                 }
-                Text { font.family: root.tokens.fontFamily; font.pixelSize: Settings.panel.clockFontPixels; visible: root.service.historyOpen && root.service.history.length === 0; text: "Nothing new"; color: root.colors.textMuted }
+                ColumnLayout {
+                    visible: root.service.historyOpen && root.service.history.length === 0
+                    Layout.fillWidth: true
+                    Layout.topMargin: root.tokens.padding
+                    Layout.bottomMargin: root.tokens.padding
+                    spacing: 4
+                    Text { Layout.alignment: Qt.AlignHCenter; font.family: root.tokens.fontMono; font.pixelSize: root.tokens.terminalFontSize * 2; text: "󰂚"; color: root.colors.textMuted }
+                    Text { Layout.alignment: Qt.AlignHCenter; font.family: root.tokens.fontFamily; font.pixelSize: Settings.panel.dateFontPixels; text: "No notifications"; color: root.colors.textMuted }
+                }
                 Repeater {
                     model: root.service.historyOpen ? root.service.history : root.service.current ? [root.service.current] : []
                     ColumnLayout {
@@ -141,7 +178,7 @@ Item {
                                 }
                             }
                         }
-                        UI.Button { appearance: root.profile; visible: root.service.historyOpen; text: "Dismiss"; onClicked: root.service.remove(modelData) }
+                        HistoryControl { Layout.alignment: Qt.AlignRight; visible: root.service.historyOpen; glyph: "󰅖"; description: "Dismiss notification"; onTriggered: root.service.remove(notificationEntry.modelData) }
                     }
                 }
             }

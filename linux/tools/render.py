@@ -38,6 +38,7 @@ def render(root, owner, source, target, kind, content, plan):
                    component(plan["appearance"], "hyprland")["style"]["blurEnabled"] and
                    tokens["backgroundOpacity"] < 1)
         tokens["footBlur"] = "yes" if enabled else "no"
+        tokens["selectedShell"] = plan["launch_argv"]["shell"][0]
         return (Template(text).substitute(tokens) + "\n" +
                 Template(template).substitute(tokens)).encode()
     if kind in ("yazi_theme", "zed_theme"):

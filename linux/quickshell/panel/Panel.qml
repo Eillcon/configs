@@ -796,6 +796,7 @@ PanelWindow {
         y: 0
         width: expanded ? panel.expandedWidth : mediaCompact && !panel.testMode ? Math.min(panel.expandedWidth, Math.max(Settings.panel.islandWidth, panel.expandedWidth * 0.85)) : Math.min(Settings.panel.islandWidth, Math.max(1, panel.layoutWidth * 0.42))
         height: panel.launcherOpen ? launcherBody.implicitHeight : mediaOpen ? Math.max(panel.barHeight, 180) : expanded ? Math.max(panel.barHeight, noticeContent.implicitHeight) : panel.barHeight
+        launcherOpen: panel.launcherOpen
         expanded: (panel.launcherOpen || panel.showingNotices || mediaOpen) && !panel.testMode
         mediaOpen: panel.mediaRequested && mediaAvailable && !recording && !panel.showingNotices && !panel.testMode
         onMediaAvailableChanged: if (!mediaAvailable) panel.mediaRequested = false
@@ -811,10 +812,10 @@ PanelWindow {
         Item {
             anchors.fill: parent
             clip: true
-            visible: launcherBody.opacity > 0
+            visible: panel.launcherOpen
         Column {
             id: launcherBody
-            opacity: panel.launcherOpen && island.height >= implicitHeight - 1 ? 1 : 0
+            opacity: panel.launcherOpen ? 1 : 0
             enabled: panel.launcherOpen
             Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
             anchors.top: parent.top
@@ -900,7 +901,7 @@ PanelWindow {
                 selectionColor: island.colors.accent
                 clip: true
                 selectByMouse: true
-                Text { anchors.verticalCenter: parent.verticalCenter; visible: !launcherSearch.text; text: "Search · = calculate · > run · ? web"; color: island.colors.textMuted; font: launcherSearch.font }
+                Text { anchors.verticalCenter: parent.verticalCenter; visible: !launcherSearch.text; text: "Search applications…"; color: island.colors.textMuted; font: launcherSearch.font }
                 onTextChanged: { launcherList.currentIndex = 0; launcherList.positionViewAtBeginning() }
                 Keys.onEscapePressed: panel.launcherOpen = false
                 Keys.onDownPressed: if (launcherList.count) { launcherList.currentIndex = (launcherList.currentIndex + 1) % launcherList.count; launcherList.positionViewAtIndex(launcherList.currentIndex, ListView.Contain) }
@@ -912,7 +913,7 @@ PanelWindow {
             ListView {
                 id: launcherList
                 width: parent.width
-                height: Math.min(7, count) * island.tokens.terminalFontSize * 4
+                height: Math.max(1, Math.min(7, count)) * island.tokens.terminalFontSize * 4
                 clip: true
                 model: launcherBody.results
                 currentIndex: 0

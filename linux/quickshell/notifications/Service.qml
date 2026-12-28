@@ -22,6 +22,11 @@ Item {
         if (entry.live) entry.live.dismiss()
     }
     function activate(entry) {
+        if (entry.app === "Screen recorder" && entry.summary === "Recording saved") {
+            Quickshell.execDetached(["foot", "yazi", Quickshell.env("HOME") + "/Videos/Screenrecordings"])
+            if (current === entry) { current = null; expiry.stop() }
+            return
+        }
         if (!entry.live) return
         const actions = Array.from(entry.live.actions)
         const action = actions.find(a => a.identifier === "default") ?? actions[0]

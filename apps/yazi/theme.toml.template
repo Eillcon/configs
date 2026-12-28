@@ -1,18 +1,42 @@
-# Personal desktop theme; semantic colours also used by Foot.
+# ANSI colours inherit the live terminal palette (see appearance/generate.py).
 [mgr]
-cwd = { fg = "$accent" }
-hovered = { fg = "$accentText", bg = "$accent" }
-preview_hovered = { fg = "$text", bg = "$surfaceHover" }
-border_style = { fg = "$border" }
+cwd = { fg = "cyan" }
+hovered = { fg = "black", bg = "cyan" }
+preview_hovered = { fg = "white", bg = "darkgray" }
+border_style = { fg = "darkgray" }
+marker_copied = { fg = "green", bg = "green" }
+marker_cut = { fg = "red", bg = "red" }
+marker_marked = { fg = "yellow", bg = "yellow" }
+marker_selected = { fg = "cyan", bg = "cyan" }
+count_copied = { fg = "black", bg = "green" }
+count_cut = { fg = "black", bg = "red" }
+count_selected = { fg = "black", bg = "cyan" }
 
 [tabs]
-active = { fg = "$accentText", bg = "$accent", bold = true }
-inactive = { fg = "$textMuted", bg = "$surface" }
+active = { fg = "black", bg = "cyan", bold = true }
+inactive = { fg = "gray", bg = "black" }
 
 [mode]
-normal_main = { fg = "$accentText", bg = "$accent", bold = true }
-normal_alt = { fg = "$text", bg = "$surface" }
+normal_main = { fg = "black", bg = "cyan", bold = true }
+normal_alt = { fg = "white", bg = "black" }
+select_main = { fg = "black", bg = "green", bold = true }
+select_alt = { fg = "green", bg = "black" }
+unset_main = { fg = "black", bg = "yellow", bold = true }
+unset_alt = { fg = "yellow", bg = "black" }
 
 [help]
-border = { fg = "$border" }
-hovered = { fg = "$text", bg = "$surfaceHover" }
+border = { fg = "darkgray" }
+hovered = { fg = "black", bg = "cyan" }
+on = { fg = "cyan" }
+run = { fg = "green" }
+desc = { fg = "white" }
+
+[filetype]
+rules = [
+    { mime = "image/*", fg = "cyan" },
+    { mime = "{audio,video}/*", fg = "yellow" },
+    { mime = "application/{zip,gzip,x-tar,x-bzip2,x-7z-compressed,x-rar}", fg = "magenta" },
+    { mime = "application/{pdf,doc,rtf}", fg = "green" },
+    { url = "*/", fg = "blue" },
+    { url = "*", fg = "white" },
+]

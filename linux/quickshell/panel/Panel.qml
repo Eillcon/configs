@@ -98,7 +98,10 @@ PanelWindow {
         Behavior on height { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
         Notices.Popup {
             id: noticeContent
-            anchors.fill: parent
+            anchors.top: parent.top
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(Math.max(Settings.panel.islandWidth, 400), Math.max(1, panel.layoutWidth * 0.42))
+            height: parent.height
             service: panel.notices
             shown: island.expanded
         }

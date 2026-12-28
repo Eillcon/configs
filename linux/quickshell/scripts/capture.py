@@ -69,7 +69,7 @@ def directory():
     """Where saved captures go.
 
     $IMPASTO_CAPTURES or $HYPRSHOT_DIR (both set in `env.lua`), then the XDG
-    pictures directory, then $HOME.
+    pictures directory's Screenshots subfolder, then ~/Pictures/Screenshots.
     """
     for key in ("IMPASTO_CAPTURES", "HYPRSHOT_DIR"):
         value = os.environ.get(key)
@@ -78,8 +78,8 @@ def directory():
     if shutil.which("xdg-user-dir"):
         result = run(["xdg-user-dir", "PICTURES"])
         if result is not None and result.stdout.strip():
-            return Path(result.stdout.strip())
-    return Path.home()
+            return Path(result.stdout.strip()) / "Screenshots"
+    return Path.home() / "Pictures" / "Screenshots"
 
 
 def copy(*arguments, feed=None):

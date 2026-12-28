@@ -25,6 +25,7 @@ ShellRoot {
     }
     IpcHandler {
         target: "capture"
+        function record(): void { if (themePicker.active) themePicker.item.cancel(); captureService.toggleRecording() }
         function open(): void { if (themePicker.active) themePicker.item.cancel(); captureService.open("", "photo", "", 1) }
     }
     IpcHandler {

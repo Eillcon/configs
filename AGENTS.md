@@ -24,3 +24,10 @@ Record decisions and progress in the repository. Verify requirements against act
 ## Mandatory theme integration
 
 Every new or modified desktop UI must use the active theme and component style tokens for colours, typography, spacing, radii, borders, opacity and motion. Reuse shared themed controls; do not introduce stock Qt styling or hardcoded visual values when theme tokens exist. Verify live theme switching and visual consistency before marking a feature complete. Preserve original Impasto interaction and geometry where requested. This applies to capture overlays, notifications, menus, settings and all future UI.
+
+## Mandatory application defaults integration
+
+- `linux/selections.toml` is the master source for default application roles (browser, editor, terminal, shell, file_manager). Explicit hardware profile overrides are resolved centrally. Application modules define executable commands and terminal requirements.
+- All current and future features that launch a default application must use the resolved role, never hardcode a specific application or use an unrelated system default. In Quickshell use `Settings.launchArgv[role]` with additional arguments appended as separate argv elements; in Hyprland use generated `programs.lua` role commands. Shell consumers must use generated role values. Do not duplicate defaults in feature files.
+- This applies to shortcuts, launchers, notifications, capture results, links, file and directory opening, menus, settings and future integrations. Explicit specialist tools (e.g. screenshot annotation) are distinct from general default application roles; introduce a central role if user-selectable.
+- Verify role changes with an alternative compatible application before declaring an integration complete. Keep capture notification clicks opening the saved item's parent directory through the selected file manager, without redundant buttons.

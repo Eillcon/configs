@@ -6,29 +6,19 @@ import Quickshell
 import Quickshell.Wayland
 import "../core"
 
-PanelWindow {
+Item {
     id: root
     required property var service
     required property bool shown
     readonly property var profile: Settings.componentStyle("island")
     readonly property var tokens: profile.style
     readonly property var colors: profile.colors
-    anchors { top: true; left: true; right: true }
-    readonly property real expandedWidth: Math.min(screen ? screen.width * 0.42 : 400, 400)
-    margins.left: screen ? Math.max(0, Math.floor((screen.width - expandedWidth) / 2)) : 0
-    margins.right: margins.left
-    implicitWidth: expandedWidth
-    implicitHeight: Math.min(screen ? screen.height - Settings.panel.height - 16 : 400, content.implicitHeight + 2 * tokens.padding + Settings.panel.height)
+    implicitHeight: Math.min(360, content.implicitHeight + 2 * tokens.padding)
     visible: shown
-    exclusiveZone: -1
-    color: "transparent"
-    WlrLayershell.namespace: "personal-notifications"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     Shortcut { sequence: "Escape"; onActivated: { service.historyOpen = false; service.current = null } }
     Rectangle {
         anchors.fill: parent
-        color: root.colors.background
+        color: "transparent"
         radius: Math.min(implicitWidth / 2, Settings.panel.height / 2)
         topLeftRadius: 0
         topRightRadius: 0
@@ -36,7 +26,6 @@ PanelWindow {
         ScrollView {
             anchors.fill: parent
             anchors.margins: root.tokens.padding
-            anchors.topMargin: Settings.panel.height + root.tokens.padding
             contentWidth: availableWidth
             ColumnLayout {
                 id: content

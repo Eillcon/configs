@@ -125,6 +125,8 @@ PanelWindow {
         wifiConnect.running = true
     }
     onSystemMenuChanged: {
+        showUnnamedBluetooth = false
+        updateBluetoothDiscovery()
         wifiExpanded = ""
         wifiError = ""
         if (systemMenu === "network" && hasWifi) {
@@ -310,9 +312,98 @@ PanelWindow {
                 label: panel.adapter?.enabled ? "Disable Bluetooth" : "Enable Bluetooth"
                 onTriggered: if (panel.adapter) panel.adapter.enabled = !panel.adapter.enabled
             }
-            Repeater {
-                model: panel.systemMenu === "bluetooth" ? panel.connectedDevices : []
-                Text { required property var modelData; text: modelData.deviceName || "Connected device"; color: systemPopup.colors.text; font.family: systemPopup.tokens.fontFamily; font.pixelSize: systemPopup.tokens.terminalFontSize }
+            Text {
+                visible: panel.systemMenu === "bluetooth" && !!panel.adapter && panel.adapter.enabled
+                text: panel.adapter?.discovering ? "Looking for devices…" : "Nearby and paired devices"
+                color: systemPopup.colors.textMuted
+                font.family: systemPopup.tokens.fontFamily
+                font.pixelSize: systemPopup.tokens.terminalFontSize
+            }
+            ListView {
+                visible: panel.systemMenu === "bluetooth" && !!panel.adapter && panel.adapter.enabled
+                width: systemColumn.width
+                height: visible ? Math.min(contentHeight, systemPopup.tokens.terminalFontSize * 24) : 0
+                clip: true
+                spacing: systemPopup.tokens.padding / 2
+                model: ScriptModel {
+                    values: panel.bluetoothDevices
+                    comparisonMode: ObjectComparison.Identity
+                }
+                delegate: Rectangle {
+                    id: btRow
+                    required property var modelData
+                    property bool requestedPair: false
+                    width: ListView.view.width
+                    height: systemPopup.tokens.terminalFontSize * 3 + systemPopup.tokens.padding
+                    radius: systemPopup.tokens.radius
+                    color: btMouse.containsMouse || modelData.connected ? Settings.componentStyle("hover").colors.surfaceHover : systemPopup.colors.surface
+                    border.width: modelData.connected ? systemPopup.tokens.borderWidth : 0
+                    border.color: systemPopup.colors.accent
+                    Column {
+                        anchors.left: parent.left
+                        anchors.right: forgetDevice.left
+                        anchors.margins: systemPopup.tokens.padding / 2
+                        anchors.verticalCenter: parent.verticalCenter
+                        Text {
+                            width: parent.width
+                            elide: Text.ElideRight
+                            text: panel.bluetoothDeviceIcon(btRow.modelData) + "  " + (btRow.modelData.deviceName ? btRow.modelData.name : btRow.modelData.address)
+                            color: btRow.modelData.connected ? systemPopup.colors.accent : systemPopup.colors.text
+                            font.family: systemPopup.tokens.fontFamily
+                            font.pixelSize: systemPopup.tokens.terminalFontSize
+                        }
+                        Text {
+                            width: parent.width
+                            elide: Text.ElideRight
+                            text: (btRow.modelData.pairing ? "Pairing…" : btRow.modelData.connected ? "Connected" : btRow.modelData.paired ? "Paired" : "Available") + (btRow.modelData.batteryAvailable ? " · " + Math.round(btRow.modelData.battery * 100) + "%" : "")
+                            color: systemPopup.colors.textMuted
+                            font.family: systemPopup.tokens.fontFamily
+                            font.pixelSize: systemPopup.tokens.terminalFontSize
+                        }
+                    }
+                    Connections {
+                        target: btRow.modelData
+                        function onPairedChanged() {
+                            if (btRow.requestedPair && btRow.modelData.paired) {
+                                btRow.requestedPair = false
+                                btRow.modelData.trusted = true
+                                btRow.modelData.connected = true
+                            }
+                        }
+                    }
+                    MouseArea {
+                        id: btMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        enabled: !btRow.modelData.pairing
+                        onClicked: {
+                            if (btRow.modelData.paired) btRow.modelData.connected = !btRow.modelData.connected
+                            else { btRow.requestedPair = true; btRow.modelData.pair() }
+                        }
+                    }
+                    Text {
+                        id: forgetDevice
+                        anchors.right: parent.right
+                        anchors.rightMargin: systemPopup.tokens.padding
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "󰆴"
+                        visible: btRow.modelData.paired
+                        color: forgetMouse.containsMouse ? systemPopup.colors.red : systemPopup.colors.textMuted
+                        font.family: systemPopup.tokens.fontMono
+                        font.pixelSize: systemPopup.tokens.terminalFontSize
+                        MouseArea {
+                            id: forgetMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onClicked: btRow.modelData.forget()
+                        }
+                    }
+                }
+            }
+            ActionRow {
+                visible: panel.systemMenu === "bluetooth" && !!panel.adapter && panel.adapter.enabled && panel.unnamedBluetoothCount > 0
+                label: (panel.showUnnamedBluetooth ? "Hide " : "Show ") + panel.unnamedBluetoothCount + " unnamed devices"
+                onTriggered: panel.showUnnamedBluetooth = !panel.showUnnamedBluetooth
             }
             C.Slider {
                 id: volumeSlider
@@ -430,6 +521,38 @@ PanelWindow {
     readonly property string networkGlyph: wired ? "󰈁" : wifi ? "󰤨"
         : !Networking.wifiEnabled ? "󰤮" : "󰤯"
     readonly property var adapter: Bluetooth.defaultAdapter
+    property bool showUnnamedBluetooth: false
+    readonly property var allBluetoothDevices: adapter?.devices?.values ?? []
+    readonly property int unnamedBluetoothCount: allBluetoothDevices.filter(d => !d.deviceName && !d.paired && !d.connected && !d.pairing).length
+    readonly property var bluetoothDevices: allBluetoothDevices.filter(d => showUnnamedBluetooth || d.deviceName || d.paired || d.connected || d.pairing).sort((a,b) => {
+        if (a.connected !== b.connected) return a.connected ? -1 : 1
+        if (a.paired !== b.paired) return a.paired ? -1 : 1
+        return (a.name ?? "").localeCompare(b.name ?? "")
+    })
+    property var discoveryAdapter: null
+    function updateBluetoothDiscovery() {
+        const next = systemMenu === "bluetooth" && adapter?.enabled ? adapter : null
+        if (discoveryAdapter && discoveryAdapter !== next) discoveryAdapter.discovering = false
+        discoveryAdapter = next
+        if (next) next.discovering = true
+    }
+    onAdapterChanged: updateBluetoothDiscovery()
+    Connections {
+        target: panel.adapter
+        function onEnabledChanged() { panel.updateBluetoothDiscovery() }
+    }
+    Component.onDestruction: if (discoveryAdapter) discoveryAdapter.discovering = false
+    function bluetoothDeviceIcon(d) {
+        switch (d.icon) {
+        case "audio-headset": case "audio-headphones": return "󰋋"
+        case "audio-card": return "󰓃"
+        case "input-mouse": return "󰍽"
+        case "input-keyboard": return "󰌌"
+        case "phone": return "󰄜"
+        case "computer": return "󰟀"
+        default: return "󰂯"
+        }
+    }
     readonly property var connectedDevices: adapter ? adapter.devices.values.filter(d => d.connected) : []
     readonly property string bluetoothLabel: !adapter ? "" : !adapter.enabled ? "Off"
         : connectedDevices.length === 0 ? "No devices"

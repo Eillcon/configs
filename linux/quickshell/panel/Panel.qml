@@ -27,25 +27,23 @@ PanelWindow {
         id: trayMenuOpener
         menu: panel.trayMenuStack.length ? panel.trayMenuStack[panel.trayMenuStack.length - 1] : null
     }
-    PopupWindow {
+    Item {
         id: trayPopup
-        readonly property var menuProfile: Settings.componentStyle("menu")
+        readonly property var menuProfile: Settings.componentStyle("island")
         readonly property var tokens: menuProfile.style
         readonly property var colors: menuProfile.colors
-        anchor.window: panel
-        anchor.rect.x: panel.trayMenuX
-        anchor.rect.y: panel.barHeight + panel.gap
+        x: Math.max(panel.edge, Math.min(panel.trayMenuX, panel.layoutWidth - width - panel.edge))
+        y: Math.max(panel.barHeight, island.height) + panel.gap
+        z: 10
         visible: panel.trayMenuStack.length > 0
         onVisibleChanged: if (!visible) panel.trayMenuStack = []
-        grabFocus: true
-        color: "transparent"
-        implicitWidth: Math.max(trayPopup.tokens.terminalFontSize * 18, menuColumn.naturalWidth + 2 * trayPopup.tokens.padding)
-        implicitHeight: menuColumn.implicitHeight + 2 * trayPopup.tokens.padding
+        width: Math.max(trayPopup.tokens.terminalFontSize * 18, menuColumn.naturalWidth + 2 * trayPopup.tokens.padding)
+        height: menuColumn.implicitHeight + 2 * trayPopup.tokens.padding
         Rectangle {
             anchors.fill: parent
-            color: Qt.alpha(trayPopup.colors.background, trayPopup.tokens.backgroundOpacity)
+            color: Qt.alpha(trayPopup.colors.background, island.opacityValue)
             radius: trayPopup.tokens.radius
-            border.width: trayPopup.tokens.borderWidth
+            border.width: 0
             border.color: trayPopup.colors.border
             Column {
                 id: menuColumn
@@ -105,6 +103,8 @@ PanelWindow {
             }
         }
     }
+    Item { id: trayMenuMask; x: trayPopup.x; y: trayPopup.y; width: trayPopup.visible ? trayPopup.width : 0; height: trayPopup.visible ? trayPopup.height : 0 }
+    Shortcut { sequence: "Escape"; enabled: trayPopup.visible; onActivated: panel.trayMenuStack = [] }
     onShowingNoticesChanged: if (showingNotices) mediaRequested = false
     required property bool testMode
     readonly property var profile: Settings.componentStyle("panel")
@@ -203,11 +203,12 @@ PanelWindow {
     readonly property var connectivityIds: connectivityEntries.map(item => item.id)
 
     anchors { top: true; left: true; right: true }
-    implicitHeight: Math.max(barHeight, 360)
+    implicitHeight: Math.max(barHeight, 360, trayPopup.visible ? trayPopup.y + trayPopup.height : 0)
     mask: Region {
         item: island
         Region { item: workspaceStrip }
         Region { item: tray }
+        Region { item: trayMenuMask }
         Region { item: bell }
         Region { item: connectivity }
     }
@@ -216,13 +217,13 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "personal-panel"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: (showingNotices || island.mediaOpen) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: (showingNotices || island.mediaOpen || trayPopup.visible) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     // Grab only explicitly opened history, never unsolicited notification toasts.
     HyprlandFocusGrab {
-        active: (panel.notices.historyOpen && panel.notices.output === panel.screen || island.mediaOpen) && !panel.testMode
+        active: (panel.notices.historyOpen && panel.notices.output === panel.screen || island.mediaOpen || trayPopup.visible) && !panel.testMode
         windows: [panel]
-        onCleared: { panel.mediaRequested = false; panel.notices.minimize() }
+        onCleared: { panel.mediaRequested = false; panel.notices.minimize(); panel.trayMenuStack = [] }
     }
     TapHandler {
         parent: panel.contentItem

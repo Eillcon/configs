@@ -54,8 +54,27 @@ Item {
                                 Layout.preferredHeight: 36
                                 radius: width / 2
                                 color: root.colors.surface
+                                Image {
+                                    id: notificationImage
+                                    anchors.fill: parent
+                                    anchors.margins: 3
+                                    source: modelData.live ? (modelData.live.image || "") : ""
+                                    fillMode: Image.PreserveAspectFit
+                                    asynchronous: true
+                                    visible: status === Image.Ready
+                                }
+                                Image {
+                                    id: appImage
+                                    anchors.centerIn: parent
+                                    width: parent.width * 0.65
+                                    height: width
+                                    source: modelData.live && modelData.live.appIcon ? Quickshell.iconPath(modelData.live.appIcon, true) : ""
+                                    asynchronous: true
+                                    visible: !notificationImage.visible && status === Image.Ready
+                                }
                                 Text {
                                     anchors.centerIn: parent
+                                    visible: !notificationImage.visible && !appImage.visible
                                     text: "󰂚"
                                     font.family: root.tokens.fontMono
                                     font.pixelSize: 17

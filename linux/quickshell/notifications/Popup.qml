@@ -46,6 +46,7 @@ Item {
                 Repeater {
                     model: root.service.historyOpen ? root.service.history : root.service.current ? [root.service.current] : []
                     ColumnLayout {
+                        id: notificationEntry
                         required property var modelData
                         Layout.fillWidth: true
                         TapHandler { acceptedButtons: Qt.RightButton; onTapped: root.service.remove(modelData) }
@@ -136,7 +137,7 @@ Item {
                                     Layout.fillWidth: true
                                     text: modelData.text || "Open"
                                     checked: index === 0
-                                    onClicked: modelData.invoke()
+                                    onClicked: { if (notificationEntry.modelData.app === "Screen recorder") root.service.activate(notificationEntry.modelData); else modelData.invoke() }
                                 }
                             }
                         }

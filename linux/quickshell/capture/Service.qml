@@ -60,6 +60,11 @@ Item {
     property bool active: false
     property bool busy: false
     property bool recording: recorder.running
+    property double recordingStarted: 0
+    property int elapsedSeconds: 0
+    onRecordingChanged: { if (recording) { recordingStarted = Date.now(); elapsedSeconds = 0 } }
+    Timer { interval: 250; repeat: true; running: root.recording; onTriggered: root.elapsedSeconds = Math.floor((Date.now() - root.recordingStarted) / 1000) }
+    readonly property string elapsedLabel: (elapsedSeconds >= 3600 ? Math.floor(elapsedSeconds / 3600) + ":" : "") + String(Math.floor(elapsedSeconds / 60) % 60).padStart(2, "0") + ":" + String(elapsedSeconds % 60).padStart(2, "0")
     property string recordingPath: ""
     property bool audio: false
     function stopRecording() { if (recorder.running) recorder.signal(2) }

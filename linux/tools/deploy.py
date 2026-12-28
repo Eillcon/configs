@@ -213,13 +213,12 @@ def run_chezmoi(home, targets, action, executable):
             require(hyprland, "Hyprland required for compositor config verification")
             from targets import source_name
             # Isolate verification from an already-running session's IPC sockets.
-            runtime = work / "runtime"
-            runtime.mkdir(mode=0o700)
-            verify_env = dict(os.environ, XDG_RUNTIME_DIR=str(runtime))
-            for variable in ("HYPRLAND_INSTANCE_SIGNATURE", "WAYLAND_DISPLAY", "DISPLAY"):
-                verify_env.pop(variable, None)
-            subprocess.run([hyprland, "--config", str(source / source_name(".config/hypr/hyprland.lua")),
-                            "--verify-config"], check=True, env=verify_env, stdin=subprocess.DEVNULL, timeout=30)
+            with tempfile.TemporaryDirectory(prefix="hv-", dir="/tmp") as runtime:
+                verify_env = dict(os.environ, XDG_RUNTIME_DIR=str(runtime))
+                for variable in ("HYPRLAND_INSTANCE_SIGNATURE", "WAYLAND_DISPLAY", "DISPLAY"):
+                    verify_env.pop(variable, None)
+                subprocess.run([hyprland, "--config", str(source / source_name(".config/hypr/hyprland.lua")),
+                                "--verify-config"], check=True, env=verify_env, stdin=subprocess.DEVNULL, timeout=30)
         config = work / "chezmoi.json"
         config.write_text("{}\n")
         # Dedicated ephemeral database: no scripts, externals, or run-once state.

@@ -25,14 +25,24 @@ ShellRoot {
         }
     }
     IpcHandler {
+        target: "launcher"
+        function toggle(): void {
+            if (themePicker.active) themePicker.item.cancel()
+            captureService.cancel()
+            const panel = panels.instances.find(p => p.monitor?.focused) ?? panels.instances[0]
+            if (panel) panel.toggleLauncher()
+        }
+    }
+    IpcHandler {
         target: "capture"
-        function record(): void { if (themePicker.active) themePicker.item.cancel(); captureService.toggleRecording() }
-        function open(): void { if (themePicker.active) themePicker.item.cancel(); captureService.open("", "photo", "", 1) }
+        function record(): void { for (const p of panels.instances) p.launcherOpen = false; if (themePicker.active) themePicker.item.cancel(); captureService.toggleRecording() }
+        function open(): void { for (const p of panels.instances) p.launcherOpen = false; if (themePicker.active) themePicker.item.cancel(); captureService.open("", "photo", "", 1) }
     }
     IpcHandler {
         target: "appearance"
         function toggle(): void {
             if (themePicker.active) { themePicker.item.cancel(); return }
+            for (const p of panels.instances) p.closeOperations("")
             captureService.cancel()
             themePicker.active = true
         }

@@ -1,6 +1,5 @@
 import QtQuick
 import "../core"
-import QtQuick.Controls.Basic as C
 
 Rectangle {
     id: root
@@ -8,8 +7,12 @@ Rectangle {
     readonly property var appearance: Settings.componentStyle("capture")
     readonly property var tokens: appearance.style
     readonly property var colors: appearance.colors
-    implicitWidth: row.implicitWidth + 2 * tokens.padding
-    implicitHeight: row.implicitHeight + tokens.padding
+    readonly property int gap: Math.max(2, Math.round(tokens.padding / 3))
+    readonly property int buttonSize: Math.round(tokens.terminalFontSize * 2.5)
+    readonly property int inset: Math.max(4, Math.round(tokens.padding / 2))
+    property Item hoveredButton: null
+    implicitWidth: row.implicitWidth + 2 * inset
+    implicitHeight: buttonSize + 2 * inset
     width: implicitWidth
     height: implicitHeight
     radius: height / 2
@@ -17,65 +20,89 @@ Rectangle {
     border.color: colors.border
     border.width: tokens.borderWidth
     MouseArea { anchors.fill: parent }
+    component Segment: Rectangle {
+        id: segment
+        required property var option
+        required property bool selected
+        signal activated()
+        width: root.buttonSize
+        height: width
+        radius: height / 2
+        color: selected ? root.colors.accent : pointer.containsMouse ? root.colors.border : "transparent"
+        Text {
+            anchors.centerIn: parent
+            text: segment.option.icon
+            font.family: root.tokens.fontMono
+            font.pixelSize: Math.round(root.tokens.terminalFontSize * 1.4)
+            font.weight: segment.selected ? Font.DemiBold : Font.Normal
+            color: segment.selected ? root.colors.accentText : pointer.containsMouse ? root.colors.text : root.colors.textMuted
+        }
+        Accessible.name: option.label
+        MouseArea {
+            id: pointer
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: segment.activated()
+            onContainsMouseChanged: {
+                if (containsMouse) root.hoveredButton = segment
+                else if (root.hoveredButton === segment) root.hoveredButton = null
+            }
+        }
+    }
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: Math.max(2, Math.round(root.tokens.padding / 2))
-        Repeater {
-            model: [{id:"region",label:"Region",icon:"󰩭"},{id:"window",label:"Window",icon:"󰣆"},{id:"screen",label:"Screen",icon:"󰍹"}]
-            C.Button {
-                hoverEnabled: true
-                padding: root.tokens.padding
-                implicitHeight: Math.round(root.tokens.terminalFontSize * 2 + padding)
-                implicitWidth: implicitHeight
-                background: Rectangle {
-                    radius: Math.min(width, height) / 2
-                    color: parent.checked ? root.colors.accent : parent.hovered ? root.colors.surfaceHover : "transparent"
+        spacing: root.gap * 2
+        Row {
+            spacing: root.gap
+            Repeater {
+                model: [{id:"region",label:"Region",icon:"󰩭"},{id:"window",label:"Window",icon:"󰣆"},{id:"screen",label:"Screen",icon:"󰍹"}]
+                Segment {
+                    required property var modelData
+                    option: modelData
+                    selected: root.capture.shape === option.id
+                    onActivated: root.capture.setShape(option.id)
                 }
-                contentItem: Text {
-                    text: parent.text
-                    font.family: root.tokens.fontMono
-                    font.pixelSize: Math.round(root.tokens.terminalFontSize * 1.5)
-                    color: parent.checked ? root.colors.accentText : root.colors.text
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                }
-                C.ToolTip.visible: hovered
-                C.ToolTip.text: modelData.label
-                required property var modelData
-                text: modelData.icon
-                Accessible.name: modelData.label
-                checked: root.capture.shape === modelData.id
-                onClicked: root.capture.setShape(modelData.id)
             }
         }
-        Repeater {
-            model: [{id:"file",label:"Save",icon:"󰆓"},{id:"clipboard",label:"Copy",icon:"󰆏"},{id:"editor",label:"Annotate",icon:"󰏫"},{id:"text",label:"OCR",icon:"󱄽"}].filter(x => root.capture.offers(x.id))
-            C.Button {
-                hoverEnabled: true
-                padding: root.tokens.padding
-                implicitHeight: Math.round(root.tokens.terminalFontSize * 2 + padding)
-                implicitWidth: implicitHeight
-                background: Rectangle {
-                    radius: Math.min(width, height) / 2
-                    color: parent.checked ? root.colors.accent : parent.hovered ? root.colors.surfaceHover : "transparent"
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(1, root.tokens.borderWidth)
+            height: Math.round(root.buttonSize * 0.6)
+            color: root.colors.border
+        }
+        Row {
+            spacing: root.gap
+            Repeater {
+                model: [{id:"file",label:"Save",icon:"󰆓"},{id:"clipboard",label:"Copy",icon:"󰆏"},{id:"editor",label:"Annotate",icon:"󰏫"},{id:"text",label:"Read text",icon:"󱄽"}].filter(x => root.capture.offers(x.id))
+                Segment {
+                    required property var modelData
+                    option: modelData
+                    selected: root.capture.to === option.id
+                    onActivated: root.capture.to = option.id
                 }
-                contentItem: Text {
-                    text: parent.text
-                    font.family: root.tokens.fontMono
-                    font.pixelSize: Math.round(root.tokens.terminalFontSize * 1.5)
-                    color: parent.checked ? root.colors.accentText : root.colors.text
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                }
-                C.ToolTip.visible: hovered
-                C.ToolTip.text: modelData.label
-                required property var modelData
-                text: modelData.icon
-                Accessible.name: modelData.label
-                checked: root.capture.to === modelData.id
-                onClicked: root.capture.to = modelData.id
             }
+        }
+    }
+    Rectangle {
+        visible: root.hoveredButton !== null
+        x: root.hoveredButton ? root.hoveredButton.mapToItem(root, 0, 0).x + (root.buttonSize - width) / 2 : 0
+        y: -height - root.inset
+        width: tip.implicitWidth + 2 * root.tokens.padding
+        height: tip.implicitHeight + 2 * root.inset
+        radius: height / 2
+        color: root.colors.background
+        border.color: root.colors.border
+        border.width: root.tokens.borderWidth
+        Text {
+            id: tip
+            anchors.centerIn: parent
+            text: root.hoveredButton ? root.hoveredButton.option.label : ""
+            font.family: root.tokens.fontFamily
+            font.pixelSize: root.tokens.terminalFontSize
+            font.weight: Font.DemiBold
+            color: root.colors.text
         }
     }
 }

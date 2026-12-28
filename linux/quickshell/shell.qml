@@ -26,6 +26,57 @@ ShellRoot {
         target: "capture"
         function open(): void { captureService.open("", "photo", "", 1) }
     }
+    IpcHandler {
+        target: "appearance"
+        function toggle(): void { themePicker.active = !themePicker.active }
+    }
+    LazyLoader {
+        id: themePicker
+        active: false
+        UI.LayerSurface {
+            screen: Quickshell.screens.length ? Quickshell.screens[0] : null
+            implicitWidth: Math.min(screen ? screen.width - 32 : 600, 600)
+            implicitHeight: 160 + 2 * Style.padding
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+            Shortcut { sequence: "Escape"; onActivated: themePicker.active = false }
+            ListView {
+                anchors.fill: parent
+                anchors.margins: Style.padding
+                orientation: ListView.Horizontal
+                spacing: Style.gap
+                clip: true
+                model: ["f40", "iss", "pantheon"]
+                delegate: Item {
+                    required property string modelData
+                    width: 220
+                    height: ListView.view.height
+                    Image {
+                        anchors.fill: parent
+                        source: "file://" + Quickshell.env("HOME") + "/.local/share/wallpapers/" + modelData + ".webp"
+                        fillMode: Image.PreserveAspectCrop
+                    }
+                    Text {
+                        anchors.left: parent.left
+                        anchors.bottom: parent.bottom
+                        anchors.margins: Style.padding
+                        text: modelData.toUpperCase()
+                        color: Theme.ink
+                        style: Text.Outline
+                        styleColor: Theme.colors.background
+                        font.family: Style.family
+                        font.pixelSize: Style.size
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/configs/linux/sync.sh", "--home", "--apply", "--theme", modelData])
+                            themePicker.active = false
+                        }
+                    }
+                }
+            }
+        }
+    }
     Notices.Service { id: notificationService }
     Variants {
         id: panels

@@ -1,5 +1,6 @@
 import QtQuick
 import "../core"
+import "../components" as UI
 
 Rectangle {
     id: root
@@ -27,8 +28,8 @@ Rectangle {
         signal activated()
         width: root.buttonSize
         height: width
-        radius: height / 2
-        color: selected ? root.colors.accent : pointer.containsMouse ? root.colors.surfaceHover : "transparent"
+        radius: Math.min(height / 2, Settings.componentStyle("hover").style.radius)
+        color: selected ? root.colors.accent : pointer.containsMouse ? Settings.componentStyle("hover").colors.surfaceHover : "transparent"
         Text {
             anchors.centerIn: parent
             text: segment.option.icon
@@ -98,24 +99,10 @@ Rectangle {
             }
         }
     }
-    Rectangle {
+    UI.ThemeTooltip {
+        parent: root.hoveredButton || root
         visible: root.hoveredButton !== null
-        x: root.hoveredButton ? root.hoveredButton.mapToItem(root, 0, 0).x + (root.buttonSize - width) / 2 : 0
+        text: root.hoveredButton ? root.hoveredButton.option.label : ""
         y: -height - root.inset
-        width: tip.implicitWidth + 2 * root.tokens.padding
-        height: tip.implicitHeight + 2 * root.inset
-        radius: height / 2
-        color: root.colors.background
-        border.color: root.colors.border
-        border.width: root.tokens.borderWidth
-        Text {
-            id: tip
-            anchors.centerIn: parent
-            text: root.hoveredButton ? root.hoveredButton.option.label : ""
-            font.family: root.tokens.fontFamily
-            font.pixelSize: root.tokens.terminalFontSize
-            font.weight: Font.DemiBold
-            color: root.colors.text
-        }
     }
 }

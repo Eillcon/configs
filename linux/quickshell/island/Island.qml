@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell.Services.Mpris
 import "../core"
 
 // The resting clock face. No simulated activity indicators.
@@ -10,6 +11,12 @@ Item {
     property bool recording: false
     property string elapsedLabel: "00:00"
     signal stopRecording()
+    signal toggleMedia()
+    property bool mediaOpen: false
+    readonly property var players: Mpris.players.values.filter(p => p.isPlaying || (p.trackTitle ?? "") !== "")
+    readonly property var player: players.find(p => p.isPlaying) ?? players.find(p => p.canControl) ?? null
+    readonly property bool mediaAvailable: player !== null
+    readonly property bool mediaCompact: mediaAvailable && !expanded && !recording && layoutName === ""
     readonly property var profile: Settings.componentStyle("island")
     readonly property var tokens: profile.style
     readonly property var colors: profile.colors
@@ -61,7 +68,7 @@ Item {
     Row {
         id: clockRow
         anchors.centerIn: parent
-        opacity: !root.expanded && !root.recording ? 1 : 0
+        opacity: !root.expanded && !root.recording && !root.mediaCompact ? 1 : 0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
         spacing: Settings.panel.spacing
@@ -126,6 +133,134 @@ Item {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.stopRecording()
+            }
+        }
+    }
+    Row {
+        anchors.centerIn: parent
+        width: Math.min(implicitWidth, root.width - 2 * root.tokens.padding)
+        spacing: Settings.panel.spacing
+        opacity: root.mediaCompact ? 1 : 0
+        visible: opacity > 0
+        enabled: root.mediaCompact
+        Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
+        Image {
+            id: compactArt
+            width: Math.max(1, Settings.panel.height - 6)
+            height: width
+            anchors.verticalCenter: parent.verticalCenter
+            source: root.player?.trackArtUrl ?? ""
+            asynchronous: true
+            fillMode: Image.PreserveAspectCrop
+        }
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(0, parent.width - compactArt.width - parent.spacing)
+            text: (root.player?.isPlaying ? "󰎇  " : "󰏤  ") + (root.player?.trackTitle ?? "")
+            elide: Text.ElideRight
+            font.family: root.tokens.fontFamily
+            font.pixelSize: Settings.panel.dateFontPixels
+            color: root.colors.text
+        }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleMedia() }
+    }
+    Item {
+        anchors.fill: parent
+        anchors.margins: root.tokens.padding
+        clip: true
+        visible: opacity > 0
+        opacity: root.mediaOpen ? 1 : 0
+        enabled: root.mediaOpen
+        Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
+        Timer {
+            interval: 250
+            repeat: true
+            running: root.mediaOpen && (root.player?.isPlaying ?? false)
+            onTriggered: root.player?.positionChanged()
+        }
+        Row {
+            anchors.fill: parent
+            spacing: root.tokens.padding
+            Image {
+                width: Math.min(parent.height, parent.width * 0.35)
+                height: width
+                anchors.verticalCenter: parent.verticalCenter
+                source: root.player?.trackArtUrl ?? ""
+                asynchronous: true
+                fillMode: Image.PreserveAspectCrop
+            }
+            Column {
+                width: Math.max(0, parent.width - parent.children[0].width - parent.spacing)
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: root.tokens.padding
+                Text {
+                    width: parent.width
+                    text: root.player?.trackTitle ?? ""
+                    elide: Text.ElideRight
+                    font.family: root.tokens.fontFamily
+                    font.pixelSize: root.tokens.terminalFontSize * 1.5
+                    font.weight: Font.DemiBold
+                    color: root.colors.text
+                }
+                Text {
+                    width: parent.width
+                    text: root.player?.trackArtist ?? ""
+                    elide: Text.ElideRight
+                    font.family: root.tokens.fontFamily
+                    font.pixelSize: root.tokens.terminalFontSize
+                    color: root.colors.textMuted
+                }
+                Rectangle {
+                    width: parent.width
+                    height: Math.max(4, root.tokens.borderWidth)
+                    radius: height / 2
+                    color: root.colors.surface
+                    visible: (root.player?.length ?? 0) > 0 && (root.player?.length ?? 0) < 86400
+                    Rectangle {
+                        width: parent.width * Math.max(0, Math.min(1, (root.player?.position ?? 0) / Math.max(1, root.player?.length ?? 1)))
+                        height: parent.height
+                        radius: parent.radius
+                        color: root.colors.accent
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: root.player?.canSeek ?? false
+                        onClicked: mouse => root.player.position = mouse.x / width * root.player.length
+                    }
+                }
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: root.tokens.padding
+                    Repeater {
+                        model: ["previous", "toggle", "next"]
+                        Rectangle {
+                            required property string modelData
+                            width: root.tokens.terminalFontSize * 3
+                            height: width
+                            radius: Math.min(width / 2, root.tokens.radius)
+                            color: pointer.containsMouse ? Settings.componentStyle("hover").colors.surfaceHover : modelData === "toggle" ? root.colors.accent : root.colors.surface
+                            opacity: pointer.enabled ? 1 : 0.4
+                            Text {
+                                anchors.centerIn: parent
+                                text: parent.modelData === "previous" ? "󰒮" : parent.modelData === "next" ? "󰒭" : root.player?.isPlaying ? "󰏤" : "󰐊"
+                                font.family: root.tokens.fontMono
+                                font.pixelSize: root.tokens.terminalFontSize * 1.5
+                                color: parent.modelData === "toggle" && !pointer.containsMouse ? root.colors.accentText : root.colors.text
+                            }
+                            MouseArea {
+                                id: pointer
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                enabled: parent.modelData === "previous" ? (root.player?.canGoPrevious ?? false) : parent.modelData === "next" ? (root.player?.canGoNext ?? false) : (root.player?.canTogglePlaying ?? false)
+                                onClicked: {
+                                    if (parent.modelData === "previous") root.player.previous()
+                                    else if (parent.modelData === "next") root.player.next()
+                                    else root.player.togglePlaying()
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

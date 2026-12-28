@@ -5,3 +5,11 @@ end)
 hl.on("hyprland.shutdown", function()
     hl.exec_cmd('bash "$HOME/.config/quickshell/personal/session.sh" stop')
 end)
+
+-- Capture chords are reserved in the central registry.
+local shortcuts = require("shortcuts")
+for _, entry in ipairs(shortcuts.shortcuts or {}) do
+    if entry.action == "capture" and entry.key ~= "" then
+        hl.bind(entry.key, hl.dsp.exec_cmd("qs ipc -c personal call capture open"), { description = "Screen capture" })
+    end
+end

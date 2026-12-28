@@ -10,6 +10,7 @@ import Quickshell.Services.Pipewire
 import Quickshell.Networking
 import Quickshell.Bluetooth
 import "../core"
+import "../calculator" as Calc
 import "../island" as UI
 import "../notifications" as Notices
 
@@ -843,7 +844,7 @@ PanelWindow {
             property var calculatorResult: null
             readonly property var calculatorProfile: Settings.componentStyle("calculator")
             readonly property string calculatorColor: calculatorProfile.colors.text
-            onCalculatorColorChanged: if (panel.launcherOpen && calculatorMode) scheduleCalculation()
+            onCalculatorColorChanged: if (panel.launcherOpen && calculatorMode && !calculatorResult?.curves) scheduleCalculation()
             function scheduleCalculation() {
                 calculatorResult = null
                 calculationDelay.restart()
@@ -889,6 +890,7 @@ PanelWindow {
                     const result = calculatorResult
                     if (!result) return [{kind:"calcStatus", name:"Calculating…"}]
                     if (result.error) return [{kind:"calcStatus", name:result.error}]
+                    if (result.curves) return []
                     return [{kind:"calc", name:result.exact, payload:result.exact, decimal:result.decimal, latex:result.latex, image:result.image}]
                 }
                 if (raw.startsWith(">")) return raw.slice(1).trim() ? [{kind:"run", name:"Run " + raw.slice(1).trim(), icon:"utilities-terminal", payload:raw.slice(1).trim()}] : []
@@ -1039,7 +1041,14 @@ PanelWindow {
                     }
                 }
             }
-            Text { visible: launcherList.count === 0; text: "No results"; color: island.colors.textMuted; font.family: island.tokens.fontFamily; font.pixelSize: island.tokens.terminalFontSize }
+            Calc.Plot {
+                width: parent.width
+                height: visible ? 240 : 0
+                visible: launcherBody.calculatorMode && !!launcherBody.calculatorResult?.curves
+                curves: launcherBody.calculatorResult?.curves ?? []
+                colors: launcherBody.calculatorProfile.colors
+            }
+            Text { visible: launcherList.count === 0 && !launcherBody.calculatorResult?.curves; text: "No results"; color: island.colors.textMuted; font.family: island.tokens.fontFamily; font.pixelSize: island.tokens.terminalFontSize }
         }
         }
         Notices.Popup {

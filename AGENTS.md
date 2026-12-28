@@ -20,3 +20,7 @@ This is Callum's general personal configuration repository. The repository is th
 Record decisions and progress in the repository. Verify requirements against actual behaviour before declaring completion. Test installation on a clean supported system. Do not claim unperformed tests. Do not repeatedly ask for already established requirements. Prefer concrete actions and report blockers.
 
 - Appearance presets are reusable named profiles; themes inherit a preset and override individual tokens. Preserve a single validated resolver and transactional deployment. Future GUI edits source profiles, not generated files; reset removes the override. No automatic Git push from GUI.
+
+## Mandatory theme integration
+
+Every new or modified desktop UI must use the active theme and component style tokens for colours, typography, spacing, radii, borders, opacity and motion. Reuse shared themed controls; do not introduce stock Qt styling or hardcoded visual values when theme tokens exist. Verify live theme switching and visual consistency before marking a feature complete. Preserve original Impasto interaction and geometry where requested. This applies to capture overlays, notifications, menus, settings and all future UI.

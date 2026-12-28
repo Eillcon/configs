@@ -37,7 +37,6 @@ PanelWindow {
         y: Math.max(panel.barHeight, island.height) + panel.gap
         z: 10
         visible: panel.trayMenuStack.length > 0
-        onVisibleChanged: if (!visible) panel.trayMenuStack = []
         width: Math.max(trayPopup.tokens.terminalFontSize * 18, menuColumn.naturalWidth + 2 * trayPopup.tokens.padding)
         height: menuColumn.implicitHeight + 2 * trayPopup.tokens.padding
         Rectangle {

@@ -68,9 +68,9 @@ Item {
                                     anchors.centerIn: parent
                                     width: parent.width * 0.65
                                     height: width
-                                    source: modelData.live && modelData.live.appIcon ? Quickshell.iconPath(modelData.live.appIcon, true) : ""
+                                    source: modelData.live && modelData.live.appIcon ? Quickshell.iconPath(modelData.live.appIcon, false) : ""
                                     asynchronous: true
-                                    visible: !notificationImage.visible && status === Image.Ready
+                                    visible: !notificationImage.visible && source.toString() !== "" && status === Image.Ready
                                 }
                                 Text {
                                     anchors.centerIn: parent

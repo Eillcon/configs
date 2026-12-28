@@ -48,8 +48,13 @@ ShellRoot {
             property var themes: Object.keys(Settings.themeCatalog).map(id => ({id:id, name:Settings.themeCatalog[id].name, accent:Settings.themeCatalog[id].colors.accent}))
             property bool ready: false
             function path(id) { return Quickshell.env("HOME") + "/.local/share/wallpapers/" + id + ".webp" }
+            function updateTerminalColors() {
+                const a = Settings.componentStyle("foot").colors
+                Quickshell.execDetached(["python3", Quickshell.env("HOME") + "/configs/linux/appearance/foot-live.py", JSON.stringify(a)])
+            }
             function applyPreview(id) {
                 Settings.previewAppearance = Settings.themeCatalog[id]
+                updateTerminalColors()
                 const a = Settings.componentStyle("hyprland").colors
                 Quickshell.execDetached(["hyprctl", "eval", 'hl.config({general={col={active_border="rgba(' + a.accent.slice(1) + 'ff)",inactive_border="rgba(' + a.border.slice(1) + 'ff)"}}})'])
                 Quickshell.execDetached(["awww", "img", "--transition-type", "none", picker.path(id)])
@@ -57,6 +62,7 @@ ShellRoot {
             function cancel() {
                 previewDelay.stop()
                 Settings.previewAppearance = committedAppearance
+                updateTerminalColors()
                 const a = Settings.componentStyle("hyprland").colors
                 Quickshell.execDetached(["hyprctl", "eval", 'hl.config({general={col={active_border="rgba(' + a.accent.slice(1) + 'ff)",inactive_border="rgba(' + a.border.slice(1) + 'ff)"}}})'])
                 Quickshell.execDetached(["awww", "img", "--transition-type", "none", Quickshell.env("HOME") + "/" + Settings.appearance.wallpaper])

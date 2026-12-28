@@ -31,3 +31,6 @@ if hl.plugin and hl.plugin.hyprglass ~= nil then
         dark = { brightness = 1.0, contrast = 1.0, saturation = 0.9, adaptive_dim = 0.0 },
     })
 end
+
+-- Reapply the selected shadow policy after the glass backend is configured.
+hl.config({ decoration = { shadow = { enabled = a.shadowEnabled } } })

@@ -20,6 +20,83 @@ PanelWindow {
     readonly property bool showingNotices: notices.output === panel.screen && (notices.historyOpen || notices.current !== null)
     property bool mediaRequested: false
     property bool trayOpen: false
+    property var trayMenuStack: []
+    property real trayMenuX: 0
+    onTrayOpenChanged: if (!trayOpen) trayMenuStack = []
+    QsMenuOpener {
+        id: trayMenuOpener
+        menu: panel.trayMenuStack.length ? panel.trayMenuStack[panel.trayMenuStack.length - 1] : null
+    }
+    PopupWindow {
+        id: trayPopup
+        anchor.window: panel
+        anchor.rect.x: panel.trayMenuX
+        anchor.rect.y: panel.barHeight
+        visible: panel.trayMenuStack.length > 0
+        onVisibleChanged: if (!visible) panel.trayMenuStack = []
+        grabFocus: true
+        color: "transparent"
+        implicitWidth: Math.max(180, panel.tokens.terminalFontSize * 24)
+        implicitHeight: menuColumn.implicitHeight + 2 * panel.tokens.padding
+        Rectangle {
+            anchors.fill: parent
+            color: Qt.alpha(panel.colors.background, panel.tokens.backgroundOpacity)
+            radius: panel.tokens.radius
+            border.width: panel.tokens.borderWidth
+            border.color: panel.colors.border
+            Column {
+                id: menuColumn
+                x: panel.tokens.padding
+                y: panel.tokens.padding
+                width: parent.width - 2 * panel.tokens.padding
+                spacing: 2
+                Rectangle {
+                    visible: panel.trayMenuStack.length > 1
+                    width: parent.width
+                    height: visible ? backLabel.implicitHeight + panel.tokens.padding : 0
+                    radius: panel.tokens.radius
+                    color: backMouse.containsMouse ? Settings.componentStyle("hover").colors.surfaceHover : "transparent"
+                    Text { id: backLabel; anchors.centerIn: parent; text: "‹ Back"; font.family: panel.tokens.fontFamily; font.pixelSize: panel.tokens.terminalFontSize; color: panel.colors.text }
+                    MouseArea { id: backMouse; anchors.fill: parent; hoverEnabled: true; onClicked: panel.trayMenuStack = panel.trayMenuStack.slice(0,-1) }
+                }
+                Repeater {
+                    model: trayMenuOpener.children
+                    Rectangle {
+                        id: menuRow
+                        required property var modelData
+                        width: menuColumn.width
+                        height: modelData.isSeparator ? Math.max(1, panel.tokens.borderWidth) : menuLabel.implicitHeight + panel.tokens.padding
+                        radius: modelData.isSeparator ? 0 : panel.tokens.radius
+                        color: modelData.isSeparator ? panel.colors.border : menuMouse.containsMouse && modelData.enabled ? Settings.componentStyle("hover").colors.surfaceHover : "transparent"
+                        Text {
+                            id: menuLabel
+                            visible: !menuRow.modelData.isSeparator
+                            anchors.left: parent.left
+                            anchors.leftMargin: panel.tokens.padding / 2
+                            anchors.right: parent.right
+                            anchors.rightMargin: panel.tokens.padding
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: (menuRow.modelData.checkState === Qt.Checked ? "✓  " : "") + String(menuRow.modelData.text ?? "").replace(/&(?=[^&])/g, "") + (menuRow.modelData.hasChildren ? "  ›" : "")
+                            font.family: panel.tokens.fontFamily
+                            font.pixelSize: panel.tokens.terminalFontSize
+                            color: menuRow.modelData.enabled ? panel.colors.text : panel.colors.textMuted
+                            elide: Text.ElideRight
+                        }
+                        MouseArea {
+                            id: menuMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            enabled: !menuRow.modelData.isSeparator && menuRow.modelData.enabled
+                            onClicked: {
+                                if (menuRow.modelData.hasChildren) panel.trayMenuStack = panel.trayMenuStack.concat([menuRow.modelData])
+                                else { menuRow.modelData.triggered(); panel.trayMenuStack = [] }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
     onShowingNoticesChanged: if (showingNotices) mediaRequested = false
     required property bool testMode
     readonly property var profile: Settings.componentStyle("panel")
@@ -291,7 +368,8 @@ PanelWindow {
                             onClicked: mouse => {
                                 if ((mouse.button === Qt.RightButton || modelData.onlyMenu) && modelData.hasMenu) {
                                     const pt = mapToItem(panel.contentItem, 0, height)
-                                    modelData.display(panel, Math.round(pt.x), Math.round(pt.y))
+                                    panel.trayMenuX = Math.round(pt.x)
+                                    panel.trayMenuStack = [modelData.menu]
                                 } else if (mouse.button === Qt.MiddleButton) modelData.secondaryActivate()
                                 else if (mouse.button === Qt.LeftButton) modelData.activate()
                             }

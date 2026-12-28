@@ -19,7 +19,7 @@ hl.config({
 -- Optional original Impasto refraction backend. Never load an unverified ABI plugin.
 if hl.plugin and hl.plugin.hyprglass ~= nil then
     hl.plugin.hyprglass.config({
-        enabled = false,
+        enabled = a.blurEnabled and a.refractionEnabled,
         blur_strength = 0.7,
         refraction_strength = 1.0,
         chromatic_aberration = 0.6,

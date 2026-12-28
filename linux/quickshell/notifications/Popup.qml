@@ -35,9 +35,9 @@ Item {
                     visible: root.service.historyOpen
                     Layout.fillWidth: true
                     Text { font.family: root.tokens.fontFamily; font.pixelSize: Settings.panel.clockFontPixels; text: "Notifications"; color: root.colors.text; Layout.fillWidth: true }
-                    UI.Button { text: root.service.dnd ? "DND on" : "DND off"; onClicked: root.service.dnd = !root.service.dnd }
-                    UI.Button { text: "Clear"; onClicked: root.service.clear() }
-                    UI.Button { text: "Close"; onClicked: root.service.historyOpen = false }
+                    UI.Button { appearance: root.profile; text: root.service.dnd ? "DND on" : "DND off"; onClicked: root.service.dnd = !root.service.dnd }
+                    UI.Button { appearance: root.profile; text: "Clear"; onClicked: root.service.clear() }
+                    UI.Button { appearance: root.profile; text: "Close"; onClicked: root.service.historyOpen = false }
                 }
                 Text { font.family: root.tokens.fontFamily; font.pixelSize: Settings.panel.clockFontPixels; visible: root.service.historyOpen && root.service.history.length === 0; text: "Nothing new"; color: root.colors.textMuted }
                 Repeater {
@@ -50,8 +50,8 @@ Item {
                             Layout.fillWidth: true
                             spacing: root.tokens.padding
                             Rectangle {
-                                Layout.preferredWidth: 36
-                                Layout.preferredHeight: 36
+                                Layout.preferredWidth: root.tokens.terminalFontSize * 3
+                                Layout.preferredHeight: root.tokens.terminalFontSize * 3
                                 radius: width / 2
                                 color: root.colors.surface
                                 Image {
@@ -77,13 +77,13 @@ Item {
                                     visible: !notificationImage.visible && !appImage.visible
                                     text: "󰂚"
                                     font.family: root.tokens.fontMono
-                                    font.pixelSize: 17
+                                    font.pixelSize: Math.round(root.tokens.terminalFontSize * 1.4)
                                     color: root.colors.accent
                                 }
                             }
                             ColumnLayout {
                                 Layout.fillWidth: true
-                                spacing: 2
+                                spacing: Math.max(1, Math.round(root.tokens.padding / 4))
                                 RowLayout {
                                     Layout.fillWidth: true
                                     Text {
@@ -126,7 +126,7 @@ Item {
                             Repeater {
                                 id: actionRepeater
                                 model: modelData.live ? Array.from(modelData.live.actions) : []
-                                UI.Button {
+                                UI.Button { appearance: root.profile;
                                     required property var modelData
                                     required property int index
                                     Layout.fillWidth: true
@@ -136,7 +136,7 @@ Item {
                                 }
                             }
                         }
-                        UI.Button { visible: root.service.historyOpen; text: "Dismiss"; onClicked: root.service.remove(modelData) }
+                        UI.Button { appearance: root.profile; visible: root.service.historyOpen; text: "Dismiss"; onClicked: root.service.remove(modelData) }
                     }
                 }
             }

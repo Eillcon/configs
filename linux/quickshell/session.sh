@@ -49,9 +49,10 @@ if raw=$(status); then
     wait_stopped
 fi
 # -n prevents duplicates even if startup/login and deployment overlap.
-# VirtualBox/VM graphics can reject Qt Quick GPU-backed Wayland buffers.
+# VirtualBox graphics can reject Qt Quick GPU-backed Wayland buffers.
 # Use the deployed profile, not the host's environment or username.
-if grep -Eq '^[[:space:]]*readonly property string profile: "vm"$' "$dir/core/Settings.qml"; then
+if grep -Eq '^[[:space:]]*readonly property string profile: "vm"$' "$dir/core/Settings.qml" &&
+    [[ "$(systemd-detect-virt --vm 2>/dev/null || true)" == oracle ]]; then
     QT_QUICK_BACKEND=software timeout 12 qs -n -d -p "$dir" 9>&-
 else
     timeout 12 qs -n -d -p "$dir" 9>&-

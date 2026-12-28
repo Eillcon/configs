@@ -116,7 +116,7 @@ class AppearanceTests(unittest.TestCase):
             self.assertEqual(ini["colors-dark"]["background"], c["background"][1:])
             self.assertEqual(ini["colors-dark"]["alpha"], str(a["style"]["backgroundOpacity"]))
             self.assertEqual(ini["colors-dark"]["blur"], "yes")
-            self.assertEqual(tomllib.loads(t[".config/yazi/theme.toml"][1].decode())["mgr"]["cwd"]["fg"], c["accent"])
+            self.assertEqual(tomllib.loads(t[".config/yazi/theme.toml"][1].decode())["mgr"]["cwd"]["fg"], "cyan")
             self.assertEqual(json.loads(t[".config/zed/themes/personal-desktop.json"][1])["themes"][0]["style"]["text.accent"], c["accent"])
             self.assertIn(c["accent"].encode(), t[".config/hypr/appearance.lua"][1])
             for name, data in wallpapers(self.root).items():

@@ -191,51 +191,6 @@ PanelWindow {
         height: panel.sideHeight
         spacing: panel.gap
         Rectangle {
-            id: tray
-            height: panel.sideHeight
-            width: trayRow.visibleCount * trayRow.slot + 2 * Settings.panel.trayPadding
-            visible: trayRow.visibleCount > 0
-            radius: panel.capsuleRadius
-            color: panel.ground
-            Row {
-                id: trayRow
-                anchors.centerIn: parent
-                spacing: 0
-                readonly property int slot: Math.max(1, panel.barHeight - 6)
-                readonly property int mark: Math.round(panel.barHeight * 0.44)
-                readonly property int visibleCount: Math.min(trayRepeater.count, Math.max(0, Math.floor((panel.sideRoom - workspaceStrip.width - panel.gap - 2 * Settings.panel.trayPadding) / slot)))
-                Repeater {
-                    id: trayRepeater
-                    model: panel.testMode ? [] : SystemTray.items
-                    Item {
-                        required property var modelData
-                        required property int index
-                        visible: index < trayRow.visibleCount
-                        width: trayRow.slot
-                        height: trayRow.slot
-                        Image {
-                            anchors.centerIn: parent
-                            width: trayRow.mark
-                            height: trayRow.mark
-                            source: parent.visible ? modelData.icon : ""
-                            fillMode: Image.PreserveAspectFit
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                            onClicked: mouse => {
-                                if ((mouse.button === Qt.RightButton || modelData.onlyMenu) && modelData.hasMenu) {
-                                    const pt = mapToItem(panel.contentItem, 0, height)
-                                    modelData.display(panel, Math.round(pt.x), Math.round(pt.y))
-                                } else if (mouse.button === Qt.MiddleButton) modelData.secondaryActivate()
-                                else if (mouse.button === Qt.LeftButton) modelData.activate()
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        Rectangle {
             id: workspaceStrip
             readonly property int count: panel.workspaceIds.length
             readonly property real naturalWidth: Math.max(0, count * Settings.panel.workspaceDot +
@@ -276,6 +231,51 @@ PanelWindow {
                             onClicked: {
                                 if (slot.workspace) slot.workspace.activate()
                                 else Hyprland.dispatch("workspace " + slot.modelData)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Rectangle {
+            id: tray
+            height: panel.sideHeight
+            width: trayRow.visibleCount * trayRow.slot + 2 * Settings.panel.trayPadding
+            visible: trayRow.visibleCount > 0
+            radius: panel.capsuleRadius
+            color: panel.ground
+            Row {
+                id: trayRow
+                anchors.centerIn: parent
+                spacing: 0
+                readonly property int slot: Math.max(1, panel.barHeight - 6)
+                readonly property int mark: Math.round(panel.barHeight * 0.44)
+                readonly property int visibleCount: Math.min(trayRepeater.count, Math.max(0, Math.floor((panel.sideRoom - workspaceStrip.width - panel.gap - 2 * Settings.panel.trayPadding) / slot)))
+                Repeater {
+                    id: trayRepeater
+                    model: panel.testMode ? [] : SystemTray.items
+                    Item {
+                        required property var modelData
+                        required property int index
+                        visible: index < trayRow.visibleCount
+                        width: trayRow.slot
+                        height: trayRow.slot
+                        Image {
+                            anchors.centerIn: parent
+                            width: trayRow.mark
+                            height: trayRow.mark
+                            source: parent.visible ? modelData.icon : ""
+                            fillMode: Image.PreserveAspectFit
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                            onClicked: mouse => {
+                                if ((mouse.button === Qt.RightButton || modelData.onlyMenu) && modelData.hasMenu) {
+                                    const pt = mapToItem(panel.contentItem, 0, height)
+                                    modelData.display(panel, Math.round(pt.x), Math.round(pt.y))
+                                } else if (mouse.button === Qt.MiddleButton) modelData.secondaryActivate()
+                                else if (mouse.button === Qt.LeftButton) modelData.activate()
                             }
                         }
                     }

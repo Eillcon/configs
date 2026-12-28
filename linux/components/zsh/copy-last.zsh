@@ -3,7 +3,7 @@
 if [[ -o interactive && -z ${ZSH_EXECUTION_STRING:-} && -t 0 && -t 1 &&
       ${CL_DISABLE:-0} != 1 && -z ${CL_SESSION:-} ]] &&
       (( $+commands[script] && $+commands[python3] )) &&
-      [[ -x "$HOME/.local/bin/cl-copy" ]]; then
+      [[ -r "$HOME/.local/bin/cl-copy" ]]; then
     _cl_umask=$(umask)
     _cl_dir=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/cl.XXXXXXXX") || _cl_dir=""
     if [[ -n $_cl_dir ]]; then
@@ -29,7 +29,7 @@ cl() {
         print -u2 'cl: open a fresh recorded Zsh terminal (or remove CL_DISABLE=1).'
         return 1
     fi
-    "$HOME/.local/bin/cl-copy" "$@"
+    python3 "$HOME/.local/bin/cl-copy" "$@"
 }
 
 if [[ -n ${CL_SESSION:-} && -z ${CL_OWNER_PID:-} && -d $CL_SESSION ]]; then

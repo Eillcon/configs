@@ -107,6 +107,58 @@ PanelWindow {
     Shortcut { sequence: "Escape"; enabled: trayPopup.visible; onActivated: panel.trayMenuStack = [] }
     property string systemMenu: ""
     property real systemMenuX: 0
+    property var wifiNetworks: []
+    property bool wifiRadio: false
+    property string wifiExpanded: ""
+    property string wifiError: ""
+    readonly property bool hasWifi: networkDevices.some(d => d.type === DeviceType.Wifi)
+    readonly property string wifiScript: "#!/usr/bin/env python3\n\n# ╭──────────────────────────────────────────────────────────────────────────╮\n# │                                                                          │\n# │   N E T W O R K                                                          │\n# │   wifi listing and connection, through nmcli                             │\n# │                                                                          │\n# │   github.com/andreumassanet/impasto                                      │\n# │                                                                          │\n# ╰──────────────────────────────────────────────────────────────────────────╯\n\n\"\"\"Wi-Fi networks in range, and connecting to them.\n\nQuickshell's Networking module reports devices and connection state but not\nsignal strength, so the list comes from nmcli. Terse mode with the fields named\nis used everywhere: nmcli's table output is translated and its column order is\nnot the documented one.\n\"\"\"\n\nimport os\nimport json\nimport shutil\nimport subprocess\nimport sys\n\n\ndef nmcli(*arguments, timeout=25):\n    if not shutil.which(\"nmcli\"):\n        return None\n    try:\n        result = subprocess.run(\n            [\"nmcli\", *arguments], capture_output=True, text=True, timeout=timeout, env={**os.environ, \"LC_ALL\": \"C\"},\n        )\n    except (OSError, subprocess.SubprocessError) as error:\n        sys.stderr.write(f\"nmcli failed: {error}\\n\")\n        return None\n    return result if result.returncode == 0 else None\n\n\ndef split_terse(line):\n    \"\"\"Split a terse row on unescaped colons.\n\n    An SSID may contain a colon, which nmcli escapes as `\\\\:`; splitting\n    naively would tear such a name in half and shift every later field.\n    \"\"\"\n    fields, current, escaped = [], \"\", False\n    for character in line:\n        if escaped:\n            current += character\n            escaped = False\n        elif character == \"\\\\\":\n            escaped = True\n        elif character == \":\":\n            fields.append(current)\n            current = \"\"\n        else:\n            current += character\n    fields.append(current)\n    return fields\n\n\ndef known_networks():\n    result = nmcli(\"-t\", \"-f\", \"NAME,TYPE\", \"connection\", \"show\")\n    if result is None:\n        return set()\n    names = set()\n    for line in result.stdout.splitlines():\n        fields = split_terse(line)\n        if len(fields) >= 2 and \"wireless\" in fields[1]:\n            names.add(fields[0])\n    return names\n\n\ndef networks():\n    result = nmcli(\"-t\", \"-f\", \"IN-USE,SSID,SIGNAL,SECURITY\", \"device\", \"wifi\", \"list\")\n    if result is None:\n        return []\n\n    known = known_networks()\n    best = {}\n    for line in result.stdout.splitlines():\n        fields = split_terse(line)\n        if len(fields) < 4:\n            continue\n        in_use, ssid, signal, security = fields[0], fields[1], fields[2], fields[3]\n        if not ssid:\n            continue\n        try:\n            strength = int(signal)\n        except ValueError:\n            strength = 0\n\n        entry = {\n            \"ssid\": ssid,\n            \"signal\": strength,\n            \"secure\": security.strip() not in (\"\", \"--\"),\n            \"active\": in_use.strip() == \"*\",\n            \"known\": ssid in known,\n        }\n        # A network appears once per band and access point, so the sightings\n        # are merged, keeping the best signal. Flags are ORed: the associated\n        # access point is often the weaker one, and dropping its `*` would\n        # show a connected network as disconnected.\n        if ssid not in best:\n            best[ssid] = entry\n        else:\n            merged = best[ssid]\n            merged[\"signal\"] = max(merged[\"signal\"], strength)\n            merged[\"active\"] = merged[\"active\"] or entry[\"active\"]\n            merged[\"secure\"] = merged[\"secure\"] or entry[\"secure\"]\n\n    return sorted(best.values(), key=lambda n: (not n[\"active\"], -n[\"signal\"]))\n\n\ndef connect(ssid, password=None):\n    arguments = [\"device\", \"wifi\", \"connect\", ssid]\n    if password:\n        arguments += [\"password\", password]\n    # Association plus a DHCP lease can outlast the default timeout, and\n    # killing nmcli does not cancel the activation, it only loses the result.\n    # nmcli itself waits 90 s; 60 is enough without hanging on a wrong password.\n    return nmcli(*arguments, timeout=60) is not None\n\n\ndef main():\n    if len(sys.argv) < 2:\n        sys.stderr.write(\"Usage: network.py list | connect <ssid> [password] | disconnect <ssid> | forget <ssid>\\n\")\n        sys.exit(1)\n\n    action = sys.argv[1]\n    argument = sys.argv[2] if len(sys.argv) >= 3 else None\n\n    if action == \"list\":\n        print(json.dumps(networks()))\n    elif action == \"rescan\":\n        nmcli(\"device\", \"wifi\", \"rescan\")\n        print(json.dumps(networks()))\n    elif action == \"connect\" and argument:\n        password = sys.argv[3] if len(sys.argv) >= 4 else None\n        sys.exit(0 if connect(argument, password) else 1)\n    elif action == \"disconnect\" and argument:\n        sys.exit(0 if nmcli(\"connection\", \"down\", \"id\", argument) is not None else 1)\n    elif action == \"forget\" and argument:\n        sys.exit(0 if nmcli(\"connection\", \"delete\", \"id\", argument) is not None else 1)\n    else:\n        sys.stderr.write(f\"Unknown action: {action}\\n\")\n        sys.exit(1)\n\n\nif __name__ == \"__main__\":\n    main()\n"
+    function scanWifi(rescan) {
+        if (wifiList.running || !hasWifi) return
+        wifiList.command = ["python3", "-c", wifiScript, rescan ? "rescan" : "list"]
+        wifiList.running = true
+    }
+    function wifiAction(action, ssid, password) {
+        if (wifiConnect.running) return
+        wifiError = ""
+        wifiConnect.command = ["python3", "-c", wifiScript, action, ssid].concat(password ? [password] : [])
+        wifiConnect.running = true
+    }
+    onSystemMenuChanged: {
+        wifiExpanded = ""
+        wifiError = ""
+        if (systemMenu === "network" && hasWifi) {
+            wifiRadioQuery.running = true
+            scanWifi(false)
+        }
+    }
+    Process {
+        id: wifiRadioQuery
+        command: ["env", "LC_ALL=C", "nmcli", "-t", "-f", "WIFI", "radio", "all"]
+        stdout: StdioCollector { onStreamFinished: panel.wifiRadio = text.trim() === "enabled" }
+    }
+    Process {
+        id: wifiToggle
+        onExited: { wifiRadioQuery.running = true; wifiSettle.restart() }
+    }
+    Timer { id: wifiSettle; interval: 1200; onTriggered: panel.scanWifi(false) }
+    Process {
+        id: wifiList
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try { panel.wifiNetworks = JSON.parse(text) }
+                catch (e) { panel.wifiError = "Could not read networks" }
+            }
+        }
+    }
+    Process {
+        id: wifiConnect
+        onExited: (code) => {
+            if (code !== 0) panel.wifiError = "Connection operation failed"
+            panel.scanWifi(false)
+        }
+    }
+
     function toggleSystemMenu(kind, x) {
         const next = systemMenu === kind ? "" : kind
         closeOperations("")
@@ -158,9 +210,100 @@ PanelWindow {
                 MouseArea { id: actionMouse; anchors.fill: parent; hoverEnabled: true; onClicked: parent.triggered() }
             }
             ActionRow {
-                visible: panel.systemMenu === "network" && panel.networkDevices.some(d => d.type === DeviceType.Wifi)
-                label: Networking.wifiEnabled ? "Disable Wi-Fi" : "Enable Wi-Fi"
-                onTriggered: Networking.wifiEnabled = !Networking.wifiEnabled
+                visible: panel.systemMenu === "network" && panel.hasWifi
+                label: panel.wifiRadio ? "Disable Wi-Fi" : "Enable Wi-Fi"
+                onTriggered: {
+                    if (wifiToggle.running) return
+                    wifiToggle.command = ["nmcli", "radio", "wifi", panel.wifiRadio ? "off" : "on"]
+                    wifiToggle.running = true
+                }
+            }
+            ActionRow {
+                visible: panel.systemMenu === "network" && panel.hasWifi && panel.wifiRadio
+                label: wifiList.running ? "Scanning…" : "Rescan"
+                onTriggered: panel.scanWifi(true)
+            }
+            Text {
+                visible: panel.systemMenu === "network"
+                text: !panel.hasWifi ? "No Wi-Fi adapter" : !panel.wifiRadio ? "Wi-Fi off" : panel.wifiError || (panel.wifiNetworks.length === 0 ? "No networks found" : "")
+                color: systemPopup.colors.textMuted
+                font.family: systemPopup.tokens.fontFamily
+                font.pixelSize: systemPopup.tokens.terminalFontSize
+            }
+            ListView {
+                visible: panel.systemMenu === "network" && panel.hasWifi && panel.wifiRadio
+                width: systemColumn.width
+                height: visible ? Math.min(contentHeight, systemPopup.tokens.terminalFontSize * 24) : 0
+                clip: true
+                spacing: systemPopup.tokens.padding / 2
+                model: panel.wifiNetworks
+                delegate: Rectangle {
+                    id: wifiRow
+                    required property var modelData
+                    readonly property bool expanded: panel.wifiExpanded === modelData.ssid
+                    width: ListView.view.width
+                    height: wifiContents.implicitHeight + systemPopup.tokens.padding
+                    radius: systemPopup.tokens.radius
+                    color: wifiMouse.containsMouse || modelData.active ? Settings.componentStyle("hover").colors.surfaceHover : systemPopup.colors.surface
+                    border.width: modelData.active ? systemPopup.tokens.borderWidth : 0
+                    border.color: systemPopup.colors.accent
+                    Column {
+                        id: wifiContents
+                        x: systemPopup.tokens.padding / 2
+                        y: x
+                        width: parent.width - 2*x
+                        spacing: systemPopup.tokens.padding / 2
+                        Text {
+                            width: parent.width
+                            elide: Text.ElideRight
+                            text: (wifiRow.modelData.signal >= 75 ? "󰤨" : wifiRow.modelData.signal >= 50 ? "󰤥" : wifiRow.modelData.signal >= 25 ? "󰤢" : "󰤟") + "  " + wifiRow.modelData.ssid
+                            color: wifiRow.modelData.active ? systemPopup.colors.accent : systemPopup.colors.text
+                            font.family: systemPopup.tokens.fontFamily
+                            font.pixelSize: systemPopup.tokens.terminalFontSize
+                        }
+                        Text {
+                            id: wifiStatus
+                            text: wifiRow.modelData.active ? "Connected · click to disconnect" : wifiRow.modelData.signal + "%" + (wifiRow.modelData.secure ? " · secured" : "") + (wifiRow.modelData.known ? " · saved" : "")
+                            color: systemPopup.colors.textMuted
+                            font.family: systemPopup.tokens.fontFamily
+                            font.pixelSize: systemPopup.tokens.terminalFontSize
+                        }
+                        C.TextField {
+                            id: wifiPassword
+                            visible: wifiRow.expanded
+                            width: parent.width
+                            echoMode: TextInput.Password
+                            placeholderText: "Password · Enter to connect"
+                            color: systemPopup.colors.text
+                            placeholderTextColor: systemPopup.colors.textMuted
+                            font.family: systemPopup.tokens.fontFamily
+                            font.pixelSize: systemPopup.tokens.terminalFontSize
+                            background: Rectangle { radius: systemPopup.tokens.radius; color: systemPopup.colors.background; border.color: systemPopup.colors.accent }
+                            onAccepted: {
+                                panel.wifiAction("connect", wifiRow.modelData.ssid, text)
+                                clear()
+                                panel.wifiExpanded = ""
+                            }
+                            onVisibleChanged: if (!visible) clear()
+                        }
+                    }
+                    MouseArea {
+                        id: wifiMouse
+                        width: parent.width
+                        height: wifiStatus.y + wifiStatus.height + systemPopup.tokens.padding
+                        hoverEnabled: true
+                        enabled: !wifiConnect.running
+                        onClicked: {
+                            const n = wifiRow.modelData
+                            if (n.active) panel.wifiAction("disconnect", n.ssid, "")
+                            else if (n.known || !n.secure) panel.wifiAction("connect", n.ssid, "")
+                            else {
+                                panel.wifiExpanded = wifiRow.expanded ? "" : n.ssid
+                                if (wifiRow.expanded) wifiPassword.forceActiveFocus()
+                            }
+                        }
+                    }
+                }
             }
             ActionRow {
                 visible: panel.systemMenu === "bluetooth" && !!panel.adapter

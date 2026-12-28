@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Services.SystemTray
+import Quickshell.Services.UPower
 import Quickshell.Services.Pipewire
 import Quickshell.Networking
 import Quickshell.Bluetooth
@@ -97,9 +98,16 @@ PanelWindow {
         : connectedDevices.length > 0 ? "󰂱" : "󰂯"
     // Saved Impasto barRight: notifications | network, bluetooth, volume.
     // No notification service ownership until its actual display is implemented.
+    readonly property var battery: UPower.displayDevice
+    readonly property bool batteryAvailable: !!battery && battery.ready && battery.isLaptopBattery
+    readonly property int batteryPercent: batteryAvailable ? Math.round(battery.percentage * 100) : 0
+    readonly property bool batteryCharging: batteryAvailable && battery.state === UPowerDeviceState.Charging
+    readonly property var batteryIcons: ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"]
     readonly property var connectivityEntries: [
         {id: "network", glyph: networkGlyph, label: networkLabel, dim: !wired && !wifi},
         ...(adapter ? [{id: "bluetooth", glyph: bluetoothGlyph, label: bluetoothLabel, dim: !adapter.enabled}] : []),
+        ...(batteryAvailable ? [{id: "battery", glyph: batteryCharging ? "󰂄" : batteryIcons[Math.max(0, Math.min(10, Math.round(batteryPercent / 10)))],
+            label: batteryPercent + "%", dim: false, tint: batteryCharging ? colors.accent : batteryPercent <= 15 ? colors.red : colors.text}] : []),
         ...(audioAvailable ? [{id: "volume", glyph: audio.muted ? "󰝟" : volume === 0 ? "󰕿" : volume < 50 ? "󰖀" : "󰕾",
             label: audio.muted ? "Muted" : volume + "%", dim: audio.muted}] : [])
     ]
@@ -299,7 +307,7 @@ PanelWindow {
                         text: chip.modelData.glyph
                         font.family: panel.tokens.fontMono
                         font.pixelSize: Math.round(panel.barHeight * 0.44)
-                        color: chip.modelData.dim ? panel.colors.textMuted : panel.colors.text
+                        color: chip.modelData.tint ?? (chip.modelData.dim ? panel.colors.textMuted : panel.colors.text)
                     }
                     Text {
                         id: figure

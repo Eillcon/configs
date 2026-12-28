@@ -10,7 +10,7 @@ Item {
     id: root
     required property var service
     required property bool shown
-    readonly property var profile: Settings.componentStyle("island")
+    readonly property var profile: Settings.componentStyle("notifications")
     readonly property var tokens: profile.style
     readonly property var colors: profile.colors
     implicitHeight: Math.min(360, content.implicitHeight + 2 * tokens.padding)
@@ -27,8 +27,8 @@ Item {
         signal triggered()
         Layout.preferredWidth: Math.round(root.tokens.terminalFontSize * 2.2)
         Layout.preferredHeight: Layout.preferredWidth
-        radius: width / 2
-        color: selected ? root.colors.accent : mouse.containsMouse ? root.colors.surfaceHover : "transparent"
+        radius: Math.min(width / 2, Settings.componentStyle("hover").style.radius)
+        color: selected ? root.colors.accent : mouse.containsMouse ? Settings.componentStyle("hover").colors.surfaceHover : "transparent"
         Text {
             anchors.centerIn: parent
             text: control.glyph
@@ -44,7 +44,6 @@ Item {
             onClicked: control.triggered()
         }
         UI.ThemeTooltip {
-            appearance: root.profile
             visible: mouse.containsMouse
             text: control.description
         }

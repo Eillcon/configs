@@ -13,6 +13,7 @@ Item {
     required property date clock
     property string layoutName: ""
     property bool expanded: false
+    property bool launcherOpen: false
     property bool recording: false
     property string elapsedLabel: "00:00"
     signal stopRecording()
@@ -80,7 +81,7 @@ Item {
         id: clockRow
         anchors.centerIn: parent
         opacity: !root.expanded && !root.recording && !root.mediaCompact ? 1 : 0
-        visible: opacity > 0
+        visible: opacity > 0 && !root.launcherOpen
         Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
         spacing: Settings.panel.spacing
         Text {
@@ -113,7 +114,7 @@ Item {
     Row {
         anchors.centerIn: parent
         opacity: root.recording && !root.expanded ? 1 : 0
-        visible: opacity > 0
+        visible: opacity > 0 && !root.launcherOpen
         enabled: !root.expanded
         Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
         spacing: Settings.panel.spacing
@@ -152,7 +153,7 @@ Item {
         height: Settings.panel.height
         width: Math.max(0, root.width - 2 * root.tokens.padding)
         opacity: root.mediaCompact ? 1 : 0
-        visible: opacity > 0
+        visible: opacity > 0 && !root.launcherOpen
         enabled: root.mediaCompact
         Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
         Row {
@@ -242,7 +243,7 @@ Item {
         anchors.fill: parent
         anchors.margins: root.tokens.padding
         clip: true
-        visible: opacity > 0
+        visible: opacity > 0 && !root.launcherOpen
         opacity: root.mediaOpen ? 1 : 0
         enabled: root.mediaOpen
         Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }

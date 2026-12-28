@@ -24,12 +24,12 @@ ShellRoot {
     }
     IpcHandler {
         target: "capture"
-        function open(): void { themePicker.active = false; captureService.open("", "photo", "", 1) }
+        function open(): void { if (themePicker.active) themePicker.item.cancel(); captureService.open("", "photo", "", 1) }
     }
     IpcHandler {
         target: "appearance"
         function toggle(): void {
-            if (themePicker.active) { themePicker.active = false; return }
+            if (themePicker.active) { themePicker.item.cancel(); return }
             captureService.cancel()
             themePicker.active = true
         }
@@ -38,45 +38,72 @@ ShellRoot {
         id: themePicker
         active: false
         UI.LayerSurface {
+            id: picker
             screen: Quickshell.screens.length ? Quickshell.screens[0] : null
             implicitWidth: Math.min(screen ? screen.width - 32 : 700, 700)
-            implicitHeight: 160 + 2 * Style.padding
+            implicitHeight: 180
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-            Shortcut { sequence: "Escape"; onActivated: themePicker.active = false }
-            ListView {
+            property var themes: [{id:"f40",name:"F40",accent:"#e36c4b"},{id:"iss",name:"ISS",accent:"#8eadcd"},{id:"pantheon",name:"Pantheon",accent:"#c4c4c4"}]
+            property bool ready: false
+            function path(id) { return Quickshell.env("HOME") + "/.local/share/wallpapers/" + id + ".webp" }
+            function cancel() {
+                Quickshell.execDetached(["awww", "img", "--transition-type", "none", Quickshell.env("HOME") + "/" + Settings.appearance.wallpaper])
+                themePicker.active = false
+            }
+            function confirm() {
+                Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/configs/linux/sync.sh", "--home", "--apply", "--theme", themes[carousel.currentIndex].id])
+                themePicker.active = false
+            }
+            Timer {
+                id: previewDelay
+                interval: Math.max(40, Style.tokens.animationMs / 2)
+                onTriggered: Quickshell.execDetached(["awww", "img", "--transition-type", "none", picker.path(picker.themes[carousel.currentIndex].id)])
+            }
+            PathView {
+                id: carousel
                 anchors.fill: parent
-                anchors.margins: Style.padding
-                orientation: ListView.Horizontal
-                spacing: Style.gap
-                clip: true
-                model: ["f40", "iss", "pantheon"]
+                model: picker.themes
+                pathItemCount: 3
+                preferredHighlightBegin: 0.5
+                preferredHighlightEnd: 0.5
+                highlightRangeMode: PathView.StrictlyEnforceRange
+                snapMode: PathView.SnapOneItem
+                highlightMoveDuration: Motion.duration
+                focus: true
+                Component.onCompleted: {
+                    currentIndex = Math.max(0, picker.themes.findIndex(t => t.id === Theme.name))
+                    forceActiveFocus()
+                    picker.ready = true
+                }
+                onCurrentIndexChanged: if (picker.ready) previewDelay.restart()
+                Keys.onLeftPressed: decrementCurrentIndex()
+                Keys.onRightPressed: incrementCurrentIndex()
+                Keys.onReturnPressed: picker.confirm()
+                Keys.onEnterPressed: picker.confirm()
+                Keys.onEscapePressed: picker.cancel()
+                path: Path {
+                    startX: -carousel.width * 0.05
+                    startY: carousel.height / 2
+                    PathLine { x: carousel.width * 1.05; y: carousel.height / 2 }
+                }
                 delegate: Item {
-                    required property string modelData
-                    width: 220
-                    height: ListView.view.height
-                    Image {
-                        anchors.fill: parent
-                        source: "file://" + Quickshell.env("HOME") + "/.local/share/wallpapers/" + modelData + ".webp"
-                        fillMode: Image.PreserveAspectCrop
-                    }
-                    Text {
+                    required property var modelData
+                    required property int index
+                    width: carousel.width * 0.32
+                    height: carousel.height * 0.88
+                    scale: PathView.isCurrentItem ? 1.08 : 0.88
+                    opacity: PathView.isCurrentItem ? 1 : 0.75
+                    Behavior on scale { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
+                    Image { anchors.fill: parent; source: "file://" + picker.path(modelData.id); fillMode: Image.PreserveAspectCrop }
+                    Row {
                         anchors.left: parent.left
                         anchors.bottom: parent.bottom
                         anchors.margins: Style.padding
-                        text: modelData.toUpperCase()
-                        color: Theme.ink
-                        style: Text.Outline
-                        styleColor: Theme.colors.background
-                        font.family: Style.family
-                        font.pixelSize: Style.size
+                        spacing: Style.gap
+                        Rectangle { width: Style.size; height: width; radius: width / 2; color: modelData.accent }
+                        Text { text: modelData.name; color: Theme.ink; style: Text.Outline; styleColor: Theme.colors.background; font.family: Style.family; font.pixelSize: Style.size }
                     }
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: {
-                            Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/configs/linux/sync.sh", "--home", "--apply", "--theme", modelData])
-                            themePicker.active = false
-                        }
-                    }
+                    TapHandler { onTapped: { if (carousel.currentIndex === index) picker.confirm(); else carousel.currentIndex = index } }
                 }
             }
         }

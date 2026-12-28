@@ -19,6 +19,14 @@ PanelWindow {
     required property var notices
     property var capture: null
     readonly property bool showingNotices: notices.output === panel.screen && (notices.historyOpen || notices.current !== null)
+    property bool launcherOpen: false
+    function toggleLauncher() {
+        if (launcherOpen) { launcherOpen = false; return }
+        closeOperations("launcher")
+        launcherOpen = true
+        launcherSearch.text = ""
+        Qt.callLater(() => launcherSearch.forceActiveFocus())
+    }
     property bool mediaRequested: false
     property bool trayOpen: false
     property var trayMenuStack: []
@@ -594,6 +602,7 @@ PanelWindow {
     Shortcut { sequence: "Escape"; enabled: systemPopup.visible; onActivated: panel.systemMenu = "" }
     // One transient operation at a time. Future connectivity menus use this entry point.
     function closeOperations(except) {
+        if (except !== "launcher") launcherOpen = false
         if (except !== "system") systemMenu = ""
         if (except !== "tray") trayMenuStack = []
         if (except !== "media") mediaRequested = false
@@ -729,7 +738,7 @@ PanelWindow {
     readonly property var connectivityIds: connectivityEntries.map(item => item.id)
 
     anchors { top: true; left: true; right: true }
-    implicitHeight: Math.max(barHeight, 360, trayPopup.visible ? trayPopup.y + trayPopup.height : 0, systemPopup.visible ? systemPopup.y + systemPopup.height : 0)
+    implicitHeight: Math.max(barHeight, 360, island.height, trayPopup.visible ? trayPopup.y + trayPopup.height : 0, systemPopup.visible ? systemPopup.y + systemPopup.height : 0)
     mask: Region {
         item: island
         Region { item: workspaceStrip }
@@ -744,17 +753,17 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "personal-panel"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: (showingNotices || island.mediaOpen || trayPopup.visible || systemPopup.visible) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: (showingNotices || launcherOpen || island.mediaOpen || trayPopup.visible || systemPopup.visible) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     // Grab only explicitly opened history, never unsolicited notification toasts.
     HyprlandFocusGrab {
-        active: (panel.notices.historyOpen && panel.notices.output === panel.screen || island.mediaOpen || trayPopup.visible || systemPopup.visible) && !panel.testMode
+        active: (panel.notices.historyOpen && panel.notices.output === panel.screen || panel.launcherOpen || island.mediaOpen || trayPopup.visible || systemPopup.visible) && !panel.testMode
         windows: [panel]
-        onCleared: { panel.mediaRequested = false; panel.notices.minimize(); panel.trayMenuStack = []; panel.systemMenu = "" }
+        onCleared: { panel.launcherOpen = false; panel.mediaRequested = false; panel.notices.minimize(); panel.trayMenuStack = []; panel.systemMenu = "" }
     }
     TapHandler {
         parent: panel.contentItem
-        enabled: panel.showingNotices || island.mediaOpen || systemPopup.visible
+        enabled: panel.launcherOpen || panel.showingNotices || island.mediaOpen || systemPopup.visible
         gesturePolicy: TapHandler.DragThreshold
         onTapped: (point) => {
             if (systemPopup.visible) {
@@ -764,6 +773,7 @@ PanelWindow {
                     panel.systemMenu = ""
             }
             if (point.position.x < island.x || point.position.x > island.x + island.width) {
+                panel.launcherOpen = false
                 panel.mediaRequested = false
                 if (!(point.position.x >= bell.x && point.position.x <= bell.x + bell.width && point.position.y >= bell.y && point.position.y <= bell.y + bell.height)) panel.notices.minimize()
             }
@@ -785,8 +795,8 @@ PanelWindow {
         x: (panel.layoutWidth - width) / 2
         y: 0
         width: expanded ? panel.expandedWidth : mediaCompact && !panel.testMode ? Math.min(panel.expandedWidth, Math.max(Settings.panel.islandWidth, panel.expandedWidth * 0.85)) : Math.min(Settings.panel.islandWidth, Math.max(1, panel.layoutWidth * 0.42))
-        height: mediaOpen ? Math.max(panel.barHeight, 180) : expanded ? Math.max(panel.barHeight, noticeContent.implicitHeight) : panel.barHeight
-        expanded: (panel.showingNotices || mediaOpen) && !panel.testMode
+        height: panel.launcherOpen ? launcherBody.implicitHeight : mediaOpen ? Math.max(panel.barHeight, 180) : expanded ? Math.max(panel.barHeight, noticeContent.implicitHeight) : panel.barHeight
+        expanded: (panel.launcherOpen || panel.showingNotices || mediaOpen) && !panel.testMode
         mediaOpen: panel.mediaRequested && mediaAvailable && !recording && !panel.showingNotices && !panel.testMode
         onMediaAvailableChanged: if (!mediaAvailable) panel.mediaRequested = false
         onRecordingChanged: if (recording) panel.mediaRequested = false
@@ -798,6 +808,98 @@ PanelWindow {
         onStopRecording: if (panel.capture) panel.capture.stopRecording()
         Behavior on width { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
         Behavior on height { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
+        Column {
+            id: launcherBody
+            visible: panel.launcherOpen
+            anchors.top: parent.top
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: parent.width - 2 * island.tokens.padding
+            spacing: island.tokens.padding
+            topPadding: island.tokens.padding
+            bottomPadding: island.tokens.padding
+            readonly property var results: {
+                const q = launcherSearch.text.trim().toLowerCase()
+                function score(e) {
+                    const n = e.name.toLowerCase()
+                    if (!q || n.startsWith(q)) return 0
+                    if (n.includes(q)) return 1
+                    if ((e.genericName ?? "").toLowerCase().includes(q)) return 2
+                    let i = 0
+                    for (const c of n) if (c === q[i]) i++
+                    return i === q.length ? 3 : 99
+                }
+                return DesktopEntries.applications.values.filter(e => score(e) < 99).sort((a,b) => score(a)-score(b) || a.name.localeCompare(b.name))
+            }
+            function launch(entry) {
+                if (!entry) return
+                entry.execute()
+                panel.launcherOpen = false
+            }
+            TextInput {
+                id: launcherSearch
+                width: parent.width
+                height: island.tokens.terminalFontSize * 3
+                verticalAlignment: TextInput.AlignVCenter
+                color: island.colors.text
+                font.family: island.tokens.fontFamily
+                font.pixelSize: island.tokens.terminalFontSize * 1.5
+                selectionColor: island.colors.accent
+                clip: true
+                selectByMouse: true
+                Text { anchors.verticalCenter: parent.verticalCenter; visible: !launcherSearch.text; text: "Search applications…"; color: island.colors.textMuted; font: launcherSearch.font }
+                onTextChanged: { launcherList.currentIndex = 0; launcherList.positionViewAtBeginning() }
+                Keys.onEscapePressed: panel.launcherOpen = false
+                Keys.onDownPressed: if (launcherList.count) { launcherList.currentIndex = (launcherList.currentIndex + 1) % launcherList.count; launcherList.positionViewAtIndex(launcherList.currentIndex, ListView.Contain) }
+                Keys.onUpPressed: if (launcherList.count) { launcherList.currentIndex = (launcherList.currentIndex + launcherList.count - 1) % launcherList.count; launcherList.positionViewAtIndex(launcherList.currentIndex, ListView.Contain) }
+                Keys.onReturnPressed: launcherBody.launch(launcherBody.results[launcherList.currentIndex])
+                Keys.onEnterPressed: launcherBody.launch(launcherBody.results[launcherList.currentIndex])
+            }
+            Rectangle { width: parent.width; height: island.tokens.borderWidth; color: island.colors.border }
+            ListView {
+                id: launcherList
+                width: parent.width
+                height: Math.min(7, count) * island.tokens.terminalFontSize * 4
+                clip: true
+                model: launcherBody.results
+                currentIndex: 0
+                delegate: Rectangle {
+                    id: appRow
+                    required property var modelData
+                    required property int index
+                    width: ListView.view.width
+                    height: island.tokens.terminalFontSize * 4
+                    radius: island.tokens.radius
+                    color: ListView.isCurrentItem ? Settings.componentStyle("hover").colors.surfaceHover : "transparent"
+                    Row {
+                        anchors.fill: parent
+                        anchors.margins: island.tokens.padding / 2
+                        spacing: island.tokens.padding
+                        Image {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: island.tokens.terminalFontSize * 2.6
+                            height: width
+                            source: Quickshell.iconPath(appRow.modelData.icon || "application-x-executable", "application-x-executable")
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - island.tokens.terminalFontSize * 2.6 - parent.spacing
+                            elide: Text.ElideRight
+                            text: appRow.modelData.name
+                            color: island.colors.text
+                            font.family: island.tokens.fontFamily
+                            font.pixelSize: island.tokens.terminalFontSize * 1.2
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onEntered: launcherList.currentIndex = appRow.index
+                        onClicked: launcherBody.launch(appRow.modelData)
+                    }
+                }
+            }
+            Text { visible: launcherList.count === 0; text: "No matching applications"; color: island.colors.textMuted; font.family: island.tokens.fontFamily; font.pixelSize: island.tokens.terminalFontSize }
+        }
         Notices.Popup {
             id: noticeContent
             anchors.top: parent.top

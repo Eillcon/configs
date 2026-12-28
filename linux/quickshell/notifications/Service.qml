@@ -7,6 +7,7 @@ Item {
     id: root
     visible: false
     property var history: []
+    property int nextEntryId: 0
     property var current: null
     property var output: null
     property bool historyOpen: false
@@ -23,9 +24,12 @@ Item {
         expiry.stop()
     }
     function remove(entry) {
-        history = history.filter(e => e !== entry)
-        if (current === entry) { current = null; expiry.stop() }
-        if (entry.live) entry.live.dismiss()
+        if (!entry) return
+        const stored = history.find(e => e.entryId === entry.entryId)
+        if (!stored) return
+        history = history.filter(e => e.entryId !== stored.entryId)
+        if (current && current.entryId === stored.entryId) { current = null; expiry.stop() }
+        if (stored.live) stored.live.dismiss()
     }
     function isCapture(entry) {
         return ((entry.app === "Screen recorder" && entry.summary === "Recording saved") || (entry.app === "Screenshot" && entry.summary === "Screenshot saved")) && entry.body.startsWith(Quickshell.env("HOME") + "/")
@@ -46,7 +50,7 @@ Item {
     function clear() { for (const entry of history.slice()) remove(entry) }
     function receive(n) {
         n.tracked = true
-        const entry = {live: n, summary: n.summary, body: n.body, app: n.appName}
+        const entry = {entryId: ++nextEntryId, live: n, summary: n.summary, body: n.body, app: n.appName}
         n.closed.connect(() => {
             entry.live = null
             history = history.slice()

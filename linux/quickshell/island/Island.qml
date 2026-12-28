@@ -64,13 +64,14 @@ Item {
             width: Math.min(Settings.panel.notchRadius, root.corner)
             height: width
             x: modelData ? root.width : -width
+            preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 strokeWidth: -1
                 fillColor: Qt.alpha(root.colors.background, root.opacityValue)
                 startX: fillet.modelData ? 0 : fillet.width
                 startY: 0
                 PathLine { x: fillet.modelData ? fillet.width : 0; y: 0 }
-                PathQuad { controlX: fillet.modelData ? 0 : fillet.width; controlY: 0; x: fillet.modelData ? 0 : fillet.width; y: fillet.height }
+                PathArc { radiusX: fillet.width; radiusY: fillet.height; direction: fillet.modelData ? PathArc.Counterclockwise : PathArc.Clockwise; x: fillet.modelData ? 0 : fillet.width; y: fillet.height }
                 PathLine { x: fillet.modelData ? 0 : fillet.width; y: 0 }
             }
         }

@@ -75,12 +75,25 @@ Rectangle {
         Row {
             spacing: root.gap
             Repeater {
-                model: [{id:"file",label:"Save",icon:"󰆓"},{id:"clipboard",label:"Copy",icon:"󰆏"},{id:"editor",label:"Annotate",icon:"󰏫"},{id:"text",label:"Read text",icon:"󱄽"}].filter(x => root.capture.offers(x.id))
+                model: [{id:"photo",label:"Photo",icon:"󰄀"},{id:"video",label:"Video",icon:"󰕧"}]
                 Segment {
                     required property var modelData
                     option: modelData
-                    selected: root.capture.to === option.id
-                    onActivated: root.capture.to = option.id
+                    selected: root.capture.kind === option.id
+                    onActivated: root.capture.setKind(option.id)
+                }
+            }
+        }
+        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: Math.max(1, root.tokens.borderWidth); height: Math.round(root.buttonSize * 0.6); color: root.colors.border }
+        Row {
+            spacing: root.gap
+            Repeater {
+                model: root.capture.kind === "video" ? [{id:"mute",label:"No audio",icon:"󰖁"},{id:"sound",label:"Audio",icon:"󰕾"}] : [{id:"file",label:"Save",icon:"󰆓"},{id:"clipboard",label:"Copy",icon:"󰆏"},{id:"editor",label:"Annotate",icon:"󰏫"},{id:"text",label:"Read text",icon:"󱄽"}].filter(x => root.capture.offers(x.id))
+                Segment {
+                    required property var modelData
+                    option: modelData
+                    selected: root.capture.kind === "video" ? (root.capture.audio ? "sound" : "mute") === option.id : root.capture.to === option.id
+                    onActivated: { if (root.capture.kind === "video") root.capture.audio = option.id === "sound"; else root.capture.to = option.id }
                 }
             }
         }

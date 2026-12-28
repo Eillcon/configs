@@ -432,6 +432,97 @@ PanelWindow {
                 onTriggered: if (panel.audioAvailable) panel.audio.muted = !panel.audio.muted
             }
             Text {
+                visible: panel.systemMenu === "volume"
+                text: "Output device"
+                color: systemPopup.colors.textMuted
+                font.family: systemPopup.tokens.fontFamily
+                font.pixelSize: systemPopup.tokens.terminalFontSize
+            }
+            component DeviceRow: Rectangle {
+                required property var node
+                required property bool selected
+                signal chosen()
+                width: ListView.view.width
+                height: deviceLabel.implicitHeight + systemPopup.tokens.padding
+                radius: systemPopup.tokens.radius
+                color: deviceMouse.containsMouse || selected ? Settings.componentStyle("hover").colors.surfaceHover : systemPopup.colors.surface
+                border.width: selected ? systemPopup.tokens.borderWidth : 0
+                border.color: systemPopup.colors.accent
+                Text {
+                    id: deviceLabel
+                    anchors.fill: parent
+                    anchors.margins: systemPopup.tokens.padding / 2
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
+                    text: (parent.selected ? "✓  " : "") + (parent.node.description || parent.node.nickname || parent.node.name)
+                    color: parent.selected ? systemPopup.colors.accent : systemPopup.colors.text
+                    font.family: systemPopup.tokens.fontFamily
+                    font.pixelSize: systemPopup.tokens.terminalFontSize
+                }
+                MouseArea { id: deviceMouse; anchors.fill: parent; hoverEnabled: true; onClicked: parent.chosen() }
+            }
+            ListView {
+                visible: panel.systemMenu === "volume"
+                width: systemColumn.width
+                height: visible ? Math.min(contentHeight, systemPopup.tokens.terminalFontSize * 10) : 0
+                clip: true
+                spacing: systemPopup.tokens.padding / 2
+                model: panel.audioOutputs
+                delegate: DeviceRow {
+                    required property var modelData
+                    node: modelData
+                    selected: modelData === Pipewire.defaultAudioSink
+                    onChosen: Pipewire.preferredDefaultAudioSink = modelData
+                }
+            }
+            Text {
+                visible: panel.systemMenu === "volume"
+                text: panel.microphone ? "Microphone · " + (panel.microphone.muted ? "Muted" : Math.round(panel.microphone.volume * 100) + "%") : "No microphone available"
+                color: systemPopup.colors.textMuted
+                font.family: systemPopup.tokens.fontFamily
+                font.pixelSize: systemPopup.tokens.terminalFontSize
+            }
+            C.Slider {
+                id: micSlider
+                visible: panel.systemMenu === "volume" && !!panel.microphone
+                width: systemColumn.width
+                height: visible ? systemPopup.tokens.terminalFontSize * 2 : 0
+                from: 0; to: 1
+                value: panel.microphone ? Math.min(1, panel.microphone.volume) : 0
+                onMoved: if (panel.microphone) panel.microphone.volume = value
+                background: Rectangle {
+                    x: micSlider.leftPadding; y: micSlider.height / 2 - height / 2
+                    width: micSlider.availableWidth; height: systemPopup.tokens.terminalFontSize / 2
+                    radius: height / 2; color: systemPopup.colors.surface
+                    Rectangle { width: parent.width * micSlider.visualPosition; height: parent.height; radius: parent.radius; color: systemPopup.colors.accent }
+                }
+                handle: Rectangle {
+                    width: systemPopup.tokens.terminalFontSize; height: width; radius: width / 2
+                    x: micSlider.leftPadding + micSlider.visualPosition * (micSlider.availableWidth - width)
+                    y: micSlider.height / 2 - height / 2
+                    color: systemPopup.colors.accent
+                }
+            }
+            ActionRow {
+                visible: panel.systemMenu === "volume" && !!panel.microphone
+                label: panel.microphone?.muted ? "Unmute microphone" : "Mute microphone"
+                onTriggered: if (panel.microphone) panel.microphone.muted = !panel.microphone.muted
+            }
+            ListView {
+                visible: panel.systemMenu === "volume"
+                width: systemColumn.width
+                height: visible ? Math.min(contentHeight, systemPopup.tokens.terminalFontSize * 10) : 0
+                clip: true
+                spacing: systemPopup.tokens.padding / 2
+                model: panel.audioInputs
+                delegate: DeviceRow {
+                    required property var modelData
+                    node: modelData
+                    selected: modelData === Pipewire.defaultAudioSource
+                    onChosen: Pipewire.preferredDefaultAudioSource = modelData
+                }
+            }
+            Text {
                 visible: panel.systemMenu === "battery"
                 text: panel.batteryCharging ? "Connected to power" : "On battery"
                 font.family: systemPopup.tokens.fontFamily; font.pixelSize: systemPopup.tokens.terminalFontSize; color: systemPopup.colors.text
@@ -577,7 +668,7 @@ PanelWindow {
     readonly property var connectivityIds: connectivityEntries.map(item => item.id)
 
     anchors { top: true; left: true; right: true }
-    implicitHeight: Math.max(barHeight, 360, trayPopup.visible ? trayPopup.y + trayPopup.height : 0)
+    implicitHeight: Math.max(barHeight, 360, trayPopup.visible ? trayPopup.y + trayPopup.height : 0, systemPopup.visible ? systemPopup.y + systemPopup.height : 0)
     mask: Region {
         item: island
         Region { item: workspaceStrip }
@@ -618,7 +709,14 @@ PanelWindow {
         }
     }
 
-    PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
+    readonly property var audioSource: Pipewire.defaultAudioSource
+    readonly property var microphone: audioSource && audioSource.ready ? audioSource.audio : null
+    readonly property var audioOutputs: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
+    readonly property var audioInputCandidates: Pipewire.nodes.values.filter(n => !n.isSink && !n.isStream && n.audio)
+    readonly property var audioInputs: audioInputCandidates.filter(n => (n.properties?.["media.class"] ?? "") === "Audio/Source")
+    PwObjectTracker {
+        objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource].filter(n => !!n).concat(panel.systemMenu === "volume" ? panel.audioOutputs.concat(panel.audioInputCandidates) : [])
+    }
 
     // Absolute centring: left and right content may change independently.
     UI.Island {

@@ -1,4 +1,5 @@
-# Historical Stage 7 selections offered as a review candidate, not approved for install.
+# Master application defaults. All desktop launchers consume the resolved roles below.
+# Hardware profiles may explicitly override roles; app modules define launch commands.
 # Kernel order expresses preferred primary and fallback; actual boot menu is not auto-edited.
 # Active applications only. Each value selects an existing apps/<name>/module.toml.
 [roles]

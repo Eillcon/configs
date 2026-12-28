@@ -13,6 +13,21 @@ Item {
     readonly property var profile: Settings.componentStyle("notifications")
     readonly property var tokens: profile.style
     readonly property var colors: profile.colors
+    property bool displayHistory: false
+    property var displayEntries: []
+    function refreshDisplay() {
+        if (!shown) return
+        displayHistory = service.historyOpen
+        displayEntries = service.historyOpen ? service.history : service.current ? [service.current] : []
+    }
+    onShownChanged: refreshDisplay()
+    Component.onCompleted: refreshDisplay()
+    Connections {
+        target: root.service
+        function onHistoryChanged() { root.refreshDisplay() }
+        function onHistoryOpenChanged() { root.refreshDisplay() }
+        function onCurrentChanged() { root.refreshDisplay() }
+    }
     implicitHeight: Math.min(360, content.implicitHeight + 2 * tokens.padding)
     visible: opacity > 0
     opacity: shown ? 1 : 0
@@ -64,7 +79,7 @@ Item {
                 width: root.width - 2 * root.tokens.padding
                 spacing: root.tokens.padding
                 RowLayout {
-                    visible: root.service.historyOpen
+                    visible: root.displayHistory
                     Layout.fillWidth: true
                     spacing: Math.max(4, root.tokens.padding / 2)
                     Text { font.family: root.tokens.fontFamily; font.pixelSize: Settings.panel.clockFontPixels; font.weight: Font.DemiBold; text: "Notifications"; color: root.colors.text; Layout.fillWidth: true }
@@ -73,7 +88,7 @@ Item {
                     HistoryControl { glyph: "󰅖"; description: "Close notifications"; onTriggered: root.service.historyOpen = false }
                 }
                 ColumnLayout {
-                    visible: root.service.historyOpen && root.service.history.length === 0
+                    visible: root.displayHistory && root.displayEntries.length === 0
                     Layout.fillWidth: true
                     Layout.topMargin: root.tokens.padding
                     Layout.bottomMargin: root.tokens.padding
@@ -82,7 +97,7 @@ Item {
                     Text { Layout.alignment: Qt.AlignHCenter; font.family: root.tokens.fontFamily; font.pixelSize: Settings.panel.dateFontPixels; text: "No notifications"; color: root.colors.textMuted }
                 }
                 Repeater {
-                    model: root.service.historyOpen ? root.service.history : root.service.current ? [root.service.current] : []
+                    model: root.displayEntries
                     ColumnLayout {
                         id: notificationEntry
                         required property var modelData
@@ -179,7 +194,7 @@ Item {
                                 }
                             }
                         }
-                        HistoryControl { Layout.alignment: Qt.AlignRight; visible: root.service.historyOpen; glyph: "󰅖"; description: "Dismiss notification"; onTriggered: root.service.remove(notificationEntry.modelData) }
+                        HistoryControl { Layout.alignment: Qt.AlignRight; visible: root.displayHistory; glyph: "󰅖"; description: "Dismiss notification"; onTriggered: root.service.remove(notificationEntry.modelData) }
                     }
                 }
             }

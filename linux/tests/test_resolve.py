@@ -32,7 +32,7 @@ class ResolverTests(unittest.TestCase):
         self.profile.write_text(f"[roles]\n{roles}\n[selection]\nadd = {add}\nexclude = {exclude}\n")
 
     def test_actual_historical_profile_packages(self):
-        for profile, count in (("desktop", 64), ("laptop", 62), ("vm", 60)):
+        for profile, count in (("desktop", 67), ("laptop", 65), ("vm", 63)):
             with self.subTest(profile=profile):
                 p = self.resolve(profile)
                 self.assertEqual(len(p["packages"]["native"]), count)

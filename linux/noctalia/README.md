@@ -99,3 +99,64 @@ installer intentionally refuses a second installation instead of overwriting
 existing configuration; restore the pre-greeter snapshot for another clean
 trial. Live login, logout, re-login and boot verification require the VM;
 the host only verified config rendering/merge, package selection and syntax.
+
+## Persistent experimental profile and theme switching
+
+After confirming the greeter works, run these commands as the normal user from
+Foot or a TTY, and then log out/re-login:
+
+```bash
+cd ~/configs
+git pull --ff-only
+bash linux/noctalia/profile.sh --install f40
+```
+
+The optional package set installs only python-tomlkit for style-preserving
+offline GUI override updates. Enable generates and validates the persistent
+profile once. The existing greeter session and fresh.sh automatically recognize
+the opt-in profile, so no system login configuration changes are required.
+
+The user-private root is `~/.local/share/configs-noctalia-profile/`, containing
+generated Noctalia config, custom palettes, Umbriel and Foot configs in a separate
+directory, Noctalia state/GUI overrides, data, and the selected/pending profile.
+It is not in Git. Themes remain sourced from `linux/appearance/themes` and
+shared preset/component styles. Noctalia's GUI changes to unrelated settings
+survive login and theme changes. Do not manually edit generated files; use
+Settings for behavior and the theme source for appearance. If you use additional
+hand-written config files, they may override the generated theme.
+
+Super+T opens a terminal-based theme picker in the persistent session. To switch
+from a terminal, use:
+
+```bash
+bash ~/configs/linux/noctalia/profile.sh select iss --live
+bash ~/configs/linux/noctalia/profile.sh status
+```
+
+Live switching updates generated files, validates candidate configurations and
+uses the native Umbriel and Noctalia reload, palette and wallpaper IPC commands.
+New Foot windows use the rendered theme. Live existing terminal styling is
+not guaranteed. If GUI appearance overrides conflict, live switching refuses
+rather than racing the shell's settings writer. Queue a switch instead:
+
+```bash
+bash ~/configs/linux/noctalia/profile.sh select pantheon
+```
+
+The queued theme is applied when you next log in, before launching either
+component, and backs up settings before replacing only the theme-owned
+appearance fields. Other settings and data are retained; known capsule group
+style fields are updated without deleting group membership. On failure the
+previous configuration remains available (when the output connector is unchanged).
+The default theme picker tries live and queues when GUI appearance overrides
+prevent it. The optional `--palette wallpaper` mode is also supported by select.
+Greeter appearance remains the installed declarative theme; automatic privileged
+greeter sync and native visual theme editing are not implemented yet.
+
+Recovery: from a fresh TTY, run `bash ~/configs/linux/noctalia/fresh.sh --disposable --theme f40`.
+For permanent fallback, rename the profile directory only after logging out.
+The direct session fallback stays independent from the persistent profile.
+
+Host tests cover generation, preserved GUI override values and capsule members,
+queued theme application, and mocked native IPC. Live reload, settings
+persistence across real login and existing app rendering require VM acceptance.

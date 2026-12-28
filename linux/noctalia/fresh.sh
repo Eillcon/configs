@@ -45,6 +45,14 @@ flock -n 9 || { echo "A trial is already running"; exit 1; }
 for proc in Hyprland umbriel noctalia quickshell qs; do
     if pgrep -u "$(id -u)" -x "$proc" >/dev/null; then echo "$proc already running; use a clean session."; exit 1; fi
 done
+# Preserve the existing ephemeral recovery route; opt in via profile.sh.
+if [[ "${1:-}" == --disposable ]]; then
+    shift
+elif [[ -f "$HOME/.local/share/configs-noctalia-profile/profile.json" ]]; then
+    echo "Launching persistent profile; use profile.sh select to change its theme."
+    python3 "$root/personal_profile.py" launch --connector "$connector" 9>&-
+    exit
+fi
 umask 077
 tmp="$(mktemp -d "$XDG_RUNTIME_DIR/configs-noctalia-fresh.XXXXXXXX")"
 cleanup() {

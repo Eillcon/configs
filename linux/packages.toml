@@ -186,3 +186,8 @@ aur = []
 [arch.trials.noctalia_greeter]
 native = ["greetd", "noctalia-greeter"]
 aur = []
+
+# Style-preserving edits to GUI overrides during opt-in persistent theme changes.
+[arch.trials.noctalia_profile]
+native = ["python-tomlkit"]
+aur = []

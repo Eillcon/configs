@@ -283,3 +283,18 @@ stock authentication stays unchanged, and a distinct session runs the tested
 direct launcher as the authenticated user. Backup and TTY recovery documented.
 110 host tests discovered, 106 passed, 4 environment skips. Actual graphical
 login, PAM/session handoff and logout/re-login not tested in the host.
+
+### Persistent opt-in Noctalia profile and themes
+
+Keep the prior disposable TTY/recovery and greetd session. Opt-in persistent root
+contains separated shell config/state/data and Umbriel/Foot configs (no unrelated
+TOML autoload). Enable uses existing appearance resolver, native validators,
+and isolated profile marker. Super+T offers a keyboard-driven theme selection;
+native IPC live reload and wallpaper/palette selection supported with conservative
+GUI appearance conflict detection. Queued next-login selection validates before
+publishing, backs up mutable GUI settings and only updates theme-owned values,
+preserving unrelated state and capsule membership. Noctalia Greeter remains the
+independently configured login theme; native greeter sync not enabled yet.
+114 tests discovered, 110 passed, four environment skips (with audited
+tomlkit 0.15.2 source on host). No live compositor or greeter validation on host;
+acceptance on the VM is still required.

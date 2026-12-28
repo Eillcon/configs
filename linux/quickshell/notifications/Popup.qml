@@ -43,9 +43,11 @@ Item {
             cursorShape: Qt.PointingHandCursor
             onClicked: control.triggered()
         }
-        ToolTip.visible: mouse.containsMouse
-        ToolTip.text: description
-        ToolTip.delay: 500
+        UI.ThemeTooltip {
+            appearance: root.profile
+            visible: mouse.containsMouse
+            text: control.description
+        }
     }
     Rectangle {
         anchors.fill: parent

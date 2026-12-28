@@ -516,7 +516,19 @@ PanelWindow {
             font.pixelSize: Settings.panel.dateFontPixels
             color: panel.colors.text
         }
-        MouseArea { anchors.fill: parent; onClicked: { panel.closeOperations("notifications"); panel.notices.toggleHistory(panel.screen) } }
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: mouse => {
+                if (mouse.button === Qt.RightButton) {
+                    panel.closeOperations("")
+                    panel.notices.dnd = !panel.notices.dnd
+                } else {
+                    panel.closeOperations("notifications")
+                    panel.notices.toggleHistory(panel.screen)
+                }
+            }
+        }
     }
     Rectangle {
         id: connectivity

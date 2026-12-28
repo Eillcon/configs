@@ -62,7 +62,9 @@ class ShellTests(unittest.TestCase):
     def test_panel_profile_contract_and_validation(self):
         plan = resolve(ROOT, "vm")
         targets, _ = collect(ROOT, plan)
-        data = property_data(targets[SETTINGS][1], "panel")
+        content = targets[SETTINGS][1]
+        self.assertIn(b"readonly property var panel: appearance.panel", content)
+        data = property_data(content, "baseAppearance")["panel"]
         self.assertEqual(data, json.loads((ROOT / "linux/quickshell/panel.json").read_text()))
         self.assertEqual((data["height"], data["sideMargin"], data["islandWidth"], data["opacity"]), (24, 3, 240, 0.6))
         self.assertEqual((data["spacing"], data["sideTopInset"], data["workspaceDot"], data["workspaceActiveWidth"],

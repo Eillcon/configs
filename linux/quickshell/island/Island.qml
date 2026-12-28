@@ -332,7 +332,14 @@ Item {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         enabled: root.player?.canSeek ?? false
-                        onClicked: mouse => root.player.position = Math.max(0, Math.min(1, mouse.x / width)) * root.player.length
+                        function seekAt(x) {
+                            if (root.player && root.player.canSeek && width > 0)
+                                root.player.position = Math.max(0, Math.min(1, x / width)) * root.player.length
+                        }
+                        preventStealing: true
+                        onPressed: mouse => seekAt(mouse.x)
+                        onPositionChanged: mouse => { if (pressed) seekAt(mouse.x) }
+                        onReleased: mouse => seekAt(mouse.x)
                     }
                     UI.ThemeTooltip {
                         visible: seekPointer.containsMouse

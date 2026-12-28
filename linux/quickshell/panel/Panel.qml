@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic as C
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -105,8 +106,110 @@ PanelWindow {
     }
     Item { id: trayMenuMask; x: trayPopup.x; y: trayPopup.y; width: trayPopup.visible ? trayPopup.width : 0; height: trayPopup.visible ? trayPopup.height : 0 }
     Shortcut { sequence: "Escape"; enabled: trayPopup.visible; onActivated: panel.trayMenuStack = [] }
+    property string systemMenu: ""
+    property real systemMenuX: 0
+    function toggleSystemMenu(kind, x) {
+        const next = systemMenu === kind ? "" : kind
+        closeOperations("")
+        systemMenuX = x
+        systemMenu = next
+    }
+    Item {
+        id: systemPopup
+        readonly property var tokens: island.tokens
+        readonly property var colors: island.colors
+        visible: panel.systemMenu !== ""
+        x: Math.max(panel.edge, Math.min(panel.systemMenuX - width / 2, panel.layoutWidth - width - panel.edge))
+        y: panel.barHeight + panel.gap
+        width: tokens.terminalFontSize * 28
+        height: systemColumn.implicitHeight + 2 * tokens.padding
+        z: 11
+        Rectangle {
+            anchors.fill: parent
+            radius: systemPopup.tokens.radius
+            color: Qt.alpha(systemPopup.colors.background, island.opacityValue)
+        }
+        Column {
+            id: systemColumn
+            x: systemPopup.tokens.padding
+            y: systemPopup.tokens.padding
+            width: parent.width - 2 * systemPopup.tokens.padding
+            spacing: systemPopup.tokens.padding
+            Text {
+                text: ({network:"Network", bluetooth:"Bluetooth", volume:"Audio", battery:"Battery"})[panel.systemMenu] ?? ""
+                font.family: systemPopup.tokens.fontFamily
+                font.pixelSize: Settings.panel.clockFontPixels
+                font.weight: Font.DemiBold
+                color: systemPopup.colors.text
+            }
+            Text {
+                text: panel.systemMenu === "network" ? panel.networkLabel : panel.systemMenu === "bluetooth" ? panel.bluetoothLabel : panel.systemMenu === "volume" ? (panel.audio?.muted ? "Muted" : panel.volume + "%") : panel.batteryPercent + "%"
+                font.family: systemPopup.tokens.fontFamily
+                font.pixelSize: systemPopup.tokens.terminalFontSize
+                color: systemPopup.colors.textMuted
+            }
+            component ActionRow: Rectangle {
+                required property string label
+                signal triggered()
+                width: systemColumn.width
+                height: visible ? actionText.implicitHeight + systemPopup.tokens.padding : 0
+                radius: systemPopup.tokens.radius
+                color: actionMouse.containsMouse ? Settings.componentStyle("hover").colors.surfaceHover : systemPopup.colors.surface
+                Text { id: actionText; anchors.centerIn: parent; text: parent.label; color: systemPopup.colors.text; font.family: systemPopup.tokens.fontFamily; font.pixelSize: systemPopup.tokens.terminalFontSize }
+                MouseArea { id: actionMouse; anchors.fill: parent; hoverEnabled: true; onClicked: parent.triggered() }
+            }
+            ActionRow {
+                visible: panel.systemMenu === "network" && panel.networkDevices.some(d => d.type === DeviceType.Wifi)
+                label: Networking.wifiEnabled ? "Disable Wi-Fi" : "Enable Wi-Fi"
+                onTriggered: Networking.wifiEnabled = !Networking.wifiEnabled
+            }
+            ActionRow {
+                visible: panel.systemMenu === "bluetooth" && !!panel.adapter
+                label: panel.adapter?.enabled ? "Disable Bluetooth" : "Enable Bluetooth"
+                onTriggered: if (panel.adapter) panel.adapter.enabled = !panel.adapter.enabled
+            }
+            Repeater {
+                model: panel.systemMenu === "bluetooth" ? panel.connectedDevices : []
+                Text { required property var modelData; text: modelData.deviceName || "Connected device"; color: systemPopup.colors.text; font.family: systemPopup.tokens.fontFamily; font.pixelSize: systemPopup.tokens.terminalFontSize }
+            }
+            C.Slider {
+                id: volumeSlider
+                visible: panel.systemMenu === "volume" && panel.audioAvailable
+                width: systemColumn.width
+                height: visible ? systemPopup.tokens.terminalFontSize * 2 : 0
+                from: 0; to: 1
+                value: panel.audioAvailable ? Math.min(1, panel.audio.volume) : 0
+                onMoved: if (panel.audioAvailable) panel.audio.volume = value
+                background: Rectangle {
+                    x: volumeSlider.leftPadding; y: volumeSlider.height / 2 - height / 2
+                    width: volumeSlider.availableWidth; height: systemPopup.tokens.terminalFontSize / 2
+                    radius: height / 2; color: systemPopup.colors.surface
+                    Rectangle { width: parent.width * volumeSlider.visualPosition; height: parent.height; radius: parent.radius; color: systemPopup.colors.accent }
+                }
+                handle: Rectangle {
+                    width: systemPopup.tokens.terminalFontSize; height: width; radius: width / 2
+                    x: volumeSlider.leftPadding + volumeSlider.visualPosition * (volumeSlider.availableWidth - width)
+                    y: volumeSlider.height / 2 - height / 2
+                    color: systemPopup.colors.accent
+                }
+            }
+            ActionRow {
+                visible: panel.systemMenu === "volume" && panel.audioAvailable
+                label: panel.audio?.muted ? "Unmute" : "Mute"
+                onTriggered: if (panel.audioAvailable) panel.audio.muted = !panel.audio.muted
+            }
+            Text {
+                visible: panel.systemMenu === "battery"
+                text: panel.batteryCharging ? "Connected to power" : "On battery"
+                font.family: systemPopup.tokens.fontFamily; font.pixelSize: systemPopup.tokens.terminalFontSize; color: systemPopup.colors.text
+            }
+        }
+    }
+    Item { id: systemMenuMask; x: systemPopup.x; y: systemPopup.y; width: systemPopup.visible ? systemPopup.width : 0; height: systemPopup.visible ? systemPopup.height : 0 }
+    Shortcut { sequence: "Escape"; enabled: systemPopup.visible; onActivated: panel.systemMenu = "" }
     // One transient operation at a time. Future connectivity menus use this entry point.
     function closeOperations(except) {
+        if (except !== "system") systemMenu = ""
         if (except !== "tray") trayMenuStack = []
         if (except !== "media") mediaRequested = false
         if (except !== "notifications") notices.minimize()
@@ -215,6 +318,7 @@ PanelWindow {
         Region { item: workspaceStrip }
         Region { item: tray }
         Region { item: trayMenuMask }
+        Region { item: systemMenuMask }
         Region { item: bell }
         Region { item: connectivity }
     }
@@ -223,13 +327,13 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "personal-panel"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: (showingNotices || island.mediaOpen || trayPopup.visible) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: (showingNotices || island.mediaOpen || trayPopup.visible || systemPopup.visible) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     // Grab only explicitly opened history, never unsolicited notification toasts.
     HyprlandFocusGrab {
         active: (panel.notices.historyOpen && panel.notices.output === panel.screen || island.mediaOpen || trayPopup.visible) && !panel.testMode
         windows: [panel]
-        onCleared: { panel.mediaRequested = false; panel.notices.minimize(); panel.trayMenuStack = [] }
+        onCleared: { panel.mediaRequested = false; panel.notices.minimize(); panel.trayMenuStack = []; panel.systemMenu = "" }
     }
     TapHandler {
         parent: panel.contentItem
@@ -381,7 +485,7 @@ PanelWindow {
                             anchors.fill: parent
                             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                             onClicked: mouse => {
-                                if ((mouse.button === Qt.RightButton || modelData.onlyMenu) && modelData.hasMenu) {
+                                if ((mouse.button === Qt.RightButton || mouse.button === Qt.LeftButton) && modelData.hasMenu) {
                                     const pt = mapToItem(panel.contentItem, 0, height)
                                     panel.trayMenuX = Math.round(pt.x)
                                     panel.closeOperations("tray")
@@ -443,7 +547,7 @@ PanelWindow {
                         (figureWidth > 0 ? 5 + figureWidth : 0))
                     height: panel.sideHeight
                     Accessible.name: modelData.id + ": " + modelData.label
-                    Accessible.role: modelData.id === "volume" ? Accessible.Button : Accessible.StaticText
+                    Accessible.role: Accessible.Button
                     Text {
                         id: mark
                         x: chip.fitPad
@@ -468,8 +572,16 @@ PanelWindow {
                     }
                     MouseArea {
                         anchors.fill: parent
-                        enabled: chip.modelData.id === "volume"
-                        onClicked: if (panel.audioAvailable) { panel.closeOperations(""); panel.audio.muted = !panel.audio.muted }
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onClicked: mouse => {
+                            if (mouse.button === Qt.RightButton && chip.modelData.id === "volume" && panel.audioAvailable) {
+                                panel.closeOperations("")
+                                panel.audio.muted = !panel.audio.muted
+                            } else if (mouse.button === Qt.LeftButton) {
+                                const pt = mapToItem(panel.contentItem, width / 2, height)
+                                panel.toggleSystemMenu(chip.modelData.id, pt.x)
+                            }
+                        }
                     }
                 }
             }

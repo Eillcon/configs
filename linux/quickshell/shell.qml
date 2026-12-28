@@ -24,20 +24,24 @@ ShellRoot {
     }
     IpcHandler {
         target: "capture"
-        function open(): void { captureService.open("", "photo", "", 1) }
+        function open(): void { themePicker.active = false; captureService.open("", "photo", "", 1) }
     }
     IpcHandler {
         target: "appearance"
-        function toggle(): void { themePicker.active = !themePicker.active }
+        function toggle(): void {
+            if (themePicker.active) { themePicker.active = false; return }
+            captureService.cancel()
+            themePicker.active = true
+        }
     }
     LazyLoader {
         id: themePicker
         active: false
         UI.LayerSurface {
             screen: Quickshell.screens.length ? Quickshell.screens[0] : null
-            implicitWidth: Math.min(screen ? screen.width - 32 : 600, 600)
+            implicitWidth: Math.min(screen ? screen.width - 32 : 700, 700)
             implicitHeight: 160 + 2 * Style.padding
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             Shortcut { sequence: "Escape"; onActivated: themePicker.active = false }
             ListView {
                 anchors.fill: parent

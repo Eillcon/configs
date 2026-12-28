@@ -156,7 +156,7 @@ PanelWindow {
         id: island
         x: (panel.layoutWidth - width) / 2
         y: 0
-        width: expanded ? panel.expandedWidth : Math.min(Settings.panel.islandWidth, Math.max(1, panel.layoutWidth * 0.42))
+        width: expanded ? panel.expandedWidth : mediaCompact && !panel.testMode ? Math.min(panel.expandedWidth, Math.max(Settings.panel.islandWidth, panel.expandedWidth * 0.85)) : Math.min(Settings.panel.islandWidth, Math.max(1, panel.layoutWidth * 0.42))
         height: mediaOpen ? Math.max(panel.barHeight, 180) : expanded ? Math.max(panel.barHeight, noticeContent.implicitHeight) : panel.barHeight
         expanded: (panel.showingNotices || mediaOpen) && !panel.testMode
         mediaOpen: panel.mediaRequested && mediaAvailable && !recording && !panel.showingNotices && !panel.testMode

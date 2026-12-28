@@ -11,6 +11,11 @@ Item {
     property var output: null
     property bool historyOpen: false
     property bool dnd: false
+    function minimize() {
+        historyOpen = false
+        current = null
+        expiry.stop()
+    }
     function toggleHistory(screen) {
         historyOpen = !(historyOpen && output === screen)
         output = screen

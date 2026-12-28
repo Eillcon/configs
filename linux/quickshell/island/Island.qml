@@ -1,4 +1,6 @@
 import QtQuick
+import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Mpris
 import Quickshell.Widgets
 import "../core"
@@ -14,6 +16,20 @@ Item {
     property string elapsedLabel: "00:00"
     signal stopRecording()
     signal toggleMedia()
+    property var spectrumLevels: [0,0,0,0,0,0,0,0]
+    readonly property bool spectrumActive: (mediaCompact || mediaOpen) && (player?.isPlaying ?? false) && Quickshell.env("CONFIGS_SHELL_TEST") !== "1"
+    onSpectrumActiveChanged: if (!spectrumActive) spectrumLevels = [0,0,0,0,0,0,0,0]
+    Process {
+        command: ["cava", "-p", Quickshell.shellPath("scripts/cava.conf")]
+        running: root.spectrumActive
+        stdout: SplitParser {
+            onRead: line => {
+                const fields = line.split(";")
+                const next = Array.from({length: 8}, (_, i) => Math.max(0, Math.min(1, (Number(fields[i]) || 0) / 100)))
+                if (next.some((v,i) => v !== root.spectrumLevels[i])) root.spectrumLevels = next
+            }
+        }
+    }
     function mediaTime(seconds) {
         const total = Math.max(0, Math.floor(Number(seconds) || 0))
         return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0")
@@ -167,13 +183,13 @@ Item {
                     fillMode: Image.PreserveAspectCrop
                 }
             }
-            Text {
+            UI.Spectrum {
                 id: mediaMark
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.player?.isPlaying ? "󰎇" : "󰏤"
-                font.family: root.tokens.fontMono
-                font.pixelSize: Settings.panel.dateFontPixels
-                color: root.colors.accent
+                implicitWidth: Settings.panel.height * 1.2
+                width: implicitWidth
+                height: Settings.panel.height * 0.5
+                levels: root.spectrumLevels
             }
             Item {
                 id: titleViewport

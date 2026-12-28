@@ -39,3 +39,6 @@ Every new or modified desktop UI must use the active theme and component style t
 - Provide exact VM update/test commands and expected results after every checkpoint. Use targeted checks for small changes and the full suite for structural changes and stage completion.
 
 - All hover backgrounds use the resolved theme `colors.surfaceHover` token, including icon controls and capture segments; do not substitute border colours. All tooltips use the shared ThemeTooltip component with resolved appearance, never stock Qt tooltips. Audit existing controls for exceptions.
+
+### Transient desktop surfaces
+User-opened notification history, launchers, connectivity menus and other transient panels must minimize on outside clicks without deleting their state. Use the shared LayerSurface dismissOnOutside/outsideDismissed contract for separate windows, or HyprlandFocusGrab and an outside-content handler for embedded panel content. Do not grab focus for unsolicited notification toasts or active screen recordings. Preserve Escape and explicit toggle behavior.

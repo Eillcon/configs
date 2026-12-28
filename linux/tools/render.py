@@ -75,6 +75,7 @@ def generate(root, owner, target, kind, plan):
         from resolve import read
         import hashlib
         panel = plan["appearance"]["panel"]
+        theme_catalog = {name: resolve_appearance(root, name) for name in ("f40", "iss", "pantheon")}
         data = {"appearance": plan["appearance"],
                 "shortcuts": validate(regular_source(root, "linux/shortcuts.json").read_bytes()),
                 "applications": plan["applications"], "roles": plan["roles"],
@@ -89,9 +90,12 @@ def generate(root, owner, target, kind, plan):
         for key, value in data.items():
             if key == "profile":
                 lines.append(f"    readonly property string profile: {json.dumps(value)}")
+            elif key == "appearance":
+                lines.append(f"    readonly property var baseAppearance: ({json.dumps(value, ensure_ascii=True)})")
+                lines.append("    readonly property var appearance: previewAppearance || baseAppearance")
             else:
                 lines.append(f"    readonly property var {key}: ({json.dumps(value, ensure_ascii=True)})")
-        lines += ['    function componentStyle(name: string): var {',
+        lines += [f'    readonly property var themeCatalog: ({json.dumps(theme_catalog, ensure_ascii=True)})', '    property var previewAppearance: null', '    function componentStyle(name: string): var {',
                   '        return appearance.components[name] || {variant: "default", style: appearance.style, colors: appearance.colors}',
                   '    }', '}']
         revision.update('\n'.join(lines).encode())

@@ -16,6 +16,7 @@ import fcntl
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "linux"))
 from noctalia.render import render, resolve_appearance, render_umbriel, foot_config
+from noctalia.foot_live import refresh as refresh_foot
 
 # Only these Noctalia values are owned by theme selection. Other GUI settings
 # (layout, widgets, shortcuts, plugin preferences, history) remain untouched.
@@ -245,6 +246,17 @@ def live_switch(root, theme, palette):
                     ["noctalia", "msg", "wallpaper-set", old_wallpaper]):
             subprocess.run(cmd, check=False)
         raise
+    # A terminal can close while changing themes; a failed best-effort color
+    # update must not undo an otherwise successful desktop theme transaction.
+    report_foot(root)
+
+
+def report_foot(root):
+    try:
+        count, failed = refresh_foot(root / "wm/foot.ini")
+        print(f"Updated {count} open Foot window(s); {failed} unavailable.")
+    except (OSError, ValueError) as exc:
+        print(f"Foot live refresh unavailable: {exc}", file=sys.stderr)
 
 
 def queue(root, theme, palette):
@@ -288,6 +300,7 @@ def main():
     a = sub.add_parser("launch")
     a.add_argument("--connector", required=True)
     sub.add_parser("status")
+    sub.add_parser("refresh-terminal")
     sub.add_parser("choose")
     args = p.parse_args()
     if os.getuid() == 0:
@@ -310,6 +323,10 @@ def main():
             print("Persistent profile enabled. Log out and back in.")
         elif args.command == "status":
             print(json.dumps(marker(root), indent=2))
+        elif args.command == "refresh-terminal":
+            if not active_session(root):
+                raise ValueError("Terminal refresh requires the persistent session")
+            report_foot(root)
         elif args.command == "select":
             if args.live:
                 if not active_session(root):

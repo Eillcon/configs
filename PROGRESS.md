@@ -298,3 +298,16 @@ independently configured login theme; native greeter sync not enabled yet.
 114 tests discovered, 110 passed, four environment skips (with audited
 tomlkit 0.15.2 source on host). No live compositor or greeter validation on host;
 acceptance on the VM is still required.
+
+### Foot live color updates
+
+User confirmed persistent theme switching works except open terminals. Foot
+signals select preloaded light/dark palettes, not a new arbitrary config. Add
+OSC color/opacity refresh targeting only same-user Foot processes started with
+the persistent profile's exact config path, resolving Linux PTY masters via
+fdinfo, checking ownership and rechecking before nonblocking output. No daemon,
+no restart and no input injection. New windows use full generated config as
+before. Fonts/padding and program-specific truecolor styles are not changed
+in existing windows. 117 tests discovered, 113 passed, 4 skipped, including
+real PTY byte delivery and exclusion of unrelated terminals. Actual Foot
+visual update awaits VM verification.

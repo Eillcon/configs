@@ -135,8 +135,12 @@ bash ~/configs/linux/noctalia/profile.sh status
 
 Live switching updates generated files, validates candidate configurations and
 uses the native Umbriel and Noctalia reload, palette and wallpaper IPC commands.
-New Foot windows use the rendered theme. Live existing terminal styling is
-not guaranteed. If GUI appearance overrides conflict, live switching refuses
+New Foot windows use the rendered theme. Existing managed Foot windows receive
+OSC foreground/background/alpha, cursor, selection and 16 ANSI color updates
+through their own PTYs. Font, padding and other terminal geometry apply to new
+windows only. Applications with their own explicit RGB colors retain those colors.
+No daemon, extra package, sudo or terminal restart is necessary. To refresh the
+current theme without switching, use `bash ~/configs/linux/noctalia/profile.sh refresh-terminal`. If GUI appearance overrides conflict, live switching refuses
 rather than racing the shell's settings writer. Queue a switch instead:
 
 ```bash

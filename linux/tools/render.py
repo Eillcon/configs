@@ -91,6 +91,8 @@ def generate(root, owner, target, kind, plan):
         for key, value in data.items():
             if key == "profile":
                 lines.append(f"    readonly property string profile: {json.dumps(value)}")
+            elif key == "panel":
+                lines.append("    readonly property var panel: appearance.panel")
             elif key == "appearance":
                 lines.append(f"    readonly property var baseAppearance: ({json.dumps(value, ensure_ascii=True)})")
                 lines.append("    readonly property var appearance: previewAppearance || baseAppearance")

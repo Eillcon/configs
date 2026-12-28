@@ -1,14 +1,16 @@
 id = "eillcon/theme-picker"
 name = "Personal themes"
-version = "1.0.0"
-plugin_api = 24
-description = "Select a repository-defined appearance profile."
+version = "1.1.0"
+plugin_api = 57
+description = "Browse repository-defined themes in a centred carousel."
 icon = "palette"
 
 [[panel]]
 id = "picker"
 entry = "panel.luau"
-width = 780
-height = 410
+width = 900
+height = 290
 placement = "floating"
 position = "center"
+keyboard_focus = "exclusive"
+capture_keys = ["Left", "Right", "Return", "KP_Enter"]

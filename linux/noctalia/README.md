@@ -175,8 +175,12 @@ git pull --ff-only
 bash linux/noctalia/profile.sh install-picker
 ```
 
-Super+T now opens a native centered panel with wallpaper previews, palette
-swatches, and active/queued state for each repository theme. Apply uses the
+Super+T now opens a native centered carousel with only the wallpaper, theme
+name and accent dot. Left/Right (including held keys) slide the enlarged centre
+preview; click a side preview to centre it, or press Enter/click the centre to
+apply. The strip wraps around; Escape cancels browsing without changing the
+desktop. Native image/row controls do not expose wheel or drag navigation in
+Noctalia 5.8.0; those Impasto gestures are not implemented. Apply uses the
 same resolver and live IPC transaction as the terminal picker. If theme-owned
 GUI appearance overrides conflict, the selected theme is queued for next
 login; unrelated failures are reported rather than silently queued. The plugin

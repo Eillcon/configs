@@ -323,3 +323,15 @@ files on failure. Existing profile resolver and native live switching remain
 the sole appearance authority. Upstream v5.8.0 Luau parser accepted panel
 syntax; 120 repository tests discovered, 116 passed, four environment skips.
 The actual Noctalia panel open/layout and switching still need VM acceptance.
+
+### Minimal Impasto-inspired carousel
+
+User requested wallpaper, theme name and accent only, with the original
+Impasto-style scrolling. Recover the original Carousel.qml interaction
+(centered enlarged tile, navigation then confirm), implement a native
+animated three-position loop, Left/Right repeats, click-to-centre and
+Enter/center-click apply; Escape cancels. Hide headings, swatch grids, labels
+and Apply buttons; display status only while applying or on queue/error.
+Browsing does not preview changes to the desktop, and wheel/drag are not
+implemented because the pinned native panel API lacks ordinary image/row
+wheel or drag callbacks; avoid global input listeners and extra processes.

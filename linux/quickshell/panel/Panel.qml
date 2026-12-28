@@ -39,6 +39,8 @@ PanelWindow {
     readonly property var monitor: screen ? Hyprland.monitorFor(screen) : null
     readonly property int activeWorkspace: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : 0
     property string currentLayout: ""
+    property bool layoutFlash: false
+    Timer { id: layoutFlashTimer; interval: 1500; onTriggered: panel.layoutFlash = false }
     Process {
         id: layoutQuery
         command: ["hyprctl", "-j", "workspaces"]
@@ -46,7 +48,12 @@ PanelWindow {
             onStreamFinished: {
                 try {
                     const ws = JSON.parse(text).find(w => w.id === panel.activeWorkspace)
-                    panel.currentLayout = ws ? (ws.tiledLayout || ws.tiled_layout || "") : ""
+                    const next = ws ? (ws.tiledLayout || ws.tiled_layout || "") : ""
+                    if (panel.currentLayout && next && next !== panel.currentLayout) {
+                        panel.layoutFlash = true
+                        layoutFlashTimer.restart()
+                    }
+                    panel.currentLayout = next
                 } catch (e) { panel.currentLayout = "" }
             }
         }
@@ -60,6 +67,8 @@ PanelWindow {
     }
     onActiveWorkspaceChanged: {
         currentLayout = ""
+        layoutFlash = false
+        layoutFlashTimer.stop()
         if (!testMode && !layoutQuery.running) layoutQuery.running = true
     }
     readonly property var workspaceIds: Object.keys(Settings.shortcuts.native).filter(k => /^workspace_[0-9]+$/.test(k)).map(k => Number(k.split("_")[1])).sort((a,b) => a-b)
@@ -116,7 +125,7 @@ PanelWindow {
         height: expanded ? Math.max(panel.barHeight, noticeContent.implicitHeight) : panel.barHeight
         expanded: panel.showingNotices && !panel.testMode
         clock: panel.clock
-        layoutName: panel.currentLayout
+        layoutName: panel.layoutFlash ? panel.currentLayout : ""
         recording: panel.capture?.recording ?? false
         elapsedLabel: panel.capture?.elapsedLabel ?? "00:00"
         onStopRecording: if (panel.capture) panel.capture.stopRecording()

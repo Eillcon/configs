@@ -808,9 +808,15 @@ PanelWindow {
         onStopRecording: if (panel.capture) panel.capture.stopRecording()
         Behavior on width { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
         Behavior on height { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
+        Item {
+            anchors.fill: parent
+            clip: true
+            visible: launcherBody.opacity > 0
         Column {
             id: launcherBody
-            visible: panel.launcherOpen
+            opacity: panel.launcherOpen && island.height >= implicitHeight - 1 ? 1 : 0
+            enabled: panel.launcherOpen
+            Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
             width: parent.width - 2 * island.tokens.padding
@@ -832,7 +838,13 @@ PanelWindow {
             }
             function launch(entry) {
                 if (!entry) return
-                entry.execute()
+                const id = String(entry.id ?? "").replace(/\.desktop$/, "").toLowerCase()
+                const name = String(entry.name ?? "").toLowerCase()
+                const roles = ["file_manager", "terminal", "browser", "editor"]
+                const role = roles.find(r => String(Settings.roles[r] ?? "").toLowerCase() === id || String(Settings.roles[r] ?? "").toLowerCase() === name)
+                if (role && Commands.argv(role).length) Quickshell.execDetached(Array.from(Commands.argv(role)))
+                else if (entry.runInTerminal) Quickshell.execDetached(Array.from(Commands.argv("terminal")).concat(Array.from(entry.command)))
+                else entry.execute()
                 panel.launcherOpen = false
             }
             TextInput {
@@ -899,6 +911,7 @@ PanelWindow {
                 }
             }
             Text { visible: launcherList.count === 0; text: "No matching applications"; color: island.colors.textMuted; font.family: island.tokens.fontFamily; font.pixelSize: island.tokens.terminalFontSize }
+        }
         }
         Notices.Popup {
             id: noticeContent

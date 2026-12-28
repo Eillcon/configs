@@ -28,7 +28,8 @@ PanelWindow {
     readonly property real gap: Settings.panel.spacing
     readonly property real layoutWidth: testMode && screen ? screen.width : width
     readonly property int sideHeight: barHeight - Settings.panel.sideTopInset
-    readonly property real sideRoom: Math.max(0, (layoutWidth - island.width) / 2 - edge - gap)
+    readonly property real expandedWidth: Math.min(Math.max(Settings.panel.islandWidth, 400), Math.max(1, layoutWidth * 0.42))
+    readonly property real sideRoom: Math.max(0, (layoutWidth - expandedWidth) / 2 - edge - gap)
     // Expose measured item geometry rather than a declaration of intended placement.
     readonly property var geometryStatus: ({
         width: layoutWidth, islandX: island.x, islandWidth: island.width,
@@ -114,7 +115,13 @@ PanelWindow {
     readonly property var connectivityIds: connectivityEntries.map(item => item.id)
 
     anchors { top: true; left: true; right: true }
-    implicitHeight: island.height
+    implicitHeight: Math.max(barHeight, 360)
+    mask: Region {
+        item: island
+        Region { item: leftZone }
+        Region { item: bell }
+        Region { item: connectivity }
+    }
     exclusiveZone: testMode ? 0 : barHeight
     visible: !testMode
     color: "transparent"
@@ -146,7 +153,7 @@ PanelWindow {
         id: island
         x: (panel.layoutWidth - width) / 2
         y: 0
-        width: Math.min(expanded ? Math.max(Settings.panel.islandWidth, 400) : Settings.panel.islandWidth, Math.max(1, panel.layoutWidth * 0.42))
+        width: expanded ? panel.expandedWidth : Math.min(Settings.panel.islandWidth, Math.max(1, panel.layoutWidth * 0.42))
         height: expanded ? Math.max(panel.barHeight, noticeContent.implicitHeight) : panel.barHeight
         expanded: panel.showingNotices && !panel.testMode
         clock: panel.clock

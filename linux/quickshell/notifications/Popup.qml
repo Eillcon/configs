@@ -46,9 +46,60 @@ Item {
                         required property var modelData
                         Layout.fillWidth: true
                         TapHandler { acceptedButtons: Qt.RightButton; onTapped: root.service.remove(modelData) }
-                        Text { font.family: root.tokens.fontFamily; font.pixelSize: Settings.panel.clockFontPixels; Layout.fillWidth: true; text: modelData.app; textFormat: Text.PlainText; elide: Text.ElideRight; color: root.colors.textMuted }
-                        Text { font.family: root.tokens.fontFamily; font.pixelSize: Settings.panel.clockFontPixels; Layout.fillWidth: true; text: modelData.summary; textFormat: Text.PlainText; wrapMode: Text.Wrap; color: root.colors.text; font.bold: true }
-                        Text { font.family: root.tokens.fontFamily; font.pixelSize: Settings.panel.clockFontPixels; Layout.fillWidth: true; text: modelData.body; textFormat: Text.PlainText; wrapMode: Text.Wrap; color: root.colors.text }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: root.tokens.padding
+                            Rectangle {
+                                Layout.preferredWidth: 36
+                                Layout.preferredHeight: 36
+                                radius: width / 2
+                                color: root.colors.surface
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "󰂚"
+                                    font.family: root.tokens.fontMono
+                                    font.pixelSize: 17
+                                    color: root.colors.accent
+                                }
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 2
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: modelData.summary
+                                        textFormat: Text.PlainText
+                                        elide: Text.ElideRight
+                                        font.family: root.tokens.fontFamily
+                                        font.pixelSize: Settings.panel.clockFontPixels
+                                        font.weight: Font.DemiBold
+                                        color: root.colors.text
+                                    }
+                                    Text {
+                                        Layout.maximumWidth: 100
+                                        text: modelData.app
+                                        textFormat: Text.PlainText
+                                        elide: Text.ElideRight
+                                        font.family: root.tokens.fontFamily
+                                        font.pixelSize: Settings.panel.dateFontPixels
+                                        color: root.colors.textMuted
+                                    }
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: modelData.body
+                                    textFormat: Text.PlainText
+                                    wrapMode: Text.Wrap
+                                    maximumLineCount: 2
+                                    elide: Text.ElideRight
+                                    font.family: root.tokens.fontFamily
+                                    font.pixelSize: Settings.panel.dateFontPixels
+                                    color: root.colors.textMuted
+                                }
+                            }
+                        }
                         Repeater {
                             model: modelData.live ? Array.from(modelData.live.actions) : []
                             UI.Button {

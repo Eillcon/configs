@@ -13,12 +13,14 @@ PanelWindow {
     readonly property var profile: Settings.componentStyle("island")
     readonly property var tokens: profile.style
     readonly property var colors: profile.colors
-    anchors.top: true
-    margins.top: Settings.panel.height - 1
-    implicitWidth: Math.min(screen ? screen.width - 16 : 400, 400)
-    implicitHeight: Math.min(screen ? screen.height - Settings.panel.height - 16 : 400, content.implicitHeight + 2 * tokens.padding)
+    anchors { top: true; left: true; right: true }
+    readonly property real expandedWidth: Math.min(screen ? screen.width * 0.42 : 400, 400)
+    margins.left: screen ? Math.max(0, Math.floor((screen.width - expandedWidth) / 2)) : 0
+    margins.right: margins.left
+    implicitWidth: expandedWidth
+    implicitHeight: Math.min(screen ? screen.height - Settings.panel.height - 16 : 400, content.implicitHeight + 2 * tokens.padding + Settings.panel.height)
     visible: shown
-    exclusiveZone: 0
+    exclusiveZone: -1
     color: "transparent"
     WlrLayershell.namespace: "personal-notifications"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -26,7 +28,7 @@ PanelWindow {
     Shortcut { sequence: "Escape"; onActivated: { service.historyOpen = false; service.current = null } }
     Rectangle {
         anchors.fill: parent
-        color: Qt.alpha(root.colors.background, Settings.panel.opacity)
+        color: root.colors.background
         radius: Math.min(implicitWidth / 2, Settings.panel.height / 2)
         topLeftRadius: 0
         topRightRadius: 0
@@ -34,6 +36,7 @@ PanelWindow {
         ScrollView {
             anchors.fill: parent
             anchors.margins: root.tokens.padding
+            anchors.topMargin: Settings.panel.height + root.tokens.padding
             contentWidth: availableWidth
             ColumnLayout {
                 id: content

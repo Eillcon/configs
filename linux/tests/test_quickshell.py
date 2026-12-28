@@ -195,7 +195,7 @@ class LiveShellTests(unittest.TestCase):
                 self.assertTrue(all(not p["visible"] and p["height"] == 24 for p in s["panels"]))
                 for p in s["panels"]:
                     ids = p["connectivity"]
-                    self.assertEqual(ids, [id for id in ("network", "bluetooth", "volume") if id in ids])
+                    self.assertEqual(ids, [id for id in ("network", "bluetooth", "battery", "volume") if id in ids])
                     self.assertIn("network", ids)
                     g = p["geometry"]
                     self.assertGreater(g["width"], 0)

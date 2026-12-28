@@ -340,10 +340,25 @@ def drop(source):
     report(cancelled=True)
 
 
+def recording_finished(source, destination):
+    path = Path(source)
+    if not path.is_file() or path.stat().st_size == 0:
+        subprocess.run(["notify-send", "-a", "Screen recorder", "Recording failed", str(path)], check=False)
+        return
+    if destination == "clipboard":
+        copied = copy("--type", "text/uri-list", "--", path.resolve().as_uri() + "\r\n")
+        if not copied:
+            subprocess.run(["notify-send", "-a", "Screen recorder", "Clipboard copy failed", str(path)], check=False)
+    subprocess.run(["notify-send", "-a", "Screen recorder", "Recording saved", str(path)], check=False)
+
+
 def main():
     arguments = sys.argv[1:]
     action = arguments[0] if arguments else "tools"
 
+    if action == "recording-finished" and len(arguments) == 3:
+        recording_finished(arguments[1], arguments[2])
+        return
     if action == "tools":
         tools()
         return

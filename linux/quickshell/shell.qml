@@ -12,6 +12,7 @@ ShellRoot {
     // Deploy the complete configuration transaction first, then restart on
     // a changed revision. Avoid watching individual files mid-transaction.
     Component.onCompleted: Quickshell.watchFiles = false
+    property var committedAppearance: Settings.baseAppearance
     SystemClock { id: wallClock; precision: SystemClock.Minutes }
     Capture.Service { id: captureService }
     Variants {
@@ -40,8 +41,8 @@ ShellRoot {
         UI.LayerSurface {
             id: picker
             screen: Quickshell.screens.length ? Quickshell.screens[0] : null
-            implicitWidth: Math.min(screen ? screen.width - 32 : 700, 700)
-            implicitHeight: 180
+            implicitWidth: Math.min(screen ? screen.width * 0.85 : 1200, 1200)
+            implicitHeight: Math.round(implicitWidth * 0.27)
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             property var themes: Object.keys(Settings.themeCatalog).map(id => ({id:id, name:Settings.themeCatalog[id].name, accent:Settings.themeCatalog[id].colors.accent}))
             property bool ready: false
@@ -49,25 +50,27 @@ ShellRoot {
             function applyPreview(id) {
                 Settings.previewAppearance = Settings.themeCatalog[id]
                 const a = Settings.componentStyle("hyprland").colors
-                Quickshell.execDetached(["hyprctl", "keyword", "general:col.active_border", "rgba(" + a.accent.slice(1) + "ff)"])
-                Quickshell.execDetached(["hyprctl", "keyword", "general:col.inactive_border", "rgba(" + a.border.slice(1) + "ff)"])
+                Quickshell.execDetached(["hyprctl", "eval", 'hl.config({general={col={active_border="rgba(' + a.accent.slice(1) + 'ff)",inactive_border="rgba(' + a.border.slice(1) + 'ff)"}}})'])
                 Quickshell.execDetached(["awww", "img", "--transition-type", "none", picker.path(id)])
             }
             function cancel() {
-                Settings.previewAppearance = null
+                previewDelay.stop()
+                Settings.previewAppearance = committedAppearance
                 const a = Settings.componentStyle("hyprland").colors
-                Quickshell.execDetached(["hyprctl", "keyword", "general:col.active_border", "rgba(" + a.accent.slice(1) + "ff)"])
-                Quickshell.execDetached(["hyprctl", "keyword", "general:col.inactive_border", "rgba(" + a.border.slice(1) + "ff)"])
+                Quickshell.execDetached(["hyprctl", "eval", 'hl.config({general={col={active_border="rgba(' + a.accent.slice(1) + 'ff)",inactive_border="rgba(' + a.border.slice(1) + 'ff)"}}})'])
                 Quickshell.execDetached(["awww", "img", "--transition-type", "none", Quickshell.env("HOME") + "/" + Settings.appearance.wallpaper])
                 themePicker.active = false
             }
             function confirm() {
-                Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/configs/linux/sync.sh", "--home", "--apply", "--theme", themes[carousel.currentIndex].id])
+                previewDelay.stop()
+                applyPreview(themes[carousel.currentIndex].id)
+                committedAppearance = Settings.previewAppearance
+                Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/configs/linux/sync.sh", "--home", "--apply", "--no-live-refresh", "--theme", themes[carousel.currentIndex].id, "--palette", "fixed", "--wallpaper", "default"])
                 themePicker.active = false
             }
             Timer {
                 id: previewDelay
-                interval: Math.max(40, Style.tokens.animationMs / 2)
+                interval: 40
                 onTriggered: picker.applyPreview(picker.themes[carousel.currentIndex].id)
             }
             PathView {
@@ -82,7 +85,7 @@ ShellRoot {
                 highlightMoveDuration: Motion.duration
                 focus: true
                 Component.onCompleted: {
-                    currentIndex = Math.max(0, picker.themes.findIndex(t => t.id === Theme.name))
+                    currentIndex = Math.max(0, picker.themes.findIndex(t => t.id === committedAppearance.theme))
                     forceActiveFocus()
                     picker.ready = true
                 }

@@ -13,9 +13,9 @@ C.Button {
     implicitHeight: Math.round(tokens.terminalFontSize * 1.5 + padding * 2)
     opacity: enabled ? 1 : 0.5
     background: Surface {
-        radius: control.tokens.radius
+        radius: control.hovered ? Settings.componentStyle("hover").style.radius : control.tokens.radius
         border.width: control.tokens.borderWidth
-        color: control.down || control.checked ? control.colors.accent : control.hovered ? control.colors.surfaceHover : control.colors.surface
+        color: control.down || control.checked ? control.colors.accent : control.hovered ? Settings.componentStyle("hover").colors.surfaceHover : control.colors.surface
         border.color: control.visualFocus ? control.colors.accent : control.colors.border
     }
     contentItem: DesktopText {

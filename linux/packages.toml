@@ -35,6 +35,7 @@ native = [
     "hyprshutdown",
     "cava",
     "wl-clipboard",
+    "cliphist",
     "grim",
     "satty",
     "tesseract",

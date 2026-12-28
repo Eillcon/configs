@@ -167,7 +167,32 @@ Item {
         enabled: root.mediaCompact
         Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
         Row {
-            anchors.fill: parent
+            id: mediaDateTime
+            anchors.centerIn: parent
+            spacing: Settings.panel.spacing
+            Text {
+                id: mediaClock
+                anchors.verticalCenter: parent.verticalCenter
+                text: Qt.formatDateTime(root.clock, Settings.panel.clockFormat)
+                font.family: root.tokens.fontFamily
+                font.pixelSize: Settings.panel.clockFontPixels
+                font.weight: Font.DemiBold
+                color: root.colors.text
+            }
+            Text {
+                id: mediaDate
+                anchors.verticalCenter: parent.verticalCenter
+                text: Qt.formatDateTime(root.clock, Settings.panel.dateFormat)
+                font.family: root.tokens.fontFamily
+                font.pixelSize: Settings.panel.dateFontPixels
+                color: root.colors.textMuted
+            }
+        }
+        Row {
+            anchors.left: parent.left
+            anchors.right: mediaDateTime.left
+            anchors.rightMargin: Settings.panel.spacing
+            height: parent.height
             spacing: Settings.panel.spacing
             ClippingRectangle {
                 id: compactArt
@@ -183,17 +208,9 @@ Item {
                     fillMode: Image.PreserveAspectCrop
                 }
             }
-            UI.Spectrum {
-                id: mediaMark
-                anchors.verticalCenter: parent.verticalCenter
-                implicitWidth: Settings.panel.height * 1.2
-                width: implicitWidth
-                height: Settings.panel.height * 0.5
-                levels: root.spectrumLevels
-            }
             Item {
                 id: titleViewport
-                width: Math.max(0, parent.width - compactArt.width - mediaMark.implicitWidth - separator.width - mediaClock.implicitWidth - mediaDate.implicitWidth - 5 * parent.spacing)
+                width: Math.max(0, parent.width - compactArt.width - parent.spacing)
                 height: parent.height
                 clip: true
                 Text {
@@ -215,29 +232,19 @@ Item {
                     }
                 }
             }
-            Rectangle {
-                id: separator
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.max(1, root.tokens.borderWidth)
-                height: parent.height * 0.45
-                color: root.colors.border
-            }
-            Text {
-                id: mediaClock
-                anchors.verticalCenter: parent.verticalCenter
-                text: Qt.formatDateTime(root.clock, Settings.panel.clockFormat)
-                font.family: root.tokens.fontFamily
-                font.pixelSize: Settings.panel.clockFontPixels
-                font.weight: Font.DemiBold
-                color: root.colors.text
-            }
-            Text {
-                id: mediaDate
-                anchors.verticalCenter: parent.verticalCenter
-                text: Qt.formatDateTime(root.clock, Settings.panel.dateFormat)
-                font.family: root.tokens.fontFamily
-                font.pixelSize: Settings.panel.dateFontPixels
-                color: root.colors.textMuted
+        }
+        Item {
+            anchors.left: mediaDateTime.right
+            anchors.right: parent.right
+            anchors.leftMargin: Settings.panel.spacing
+            height: parent.height
+            UI.Spectrum {
+                id: mediaMark
+                anchors.centerIn: parent
+                implicitWidth: Settings.panel.height * 1.2
+                width: Math.min(implicitWidth, parent.width)
+                height: Settings.panel.height * 0.5
+                levels: root.spectrumLevels
             }
         }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleMedia() }

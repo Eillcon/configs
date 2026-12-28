@@ -2,5 +2,8 @@
 "zshrc" = ".zshrc"
 "aliases.zsh" = ".config/zsh/aliases.zsh"
 
+"copy-last.zsh" = ".config/zsh/copy-last.zsh"
+"cl-copy" = ".local/bin/cl-copy"
+
 [render]
 "zshrc" = "zsh_roles"

@@ -37,6 +37,8 @@ PanelWindow {
         y: Math.max(panel.barHeight, island.height) + panel.gap
         z: 10
         visible: panel.trayMenuStack.length > 0
+        opacity: visible ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
         width: Math.max(trayPopup.tokens.terminalFontSize * 18, menuColumn.naturalWidth + 2 * trayPopup.tokens.padding)
         height: menuColumn.implicitHeight + 2 * trayPopup.tokens.padding
         Rectangle {
@@ -171,7 +173,18 @@ PanelWindow {
         id: systemPopup
         readonly property var tokens: island.tokens
         readonly property var colors: island.colors
-        visible: panel.systemMenu !== ""
+        property string displayedMenu: ""
+        readonly property bool opened: panel.systemMenu !== ""
+        onOpenedChanged: if (opened) displayedMenu = panel.systemMenu
+        Connections {
+            target: panel
+            function onSystemMenuChanged() { if (panel.systemMenu !== "") systemPopup.displayedMenu = panel.systemMenu }
+        }
+        opacity: opened ? 1 : 0
+        visible: opened || opacity > 0
+        enabled: opened
+        Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
+        clip: true
         x: Math.max(panel.edge, Math.min(panel.systemMenuX - width / 2, panel.layoutWidth - width - panel.edge))
         y: panel.barHeight + panel.gap
         width: tokens.terminalFontSize * 28
@@ -187,16 +200,17 @@ PanelWindow {
             x: systemPopup.tokens.padding
             y: systemPopup.tokens.padding
             width: parent.width - 2 * systemPopup.tokens.padding
-            spacing: systemPopup.tokens.padding
+            spacing: Math.max(1, systemPopup.tokens.padding / 2)
             Text {
-                text: ({network:"Network", bluetooth:"Bluetooth", volume:"Audio", battery:"Battery"})[panel.systemMenu] ?? ""
+                text: ({network:"Network", bluetooth:"Bluetooth", volume:"Audio", battery:"Battery"})[systemPopup.displayedMenu] ?? ""
                 font.family: systemPopup.tokens.fontFamily
                 font.pixelSize: Settings.panel.clockFontPixels
                 font.weight: Font.DemiBold
                 color: systemPopup.colors.text
             }
             Text {
-                text: panel.systemMenu === "network" ? panel.networkLabel : panel.systemMenu === "bluetooth" ? panel.bluetoothLabel : panel.systemMenu === "volume" ? (panel.audio?.muted ? "Muted" : panel.volume + "%") : panel.batteryPercent + "%"
+                visible: systemPopup.displayedMenu !== "volume"
+                text: systemPopup.displayedMenu === "network" ? panel.networkLabel : systemPopup.displayedMenu === "bluetooth" ? panel.bluetoothLabel : systemPopup.displayedMenu === "volume" ? (panel.audio?.muted ? "Muted" : panel.volume + "%") : panel.batteryPercent + "%"
                 font.family: systemPopup.tokens.fontFamily
                 font.pixelSize: systemPopup.tokens.terminalFontSize
                 color: systemPopup.colors.textMuted
@@ -212,7 +226,7 @@ PanelWindow {
                 MouseArea { id: actionMouse; anchors.fill: parent; hoverEnabled: true; onClicked: parent.triggered() }
             }
             ActionRow {
-                visible: panel.systemMenu === "network" && panel.hasWifi
+                visible: systemPopup.displayedMenu === "network" && panel.hasWifi
                 label: panel.wifiRadio ? "Disable Wi-Fi" : "Enable Wi-Fi"
                 onTriggered: {
                     if (wifiToggle.running) return
@@ -221,19 +235,19 @@ PanelWindow {
                 }
             }
             ActionRow {
-                visible: panel.systemMenu === "network" && panel.hasWifi && panel.wifiRadio
+                visible: systemPopup.displayedMenu === "network" && panel.hasWifi && panel.wifiRadio
                 label: wifiList.running ? "Scanning…" : "Rescan"
                 onTriggered: panel.scanWifi(true)
             }
             Text {
-                visible: panel.systemMenu === "network"
+                visible: systemPopup.displayedMenu === "network"
                 text: !panel.hasWifi ? "No Wi-Fi adapter" : !panel.wifiRadio ? "Wi-Fi off" : panel.wifiError || (panel.wifiNetworks.length === 0 ? "No networks found" : "")
                 color: systemPopup.colors.textMuted
                 font.family: systemPopup.tokens.fontFamily
                 font.pixelSize: systemPopup.tokens.terminalFontSize
             }
             ListView {
-                visible: panel.systemMenu === "network" && panel.hasWifi && panel.wifiRadio
+                visible: systemPopup.displayedMenu === "network" && panel.hasWifi && panel.wifiRadio
                 width: systemColumn.width
                 height: visible ? Math.min(contentHeight, systemPopup.tokens.terminalFontSize * 24) : 0
                 clip: true
@@ -308,19 +322,19 @@ PanelWindow {
                 }
             }
             ActionRow {
-                visible: panel.systemMenu === "bluetooth" && !!panel.adapter
+                visible: systemPopup.displayedMenu === "bluetooth" && !!panel.adapter
                 label: panel.adapter?.enabled ? "Disable Bluetooth" : "Enable Bluetooth"
                 onTriggered: if (panel.adapter) panel.adapter.enabled = !panel.adapter.enabled
             }
             Text {
-                visible: panel.systemMenu === "bluetooth" && !!panel.adapter && panel.adapter.enabled
+                visible: systemPopup.displayedMenu === "bluetooth" && !!panel.adapter && panel.adapter.enabled
                 text: panel.adapter?.discovering ? "Looking for devices…" : "Nearby and paired devices"
                 color: systemPopup.colors.textMuted
                 font.family: systemPopup.tokens.fontFamily
                 font.pixelSize: systemPopup.tokens.terminalFontSize
             }
             ListView {
-                visible: panel.systemMenu === "bluetooth" && !!panel.adapter && panel.adapter.enabled
+                visible: systemPopup.displayedMenu === "bluetooth" && !!panel.adapter && panel.adapter.enabled
                 width: systemColumn.width
                 height: visible ? Math.min(contentHeight, systemPopup.tokens.terminalFontSize * 24) : 0
                 clip: true
@@ -401,14 +415,45 @@ PanelWindow {
                 }
             }
             ActionRow {
-                visible: panel.systemMenu === "bluetooth" && !!panel.adapter && panel.adapter.enabled && panel.unnamedBluetoothCount > 0
+                visible: systemPopup.displayedMenu === "bluetooth" && !!panel.adapter && panel.adapter.enabled && panel.unnamedBluetoothCount > 0
                 label: (panel.showUnnamedBluetooth ? "Hide " : "Show ") + panel.unnamedBluetoothCount + " unnamed devices"
                 onTriggered: panel.showUnnamedBluetooth = !panel.showUnnamedBluetooth
             }
+            Text {
+                visible: systemPopup.displayedMenu === "volume"
+                text: "Output · " + (panel.audio?.muted ? "Muted" : panel.volume + "%")
+                color: systemPopup.colors.textMuted
+                font.family: systemPopup.tokens.fontFamily
+                font.pixelSize: systemPopup.tokens.terminalFontSize
+            }
+            Row {
+                visible: systemPopup.displayedMenu === "volume" && panel.audioAvailable
+                width: systemColumn.width
+                spacing: systemPopup.tokens.padding / 2
+                Rectangle {
+                    id: muteIconvolumeSlider
+                    width: systemPopup.tokens.terminalFontSize * 3
+                    height: volumeSlider.height
+                    radius: Settings.componentStyle("hover").style.radius
+                    color: muteMousevolumeSlider.containsMouse ? Settings.componentStyle("hover").colors.surfaceHover : "transparent"
+                    Text {
+                        anchors.centerIn: parent
+                        text: panel.audio?.muted ? "󰝟" : "󰕾"
+                        color: panel.audio?.muted ? systemPopup.colors.textMuted : systemPopup.colors.accent
+                        font.family: systemPopup.tokens.fontMono
+                        font.pixelSize: systemPopup.tokens.terminalFontSize * 1.4
+                    }
+                    MouseArea {
+                        id: muteMousevolumeSlider
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onClicked: if (panel.audio) panel.audio.muted = !panel.audio.muted
+                    }
+                }
             C.Slider {
                 id: volumeSlider
-                visible: panel.systemMenu === "volume" && panel.audioAvailable
-                width: systemColumn.width
+                visible: systemPopup.displayedMenu === "volume" && panel.audioAvailable
+                width: parent.width - muteIconvolumeSlider.width - parent.spacing
                 height: visible ? systemPopup.tokens.terminalFontSize * 2 : 0
                 from: 0; to: 1
                 value: panel.audioAvailable ? Math.min(1, panel.audio.volume) : 0
@@ -426,13 +471,9 @@ PanelWindow {
                     color: systemPopup.colors.accent
                 }
             }
-            ActionRow {
-                visible: panel.systemMenu === "volume" && panel.audioAvailable
-                label: panel.audio?.muted ? "Unmute" : "Mute"
-                onTriggered: if (panel.audioAvailable) panel.audio.muted = !panel.audio.muted
             }
             Text {
-                visible: panel.systemMenu === "volume"
+                visible: systemPopup.displayedMenu === "volume"
                 text: "Output device"
                 color: systemPopup.colors.textMuted
                 font.family: systemPopup.tokens.fontFamily
@@ -462,7 +503,7 @@ PanelWindow {
                 MouseArea { id: deviceMouse; anchors.fill: parent; hoverEnabled: true; onClicked: parent.chosen() }
             }
             ListView {
-                visible: panel.systemMenu === "volume"
+                visible: systemPopup.displayedMenu === "volume"
                 width: systemColumn.width
                 height: visible ? Math.min(contentHeight, systemPopup.tokens.terminalFontSize * 10) : 0
                 clip: true
@@ -476,16 +517,40 @@ PanelWindow {
                 }
             }
             Text {
-                visible: panel.systemMenu === "volume"
+                visible: systemPopup.displayedMenu === "volume"
                 text: panel.microphone ? "Microphone · " + (panel.microphone.muted ? "Muted" : Math.round(panel.microphone.volume * 100) + "%") : "No microphone available"
                 color: systemPopup.colors.textMuted
                 font.family: systemPopup.tokens.fontFamily
                 font.pixelSize: systemPopup.tokens.terminalFontSize
             }
+            Row {
+                visible: systemPopup.displayedMenu === "volume" && !!panel.microphone
+                width: systemColumn.width
+                spacing: systemPopup.tokens.padding / 2
+                Rectangle {
+                    id: muteIconmicSlider
+                    width: systemPopup.tokens.terminalFontSize * 3
+                    height: micSlider.height
+                    radius: Settings.componentStyle("hover").style.radius
+                    color: muteMousemicSlider.containsMouse ? Settings.componentStyle("hover").colors.surfaceHover : "transparent"
+                    Text {
+                        anchors.centerIn: parent
+                        text: panel.microphone?.muted ? "󰍭" : "󰍬"
+                        color: panel.microphone?.muted ? systemPopup.colors.textMuted : systemPopup.colors.accent
+                        font.family: systemPopup.tokens.fontMono
+                        font.pixelSize: systemPopup.tokens.terminalFontSize * 1.4
+                    }
+                    MouseArea {
+                        id: muteMousemicSlider
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onClicked: if (panel.microphone) panel.microphone.muted = !panel.microphone.muted
+                    }
+                }
             C.Slider {
                 id: micSlider
-                visible: panel.systemMenu === "volume" && !!panel.microphone
-                width: systemColumn.width
+                visible: systemPopup.displayedMenu === "volume" && !!panel.microphone
+                width: parent.width - muteIconmicSlider.width - parent.spacing
                 height: visible ? systemPopup.tokens.terminalFontSize * 2 : 0
                 from: 0; to: 1
                 value: panel.microphone ? Math.min(1, panel.microphone.volume) : 0
@@ -503,13 +568,9 @@ PanelWindow {
                     color: systemPopup.colors.accent
                 }
             }
-            ActionRow {
-                visible: panel.systemMenu === "volume" && !!panel.microphone
-                label: panel.microphone?.muted ? "Unmute microphone" : "Mute microphone"
-                onTriggered: if (panel.microphone) panel.microphone.muted = !panel.microphone.muted
             }
             ListView {
-                visible: panel.systemMenu === "volume"
+                visible: systemPopup.displayedMenu === "volume"
                 width: systemColumn.width
                 height: visible ? Math.min(contentHeight, systemPopup.tokens.terminalFontSize * 10) : 0
                 clip: true
@@ -523,7 +584,7 @@ PanelWindow {
                 }
             }
             Text {
-                visible: panel.systemMenu === "battery"
+                visible: systemPopup.displayedMenu === "battery"
                 text: panel.batteryCharging ? "Connected to power" : "On battery"
                 font.family: systemPopup.tokens.fontFamily; font.pixelSize: systemPopup.tokens.terminalFontSize; color: systemPopup.colors.text
             }

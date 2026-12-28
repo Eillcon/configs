@@ -6,12 +6,26 @@ import "core"
 import "components" as UI
 import "panel" as Bar
 import "notifications" as Notices
+import "capture" as Capture
 
 ShellRoot {
     // Deploy the complete configuration transaction first, then restart on
     // a changed revision. Avoid watching individual files mid-transaction.
     Component.onCompleted: Quickshell.watchFiles = false
     SystemClock { id: wallClock; precision: SystemClock.Minutes }
+    Capture.Service { id: captureService }
+    Variants {
+        model: Quickshell.screens
+        Capture.CaptureOverlay {
+            required property var modelData
+            screen: modelData
+            capture: captureService
+        }
+    }
+    IpcHandler {
+        target: "capture"
+        function open(): void { captureService.open("", "photo", "", 1) }
+    }
     Notices.Service { id: notificationService }
     Variants {
         id: panels

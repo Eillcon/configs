@@ -34,7 +34,7 @@ PanelWindow {
         readonly property var colors: menuProfile.colors
         anchor.window: panel
         anchor.rect.x: panel.trayMenuX
-        anchor.rect.y: panel.barHeight
+        anchor.rect.y: panel.barHeight + panel.gap
         visible: panel.trayMenuStack.length > 0
         onVisibleChanged: if (!visible) panel.trayMenuStack = []
         grabFocus: true

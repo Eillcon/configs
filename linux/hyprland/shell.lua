@@ -11,5 +11,7 @@ local shortcuts = require("shortcuts")
 for _, entry in ipairs(shortcuts.shortcuts or {}) do
     if entry.action == "capture" and entry.key ~= "" then
         hl.bind(entry.key, hl.dsp.exec_cmd("qs ipc -c personal call capture open"), { description = "Screen capture" })
+    elseif entry.action == "appearance" and entry.key ~= "" then
+        hl.bind(entry.key, hl.dsp.exec_cmd("qs ipc -c personal call appearance toggle"), { description = "Theme selector" })
     end
 end

@@ -5,6 +5,7 @@ import "../core"
 Item {
     id: root
     required property date clock
+    property string layoutName: ""
     property bool expanded: false
     property bool recording: false
     property string elapsedLabel: "00:00"
@@ -63,6 +64,15 @@ Item {
         visible: !root.expanded && !root.recording
         spacing: Settings.panel.spacing
         Text {
+            id: layoutLabel
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.layoutName.length > 0
+            text: root.layoutName.charAt(0).toUpperCase() + root.layoutName.slice(1)
+            font.family: root.tokens.fontFamily
+            font.pixelSize: Settings.panel.dateFontPixels
+            color: root.colors.accent
+        }
+        Text {
             id: timeLabel
             anchors.verticalCenter: parent.verticalCenter
             text: Qt.formatDateTime(root.clock, Settings.panel.clockFormat)
@@ -73,7 +83,7 @@ Item {
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            visible: timeLabel.implicitWidth + clockRow.spacing + implicitWidth <= root.width - 8
+            visible: timeLabel.implicitWidth + clockRow.spacing + implicitWidth + (layoutLabel.visible ? layoutLabel.implicitWidth + clockRow.spacing : 0) <= root.width - 8
             text: Qt.formatDateTime(root.clock, Settings.panel.dateFormat)
             font.family: root.tokens.fontFamily
             font.pixelSize: root.custom ? Math.min(root.height - 2, root.tokens.terminalFontSize) : Settings.panel.dateFontPixels

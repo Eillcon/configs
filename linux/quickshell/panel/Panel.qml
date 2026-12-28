@@ -29,6 +29,9 @@ PanelWindow {
     }
     PopupWindow {
         id: trayPopup
+        readonly property var menuProfile: Settings.componentStyle("menu")
+        readonly property var tokens: menuProfile.style
+        readonly property var colors: menuProfile.colors
         anchor.window: panel
         anchor.rect.x: panel.trayMenuX
         anchor.rect.y: panel.barHeight
@@ -36,52 +39,55 @@ PanelWindow {
         onVisibleChanged: if (!visible) panel.trayMenuStack = []
         grabFocus: true
         color: "transparent"
-        implicitWidth: Math.max(panel.tokens.terminalFontSize * 18, menuColumn.naturalWidth + 2 * panel.tokens.padding)
-        implicitHeight: menuColumn.implicitHeight + 2 * panel.tokens.padding
+        implicitWidth: Math.max(trayPopup.tokens.terminalFontSize * 18, menuColumn.naturalWidth + 2 * trayPopup.tokens.padding)
+        implicitHeight: menuColumn.implicitHeight + 2 * trayPopup.tokens.padding
         Rectangle {
             anchors.fill: parent
-            color: Qt.alpha(panel.colors.background, panel.tokens.backgroundOpacity)
-            radius: panel.tokens.radius
-            border.width: panel.tokens.borderWidth
-            border.color: panel.colors.border
+            color: Qt.alpha(trayPopup.colors.background, trayPopup.tokens.backgroundOpacity)
+            radius: trayPopup.tokens.radius
+            border.width: trayPopup.tokens.borderWidth
+            border.color: trayPopup.colors.border
             Column {
                 id: menuColumn
-                x: panel.tokens.padding
-                y: panel.tokens.padding
-                width: parent.width - 2 * panel.tokens.padding
-                spacing: Math.max(1, panel.tokens.padding / 4)
+                x: trayPopup.tokens.padding
+                y: trayPopup.tokens.padding
+                width: parent.width - 2 * trayPopup.tokens.padding
+                spacing: Math.max(1, trayPopup.tokens.padding / 4)
                 readonly property real naturalWidth: Math.max(0, ...children.map(item => item.naturalWidth ?? 0))
                 Rectangle {
                     visible: panel.trayMenuStack.length > 1
                     width: parent.width
-                    height: visible ? backLabel.implicitHeight + panel.tokens.padding : 0
-                    radius: panel.tokens.radius
+                    height: visible ? backLabel.implicitHeight + trayPopup.tokens.padding : 0
+                    radius: trayPopup.tokens.radius
                     color: backMouse.containsMouse ? Settings.componentStyle("hover").colors.surfaceHover : "transparent"
-                    Text { id: backLabel; anchors.centerIn: parent; text: "‹ Back"; font.family: panel.tokens.fontFamily; font.pixelSize: panel.tokens.terminalFontSize; color: panel.colors.text }
+                    Text { id: backLabel; anchors.centerIn: parent; text: "‹ Back"; font.family: trayPopup.tokens.fontFamily; font.pixelSize: trayPopup.tokens.terminalFontSize; color: trayPopup.colors.text }
                     MouseArea { id: backMouse; anchors.fill: parent; hoverEnabled: true; onClicked: panel.trayMenuStack = panel.trayMenuStack.slice(0,-1) }
                 }
                 Repeater {
+                    id: menuRepeater
                     model: trayMenuOpener.children
                     Rectangle {
                         id: menuRow
                         required property var modelData
-                        readonly property real naturalWidth: modelData.isSeparator ? 0 : menuLabel.implicitWidth + 3 * panel.tokens.padding
+                        required property int index
+                        visible: !modelData.isSeparator || index < menuRepeater.count - 1
+                        readonly property real naturalWidth: modelData.isSeparator ? 0 : menuLabel.implicitWidth + 3 * trayPopup.tokens.padding
                         width: menuColumn.width
-                        height: modelData.isSeparator ? Math.max(1, panel.tokens.borderWidth) : menuLabel.implicitHeight + panel.tokens.padding / 2
-                        radius: modelData.isSeparator ? 0 : panel.tokens.radius
-                        color: modelData.isSeparator ? panel.colors.border : menuMouse.containsMouse && modelData.enabled ? Settings.componentStyle("hover").colors.surfaceHover : "transparent"
+                        height: modelData.isSeparator ? Math.max(1, trayPopup.tokens.borderWidth) : menuLabel.implicitHeight + trayPopup.tokens.padding / 2
+                        radius: modelData.isSeparator ? 0 : trayPopup.tokens.radius
+                        color: modelData.isSeparator ? trayPopup.colors.border : menuMouse.containsMouse && modelData.enabled ? Settings.componentStyle("hover").colors.surfaceHover : "transparent"
                         Text {
                             id: menuLabel
                             visible: !menuRow.modelData.isSeparator
                             anchors.left: parent.left
-                            anchors.leftMargin: panel.tokens.padding
+                            anchors.leftMargin: trayPopup.tokens.padding
                             anchors.right: parent.right
-                            anchors.rightMargin: panel.tokens.padding
+                            anchors.rightMargin: trayPopup.tokens.padding
                             anchors.verticalCenter: parent.verticalCenter
                             text: (menuRow.modelData.checkState === Qt.Checked ? "✓  " : "") + String(menuRow.modelData.text ?? "").replace(/&(?=[^&])/g, "") + (menuRow.modelData.hasChildren ? "  ›" : "")
-                            font.family: panel.tokens.fontFamily
-                            font.pixelSize: panel.tokens.terminalFontSize
-                            color: menuRow.modelData.enabled ? panel.colors.text : panel.colors.textMuted
+                            font.family: trayPopup.tokens.fontFamily
+                            font.pixelSize: trayPopup.tokens.terminalFontSize
+                            color: menuRow.modelData.enabled ? trayPopup.colors.text : trayPopup.colors.textMuted
                             elide: Text.ElideRight
                         }
                         MouseArea {

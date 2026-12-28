@@ -855,6 +855,9 @@ PanelWindow {
                     if (!panel.launcherOpen || !launcherBody.calculatorMode) return
                     if (calculatorProcess.running) { restart(); return }
                     calculatorProcess.expression = launcherSearch.text.trim()
+                    calculatorProcess.output = ""
+                    calculatorProcess.requestColor = launcherBody.calculatorColor
+                    console.info("calculator input:", JSON.stringify(calculatorProcess.expression))
                     calculatorProcess.command = ["python3", Quickshell.env("HOME") + "/.config/quickshell/personal/calculator/calculate.py", calculatorProcess.expression.replace(/^=/, "").trim(), launcherBody.calculatorColor]
                     calculatorProcess.running = true
                 }
@@ -863,11 +866,19 @@ PanelWindow {
                 id: calculatorProcess
                 property string expression: ""
                 property string output: ""
-                onStarted: output = ""
+                property string requestColor: ""
+                stderr: StdioCollector { onStreamFinished: if (text.trim()) console.warn("calculator stderr:", text) }
                 stdout: StdioCollector { onStreamFinished: calculatorProcess.output = text }
                 onExited: (code, status) => {
-                    if (expression !== launcherSearch.text.trim() || !panel.launcherOpen) return
-                    try { launcherBody.calculatorResult = JSON.parse(output) }
+                    if (expression !== launcherSearch.text.trim() || requestColor !== launcherBody.calculatorColor || !panel.launcherOpen) return
+                    try {
+                        const result = JSON.parse(output)
+                        if (result.error) {
+                            console.warn("calculator error:", JSON.stringify(expression), result.error)
+                            result.error = "Invalid expression — check syntax"
+                        }
+                        launcherBody.calculatorResult = result
+                    }
                     catch(e) { launcherBody.calculatorResult = {error: "Calculation failed or timed out"} }
                 }
             }

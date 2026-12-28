@@ -271,6 +271,10 @@ Item {
                 height: width
                 anchors.verticalCenter: parent.verticalCenter
                 source: root.player?.trackArtUrl ?? ""
+                sourceSize.width: 600
+                sourceSize.height: 600
+                smooth: true
+                mipmap: true
                 asynchronous: true
                 fillMode: Image.PreserveAspectCrop
             }

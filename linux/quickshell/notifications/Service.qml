@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Services.Notifications
+import "../core"
 
 Item {
     id: root
@@ -23,7 +24,7 @@ Item {
     }
     function activate(entry) {
         if (entry.app === "Screen recorder" && entry.summary === "Recording saved") {
-            Quickshell.execDetached(["foot", "yazi", Quickshell.env("HOME") + "/Videos/Screenrecordings"])
+            Quickshell.execDetached(Array.from(Settings.launchArgv.file_manager).concat([Quickshell.env("HOME") + "/Videos/Screenrecordings"]))
             if (current === entry) { current = null; expiry.stop() }
             return
         }

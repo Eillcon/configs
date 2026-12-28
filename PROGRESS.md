@@ -269,3 +269,7 @@ Referenced pinned Impasto NotificationService, NotificationsModule and Notificat
 Stage 8D VM gate: owner reported 102 tests, four failures (three stale inventory assertions and one obsolete island-to-connectivity gap assertion). Updated exact inventory and exposed measured bell geometry; live test now checks both 8 px gaps. Retest pending; notification delivery not yet verified.
 
 Stage 8D retest: 101/102 passed; live QML reported undefined notices. Fixed shadowed service ID in shell.qml (notices: notices was self-referential). Deployment had been blocked by failing tests; notification delivery remains pending.
+
+### Capture migration checkpoint — 2026-12-28
+
+User requested capture before repairing notification actions (action invocation failed on VM). Restored original attributed Python capture backend and adapted frozen-screen overlay/service; central capture chords, deployment and annotation/OCR packages added. Toolbar uses existing themed buttons rather than exact original segmented glyphs. Photo region/window/screen, save/copy/annotation/OCR paths implemented but not runtime verified. Recording and audio controls, persistent capture settings, exact toolbar parity, cancellation/cleanup and multiscreen validation remain pending. Tests updated but not executed here. Do not mark complete.

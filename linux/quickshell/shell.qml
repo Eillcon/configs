@@ -16,12 +16,25 @@ ShellRoot {
     property var committedAppearance: Settings.baseAppearance
     SystemClock { id: wallClock; precision: SystemClock.Minutes }
     Capture.Service { id: captureService }
+    Process {
+        running: true
+        command: ["wl-paste", "--type", "text", "--watch", "cliphist", "store"]
+    }
     Variants {
         model: Quickshell.screens
         Capture.CaptureOverlay {
             required property var modelData
             screen: modelData
             capture: captureService
+        }
+    }
+    IpcHandler {
+        target: "clipboard"
+        function toggle(): void {
+            if (themePicker.active) themePicker.item.cancel()
+            captureService.cancel()
+            const panel = panels.instances.find(p => p.monitor?.focused) ?? panels.instances[0]
+            if (panel) panel.toggleClipboard()
         }
     }
     IpcHandler {

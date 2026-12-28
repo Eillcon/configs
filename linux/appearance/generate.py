@@ -60,7 +60,7 @@ RANGES = {"terminalFontSize": (6, 72), "padding": (0, 100), "radius": (0, 100), 
           "blurSize": (1, 100), "blurPasses": (1, 10), "animationMs": (0, 5000),
           "cursorSize": (1, 128)}
 ID = re.compile(r"[a-z][a-z0-9-]{0,63}")
-COMPONENTS = {"hyprland", "foot", "yazi", "zed", "panel", "dock", "island", "launcher",
+COMPONENTS = {"hyprland", "umbriel", "foot", "yazi", "zed", "panel", "dock", "island", "launcher",
               "notifications", "controls", "overview", "lock", "login"}
 
 
@@ -193,7 +193,7 @@ def validate_components(components):
     for name, profile in components.items():
         require(isinstance(profile, dict) and set(profile) <= {"variant", "style", "colors"}, "Invalid component profile")
         variant = identifier(profile.get("variant", "default"))
-        require(name not in {"hyprland", "foot", "yazi", "zed"} or variant == "default",
+        require(name not in {"hyprland", "umbriel", "foot", "yazi", "zed"} or variant == "default",
                 f"Unsupported adapter variant: {name}")
         validate_style(profile.get("style", {}), partial=True)
         validate_colors(profile.get("colors", {}), partial=True)
@@ -280,7 +280,7 @@ def resolve_appearance(root, theme="f40", mode="fixed", wallpaper=None, assets=N
     for name, profile in components.items():
         require(isinstance(profile, dict) and set(profile) <= {"variant","style","colors"}, "Invalid component profile")
         variant = identifier(profile.get("variant", "default"))
-        require(name not in {"hyprland", "foot", "yazi", "zed"} or variant == "default",
+        require(name not in {"hyprland", "umbriel", "foot", "yazi", "zed"} or variant == "default",
                 f"Unsupported adapter variant: {name}")
         component_style = {**style, **validate_style(profile.get("style", {}), partial=True)}
         component_colors = {**colors, **validate_colors(profile.get("colors", {}), partial=True)}

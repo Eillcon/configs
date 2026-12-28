@@ -8,6 +8,8 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "linux" / "appearance"))
 from generate import component, resolve_appearance, values, contrast
+sys.path.insert(0, str(ROOT / "linux"))
+from umbriel.render import render_umbriel, foot_config
 
 def render(appearance, native_wallpaper=False):
     s = component(appearance, "panel")["style"]
@@ -151,57 +153,6 @@ auto_update = "none"
     tomllib.loads(cfg)
     return cfg, palette
 
-def fresh_hyprland(appearance):
-    """Small test-only compositor config; do not deploy over the normal config."""
-    s = component(appearance, "hyprland")["style"]
-    c = component(appearance, "hyprland")["colors"]
-    b = lambda value: str(value).lower()
-    return f"""-- Generated fresh-VM preview; normal compositor config remains untouched.
-hl.monitor({{ output = "", mode = "preferred", position = "auto", scale = 1 }})
-hl.config({{
-    general = {{
-        gaps_in = {s["gapInner"]}, gaps_out = {s["gapOuter"]}, border_size = {s["borderWidth"]},
-        col = {{ active_border = "rgba({c["accent"][1:]}ff)", inactive_border = "rgba({c["border"][1:]}ff)" }},
-        layout = "dwindle",
-    }},
-    decoration = {{
-        rounding = {s["windowRadius"]},
-        active_opacity = {s["windowOpacity"]}, inactive_opacity = {s["inactiveWindowOpacity"]},
-        shadow = {{ enabled = {b(s["shadowEnabled"])} }},
-        blur = {{ enabled = {b(s["blurEnabled"])}, size = {s["blurSize"]}, passes = {s["blurPasses"]} }},
-    }},
-    misc = {{ disable_hyprland_logo = true, force_default_wallpaper = -1 }},
-}})
-hl.layer_rule({{
-    name = "noctalia-trial-no-anim",
-    match = {{ namespace = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$" }},
-    no_anim = true,
-}})
-hl.layer_rule({{
-    name = "noctalia-trial-blur",
-    match = {{ namespace = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$" }},
-    blur = {b(s["blurEnabled"])}, ignore_alpha = 0.5, blur_popups = {b(s["blurEnabled"])},
-}})
-for i = 1, 10 do
-    hl.workspace_rule({{ workspace = tostring(i), persistent = true }})
-    local key = i == 10 and "0" or tostring(i)
-    hl.bind("SUPER + " .. key, hl.dsp.focus({{ workspace = i, on_current_monitor = true }}))
-    hl.bind("ALT + " .. key, hl.dsp.window.move({{ workspace = i, follow = true }}))
-end
-hl.bind("SUPER + Return", hl.dsp.exec_cmd("foot"))
-hl.bind("SUPER + Space", hl.dsp.exec_cmd("noctalia msg panel-toggle launcher"))
-hl.bind("SUPER + N", hl.dsp.exec_cmd("noctalia msg panel-toggle control-center notifications"))
-hl.bind("SUPER + comma", hl.dsp.exec_cmd("noctalia msg settings-toggle"))
-hl.bind("ALT + Q", hl.dsp.window.close())
-hl.bind("SUPER + F", hl.dsp.window.fullscreen({{ mode = "fullscreen", action = "toggle" }}))
-hl.bind("SUPER + SHIFT + E", hl.dsp.exit())
-hl.on("hyprland.start", function()
-    hl.exec_cmd("foot")
-    hl.exec_cmd("noctalia")
-end)
-"""
-
-
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--theme", default="f40")
@@ -209,7 +160,10 @@ def main():
     p.add_argument("--wallpaper")
     p.add_argument("--output", required=True, type=Path)
     p.add_argument("--fresh", action="store_true", help="Own the wallpaper and generate a test compositor config")
+    p.add_argument("--connector", help="Connected Umbriel output (required with --fresh)")
     args = p.parse_args()
+    if args.fresh and not args.connector:
+        p.error("--fresh requires --connector")
     profile = resolve_appearance(ROOT, args.theme, args.palette, args.wallpaper)
     cfg, colors = render(profile, native_wallpaper=args.fresh)
     out = args.output
@@ -219,7 +173,8 @@ def main():
     (out / "config.toml").write_text(cfg)
     (out / "palettes" / "personal.json").write_text(json.dumps(colors, indent=2) + "\n")
     if args.fresh:
-        (out / "hyprland.lua").write_text(fresh_hyprland(profile))
+        (out / "umbriel.toml").write_text(render_umbriel(profile, args.connector, out.resolve()))
+        (out / "foot.ini").write_text(foot_config(profile))
     print(f"Generated {args.theme} ({args.palette}) → {out}")
 
 if __name__ == "__main__":

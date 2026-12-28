@@ -174,10 +174,10 @@ aur = []
 # Explicitly isolated fresh-VM trial, never added to production selections.
 [arch.trials.noctalia]
 native = [
-    "hyprland", "noctalia", "foot", "mesa", "python", "imagemagick",
+    "umbriel", "noctalia", "foot", "zsh", "yazi", "mesa", "python", "imagemagick",
     "ttf-jetbrains-mono-nerd", "noto-fonts", "noto-fonts-emoji",
     "pipewire", "wireplumber", "pipewire-pulse", "networkmanager",
     "bluez", "bluez-utils", "upower", "polkit", "xdg-desktop-portal",
-    "xdg-desktop-portal-hyprland", "xdg-desktop-portal-gtk", "xdg-utils",
+    "xdg-desktop-portal-umbriel", "xdg-desktop-portal-gtk", "xdg-utils",
 ]
 aur = []

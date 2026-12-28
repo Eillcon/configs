@@ -1,5 +1,5 @@
-# Noctalia v5 trial — phase 0
-Decision: evaluate native Noctalia v5.8 on existing Hyprland VM, without switching the selected compositor, installer, app role manifest, or existing shell on main. Source: old_configs experimental/plugin-approach acd2ac735e31db34f9303690c33cab353586798c, especially linux/desktop/noctalia/config.toml. Current appearance resolver remains authoritative. The exact morphing island and refraction are not implemented in this trial.
+# Noctalia v5 trial — legacy shell preview and fresh Umbriel VM
+Legacy preview only: evaluate native Noctalia v5.8 on existing Hyprland VM, without switching the selected compositor, installer, app role manifest, or existing shell on main. Source: old_configs experimental/plugin-approach acd2ac735e31db34f9303690c33cab353586798c, especially linux/desktop/noctalia/config.toml. Current appearance resolver remains authoritative. The exact morphing island and refraction are not implemented in this trial.
 
 ## Run (VM only)
 Take a VM snapshot. In the existing running personal Hyprland desktop (not the archived Impasto session), install the Arch official package via a full update after reviewing normal updates:
@@ -19,7 +19,7 @@ Static generator test: F40/ISS/Pantheon render valid TOML and palette JSON from 
 
 Noctalia references: https://docs.noctalia.dev/noctalia/v5.8.0/configuration/ and https://docs.noctalia.dev/noctalia/v5.8.0/bar/.
 
-## Clean Arch-family VM (no previously installed desktop)
+## Clean Arch VM — Umbriel 1.1.0 + Noctalia 5.8.0 (recommended trial)
 
 From the normal user's local TTY, no existing compositor required:
 ```sh
@@ -30,4 +30,30 @@ bash linux/noctalia/fresh.sh --install
 bash linux/noctalia/fresh.sh --theme f40
 ```
 
-The install action reads the isolated trial package set in the central package manifest; it performs a regular full package upgrade, but does not invoke the production installer, install Quickshell, change the selected kernel/bootloader/login manager, or enable system services. This assumes a working network and sudo. The launch action generates a disposable Hyprland configuration and Noctalia profile with native wallpaper ownership, matching the existing theme source. Super+Return opens Foot; Super+Space launcher; Super+comma settings; Super+N notifications; Super+1…0 selects ten workspaces; Alt+Q closes a window; Super+Shift+E exits to the TTY. These are temporary preview bindings, not a replacement for the approved full keymap. No native lock or suspend test yet. On a VM without NetworkManager/BlueZ active, corresponding widgets will lack device data; don't change the existing network backend solely for preview. Relaunch with --theme iss or --theme pantheon for contrast. Do not use this as permanent daily login; it will regenerate private config on each run. If installed versions differ or validation fails, stop and send the error.
+The installer reads `arch.trials.noctalia` in the central package manifest. It installs official Arch packages only, including Umbriel, its portal, Noctalia, Foot, Zsh and Yazi. It performs a normal full package upgrade, not the production installer; it does not change kernel selection, bootloader, login manager, or enable system services. The legacy Hyprland preview and production candidate remain intact. No Hyprland is installed by this trial. Brave is not installed because the trial deliberately avoids the AUR; the existing browser binding only works if Brave is installed separately.
+
+The launcher detects the single connected DRM connector (or accepts `UMBRIEL_OUTPUT=Virtual-1` if explicitly needed), generates disposable Umbriel/Noctalia/Foot configs, then validates them with both installed compositor and shell binaries before starting `start-umbriel -c ...`. Exact tested source versions: [Umbriel v1.1.0](https://github.com/noctalia-dev/umbriel/tree/v1.1.0), [Noctalia v5.8.0](https://github.com/noctalia-dev/noctalia-shell/tree/v5.8.0). Both are in Arch Extra for x86_64. Stop if release versions differ. The trial uses preferred output mode; configure VM graphics/resolution in the VM first. No real home configuration is deployed. Normal compositor/log/cache/application state may still be written; use a snapshot.
+
+### Keybindings and deviations
+
+The adapter reads `linux/shortcuts.json` rather than overriding the production registry. Existing approved chords for close, force close, fullscreen, maximize, floating, focus/move/resize, workspace switching and move/follow, scratchpad, monitor focus/move/swap, media/audio and brightness are mapped to Umbriel/Noctalia actions. Native window minimize only works for eligible windows (not all tiled windows). Layout split flip applies to Dwindle; resize uses 5% increments with compositor-specific behavior. Noctalia's Alt+Tab hold switcher handles its own release; exact Impasto context routing is not reproduced. 
+
+| Keys | Trial action |
+|---|---|
+| Super tap / Super+Space | Launcher |
+| Super+Return / Super+E | Themed Foot + Zsh / Yazi |
+| Super+Tab | Umbriel workspace overview |
+| Alt+Tab / Alt+Shift+Tab | Noctalia window switcher |
+| Super+Shift+Tab | Dwindle → Master → Scrolling → Stacking |
+| Super+1…0 / Alt+1…0 / Alt+Shift+1…0 | Switch / move and follow / move without following |
+| Super+I / Super+T | Noctalia settings / appearance settings (not the custom profile picker) |
+| Super+comma / Super+N | Control center / notifications (comma substitutes for Super+Alt) |
+| Super+H / Super+Shift+H | Native cheatsheet |
+| Super+S / Print | Region screenshot |
+| Super+Shift+E | Confirm exit to TTY |
+
+Mouse drag/resize uses Umbriel's native Super+left/right drag rather than Alt+drag. Disabled/unmapped: clipboard, lock/suspend and power panel shortcuts, theme/palette live switching, stats, emoji, games, Zen, recording, shell restart, display power toggle, context-sensitive Impasto overlay keys. Caps Lock is passed through normally. Noctalia panels can be unavailable without active system services. Do not suspend or lock during testing. The existing theme resolver remains authoritative: use `--theme f40`, `--theme iss`, `--theme pantheon` (optionally `--palette wallpaper`) on relaunch, not Noctalia's independent theme edits. Umbriel supports per-theme `components.umbriel` style/color overrides through the existing preset resolver; layer animation disabled to avoid double animations, blur passes clamped to Umbriel's limit of eight. Settings floats using v1.1.0 fractional size syntax; Foot uses existing templates and theme tokens. True morphing island, refraction and unsupported per-component shell variants are not reproduced by this phase.
+
+### VM acceptance
+
+After launching, open Foot twice, run `umbriel workspaces` and `umbriel layers`, cycle all four layouts, verify numbered workspace and move bindings, Alt+Tab, launcher, settings, screenshots, wallpaper and transparency. Exit with Super+Shift+E. Repeat the launch for each theme. Record resource usage using `ps -C umbriel,noctalia -o pid,comm,rss,%cpu` and, for a more representative memory measurement, `grep -E "^(Pss|Private_)" /proc/$(pgrep -x umbriel)/smaps_rollup` (repeat for noctalia). Compare on the same VM at idle and under equivalent load; no measured GPU/CPU claim yet. If the compositor fails, capture the TTY error and Umbriel log. Production installer integration and live VM acceptance remain separate gates.

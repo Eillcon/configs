@@ -18,17 +18,31 @@ PY
     sudo pacman -Syu --needed "${packages[@]}"
     exit
 fi
-[[ -z "${WAYLAND_DISPLAY:-}" && -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] || { echo "Run from a fresh TTY, not inside a compositor"; exit 1; }
+[[ -z "${WAYLAND_DISPLAY:-}" && -z "${DISPLAY:-}" && -z "${UMBRIEL_SOCKET:-}" && -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] || { echo "Run from a fresh TTY, not inside a compositor"; exit 1; }
 : "${XDG_RUNTIME_DIR:?Log in locally as your normal user}"
 [[ -O "$XDG_RUNTIME_DIR" && -d "$XDG_RUNTIME_DIR" && ! -L "$XDG_RUNTIME_DIR" ]]
-for cmd in start-hyprland noctalia foot python3 magick pgrep flock; do
+for cmd in start-umbriel umbriel noctalia foot zsh yazi python3 magick pgrep flock; do
     command -v "$cmd" >/dev/null || { echo "Missing $cmd; run bash linux/noctalia/fresh.sh --install"; exit 1; }
 done
 version="$(noctalia --version)"
 [[ "$version" =~ (^|[^0-9])5\.8\.0([^0-9]|$) ]] || { echo "Expected Noctalia 5.8.0; found $version. Stop and review version compatibility."; exit 1; }
+umbriel_version="$(umbriel --version)"
+[[ "$umbriel_version" =~ (^|[^0-9])1\.1\.0([^0-9]|$) ]] || { echo "Expected Umbriel 1.1.0; found $umbriel_version. Stop and review version compatibility."; exit 1; }
+# The trial targets a single connected VM display. Do not guess its connector.
+if [[ -n "${UMBRIEL_OUTPUT:-}" ]]; then
+    connector="$UMBRIEL_OUTPUT"
+else
+    connectors=()
+    for status in /sys/class/drm/card*-*/status; do
+        [[ -f "$status" && $(<"$status") == connected ]] || continue
+        name="${status%/status}"; name="${name##*/}"; connectors+=("${name#*-}")
+    done
+    [[ ${#connectors[@]} == 1 ]] || { echo "Expected one connected DRM output; set UMBRIEL_OUTPUT to your VM connector (see /sys/class/drm)."; exit 1; }
+    connector="${connectors[0]}"
+fi
 exec 9>"$XDG_RUNTIME_DIR/configs-noctalia-trial.lock"
 flock -n 9 || { echo "A trial is already running"; exit 1; }
-for proc in Hyprland noctalia quickshell qs; do
+for proc in Hyprland umbriel noctalia quickshell qs; do
     if pgrep -u "$(id -u)" -x "$proc" >/dev/null; then echo "$proc already running; use a clean session."; exit 1; fi
 done
 umask 077
@@ -43,7 +57,8 @@ cleanup() {
 trap cleanup EXIT
 export NOCTALIA_CONFIG_HOME="$tmp/config" NOCTALIA_STATE_HOME="$tmp/state" NOCTALIA_DATA_HOME="$tmp/data"
 mkdir -p "$NOCTALIA_CONFIG_HOME" "$NOCTALIA_STATE_HOME" "$NOCTALIA_DATA_HOME"
-python3 "$root/render.py" --fresh --output "$NOCTALIA_CONFIG_HOME/noctalia" "$@"
+python3 "$root/render.py" --fresh --connector "$connector" --output "$NOCTALIA_CONFIG_HOME/noctalia" "$@"
 noctalia config validate "$NOCTALIA_CONFIG_HOME/noctalia"
-echo "Starting the isolated Hyprland/Noctalia VM session. Super+Shift+E exits. Lock screen disabled; do not suspend or lock in this test."
-start-hyprland -- --config "$NOCTALIA_CONFIG_HOME/noctalia/hyprland.lua"
+umbriel config validate -c "$NOCTALIA_CONFIG_HOME/noctalia/umbriel.toml"
+echo "Starting isolated Umbriel/Noctalia VM session. Super+Shift+E requests exit. Lock screen disabled; do not suspend or lock in this test."
+start-umbriel -c "$NOCTALIA_CONFIG_HOME/noctalia/umbriel.toml" 9>&-

@@ -4,7 +4,7 @@ import "../core"
 
 C.ToolTip {
     id: control
-    property var appearance: Settings.appearance
+    property var appearance: Settings.componentStyle("tooltip")
     readonly property var tokens: appearance.style
     readonly property var colors: appearance.colors
     delay: 500

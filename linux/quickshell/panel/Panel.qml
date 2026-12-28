@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Services.SystemTray
@@ -37,6 +38,30 @@ PanelWindow {
     readonly property real capsuleRadius: custom ? Math.min(sideHeight / 2, tokens.radius) : sideHeight / 2
     readonly property var monitor: screen ? Hyprland.monitorFor(screen) : null
     readonly property int activeWorkspace: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : 0
+    property string currentLayout: ""
+    Process {
+        id: layoutQuery
+        command: ["hyprctl", "-j", "workspaces"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const ws = JSON.parse(text).find(w => w.id === panel.activeWorkspace)
+                    panel.currentLayout = ws ? (ws.tiledLayout || ws.tiled_layout || "") : ""
+                } catch (e) { panel.currentLayout = "" }
+            }
+        }
+    }
+    Timer {
+        interval: 500
+        running: !panel.testMode
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: if (!layoutQuery.running) layoutQuery.running = true
+    }
+    onActiveWorkspaceChanged: {
+        currentLayout = ""
+        if (!testMode && !layoutQuery.running) layoutQuery.running = true
+    }
     readonly property var workspaceIds: Object.keys(Settings.shortcuts.native).filter(k => /^workspace_[0-9]+$/.test(k)).map(k => Number(k.split("_")[1])).sort((a,b) => a-b)
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var audio: sink && sink.ready ? sink.audio : null
@@ -91,6 +116,7 @@ PanelWindow {
         height: expanded ? Math.max(panel.barHeight, noticeContent.implicitHeight) : panel.barHeight
         expanded: panel.showingNotices && !panel.testMode
         clock: panel.clock
+        layoutName: panel.currentLayout
         recording: panel.capture?.recording ?? false
         elapsedLabel: panel.capture?.elapsedLabel ?? "00:00"
         onStopRecording: if (panel.capture) panel.capture.stopRecording()

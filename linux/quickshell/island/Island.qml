@@ -16,9 +16,9 @@ Item {
     property string elapsedLabel: "00:00"
     signal stopRecording()
     signal toggleMedia()
-    property var spectrumLevels: [0,0,0,0,0,0,0,0]
+    property var spectrumLevels: Array(16).fill(0)
     readonly property bool spectrumActive: (mediaCompact || mediaOpen) && (player?.isPlaying ?? false) && Quickshell.env("CONFIGS_SHELL_TEST") !== "1"
-    onSpectrumActiveChanged: if (!spectrumActive) spectrumLevels = [0,0,0,0,0,0,0,0]
+    onSpectrumActiveChanged: if (!spectrumActive) spectrumLevels = Array(16).fill(0)
     Process {
         command: ["cava", "-p", Quickshell.shellPath("scripts/cava.conf")]
         running: root.spectrumActive

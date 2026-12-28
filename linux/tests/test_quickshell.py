@@ -44,8 +44,13 @@ class ShellTests(unittest.TestCase):
         for theme in ("f40", "iss", "pantheon"):
             targets, _ = collect(ROOT, plan, theme)
             content = targets[SETTINGS][1]
-            self.assertEqual(property_data(content, "appearance"),
+            self.assertEqual(property_data(content, "baseAppearance"),
                              json.loads(targets[".config/personal-desktop/appearance/active.json"][1]))
+            self.assertIn(b"readonly property var appearance: previewAppearance || baseAppearance", content)
+            self.assertIn(b"property var previewAppearance: null", content)
+            catalog = property_data(content, "themeCatalog")
+            self.assertEqual(set(catalog), {"f40", "iss", "pantheon"})
+            self.assertEqual(catalog[theme]["colors"], property_data(content, "baseAppearance")["colors"])
             self.assertEqual(property_data(content, "launchArgv"), plan["launch_argv"])
             self.assertEqual(property_data(content, "roles"), plan["roles"])
             self.assertEqual(property_data(content, "shortcuts"),

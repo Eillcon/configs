@@ -14,6 +14,8 @@ This is Callum's general personal configuration repository. The repository is th
 
 - Themes must be full visual profiles, not only palettes: a theme can change the wallpaper, colours, fonts, icons, geometry (shape, borders, spacing), surfaces, effects, motion and, where implemented, component appearance/layout (e.g. a pixel-art/8-bit dock). Use shared theme data plus explicit per-theme component styles so switching a theme does not require editing application logic. Preserve selected functionality and bindings across themes. Wallpaper/palette extraction alone does not infer a visual style; custom styles are explicit choices. App adapters apply supported settings; native-app limitations are documented. Design the Stage 6/7 foundation for this but do not implement deferred Stage 8 components early.
 
+- Each theme must support its own terminal/shell colour palette (including ANSI colours and Starship prompt accents) and independently selected Fastfetch artwork/logo. Both inherit from presets, support per-theme overrides and fallback, follow the active theme automatically, and are editable through the future appearance GUI. Keep assets portable in the repository and deploy through the existing validated theme/Chezmoi pipeline; preserve shell functionality and support a text-logo fallback for unsupported image rendering.
+
 ## Working method
 Record decisions and progress in the repository. Verify requirements against actual behaviour before declaring completion. Test installation on a clean supported system. Do not claim unperformed tests. Do not repeatedly ask for already established requirements. Prefer concrete actions and report blockers.
 

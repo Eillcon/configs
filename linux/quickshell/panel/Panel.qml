@@ -14,6 +14,7 @@ PanelWindow {
     id: panel
     required property date clock
     required property var notices
+    property var capture: null
     readonly property bool showingNotices: notices.output === panel.screen && (notices.historyOpen || notices.current !== null)
     required property bool testMode
     readonly property var profile: Settings.componentStyle("panel")
@@ -90,6 +91,9 @@ PanelWindow {
         height: expanded ? Math.max(panel.barHeight, noticeContent.implicitHeight) : panel.barHeight
         expanded: panel.showingNotices && !panel.testMode
         clock: panel.clock
+        recording: panel.capture?.recording ?? false
+        elapsedLabel: panel.capture?.elapsedLabel ?? "00:00"
+        onStopRecording: if (panel.capture) panel.capture.stopRecording()
         Behavior on width { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
         Behavior on height { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
         Notices.Popup {

@@ -18,6 +18,8 @@ PanelWindow {
     required property var notices
     property var capture: null
     readonly property bool showingNotices: notices.output === panel.screen && (notices.historyOpen || notices.current !== null)
+    property bool mediaRequested: false
+    onShowingNoticesChanged: if (showingNotices) mediaRequested = false
     required property bool testMode
     readonly property var profile: Settings.componentStyle("panel")
     readonly property var tokens: profile.style
@@ -127,20 +129,21 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "personal-panel"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: showingNotices ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: (showingNotices || island.mediaOpen) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     // Grab only explicitly opened history, never unsolicited notification toasts.
     HyprlandFocusGrab {
-        active: panel.notices.historyOpen && panel.notices.output === panel.screen && !panel.testMode
+        active: (panel.notices.historyOpen && panel.notices.output === panel.screen || island.mediaOpen) && !panel.testMode
         windows: [panel]
-        onCleared: panel.notices.minimize()
+        onCleared: { panel.mediaRequested = false; panel.notices.minimize() }
     }
     TapHandler {
         parent: panel.contentItem
-        enabled: panel.showingNotices
+        enabled: panel.showingNotices || island.mediaOpen
         gesturePolicy: TapHandler.DragThreshold
         onTapped: (point) => {
             if (point.position.x < island.x || point.position.x > island.x + island.width) {
+                panel.mediaRequested = false
                 if (!(point.position.x >= bell.x && point.position.x <= bell.x + bell.width && point.position.y >= bell.y && point.position.y <= bell.y + bell.height)) panel.notices.minimize()
             }
         }
@@ -154,8 +157,12 @@ PanelWindow {
         x: (panel.layoutWidth - width) / 2
         y: 0
         width: expanded ? panel.expandedWidth : Math.min(Settings.panel.islandWidth, Math.max(1, panel.layoutWidth * 0.42))
-        height: expanded ? Math.max(panel.barHeight, noticeContent.implicitHeight) : panel.barHeight
-        expanded: panel.showingNotices && !panel.testMode
+        height: mediaOpen ? Math.max(panel.barHeight, 180) : expanded ? Math.max(panel.barHeight, noticeContent.implicitHeight) : panel.barHeight
+        expanded: (panel.showingNotices || mediaOpen) && !panel.testMode
+        mediaOpen: panel.mediaRequested && mediaAvailable && !recording && !panel.showingNotices && !panel.testMode
+        onMediaAvailableChanged: if (!mediaAvailable) panel.mediaRequested = false
+        onRecordingChanged: if (recording) panel.mediaRequested = false
+        onToggleMedia: panel.mediaRequested = !panel.mediaRequested
         clock: panel.clock
         layoutName: panel.layoutFlash ? panel.currentLayout : ""
         recording: panel.capture?.recording ?? false
@@ -171,7 +178,7 @@ PanelWindow {
             height: parent.height
             clip: true
             service: panel.notices
-            shown: island.expanded
+            shown: island.expanded && panel.showingNotices
         }
     }
 

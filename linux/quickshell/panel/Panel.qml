@@ -36,7 +36,7 @@ PanelWindow {
         onVisibleChanged: if (!visible) panel.trayMenuStack = []
         grabFocus: true
         color: "transparent"
-        implicitWidth: Math.max(180, panel.tokens.terminalFontSize * 24)
+        implicitWidth: Math.max(panel.tokens.terminalFontSize * 18, menuColumn.naturalWidth + 2 * panel.tokens.padding)
         implicitHeight: menuColumn.implicitHeight + 2 * panel.tokens.padding
         Rectangle {
             anchors.fill: parent
@@ -49,7 +49,8 @@ PanelWindow {
                 x: panel.tokens.padding
                 y: panel.tokens.padding
                 width: parent.width - 2 * panel.tokens.padding
-                spacing: 2
+                spacing: Math.max(1, panel.tokens.padding / 4)
+                readonly property real naturalWidth: Math.max(0, ...children.map(item => item.naturalWidth ?? 0))
                 Rectangle {
                     visible: panel.trayMenuStack.length > 1
                     width: parent.width
@@ -64,15 +65,16 @@ PanelWindow {
                     Rectangle {
                         id: menuRow
                         required property var modelData
+                        readonly property real naturalWidth: modelData.isSeparator ? 0 : menuLabel.implicitWidth + 3 * panel.tokens.padding
                         width: menuColumn.width
-                        height: modelData.isSeparator ? Math.max(1, panel.tokens.borderWidth) : menuLabel.implicitHeight + panel.tokens.padding
+                        height: modelData.isSeparator ? Math.max(1, panel.tokens.borderWidth) : menuLabel.implicitHeight + panel.tokens.padding / 2
                         radius: modelData.isSeparator ? 0 : panel.tokens.radius
                         color: modelData.isSeparator ? panel.colors.border : menuMouse.containsMouse && modelData.enabled ? Settings.componentStyle("hover").colors.surfaceHover : "transparent"
                         Text {
                             id: menuLabel
                             visible: !menuRow.modelData.isSeparator
                             anchors.left: parent.left
-                            anchors.leftMargin: panel.tokens.padding / 2
+                            anchors.leftMargin: panel.tokens.padding
                             anchors.right: parent.right
                             anchors.rightMargin: panel.tokens.padding
                             anchors.verticalCenter: parent.verticalCenter

@@ -43,10 +43,21 @@ ShellRoot {
             implicitWidth: Math.min(screen ? screen.width - 32 : 700, 700)
             implicitHeight: 180
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-            property var themes: [{id:"f40",name:"F40",accent:"#e36c4b"},{id:"iss",name:"ISS",accent:"#8eadcd"},{id:"pantheon",name:"Pantheon",accent:"#c4c4c4"}]
+            property var themes: Object.keys(Settings.themeCatalog).map(id => ({id:id, name:Settings.themeCatalog[id].name, accent:Settings.themeCatalog[id].colors.accent}))
             property bool ready: false
             function path(id) { return Quickshell.env("HOME") + "/.local/share/wallpapers/" + id + ".webp" }
+            function applyPreview(id) {
+                Settings.previewAppearance = Settings.themeCatalog[id]
+                const a = Settings.componentStyle("hyprland").colors
+                Quickshell.execDetached(["hyprctl", "keyword", "general:col.active_border", "rgba(" + a.accent.slice(1) + "ff)"])
+                Quickshell.execDetached(["hyprctl", "keyword", "general:col.inactive_border", "rgba(" + a.border.slice(1) + "ff)"])
+                Quickshell.execDetached(["awww", "img", "--transition-type", "none", picker.path(id)])
+            }
             function cancel() {
+                Settings.previewAppearance = null
+                const a = Settings.componentStyle("hyprland").colors
+                Quickshell.execDetached(["hyprctl", "keyword", "general:col.active_border", "rgba(" + a.accent.slice(1) + "ff)"])
+                Quickshell.execDetached(["hyprctl", "keyword", "general:col.inactive_border", "rgba(" + a.border.slice(1) + "ff)"])
                 Quickshell.execDetached(["awww", "img", "--transition-type", "none", Quickshell.env("HOME") + "/" + Settings.appearance.wallpaper])
                 themePicker.active = false
             }
@@ -57,7 +68,7 @@ ShellRoot {
             Timer {
                 id: previewDelay
                 interval: Math.max(40, Style.tokens.animationMs / 2)
-                onTriggered: Quickshell.execDetached(["awww", "img", "--transition-type", "none", picker.path(picker.themes[carousel.currentIndex].id)])
+                onTriggered: picker.applyPreview(picker.themes[carousel.currentIndex].id)
             }
             PathView {
                 id: carousel
@@ -75,7 +86,7 @@ ShellRoot {
                     forceActiveFocus()
                     picker.ready = true
                 }
-                onCurrentIndexChanged: if (picker.ready) previewDelay.restart()
+                onCurrentIndexChanged: if (picker.ready) { Settings.previewAppearance = Settings.themeCatalog[picker.themes[currentIndex].id]; previewDelay.restart() }
                 Keys.onLeftPressed: decrementCurrentIndex()
                 Keys.onRightPressed: incrementCurrentIndex()
                 Keys.onReturnPressed: picker.confirm()

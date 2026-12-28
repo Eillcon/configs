@@ -58,7 +58,7 @@ Item {
                                     id: notificationImage
                                     anchors.fill: parent
                                     anchors.margins: 3
-                                    source: modelData.live ? (modelData.live.image || "") : ""
+                                    source: modelData.live && modelData.live.image && !String(modelData.live.image).startsWith("image://icon/") ? modelData.live.image : ""
                                     fillMode: Image.PreserveAspectFit
                                     asynchronous: true
                                     visible: status === Image.Ready
@@ -68,7 +68,7 @@ Item {
                                     anchors.centerIn: parent
                                     width: parent.width * 0.65
                                     height: width
-                                    source: modelData.live && modelData.live.appIcon ? Quickshell.iconPath(modelData.live.appIcon, false) : ""
+                                    source: modelData.live && modelData.live.appIcon ? Quickshell.iconPath(modelData.live.appIcon, "") : ""
                                     asynchronous: true
                                     visible: !notificationImage.visible && source.toString() !== "" && status === Image.Ready
                                 }

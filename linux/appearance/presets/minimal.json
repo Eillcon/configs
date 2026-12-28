@@ -1,5 +1,16 @@
 {
   "name": "Minimal",
   "style": {},
-  "components": {}
+  "components": {
+    "hover": {
+      "style": {
+        "radius": 100
+      }
+    },
+    "tooltip": {
+      "style": {
+        "radius": 12
+      }
+    }
+  }
 }

@@ -913,7 +913,8 @@ PanelWindow {
             ListView {
                 id: launcherList
                 width: parent.width
-                height: Math.max(1, Math.min(7, count)) * island.tokens.terminalFontSize * 4
+                height: Math.min(7, count) * island.tokens.terminalFontSize * 4
+                visible: count > 0
                 clip: true
                 model: launcherBody.results
                 currentIndex: 0

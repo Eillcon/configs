@@ -19,6 +19,7 @@ PanelWindow {
     property var capture: null
     readonly property bool showingNotices: notices.output === panel.screen && (notices.historyOpen || notices.current !== null)
     property bool mediaRequested: false
+    property bool trayOpen: false
     onShowingNoticesChanged: if (showingNotices) mediaRequested = false
     required property bool testMode
     readonly property var profile: Settings.componentStyle("panel")
@@ -139,9 +140,10 @@ PanelWindow {
     }
     TapHandler {
         parent: panel.contentItem
-        enabled: panel.showingNotices || island.mediaOpen
+        enabled: panel.showingNotices || island.mediaOpen || panel.trayOpen
         gesturePolicy: TapHandler.DragThreshold
         onTapped: (point) => {
+            if (!(point.position.x >= leftZone.x + tray.x && point.position.x <= leftZone.x + tray.x + tray.width && point.position.y >= leftZone.y && point.position.y <= leftZone.y + tray.height)) panel.trayOpen = false
             if (point.position.x < island.x || point.position.x > island.x + island.width) {
                 panel.mediaRequested = false
                 if (!(point.position.x >= bell.x && point.position.x <= bell.x + bell.width && point.position.y >= bell.y && point.position.y <= bell.y + bell.height)) panel.notices.minimize()
@@ -187,7 +189,7 @@ PanelWindow {
         // Impasto Bar.qml grouped placement: against the island, not the screen edge.
         x: island.x - panel.gap - width
         y: Settings.panel.sideTopInset
-        width: workspaceStrip.width + (trayRow.visibleCount > 0 ? tray.width + spacing : 0)
+        width: workspaceStrip.width + (tray.visible ? tray.width + spacing : 0)
         height: panel.sideHeight
         spacing: panel.gap
         Rectangle {
@@ -240,8 +242,8 @@ PanelWindow {
         Rectangle {
             id: tray
             height: panel.sideHeight
-            width: trayRow.visibleCount * trayRow.slot + 2 * Settings.panel.trayPadding
-            visible: trayRow.visibleCount > 0
+            width: (trayRow.slot * (1 + (panel.trayOpen ? trayRow.visibleCount : 0))) + 2 * Settings.panel.trayPadding
+            visible: trayRepeater.count > 0
             radius: panel.capsuleRadius
             color: panel.ground
             Row {
@@ -250,14 +252,30 @@ PanelWindow {
                 spacing: 0
                 readonly property int slot: Math.max(1, panel.barHeight - 6)
                 readonly property int mark: Math.round(panel.barHeight * 0.44)
-                readonly property int visibleCount: Math.min(trayRepeater.count, Math.max(0, Math.floor((panel.sideRoom - workspaceStrip.width - panel.gap - 2 * Settings.panel.trayPadding) / slot)))
+                readonly property int visibleCount: Math.min(trayRepeater.count, Math.max(0, Math.floor((panel.sideRoom - workspaceStrip.width - panel.gap - 2 * Settings.panel.trayPadding - slot) / slot)))
+                Item {
+                    width: trayRow.slot
+                    height: trayRow.slot
+                    Text {
+                        anchors.centerIn: parent
+                        text: panel.trayOpen ? "󰅃" : "󰅀"
+                        font.family: panel.tokens.fontMono
+                        font.pixelSize: trayRow.mark
+                        color: panel.colors.text
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: panel.trayOpen = !panel.trayOpen
+                    }
+                }
                 Repeater {
                     id: trayRepeater
                     model: panel.testMode ? [] : SystemTray.items
                     Item {
                         required property var modelData
                         required property int index
-                        visible: index < trayRow.visibleCount
+                        visible: panel.trayOpen && index < trayRow.visibleCount
                         width: trayRow.slot
                         height: trayRow.slot
                         Image {

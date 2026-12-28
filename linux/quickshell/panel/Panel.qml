@@ -122,6 +122,23 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: showingNotices ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
+    // Grab only explicitly opened history, never unsolicited notification toasts.
+    HyprlandFocusGrab {
+        active: panel.notices.historyOpen && panel.notices.output === panel.screen && !panel.testMode
+        windows: [panel]
+        onCleared: panel.notices.minimize()
+    }
+    TapHandler {
+        parent: panel.contentItem
+        enabled: panel.showingNotices
+        gesturePolicy: TapHandler.DragThreshold
+        onTapped: (point) => {
+            if (point.position.x < island.x || point.position.x > island.x + island.width) {
+                if (!(point.position.x >= bell.x && point.position.x <= bell.x + bell.width && point.position.y >= bell.y && point.position.y <= bell.y + bell.height)) panel.notices.minimize()
+            }
+        }
+    }
+
     PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
 
     // Absolute centring: left and right content may change independently.

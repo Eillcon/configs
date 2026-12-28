@@ -37,7 +37,7 @@ cl() {
 }
 
 if [[ -n ${CL_SESSION:-} && -z ${CL_OWNER_PID:-} && -d $CL_SESSION ]]; then
-    export CL_OWNER_PID=$
+    export CL_OWNER_PID=$$
     export CL_OWNER_TTY="$(tty)"
     if [[ -n ${CL_ORIGINAL_UMASK:-} ]]; then
         umask "$CL_ORIGINAL_UMASK"

@@ -47,7 +47,6 @@ Item {
                     model: root.service.historyOpen ? root.service.history : root.service.current ? [root.service.current] : []
                     ColumnLayout {
                         id: notificationEntry
-                        id: notificationEntry
                         required property var modelData
                         Layout.fillWidth: true
                         TapHandler { acceptedButtons: Qt.RightButton; onTapped: root.service.remove(modelData) }

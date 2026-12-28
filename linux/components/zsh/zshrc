@@ -39,3 +39,5 @@ if (( ${desktop_starship:-0} && $+commands[starship] )); then
     eval "$(starship init zsh)"
 fi
 [[ -r "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"
+
+[[ -r "$HOME/.config/zsh/copy-last.zsh" ]] && source "$HOME/.config/zsh/copy-last.zsh"

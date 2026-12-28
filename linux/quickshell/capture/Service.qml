@@ -74,8 +74,7 @@ Item {
         id: recorder
         stderr: StdioCollector { onStreamFinished: if (text.trim()) console.warn("recorder:", text) }
         onExited: (code, status) => {
-            if (code === 0 || code === 130 || status !== 0) Quickshell.execDetached(["sh", "-c", '[ -s "$1" ] || exit 1; action=$(notify-send --wait --action=default=Open --action=open=Open "Recording saved" "$1"); case "$action" in default|open) xdg-open "$(dirname -- "$1")";; esac', "recording-notice", root.recordingPath])
-            else Quickshell.execDetached(["notify-send", "Recording ended", root.recordingPath])
+            Quickshell.execDetached(["sh", "-c", '[ -s "$1" ] && exec notify-send -a "Screen recorder" --action=default=Open --action=open=Open "Recording saved" "$1"; exec notify-send "Recording failed" "$1"', "recording-notice", root.recordingPath])
         }
     }
     onRecordRequested: (shape, geometry) => {

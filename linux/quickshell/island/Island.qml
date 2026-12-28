@@ -13,6 +13,10 @@ Item {
     property string elapsedLabel: "00:00"
     signal stopRecording()
     signal toggleMedia()
+    function mediaTime(seconds) {
+        const total = Math.max(0, Math.floor(Number(seconds) || 0))
+        return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0")
+    }
     property bool mediaOpen: false
     readonly property var players: Mpris.players.values.filter(p => p.isPlaying || (p.trackTitle ?? "") !== "")
     readonly property var player: players.find(p => p.isPlaying) ?? players.find(p => p.canControl) ?? null
@@ -231,6 +235,27 @@ Item {
                         anchors.fill: parent
                         enabled: root.player?.canSeek ?? false
                         onClicked: mouse => root.player.position = mouse.x / width * root.player.length
+                    }
+                }
+                Item {
+                    width: parent.width
+                    height: Math.max(elapsed.implicitHeight, duration.implicitHeight)
+                    visible: (root.player?.length ?? 0) > 0 && (root.player?.length ?? 0) < 86400
+                    Text {
+                        id: elapsed
+                        anchors.left: parent.left
+                        text: root.mediaTime(root.player?.position ?? 0)
+                        font.family: root.tokens.fontMono
+                        font.pixelSize: Settings.panel.dateFontPixels
+                        color: root.colors.textMuted
+                    }
+                    Text {
+                        id: duration
+                        anchors.right: parent.right
+                        text: root.mediaTime(root.player?.length ?? 0)
+                        font.family: root.tokens.fontMono
+                        font.pixelSize: Settings.panel.dateFontPixels
+                        color: root.colors.textMuted
                     }
                 }
                 Row {

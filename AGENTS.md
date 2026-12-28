@@ -42,3 +42,5 @@ Every new or modified desktop UI must use the active theme and component style t
 
 ### Transient desktop surfaces
 User-opened notification history, launchers, connectivity menus and other transient panels must minimize on outside clicks without deleting their state. Use the shared LayerSurface dismissOnOutside/outsideDismissed contract for separate windows, or HyprlandFocusGrab and an outside-content handler for embedded panel content. Do not grab focus for unsolicited notification toasts or active screen recordings. Preserve Escape and explicit toggle behavior.
+
+- System menus and settings (notifications, Wi-Fi, Bluetooth, audio, tray and future controls) inherit the island appearance, including opacity, colours, typography, spacing, motion and compositor blur. Use the shared panel surface for embedded menus or equivalent themed layer surfaces; keep floating corners at the theme radius and maintain a gap from the island. Do not introduce independent default surface styles.

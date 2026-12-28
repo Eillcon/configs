@@ -1,12 +1,17 @@
 """Bounded symbolic calculator. No eval or unrestricted SymPy parsing."""
 import ast
+import os
+import io
+import base64
+import re
+os.environ['OPENBLAS_NUM_THREADS'] = '1'
 import json
 import resource
 import signal
 import sys
 
 resource.setrlimit(resource.RLIMIT_CPU, (3, 4))
-resource.setrlimit(resource.RLIMIT_AS, (768 * 1024**2, 768 * 1024**2))
+resource.setrlimit(resource.RLIMIT_AS, (1536 * 1024**2, 768 * 1024**2))
 signal.alarm(6)
 import sympy as s
 
@@ -44,17 +49,34 @@ def evaluate(node):
         return FUNCTIONS[node.func.id](*(evaluate(x) for x in node.args))
     raise ValueError("Unsupported expression")
 
-def calculate(expression):
+def calculate(expression, color=None):
     if len(expression) > 512: raise ValueError("Expression too long")
-    tree = ast.parse(expression.replace("^", "**"), mode="eval")
-    if sum(1 for _ in ast.walk(tree)) > 150: raise ValueError("Expression too complex")
-    value = evaluate(tree.body)
+    if "\\" in expression or "{" in expression:
+        from sympy.parsing.latex import parse_latex
+        value = parse_latex(expression, backend="lark")
+        if not isinstance(value, s.Basic):
+            raise ValueError("Ambiguous LaTeX expression")
+    else:
+        tree = ast.parse(expression.replace("^", "**"), mode="eval")
+        if sum(1 for _ in ast.walk(tree)) > 150: raise ValueError("Expression too complex")
+        value = evaluate(tree.body)
     exact = str(value)
     decimal = str(value.evalf(12)) if isinstance(value, s.Expr) and value.is_number else ""
-    return {"exact": exact, "decimal": decimal, "latex": s.latex(value)}
+    result = {"exact": exact, "decimal": decimal, "latex": s.latex(value)}
+    if color and re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+        try:
+            from matplotlib.mathtext import math_to_image
+            from matplotlib.font_manager import FontProperties
+            buffer = io.BytesIO()
+            math_to_image("$" + result["latex"] + "$", buffer,
+                          prop=FontProperties(size=18), dpi=144, format="png", color=color)
+            result["image"] = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+        except Exception:
+            pass
+    return result
 
 if __name__ == "__main__":
     try:
-        print(json.dumps(calculate(sys.argv[1])))
+        print(json.dumps(calculate(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)))
     except Exception as exc:
         print(json.dumps({"error": str(exc)}))

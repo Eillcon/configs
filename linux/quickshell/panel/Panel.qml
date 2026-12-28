@@ -121,7 +121,8 @@ PanelWindow {
     implicitHeight: Math.max(barHeight, 360)
     mask: Region {
         item: island
-        Region { item: leftZone }
+        Region { item: workspaceStrip }
+        Region { item: tray }
         Region { item: bell }
         Region { item: connectivity }
     }
@@ -140,10 +141,9 @@ PanelWindow {
     }
     TapHandler {
         parent: panel.contentItem
-        enabled: panel.showingNotices || island.mediaOpen || panel.trayOpen
+        enabled: panel.showingNotices || island.mediaOpen
         gesturePolicy: TapHandler.DragThreshold
         onTapped: (point) => {
-            if (!(point.position.x >= leftZone.x + tray.x && point.position.x <= leftZone.x + tray.x + tray.width && point.position.y >= leftZone.y && point.position.y <= leftZone.y + tray.height)) panel.trayOpen = false
             if (point.position.x < island.x || point.position.x > island.x + island.width) {
                 panel.mediaRequested = false
                 if (!(point.position.x >= bell.x && point.position.x <= bell.x + bell.width && point.position.y >= bell.y && point.position.y <= bell.y + bell.height)) panel.notices.minimize()

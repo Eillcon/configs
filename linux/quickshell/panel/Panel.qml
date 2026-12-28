@@ -71,13 +71,13 @@ PanelWindow {
     readonly property var connectivityIds: connectivityEntries.map(item => item.id)
 
     anchors { top: true; left: true; right: true }
-    implicitHeight: barHeight
+    implicitHeight: island.height
     exclusiveZone: testMode ? 0 : barHeight
     visible: !testMode
     color: "transparent"
     WlrLayershell.namespace: "personal-panel"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: showingNotices ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
 
@@ -86,9 +86,18 @@ PanelWindow {
         id: island
         x: (panel.layoutWidth - width) / 2
         y: 0
-        width: Math.min(Settings.panel.islandWidth, Math.max(1, panel.layoutWidth * 0.42))
-        height: panel.barHeight
+        width: Math.min(expanded ? Math.max(Settings.panel.islandWidth, 400) : Settings.panel.islandWidth, Math.max(1, panel.layoutWidth * 0.42))
+        height: expanded ? Math.max(panel.barHeight, noticeContent.implicitHeight) : panel.barHeight
+        expanded: panel.showingNotices && !panel.testMode
         clock: panel.clock
+        Behavior on width { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
+        Behavior on height { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
+        Notices.Popup {
+            id: noticeContent
+            anchors.fill: parent
+            service: panel.notices
+            shown: island.expanded
+        }
     }
 
     Row {
@@ -210,11 +219,6 @@ PanelWindow {
             color: panel.colors.text
         }
         MouseArea { anchors.fill: parent; onClicked: panel.notices.toggleHistory(panel.screen) }
-    }
-    Notices.Popup {
-        screen: panel.screen
-        service: panel.notices
-        shown: panel.showingNotices && !panel.testMode
     }
     Rectangle {
         id: connectivity

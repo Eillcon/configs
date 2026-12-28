@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
@@ -57,33 +58,20 @@ Item {
     // Only redraw when geometry or theme changes, never per frame.
     Repeater {
         model: [false, true]
-        Canvas {
+        Shape {
+            id: fillet
             required property bool modelData
             width: Math.min(Settings.panel.notchRadius, root.corner)
             height: width
             x: modelData ? root.width : -width
-            property color ground: Qt.alpha(root.colors.background, root.opacityValue)
-            onGroundChanged: requestPaint()
-            onWidthChanged: requestPaint()
-            onHeightChanged: requestPaint()
-            onPaint: {
-                const ctx = getContext("2d")
-                ctx.clearRect(0, 0, width, height)
-                if (width <= 0 || height <= 0) return
-                ctx.fillStyle = ground
-                ctx.beginPath()
-                if (!modelData) {
-                    ctx.moveTo(0, 0)
-                    ctx.lineTo(width, 0)
-                    ctx.lineTo(width, height)
-                    ctx.quadraticCurveTo(width, 0, 0, 0)
-                } else {
-                    ctx.moveTo(0, 0)
-                    ctx.lineTo(width, 0)
-                    ctx.quadraticCurveTo(0, 0, 0, height)
-                }
-                ctx.closePath()
-                ctx.fill()
+            ShapePath {
+                strokeWidth: -1
+                fillColor: Qt.alpha(root.colors.background, root.opacityValue)
+                startX: fillet.modelData ? 0 : fillet.width
+                startY: 0
+                PathLine { x: fillet.modelData ? fillet.width : 0; y: 0 }
+                PathQuad { controlX: fillet.modelData ? 0 : fillet.width; controlY: 0; x: fillet.modelData ? 0 : fillet.width; y: fillet.height }
+                PathLine { x: fillet.modelData ? 0 : fillet.width; y: 0 }
             }
         }
     }

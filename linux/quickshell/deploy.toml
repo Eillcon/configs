@@ -40,5 +40,10 @@
 "notifications/Service.qml" = ".config/quickshell/personal/notifications/Service.qml"
 "notifications/Popup.qml" = ".config/quickshell/personal/notifications/Popup.qml"
 
+"capture/Service.qml" = ".config/quickshell/personal/capture/Service.qml"
+"capture/CaptureBar.qml" = ".config/quickshell/personal/capture/CaptureBar.qml"
+"capture/CaptureOverlay.qml" = ".config/quickshell/personal/capture/CaptureOverlay.qml"
+"scripts/capture.py" = ".config/quickshell/personal/scripts/capture.py"
+
 [generated]
 ".config/quickshell/personal/core/Settings.qml" = "quickshell_settings"

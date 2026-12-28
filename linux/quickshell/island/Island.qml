@@ -136,14 +136,17 @@ Item {
             }
         }
     }
-    Row {
+    Item {
         anchors.centerIn: parent
-        width: Math.min(implicitWidth, root.width - 2 * root.tokens.padding)
-        spacing: Settings.panel.spacing
+        height: Settings.panel.height
+        width: Math.max(0, root.width - 2 * root.tokens.padding)
         opacity: root.mediaCompact ? 1 : 0
         visible: opacity > 0
         enabled: root.mediaCompact
         Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
+        Row {
+            anchors.fill: parent
+            spacing: Settings.panel.spacing
         Image {
             id: compactArt
             width: Math.max(1, Settings.panel.height - 6)
@@ -161,6 +164,7 @@ Item {
             font.family: root.tokens.fontFamily
             font.pixelSize: Settings.panel.dateFontPixels
             color: root.colors.text
+        }
         }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleMedia() }
     }

@@ -105,7 +105,13 @@ PanelWindow {
     }
     Item { id: trayMenuMask; x: trayPopup.x; y: trayPopup.y; width: trayPopup.visible ? trayPopup.width : 0; height: trayPopup.visible ? trayPopup.height : 0 }
     Shortcut { sequence: "Escape"; enabled: trayPopup.visible; onActivated: panel.trayMenuStack = [] }
-    onShowingNoticesChanged: if (showingNotices) mediaRequested = false
+    // One transient operation at a time. Future connectivity menus use this entry point.
+    function closeOperations(except) {
+        if (except !== "tray") trayMenuStack = []
+        if (except !== "media") mediaRequested = false
+        if (except !== "notifications") notices.minimize()
+    }
+    onShowingNoticesChanged: if (showingNotices) closeOperations("notifications")
     required property bool testMode
     readonly property var profile: Settings.componentStyle("panel")
     readonly property var tokens: profile.style
@@ -250,7 +256,7 @@ PanelWindow {
         mediaOpen: panel.mediaRequested && mediaAvailable && !recording && !panel.showingNotices && !panel.testMode
         onMediaAvailableChanged: if (!mediaAvailable) panel.mediaRequested = false
         onRecordingChanged: if (recording) panel.mediaRequested = false
-        onToggleMedia: panel.mediaRequested = !panel.mediaRequested
+        onToggleMedia: { panel.closeOperations("media"); panel.mediaRequested = !panel.mediaRequested }
         clock: panel.clock
         layoutName: panel.layoutFlash ? panel.currentLayout : ""
         recording: panel.capture?.recording ?? false
@@ -352,7 +358,7 @@ PanelWindow {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: panel.trayOpen = !panel.trayOpen
+                        onClicked: { panel.closeOperations("tray"); panel.trayOpen = !panel.trayOpen }
                     }
                 }
                 Repeater {
@@ -378,6 +384,7 @@ PanelWindow {
                                 if ((mouse.button === Qt.RightButton || modelData.onlyMenu) && modelData.hasMenu) {
                                     const pt = mapToItem(panel.contentItem, 0, height)
                                     panel.trayMenuX = Math.round(pt.x)
+                                    panel.closeOperations("tray")
                                     panel.trayMenuStack = [modelData.menu]
                                 } else if (mouse.button === Qt.MiddleButton) modelData.secondaryActivate()
                                 else if (mouse.button === Qt.LeftButton) modelData.activate()
@@ -405,7 +412,7 @@ PanelWindow {
             font.pixelSize: Settings.panel.dateFontPixels
             color: panel.colors.text
         }
-        MouseArea { anchors.fill: parent; onClicked: panel.notices.toggleHistory(panel.screen) }
+        MouseArea { anchors.fill: parent; onClicked: { panel.closeOperations("notifications"); panel.notices.toggleHistory(panel.screen) } }
     }
     Rectangle {
         id: connectivity
@@ -462,7 +469,7 @@ PanelWindow {
                     MouseArea {
                         anchors.fill: parent
                         enabled: chip.modelData.id === "volume"
-                        onClicked: if (panel.audioAvailable) panel.audio.muted = !panel.audio.muted
+                        onClicked: if (panel.audioAvailable) { panel.closeOperations(""); panel.audio.muted = !panel.audio.muted }
                     }
                 }
             }

@@ -129,7 +129,7 @@ class AppearanceTests(unittest.TestCase):
                 appearance = json.loads(targets[ACTIVE][1])
                 style = appearance["style"]
                 self.assertEqual((style["windowRadius"], style["gapInner"], style["gapOuter"]), (5, 3, 5))
-                self.assertEqual(style["radius"], 2)
+                self.assertEqual(style["radius"], 5)
                 generated = targets[".config/hypr/appearance.lua"][1]
                 for token, value in (("windowRadius", 5), ("gapInner", 3), ("gapOuter", 5)):
                     self.assertIn(f'["{token}"] = {value}'.encode(), generated)

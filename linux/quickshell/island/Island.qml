@@ -242,7 +242,7 @@ Item {
                 id: mediaMark
                 anchors.centerIn: parent
                 implicitWidth: Settings.panel.height * 1.8
-                width: Math.min(implicitWidth, parent.width)
+                width: parent.width
                 height: Settings.panel.height * 0.5
                 levels: root.spectrumLevels
             }
@@ -299,22 +299,52 @@ Item {
                     font.pixelSize: root.tokens.terminalFontSize
                     color: root.colors.textMuted
                 }
-                Rectangle {
+                Item {
                     width: parent.width
-                    height: Math.max(4, root.tokens.borderWidth)
-                    radius: height / 2
-                    color: root.colors.surface
+                    height: Math.max(root.tokens.terminalFontSize, root.tokens.borderWidth)
                     visible: (root.player?.length ?? 0) > 0 && (root.player?.length ?? 0) < 86400
                     Rectangle {
-                        width: parent.width * Math.max(0, Math.min(1, (root.player?.position ?? 0) / Math.max(1, root.player?.length ?? 1)))
-                        height: parent.height
-                        radius: parent.radius
-                        color: root.colors.accent
+                        id: seekTrack
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
+                        height: Math.max(4, root.tokens.borderWidth)
+                        radius: height / 2
+                        color: root.colors.surface
+                        Rectangle {
+                            width: parent.width * Math.max(0, Math.min(1, (root.player?.position ?? 0) / Math.max(1, root.player?.length ?? 1)))
+                            height: parent.height
+                            radius: parent.radius
+                            color: root.colors.accent
+                        }
+                        Rectangle {
+                            visible: seekPointer.containsMouse
+                            width: parent.width * Math.max(0, Math.min(1, seekPointer.mouseX / Math.max(1, seekPointer.width)))
+                            height: parent.height
+                            radius: parent.radius
+                            color: Qt.alpha(Settings.componentStyle("hover").colors.surfaceHover, 0.65)
+                        }
+                        Rectangle {
+                            visible: seekPointer.containsMouse
+                            width: Math.max(2, root.tokens.borderWidth)
+                            height: parent.height * 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: Math.max(0, Math.min(parent.width - width, seekPointer.mouseX - width / 2))
+                            radius: width / 2
+                            color: root.colors.text
+                        }
                     }
                     MouseArea {
+                        id: seekPointer
                         anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
                         enabled: root.player?.canSeek ?? false
-                        onClicked: mouse => root.player.position = mouse.x / width * root.player.length
+                        onClicked: mouse => root.player.position = Math.max(0, Math.min(1, mouse.x / width)) * root.player.length
+                    }
+                    UI.ThemeTooltip {
+                        visible: seekPointer.containsMouse
+                        text: root.mediaTime(Math.max(0, Math.min(1, seekPointer.mouseX / Math.max(1, seekPointer.width))) * (root.player?.length ?? 0))
+                        x: Math.max(0, Math.min(parent.width - width, seekPointer.mouseX - width / 2))
                     }
                 }
                 Item {

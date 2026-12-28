@@ -929,20 +929,47 @@ PanelWindow {
                         anchors.fill: parent
                         anchors.margins: island.tokens.padding / 2
                         spacing: island.tokens.padding
-                        Image {
+                        Item {
                             anchors.verticalCenter: parent.verticalCenter
                             width: island.tokens.terminalFontSize * 2.6
                             height: width
-                            source: Quickshell.iconPath(appRow.modelData.icon || "application-x-executable", "application-x-executable")
+                            Image {
+                                id: launcherIcon
+                                anchors.fill: parent
+                                source: appRow.modelData.kind ? "" : Quickshell.iconPath(appRow.modelData.icon || "", true)
+                                visible: status === Image.Ready
+                                fillMode: Image.PreserveAspectFit
+                            }
+                            Text {
+                                anchors.centerIn: parent
+                                visible: !launcherIcon.visible
+                                text: ({calc:"󰃬", run:"󰆍", web:"󰖟"})[appRow.modelData.kind] ?? "󰀻"
+                                font.family: island.tokens.fontMono
+                                font.pixelSize: parent.width * 0.8
+                                color: island.colors.accent
+                            }
                         }
-                        Text {
+                        Column {
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - island.tokens.terminalFontSize * 2.6 - parent.spacing
-                            elide: Text.ElideRight
-                            text: appRow.modelData.name
-                            color: island.colors.text
-                            font.family: island.tokens.fontFamily
-                            font.pixelSize: island.tokens.terminalFontSize * 1.2
+                            spacing: 2
+                            Text {
+                                width: parent.width
+                                elide: Text.ElideRight
+                                text: appRow.modelData.name
+                                color: island.colors.text
+                                font.family: island.tokens.fontFamily
+                                font.pixelSize: island.tokens.terminalFontSize * 1.2
+                            }
+                            Text {
+                                width: parent.width
+                                elide: Text.ElideRight
+                                text: ({calc:"Copy result", run:"Execute command", web:"Search in browser"})[appRow.modelData.kind] ?? appRow.modelData.genericName ?? ""
+                                visible: text.length > 0 && text !== appRow.modelData.name
+                                color: island.colors.textMuted
+                                font.family: island.tokens.fontFamily
+                                font.pixelSize: island.tokens.terminalFontSize
+                            }
                         }
                     }
                     MouseArea {

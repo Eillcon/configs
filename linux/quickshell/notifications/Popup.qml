@@ -130,14 +130,14 @@ Item {
                             spacing: root.tokens.padding
                             Repeater {
                                 id: actionRepeater
-                                model: modelData.live && !(modelData.app === "Screen recorder" && modelData.summary === "Recording saved") ? Array.from(modelData.live.actions).filter(a => a.identifier !== "default") : []
+                                model: modelData.live && !root.service.isCapture(modelData) ? Array.from(modelData.live.actions).filter(a => a.identifier !== "default") : []
                                 UI.Button { appearance: root.profile;
                                     required property var modelData
                                     required property int index
                                     Layout.fillWidth: true
                                     text: modelData.text || "Open"
                                     checked: index === 0
-                                    onClicked: { if (notificationEntry.modelData.app === "Screen recorder") root.service.activate(notificationEntry.modelData); else modelData.invoke() }
+                                    onClicked: { if (root.service.isCapture(notificationEntry.modelData)) root.service.activate(notificationEntry.modelData); else modelData.invoke() }
                                 }
                             }
                         }

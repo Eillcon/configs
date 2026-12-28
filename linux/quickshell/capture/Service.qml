@@ -68,7 +68,7 @@ Item {
     property string recordingPath: ""
     property bool audio: false
     function stopRecording() { if (recorder.running) recorder.signal(2) }
-    function toggleRecording() { if (recording) stopRecording(); else open("", "video", "", 1) }
+    function toggleRecording() { if (recording) stopRecording(); else open("screen", "video", "", 1) }
     Timer { id: recordDelay; interval: 200; onTriggered: recorder.running = true }
     Process {
         id: recorder

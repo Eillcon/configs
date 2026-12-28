@@ -132,6 +132,7 @@ ShellRoot {
             screen: modelData
             clock: wallClock.date
             notices: notificationService
+            capture: captureService
             testMode: Quickshell.env("CONFIGS_SHELL_TEST") === "1"
         }
     }

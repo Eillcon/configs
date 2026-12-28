@@ -46,3 +46,8 @@ User-opened notification history, launchers, connectivity menus and other transi
 - System menus and settings (notifications, Wi-Fi, Bluetooth, audio, tray and future controls) inherit the island appearance, including opacity, colours, typography, spacing, motion and compositor blur. Use the shared panel surface for embedded menus or equivalent themed layer surfaces; keep floating corners at the theme radius and maintain a gap from the island. Do not introduce independent default surface styles.
 
 - Transient operations are mutually exclusive: opening a new menu, settings panel, launcher or other interactive overlay closes the previous one without destroying its underlying state. Panel features must use the centralized closeOperations entry point; extend it for new connectivity panels and coordinate separate shell surfaces with it. Active recording and playback are not stopped by closing their controls.
+
+## Deferred rendering verification
+
+- Re-test Hyprglass and Hyprland animations on physical hardware before finalising defaults. VM testing showed glitches with both enabled, some glitches with native blur and animations, and much better rendering with both disabled. The VM-specific animation workaround was reverted after worsening rendering. Do not treat the underlying issue as resolved.
+- Stage 8J: finish Wi-Fi network selection/connect/disconnect, Bluetooth discovery/pairing/connection, audio input/output selection, shared popup styling and animations, mutual exclusion and outside dismissal. Use original Impasto as reference. Next: Wi-Fi.

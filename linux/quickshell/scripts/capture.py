@@ -346,7 +346,14 @@ def recording_finished(source, destination):
         subprocess.run(["notify-send", "-a", "Screen recorder", "Recording failed", str(path)], check=False)
         return
     if destination == "clipboard":
-        copied = copy("--type", "text/uri-list", "--", path.resolve().as_uri() + "\r\n")
+        try:
+            result = subprocess.run(
+                ["wl-copy", "--type", "text/uri-list"],
+                input=(path.resolve().as_uri() + "\r\n").encode(),
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
+            copied = result.returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            copied = False
         if not copied:
             subprocess.run(["notify-send", "-a", "Screen recorder", "Clipboard copy failed", str(path)], check=False)
     subprocess.run(["notify-send", "-a", "Screen recorder", "Recording saved", str(path)], check=False)

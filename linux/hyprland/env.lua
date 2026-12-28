@@ -7,3 +7,6 @@ local apps = require("programs")
 hl.env("EDITOR", apps.editor_command)
 hl.env("VISUAL", apps.editor_command)
 hl.env("TERMINAL", apps.terminal_command)
+
+hl.env("BROWSER", apps.browser_command)
+hl.env("FILE_MANAGER", apps.file_manager_command)

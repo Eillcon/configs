@@ -1,5 +1,9 @@
 # Terminal-independent command transcript. The outer shell owns the private log.
 # Set CL_DISABLE=1 before starting a terminal to opt out.
+# A new terminal may inherit a recorded shell environment. Only reuse it on the same PTY.
+if [[ -n ${CL_OWNER_PID:-} && ${CL_OWNER_TTY:-} != "$(tty 2>/dev/null)" ]]; then
+    unset CL_SESSION CL_OWNER_PID CL_OWNER_TTY CL_ORIGINAL_UMASK
+fi
 if [[ -o interactive && -z ${ZSH_EXECUTION_STRING:-} && -t 0 && -t 1 &&
       ${CL_DISABLE:-0} != 1 && -z ${CL_SESSION:-} ]] &&
       (( $+commands[script] && $+commands[python3] )) &&
@@ -33,7 +37,8 @@ cl() {
 }
 
 if [[ -n ${CL_SESSION:-} && -z ${CL_OWNER_PID:-} && -d $CL_SESSION ]]; then
-    export CL_OWNER_PID=$$
+    export CL_OWNER_PID=$
+    export CL_OWNER_TTY="$(tty)"
     if [[ -n ${CL_ORIGINAL_UMASK:-} ]]; then
         umask "$CL_ORIGINAL_UMASK"
         unset CL_ORIGINAL_UMASK

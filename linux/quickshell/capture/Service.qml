@@ -59,6 +59,27 @@ Item {
 
     property bool active: false
     property bool busy: false
+    property bool recording: recorder.running
+    property string recordingPath: ""
+    property bool audio: false
+    function stopRecording() { if (recorder.running) recorder.signal(2) }
+    function toggleRecording() { if (recording) stopRecording(); else open("", "video", "", 1) }
+    Timer { id: recordDelay; interval: 200; onTriggered: recorder.running = true }
+    Process {
+        id: recorder
+        stderr: StdioCollector { onStreamFinished: if (text.trim()) console.warn("recorder:", text) }
+        onExited: (code, status) => Quickshell.execDetached(["notify-send", code === 0 ? "Recording saved" : "Recording ended", root.recordingPath])
+    }
+    onRecordRequested: (shape, geometry) => {
+        const dir = Quickshell.env("HOME") + "/Videos"
+        root.recordingPath = dir + "/Recording-" + Qt.formatDateTime(new Date(), "yyyyMMdd-hhmmss-zzz") + ".mp4"
+        const args = ["wf-recorder", "-f", root.recordingPath]
+        if (geometry) args.push("-g", geometry)
+        else args.push("-o", root.screenName)
+        if (root.audio) args.push("--audio")
+        recorder.command = ["sh", "-c", "mkdir -p -- \"$1\" && shift && exec \"$@\"", "record", dir].concat(args)
+        recordDelay.restart()
+    }
 
     // Delay a caller closing a panel passes to `open()`, so the panel is gone
     // from the photo. It is the island's close animation, 0 with motion off.
@@ -133,7 +154,7 @@ Item {
 
     // Empty `shape`/`kind` keep the last choice.
     function open(shape: string, kind: string, destination: string, after: int): void {
-        if (root.active || root.busy || root.shooter.running)
+        if (root.active || root.busy || root.shooter.running || root.recording || recordDelay.running)
             return
         if (shape !== "")
             root.setShape(shape)

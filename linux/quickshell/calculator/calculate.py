@@ -49,7 +49,34 @@ def evaluate(node):
         return FUNCTIONS[node.func.id](*(evaluate(x) for x in node.args))
     raise ValueError("Unsupported expression")
 
+def plot(expression, xmin=-10, xmax=10):
+    import math
+    if not math.isfinite(xmin) or not math.isfinite(xmax) or xmin >= xmax:
+        raise ValueError("Invalid domain")
+    x = s.Symbol("x")
+    curves = []
+    for part in expression.split(";"):
+        tree = ast.parse(part.strip().replace("^", "**"), mode="eval")
+        if sum(1 for _ in ast.walk(tree)) > 150:
+            raise ValueError("Expression too complex")
+        value = evaluate(tree.body)
+        if not isinstance(value, s.Expr) or value.free_symbols - {x}:
+            raise ValueError("Plot requires a function of x")
+        fn = s.lambdify(x, value, modules="math")
+        points = []
+        for i in range(601):
+            t = xmin + (xmax-xmin)*i/600
+            try:
+                y = float(fn(t))
+                points.append([t,y] if math.isfinite(y) and abs(y)<1e10 else None)
+            except (ValueError, TypeError, ZeroDivisionError, OverflowError):
+                points.append(None)
+        curves.append({"label":part.strip(),"points":points})
+    return {"curves":curves,"xmin":xmin,"xmax":xmax}
+
 def calculate(expression, color=None):
+    if expression.startswith("plot "):
+        return plot(expression[5:])
     if len(expression) > 512: raise ValueError("Expression too long")
     if "\\" in expression or "{" in expression:
         from sympy.parsing.latex import parse_latex

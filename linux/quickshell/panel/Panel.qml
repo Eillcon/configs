@@ -839,16 +839,44 @@ PanelWindow {
                 launches = next
                 launcherHistory.setText(JSON.stringify(next))
             }
+            readonly property bool calculatorMode: launcherSearch.text.trim().startsWith("=") || (/\d/.test(launcherSearch.text) && /[+*/%()-]/.test(launcherSearch.text) && /^[0-9+*/%(). -]+$/.test(launcherSearch.text))
+            property var calculatorResult: null
+            readonly property var calculatorProfile: Settings.componentStyle("calculator")
+            function scheduleCalculation() {
+                calculatorResult = null
+                calculationDelay.restart()
+            }
+            Timer {
+                id: calculationDelay
+                interval: 180
+                onTriggered: {
+                    if (!panel.launcherOpen || !launcherBody.calculatorMode) return
+                    if (calculatorProcess.running) { restart(); return }
+                    calculatorProcess.expression = launcherSearch.text.trim()
+                    calculatorProcess.command = ["python3", Quickshell.env("HOME") + "/.config/quickshell/personal/calculator/calculate.py", calculatorProcess.expression.replace(/^=/, "").trim()]
+                    calculatorProcess.running = true
+                }
+            }
+            Process {
+                id: calculatorProcess
+                property string expression: ""
+                property string output: ""
+                onStarted: output = ""
+                stdout: StdioCollector { onStreamFinished: calculatorProcess.output = text }
+                onExited: (code, status) => {
+                    if (expression !== launcherSearch.text.trim() || !panel.launcherOpen) return
+                    try { launcherBody.calculatorResult = JSON.parse(output) }
+                    catch(e) { launcherBody.calculatorResult = {error: "Calculation failed or timed out"} }
+                }
+            }
             readonly property var results: {
                 const raw = launcherSearch.text.trim()
                 const q = raw.toLowerCase()
-                if (raw.startsWith("=") || (/\d/.test(raw) && /[+*/%()-]/.test(raw) && /^[0-9+*/%(). -]+$/.test(raw))) {
-                    const expr = raw.replace(/^=/, "").trim()
-                    if (!expr || !/^[0-9+*/%(). -]+$/.test(expr) || expr.includes("**")) return []
-                    try {
-                        const value = Function("return (" + expr + ")")()
-                        return Number.isFinite(value) ? [{kind:"calc", name:String(value), icon:"accessories-calculator", payload:String(value)}] : []
-                    } catch(e) { return [] }
+                if (calculatorMode) {
+                    const result = calculatorResult
+                    if (!result) return [{kind:"calcStatus", name:"Calculating…"}]
+                    if (result.error) return [{kind:"calcStatus", name:result.error}]
+                    return [{kind:"calc", name:result.exact, payload:result.exact, decimal:result.decimal, latex:result.latex}]
                 }
                 if (raw.startsWith(">")) return raw.slice(1).trim() ? [{kind:"run", name:"Run " + raw.slice(1).trim(), icon:"utilities-terminal", payload:raw.slice(1).trim()}] : []
                 if (raw.startsWith("?")) return raw.slice(1).trim() ? [{kind:"web", name:"Search web: " + raw.slice(1).trim(), icon:"web-browser", payload:raw.slice(1).trim()}] : []
@@ -865,6 +893,7 @@ PanelWindow {
             }
             function launch(entry) {
                 if (!entry) return
+                if (entry.kind === "calcStatus") return
                 if (entry.kind === "calc") {
                     Quickshell.execDetached(["wl-copy", entry.payload])
                     panel.launcherOpen = false
@@ -902,11 +931,17 @@ PanelWindow {
                 clip: true
                 selectByMouse: true
                 Text { anchors.verticalCenter: parent.verticalCenter; visible: !launcherSearch.text; text: "Search applications…"; color: island.colors.textMuted; font: launcherSearch.font }
-                onTextChanged: { launcherList.currentIndex = 0; launcherList.positionViewAtBeginning() }
+                onTextChanged: { launcherList.currentIndex = 0; launcherList.positionViewAtBeginning(); launcherBody.scheduleCalculation() }
                 Keys.onEscapePressed: panel.launcherOpen = false
                 Keys.onDownPressed: if (launcherList.count) { launcherList.currentIndex = (launcherList.currentIndex + 1) % launcherList.count; launcherList.positionViewAtIndex(launcherList.currentIndex, ListView.Contain) }
                 Keys.onUpPressed: if (launcherList.count) { launcherList.currentIndex = (launcherList.currentIndex + launcherList.count - 1) % launcherList.count; launcherList.positionViewAtIndex(launcherList.currentIndex, ListView.Contain) }
-                Keys.onReturnPressed: launcherBody.launch(launcherBody.results[launcherList.currentIndex])
+                Keys.onReturnPressed: event => {
+                    const entry = launcherBody.results[launcherList.currentIndex]
+                    if ((event.modifiers & Qt.ShiftModifier) && entry?.kind === "calc") {
+                        Quickshell.execDetached(["wl-copy", entry.latex])
+                        panel.launcherOpen = false
+                    } else launcherBody.launch(entry)
+                }
                 Keys.onEnterPressed: launcherBody.launch(launcherBody.results[launcherList.currentIndex])
             }
             Rectangle { width: parent.width; height: island.tokens.borderWidth; color: island.colors.border }
@@ -944,7 +979,7 @@ PanelWindow {
                             Text {
                                 anchors.centerIn: parent
                                 visible: !launcherIcon.visible
-                                text: ({calc:"󰃬", run:"󰆍", web:"󰖟"})[appRow.modelData.kind] ?? "󰀻"
+                                text: ({calc:"󰃬", calcStatus:"󰃬", run:"󰆍", web:"󰖟"})[appRow.modelData.kind] ?? "󰀻"
                                 font.family: island.tokens.fontMono
                                 font.pixelSize: parent.width * 0.8
                                 color: island.colors.accent
@@ -965,7 +1000,7 @@ PanelWindow {
                             Text {
                                 width: parent.width
                                 elide: Text.ElideRight
-                                text: ({calc:"Copy result", run:"Execute command", web:"Search in browser"})[appRow.modelData.kind] ?? appRow.modelData.genericName ?? ""
+                                text: ({calc:appRow.modelData.decimal ? "≈ " + appRow.modelData.decimal + " · Shift+Enter: LaTeX" : "Enter: copy · Shift+Enter: LaTeX", calcStatus:"", run:"Execute command", web:"Search in browser"})[appRow.modelData.kind] ?? appRow.modelData.genericName ?? ""
                                 visible: text.length > 0 && text !== appRow.modelData.name
                                 color: island.colors.textMuted
                                 font.family: island.tokens.fontFamily

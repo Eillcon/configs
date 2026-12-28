@@ -76,7 +76,7 @@ Item {
         onExited: (code, status) => Quickshell.execDetached(["notify-send", code === 0 ? "Recording saved" : "Recording ended", root.recordingPath])
     }
     onRecordRequested: (shape, geometry) => {
-        const dir = Quickshell.env("HOME") + "/Videos"
+        const dir = Quickshell.env("HOME") + "/Videos/Screenrecordings"
         root.recordingPath = dir + "/Recording-" + Qt.formatDateTime(new Date(), "yyyyMMdd-hhmmss-zzz") + ".mp4"
         const args = ["wf-recorder", "-f", root.recordingPath]
         if (geometry) args.push("-g", geometry)

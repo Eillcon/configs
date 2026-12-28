@@ -1,4 +1,5 @@
 [files]
+"scripts/cava.conf" = ".config/quickshell/personal/scripts/cava.conf"
 "components/ThemeTooltip.qml" = ".config/quickshell/personal/components/ThemeTooltip.qml"
 "components/Button.qml" = ".config/quickshell/personal/components/Button.qml"
 "components/Card.qml" = ".config/quickshell/personal/components/Card.qml"

@@ -243,7 +243,7 @@ Item {
                 anchors.centerIn: parent
                 implicitWidth: Settings.panel.height * 1.8
                 width: parent.width
-                height: Settings.panel.height * 0.5
+                height: Settings.panel.height * 0.35
                 levels: root.spectrumLevels
             }
         }
@@ -318,15 +318,8 @@ Item {
                         }
                         Rectangle {
                             visible: seekPointer.containsMouse
-                            width: parent.width * Math.max(0, Math.min(1, seekPointer.mouseX / Math.max(1, seekPointer.width)))
-                            height: parent.height
-                            radius: parent.radius
-                            color: Qt.alpha(Settings.componentStyle("hover").colors.surfaceHover, 0.65)
-                        }
-                        Rectangle {
-                            visible: seekPointer.containsMouse
                             width: Math.max(2, root.tokens.borderWidth)
-                            height: parent.height * 2
+                            height: parent.height
                             anchors.verticalCenter: parent.verticalCenter
                             x: Math.max(0, Math.min(parent.width - width, seekPointer.mouseX - width / 2))
                             radius: width / 2

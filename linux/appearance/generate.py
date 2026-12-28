@@ -60,7 +60,7 @@ RANGES = {"terminalFontSize": (6, 72), "padding": (0, 100), "radius": (0, 100), 
           "blurSize": (1, 100), "blurPasses": (1, 10), "animationMs": (0, 5000),
           "cursorSize": (1, 128)}
 ID = re.compile(r"[a-z][a-z0-9-]{0,63}")
-COMPONENTS = {"hyprland", "foot", "yazi", "zed", "panel", "dock", "island", "launcher",
+COMPONENTS = {"menu", "hyprland", "foot", "yazi", "zed", "panel", "dock", "island", "launcher",
               "notifications", "controls", "overview", "lock", "login", "capture", "tooltip", "hover"}
 
 

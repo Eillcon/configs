@@ -105,7 +105,6 @@ Item {
                         TapHandler { acceptedButtons: Qt.RightButton; onTapped: root.service.remove(modelData) }
                         RowLayout {
                             Layout.fillWidth: true
-                            TapHandler { onTapped: root.service.activate(modelData) }
                             spacing: root.tokens.padding
                             Rectangle {
                                 Layout.preferredWidth: root.tokens.terminalFontSize * 3
@@ -141,6 +140,7 @@ Item {
                             }
                             ColumnLayout {
                                 Layout.fillWidth: true
+                                TapHandler { onTapped: root.service.activate(notificationEntry.modelData) }
                                 spacing: Math.max(1, Math.round(root.tokens.padding / 4))
                                 RowLayout {
                                     Layout.fillWidth: true
@@ -176,6 +176,7 @@ Item {
                                     color: root.colors.textMuted
                                 }
                             }
+                            HistoryControl { Layout.alignment: Qt.AlignVCenter; glyph: "󰅖"; description: "Dismiss notification"; onTriggered: root.service.remove(notificationEntry.modelData) }
                         }
                         RowLayout {
                             Layout.fillWidth: true
@@ -194,7 +195,6 @@ Item {
                                 }
                             }
                         }
-                        HistoryControl { Layout.alignment: Qt.AlignRight; visible: root.displayHistory; glyph: "󰅖"; description: "Dismiss notification"; onTriggered: root.service.remove(notificationEntry.modelData) }
                     }
                 }
             }

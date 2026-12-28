@@ -339,6 +339,7 @@ def main():
     modes.add_argument("--recover", action="store_true")
     parser.add_argument("--replace-existing", action="store_true",
                         help="Allow overwriting differing existing files after explicit review; backups retained")
+    parser.add_argument("--no-live-refresh", action="store_true", help="Persist configuration without restarting live components")
     args = parser.parse_args()
     try:
         require(not args.replace_existing or args.apply, "--replace-existing requires --apply")
@@ -346,7 +347,7 @@ def main():
         action = "apply" if args.apply else "verify" if args.verify else "recover" if args.recover else "diff"
         if args.home:
             require(args.profile in (None, "vm"), "Real-home stage supports VM profile only")
-            execute(safe_live_home(), "vm" if action != "recover" else None, action, args.replace_existing, theme=args.theme, palette=args.palette, wallpaper=args.wallpaper, live=True)
+            execute(safe_live_home(), "vm" if action != "recover" else None, action, args.replace_existing, theme=args.theme, palette=args.palette, wallpaper=args.wallpaper, live=not args.no_live_refresh)
         else:
             execute(safe_home(args.test_home), args.profile, action, args.replace_existing, theme=args.theme, palette=args.palette, wallpaper=args.wallpaper)
     except (ValueError, OSError, TypeError, KeyError, subprocess.SubprocessError) as exc:

@@ -6,6 +6,9 @@ Item {
     id: root
     required property date clock
     property bool expanded: false
+    property bool recording: false
+    property string elapsedLabel: "00:00"
+    signal stopRecording()
     readonly property var profile: Settings.componentStyle("island")
     readonly property var tokens: profile.style
     readonly property var colors: profile.colors
@@ -57,7 +60,7 @@ Item {
     Row {
         id: clockRow
         anchors.centerIn: parent
-        visible: !root.expanded
+        visible: !root.expanded && !root.recording
         spacing: Settings.panel.spacing
         Text {
             id: timeLabel
@@ -75,6 +78,40 @@ Item {
             font.family: root.tokens.fontFamily
             font.pixelSize: root.custom ? Math.min(root.height - 2, root.tokens.terminalFontSize) : Settings.panel.dateFontPixels
             color: root.colors.textMuted
+        }
+    }
+    Row {
+        anchors.centerIn: parent
+        visible: root.recording && !root.expanded
+        spacing: Settings.panel.spacing
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(6, Settings.panel.workspaceDot)
+            height: width
+            radius: width / 2
+            color: root.colors.red
+        }
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.elapsedLabel
+            font.family: root.tokens.fontMono
+            font.pixelSize: Settings.panel.clockFontPixels
+            font.weight: Font.DemiBold
+            color: root.colors.text
+        }
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: "󰓛"
+            font.family: root.tokens.fontMono
+            font.pixelSize: Settings.panel.clockFontPixels
+            color: stopPointer.containsMouse ? root.colors.accent : root.colors.textMuted
+            MouseArea {
+                id: stopPointer
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.stopRecording()
+            }
         }
     }
 }

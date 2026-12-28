@@ -823,8 +823,34 @@ PanelWindow {
             spacing: island.tokens.padding
             topPadding: island.tokens.padding
             bottomPadding: island.tokens.padding
+            property var launches: ({})
+            FileView {
+                id: launcherHistory
+                path: Quickshell.env("HOME") + "/.local/state/personal-launcher.json"
+                watchChanges: true
+                onFileChanged: reload()
+                onLoaded: { try { launcherBody.launches = JSON.parse(text()) } catch(e) {} }
+            }
+            function record(entry) {
+                const next = Object.assign({}, launches)
+                const key = String(entry.id)
+                next[key] = (next[key] || 0) + 1
+                launches = next
+                launcherHistory.setText(JSON.stringify(next))
+            }
             readonly property var results: {
-                const q = launcherSearch.text.trim().toLowerCase()
+                const raw = launcherSearch.text.trim()
+                const q = raw.toLowerCase()
+                if (raw.startsWith("=") || (/\d/.test(raw) && /[+*/%()-]/.test(raw) && /^[0-9+*/%(). -]+$/.test(raw))) {
+                    const expr = raw.replace(/^=/, "").trim()
+                    if (!expr || !/^[0-9+*/%(). -]+$/.test(expr) || expr.includes("**")) return []
+                    try {
+                        const value = Function("return (" + expr + ")")()
+                        return Number.isFinite(value) ? [{kind:"calc", name:String(value), icon:"accessories-calculator", payload:String(value)}] : []
+                    } catch(e) { return [] }
+                }
+                if (raw.startsWith(">")) return raw.slice(1).trim() ? [{kind:"run", name:"Run " + raw.slice(1).trim(), icon:"utilities-terminal", payload:raw.slice(1).trim()}] : []
+                if (raw.startsWith("?")) return raw.slice(1).trim() ? [{kind:"web", name:"Search web: " + raw.slice(1).trim(), icon:"web-browser", payload:raw.slice(1).trim()}] : []
                 function score(e) {
                     const n = e.name.toLowerCase()
                     if (!q || n.startsWith(q)) return 0
@@ -834,10 +860,26 @@ PanelWindow {
                     for (const c of n) if (c === q[i]) i++
                     return i === q.length ? 3 : 99
                 }
-                return DesktopEntries.applications.values.filter(e => score(e) < 99).sort((a,b) => score(a)-score(b) || a.name.localeCompare(b.name))
+                return DesktopEntries.applications.values.filter(e => score(e) < 99).sort((a,b) => score(a)-score(b) || (launches[b.id] || 0) - (launches[a.id] || 0) || a.name.localeCompare(b.name))
             }
             function launch(entry) {
                 if (!entry) return
+                if (entry.kind === "calc") {
+                    Quickshell.execDetached(["wl-copy", entry.payload])
+                    panel.launcherOpen = false
+                    return
+                }
+                if (entry.kind === "run") {
+                    Quickshell.execDetached(Array.from(Commands.argv("shell")).concat(["-c", entry.payload]))
+                    panel.launcherOpen = false
+                    return
+                }
+                if (entry.kind === "web") {
+                    Quickshell.execDetached(Array.from(Commands.argv("browser")).concat(["https://www.google.com/search?q=" + encodeURIComponent(entry.payload)]))
+                    panel.launcherOpen = false
+                    return
+                }
+                record(entry)
                 const id = String(entry.id ?? "").replace(/\.desktop$/, "").toLowerCase()
                 const name = String(entry.name ?? "").toLowerCase()
                 const roles = ["file_manager", "terminal", "browser", "editor"]
@@ -858,7 +900,7 @@ PanelWindow {
                 selectionColor: island.colors.accent
                 clip: true
                 selectByMouse: true
-                Text { anchors.verticalCenter: parent.verticalCenter; visible: !launcherSearch.text; text: "Search applications…"; color: island.colors.textMuted; font: launcherSearch.font }
+                Text { anchors.verticalCenter: parent.verticalCenter; visible: !launcherSearch.text; text: "Search · = calculate · > run · ? web"; color: island.colors.textMuted; font: launcherSearch.font }
                 onTextChanged: { launcherList.currentIndex = 0; launcherList.positionViewAtBeginning() }
                 Keys.onEscapePressed: panel.launcherOpen = false
                 Keys.onDownPressed: if (launcherList.count) { launcherList.currentIndex = (launcherList.currentIndex + 1) % launcherList.count; launcherList.positionViewAtIndex(launcherList.currentIndex, ListView.Contain) }
@@ -910,7 +952,7 @@ PanelWindow {
                     }
                 }
             }
-            Text { visible: launcherList.count === 0; text: "No matching applications"; color: island.colors.textMuted; font.family: island.tokens.fontFamily; font.pixelSize: island.tokens.terminalFontSize }
+            Text { visible: launcherList.count === 0; text: "No results"; color: island.colors.textMuted; font.family: island.tokens.fontFamily; font.pixelSize: island.tokens.terminalFontSize }
         }
         }
         Notices.Popup {

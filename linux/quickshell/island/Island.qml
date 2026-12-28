@@ -241,7 +241,7 @@ Item {
             UI.Spectrum {
                 id: mediaMark
                 anchors.centerIn: parent
-                implicitWidth: Settings.panel.height * 1.2
+                implicitWidth: Settings.panel.height * 1.8
                 width: Math.min(implicitWidth, parent.width)
                 height: Settings.panel.height * 0.5
                 levels: root.spectrumLevels

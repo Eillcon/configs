@@ -61,7 +61,9 @@ Item {
     Row {
         id: clockRow
         anchors.centerIn: parent
-        visible: !root.expanded && !root.recording
+        opacity: !root.expanded && !root.recording ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
         spacing: Settings.panel.spacing
         Text {
             id: layoutLabel
@@ -92,7 +94,10 @@ Item {
     }
     Row {
         anchors.centerIn: parent
-        visible: root.recording && !root.expanded
+        opacity: root.recording && !root.expanded ? 1 : 0
+        visible: opacity > 0
+        enabled: !root.expanded
+        Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
         spacing: Settings.panel.spacing
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter

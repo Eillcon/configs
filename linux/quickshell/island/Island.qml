@@ -177,7 +177,7 @@ Item {
             }
             Item {
                 id: titleViewport
-                width: Math.max(0, parent.width - compactArt.width - mediaMark.implicitWidth - separator.width - mediaClock.implicitWidth - 4 * parent.spacing)
+                width: Math.max(0, parent.width - compactArt.width - mediaMark.implicitWidth - separator.width - mediaClock.implicitWidth - mediaDate.implicitWidth - 5 * parent.spacing)
                 height: parent.height
                 clip: true
                 Text {
@@ -214,6 +214,14 @@ Item {
                 font.pixelSize: Settings.panel.clockFontPixels
                 font.weight: Font.DemiBold
                 color: root.colors.text
+            }
+            Text {
+                id: mediaDate
+                anchors.verticalCenter: parent.verticalCenter
+                text: Qt.formatDateTime(root.clock, Settings.panel.dateFormat)
+                font.family: root.tokens.fontFamily
+                font.pixelSize: Settings.panel.dateFontPixels
+                color: root.colors.textMuted
             }
         }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleMedia() }

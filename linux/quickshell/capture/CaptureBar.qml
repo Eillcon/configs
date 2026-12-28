@@ -28,7 +28,7 @@ Rectangle {
         width: root.buttonSize
         height: width
         radius: height / 2
-        color: selected ? root.colors.accent : pointer.containsMouse ? root.colors.border : "transparent"
+        color: selected ? root.colors.accent : pointer.containsMouse ? root.colors.surfaceHover : "transparent"
         Text {
             anchors.centerIn: parent
             text: segment.option.icon

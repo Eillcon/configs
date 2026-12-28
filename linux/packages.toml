@@ -49,6 +49,8 @@ native = [
     "unicode-cldr-annotations",
     "python",
     "python-sympy",
+    "python-lark",
+    "python-matplotlib",
     "git",
     "playerctl",
     "ttf-jetbrains-mono-nerd",

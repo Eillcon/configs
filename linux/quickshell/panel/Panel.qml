@@ -330,15 +330,21 @@ PanelWindow {
 
     // Grab only explicitly opened history, never unsolicited notification toasts.
     HyprlandFocusGrab {
-        active: (panel.notices.historyOpen && panel.notices.output === panel.screen || island.mediaOpen || trayPopup.visible) && !panel.testMode
+        active: (panel.notices.historyOpen && panel.notices.output === panel.screen || island.mediaOpen || trayPopup.visible || systemPopup.visible) && !panel.testMode
         windows: [panel]
         onCleared: { panel.mediaRequested = false; panel.notices.minimize(); panel.trayMenuStack = []; panel.systemMenu = "" }
     }
     TapHandler {
         parent: panel.contentItem
-        enabled: panel.showingNotices || island.mediaOpen
+        enabled: panel.showingNotices || island.mediaOpen || systemPopup.visible
         gesturePolicy: TapHandler.DragThreshold
         onTapped: (point) => {
+            if (systemPopup.visible) {
+                const p = point.position
+                const inside = (item) => p.x >= item.x && p.x <= item.x + item.width && p.y >= item.y && p.y <= item.y + item.height
+                if (!inside(systemPopup) && !inside(connectivity))
+                    panel.systemMenu = ""
+            }
             if (point.position.x < island.x || point.position.x > island.x + island.width) {
                 panel.mediaRequested = false
                 if (!(point.position.x >= bell.x && point.position.x <= bell.x + bell.width && point.position.y >= bell.y && point.position.y <= bell.y + bell.height)) panel.notices.minimize()

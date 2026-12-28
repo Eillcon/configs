@@ -98,6 +98,20 @@ Rectangle {
                 }
             }
         }
+        Rectangle { visible: root.capture.kind === "video"; anchors.verticalCenter: parent.verticalCenter; width: Math.max(1, root.tokens.borderWidth); height: Math.round(root.buttonSize * 0.6); color: root.colors.border }
+        Row {
+            visible: root.capture.kind === "video"
+            spacing: root.gap
+            Repeater {
+                model: [{id:"file",label:"Save",icon:"󰆓"},{id:"clipboard",label:"Save and copy",icon:"󰆏"}]
+                Segment {
+                    required property var modelData
+                    option: modelData
+                    selected: root.capture.to === option.id
+                    onActivated: root.capture.to = option.id
+                }
+            }
+        }
     }
     UI.ThemeTooltip {
         parent: root.hoveredButton || root

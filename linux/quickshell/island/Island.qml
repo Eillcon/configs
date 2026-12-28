@@ -25,7 +25,7 @@ Item {
         stdout: SplitParser {
             onRead: line => {
                 const fields = line.split(";")
-                const next = Array.from({length: 8}, (_, i) => Math.max(0, Math.min(1, (Number(fields[i]) || 0) / 100)))
+                const next = Array.from({length: 16}, (_, i) => Math.max(0, Math.min(1, (Number(fields[i]) || 0) / 100)))
                 if (next.some((v,i) => v !== root.spectrumLevels[i])) root.spectrumLevels = next
             }
         }

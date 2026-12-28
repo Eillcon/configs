@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Services.Mpris
+import Quickshell.Widgets
 import "../core"
 import "../components" as UI
 
@@ -150,26 +151,63 @@ Item {
         enabled: root.mediaCompact
         Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
         Row {
-            anchors.centerIn: parent
+            anchors.fill: parent
             spacing: Settings.panel.spacing
-            Image {
+            ClippingRectangle {
                 id: compactArt
                 width: Math.max(1, Settings.panel.height - 6)
                 height: width
+                radius: width / 2
+                color: root.colors.surface
                 anchors.verticalCenter: parent.verticalCenter
-                source: root.player?.trackArtUrl ?? ""
-                asynchronous: true
-                fillMode: Image.PreserveAspectCrop
-                visible: status === Image.Ready
+                Image {
+                    anchors.fill: parent
+                    source: root.player?.trackArtUrl ?? ""
+                    asynchronous: true
+                    fillMode: Image.PreserveAspectCrop
+                }
             }
             Text {
+                id: mediaMark
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.player?.isPlaying ? "󰎇" : "󰏤"
                 font.family: root.tokens.fontMono
                 font.pixelSize: Settings.panel.dateFontPixels
                 color: root.colors.accent
             }
+            Item {
+                id: titleViewport
+                width: Math.max(0, parent.width - compactArt.width - mediaMark.implicitWidth - separator.width - mediaClock.implicitWidth - 4 * parent.spacing)
+                height: parent.height
+                clip: true
+                Text {
+                    id: trackText
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: [root.player?.trackTitle, root.player?.trackArtist].filter(Boolean).join(" · ")
+                    font.family: root.tokens.fontFamily
+                    font.pixelSize: Settings.panel.dateFontPixels
+                    color: root.colors.text
+                    x: 0
+                    SequentialAnimation on x {
+                        running: root.mediaCompact && trackText.implicitWidth > titleViewport.width && titleViewport.width > 0
+                        loops: Animation.Infinite
+                        onStopped: trackText.x = 0
+                        PauseAnimation { duration: 1200 }
+                        NumberAnimation { from: 0; to: Math.min(0, titleViewport.width - trackText.implicitWidth); duration: Math.max(500, (trackText.implicitWidth - titleViewport.width) * 35) }
+                        PauseAnimation { duration: 1200 }
+                        NumberAnimation { to: 0; duration: Motion.duration }
+                    }
+                }
+            }
+            Rectangle {
+                id: separator
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(1, root.tokens.borderWidth)
+                height: parent.height * 0.45
+                color: root.colors.border
+            }
             Text {
+                id: mediaClock
                 anchors.verticalCenter: parent.verticalCenter
                 text: Qt.formatDateTime(root.clock, Settings.panel.clockFormat)
                 font.family: root.tokens.fontFamily

@@ -10,7 +10,7 @@ Item {
     id: root
     required property var service
     required property bool shown
-    readonly property var profile: Settings.componentStyle("notifications")
+    readonly property var profile: Settings.componentStyle("island")
     readonly property var tokens: profile.style
     readonly property var colors: profile.colors
     property bool displayHistory: false

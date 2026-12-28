@@ -119,12 +119,21 @@ Item {
                                 }
                             }
                         }
-                        Repeater {
-                            model: modelData.live ? Array.from(modelData.live.actions) : []
-                            UI.Button {
-                                required property var modelData
-                                text: modelData.text || "Open"
-                                onClicked: modelData.invoke()
+                        RowLayout {
+                            Layout.fillWidth: true
+                            visible: actionRepeater.count > 0
+                            spacing: root.tokens.padding
+                            Repeater {
+                                id: actionRepeater
+                                model: modelData.live ? Array.from(modelData.live.actions) : []
+                                UI.Button {
+                                    required property var modelData
+                                    required property int index
+                                    Layout.fillWidth: true
+                                    text: modelData.text || "Open"
+                                    checked: index === 0
+                                    onClicked: modelData.invoke()
+                                }
                             }
                         }
                         UI.Button { visible: root.service.historyOpen; text: "Dismiss"; onClicked: root.service.remove(modelData) }

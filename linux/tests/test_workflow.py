@@ -79,7 +79,7 @@ class WorkflowTests(unittest.TestCase):
             write_targets(home, plan_targets())
             # Isolated test double for yazi only; actual Zsh parses/runs the wrapper.
             bin_dir = home / ".local/bin"
-            bin_dir.mkdir(parents=True)
+            bin_dir.mkdir(parents=True, exist_ok=True)
             (home / "destination").mkdir()
             mock = bin_dir / "yazi"
             mock.write_text('#!/bin/sh\nfor arg do\n case "$arg" in --cwd-file=*) printf "%s" "$HOME/destination" > "${arg#*=}";; esac\ndone\n')

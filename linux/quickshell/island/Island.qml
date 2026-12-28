@@ -18,7 +18,7 @@ Item {
         radius: root.corner
         topLeftRadius: 0
         topRightRadius: 0
-        color: Qt.alpha(root.colors.background, root.expanded ? 1 : root.opacityValue)
+        color: Qt.alpha(root.colors.background, root.opacityValue)
     }
     // Small outward concave fillets join the attached island to the top edge.
     // Only redraw when geometry or theme changes, never per frame.

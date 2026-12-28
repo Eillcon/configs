@@ -363,3 +363,12 @@ starts immediately on navigation, coalescing rapid changes behind an in-flight
 request; faster carousel easing and no built-in floating-panel animation.
 Noctalia global animation speed is unchanged. Native UI visual acceptance
 requires the user's VM.
+
+### Native split bar
+
+Recovered the original Impasto snapshot's grouped side arrangement and
+resting clock/date, privacy/media activity. Replace the uniform bar backing
+with three native capsule groups, suppress whole-bar blur to keep the gaps
+clear, and use centered floating control center. Add a validated, reversible
+refresh-panel command that leaves the selected profile and Umbriel/Foot
+configuration intact. Full notch morph and remaining activities are deferred.

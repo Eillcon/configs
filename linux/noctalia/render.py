@@ -55,51 +55,74 @@ order = ["island"]
 position = "top"
 margin_ends = "25%"
 margin_edge = 0
-thickness = {max(32, min(80, panel["height"]))}
-padding = {min(16, s["padding"])}
-widget_spacing = {min(16, panel["spacing"])}
-radius = {min(48, s["radius"])}
-radius_top_left = {min(48, panel["notchRadius"])}
-radius_top_right = {min(48, panel["notchRadius"])}
-concave_edge_corners = true
-background_opacity = {panel["opacity"]}
-compositor_blur = {b(s["blurEnabled"])}
-border_width = {float(min(8, s["borderWidth"]))}
-shadow = {b(s["shadowEnabled"])}
+thickness = {max(32, min(80, panel["height"] + 8))}
+padding = {min(5, s["padding"])}
+widget_spacing = {min(8, panel["spacing"])}
+radius = 0
+concave_edge_corners = false
+background_opacity = 0.0
+# A full-bar blur region would fill the transparent gaps between capsules.
+compositor_blur = false
+border_width = 0.0
+shadow = false
 contact_shadow = false
 layer = "top"
 reserve_space = true
-start = ["launcher", "group:work"]
-center = ["clock"]
-end = ["group:status", "notifications", "control-center"]
+capsule = false
+capsule_thickness = 0.88
+start = ["group:work"]
+center = ["group:activity"]
+end = ["group:status"]
 
 [[bar.island.capsule_group]]
 id = "work"
-members = ["workspaces"]
+members = ["launcher", "tray", "workspaces"]
 fill = "surface_container"
-radius = {float(min(48, s["radius"]))}
+radius = {float(min(48, max(4, s["radius"])))}
 opacity = {s["backgroundOpacity"]}
-padding = 4.0
+padding = 6.0
+widget_spacing = 5.0
+
+[[bar.island.capsule_group]]
+id = "activity"
+members = ["privacy", "clock", "media"]
+fill = "surface"
+radius = {float(min(48, max(panel["notchRadius"], s["radius"])))}
+opacity = {max(0.75, panel["opacity"])}
+padding = 16.0
+widget_spacing = 8.0
 
 [[bar.island.capsule_group]]
 id = "status"
-members = ["network", "bluetooth", "volume", "tray"]
+members = ["notifications", "control-center", "network", "bluetooth", "volume", "battery"]
 fill = "surface_container"
-radius = {float(min(48, s["radius"]))}
+radius = {float(min(48, max(4, s["radius"])))}
 opacity = {s["backgroundOpacity"]}
-padding = 4.0
-accordion = true
-accordion_direction = "start"
-accordion_duration = {min(1000, s["animationMs"])}
+padding = 6.0
+widget_spacing = 5.0
 
 [widget.workspaces]
 style = "focus_hint"
 show_labels = true
-show_icons = true
+show_icons = false
 hide_when_empty = false
+active_pill_size = 2.2
+inactive_pill_size = 1.0
+empty_color = "outline_variant"
 
 [widget.clock]
-format = "{{:%H:%M}}"
+format = "{{:%a %d %b}}  {{:%H:%M}}"
+tooltip_format = "{{:%A, %d %B %Y}}"
+
+[widget.privacy]
+hide_inactive = true
+
+[widget.media]
+album_art_only = true
+hide_when_idle = true
+
+[widget.volume]
+show_label = false
 
 [dock]
 enabled = false
@@ -107,7 +130,7 @@ enabled = false
 [shell.panel]
 launcher_placement = "floating"
 launcher_position = "center"
-control_center_placement = "attached"
+control_center_placement = "floating"
 control_center_position = "center"
 transparency_mode = "glass"
 borders = false

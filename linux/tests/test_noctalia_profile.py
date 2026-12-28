@@ -30,6 +30,34 @@ class ProfileTests(unittest.TestCase):
             f40, other, _ = profile.generated(root, "f40", "fixed", "Virtual-1")
             self.assertNotEqual(name, other)
 
+    def test_native_split_bar_and_refresh_preserve_profile(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            with patch.object(profile, "validate_candidate"):
+                profile.apply_offline(root, {"theme": "f40", "palette": "fixed"}, "Virtual-1")
+            config = root / "config/noctalia/config.toml"
+            parsed = tomllib.loads(config.read_text())
+            bar = parsed["bar"]["island"]
+            self.assertEqual(bar["background_opacity"], 0)
+            self.assertFalse(bar["compositor_blur"])
+            self.assertEqual((bar["start"], bar["center"], bar["end"]),
+                             (["group:work"], ["group:activity"], ["group:status"]))
+            groups = {g["id"]: g for g in bar["capsule_group"]}
+            self.assertEqual(groups["activity"]["members"], ["privacy", "clock", "media"])
+            self.assertIn("tray", groups["work"]["members"])
+            self.assertIn("volume", groups["status"]["members"])
+            self.assertTrue(parsed["widget"]["media"]["hide_when_idle"])
+            originals = {p: (root / p).read_bytes() for p in ("profile.json", "wm/umbriel.toml", "wm/foot.ini")}
+            with patch.object(profile, "active_session", return_value=True), \
+                 patch.object(profile, "validate_candidate"), patch.object(profile, "run") as run:
+                profile.refresh_panel(root)
+                run.assert_called_once_with(["noctalia", "msg", "config-reload"])
+                for path, data in originals.items():
+                    self.assertEqual((root / path).read_bytes(), data)
+                profile.safe_write(root / "state/noctalia/settings.toml", '[bar.island]\nstart=["clock"]\n')
+                with self.assertRaisesRegex(ValueError, "GUI bar overrides"):
+                    profile.refresh_panel(root)
+
     def test_graphical_picker_catalog_and_binding(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)

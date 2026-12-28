@@ -24,11 +24,11 @@ from noctalia.foot_live import refresh as refresh_foot
 # (layout, widgets, shortcuts, plugin preferences, history) remain untouched.
 STYLE_KEYS = ("thickness", "padding", "widget_spacing", "radius", "radius_top_left",
               "radius_top_right", "background_opacity", "compositor_blur",
-              "border_width", "shadow")
+              "border_width", "shadow", "capsule_thickness", "concave_edge_corners")
 STYLE_PATHS = [("shell", "font_family")] + [("bar", "island", k) for k in STYLE_KEYS]
 THEME_PATHS = [("theme", k) for k in ("mode", "source", "custom_palette")]
 WALL_PATHS = [("wallpaper", k, "path") for k in ("default", "last")]
-GROUP_KEYS = ("fill", "radius", "opacity", "padding", "accordion_duration")
+GROUP_KEYS = ("fill", "radius", "opacity", "padding", "accordion_duration", "widget_spacing")
 
 
 def root_path():
@@ -180,7 +180,7 @@ def remove_path(doc, path):
 
 def group_overrides(doc):
     bar = doc.get("bar", {}).get("island", {})
-    return [g for g in bar.get("capsule_group", []) if hasattr(g, "get") and g.get("id") in ("work", "status")]
+    return [g for g in bar.get("capsule_group", []) if hasattr(g, "get") and g.get("id") in ("work", "activity", "status")]
 
 
 def style_conflicts(doc):
@@ -305,6 +305,29 @@ def live_switch(root, theme, palette):
     # A terminal can close while changing themes; a failed best-effort color
     # update must not undo an otherwise successful desktop theme transaction.
     report_foot(root)
+
+
+def refresh_panel(root):
+    if not active_session(root):
+        raise ValueError("Refresh the panel inside the persistent desktop session")
+    cancel_preview(root)
+    spec = marker(root)
+    settings = settings_text(root)
+    doc = tomllib.loads(settings or "")
+    bar = doc.get("bar", {}).get("island", {})
+    if style_conflicts(doc) or any(key in bar for key in ("start", "center", "end", "capsule_group", "margin_ends", "margin_edge")):
+        raise ValueError("Existing GUI bar overrides would mask the new layout; not overwriting them")
+    files, _, _ = generated(root, spec["theme"], spec["palette"], spec["connector"])
+    validate_candidate(root, files, settings)
+    config_files = {path: data for path, data in files.items() if path.parts[0] == "config"}
+    old = publish(root, config_files)
+    try:
+        run(["noctalia", "msg", "config-reload"])
+    except BaseException:
+        restore(root, old)
+        subprocess.run(["noctalia", "msg", "config-reload"], check=False)
+        raise
+    print("Panel refreshed. Your selected theme and keybindings are unchanged.")
 
 
 def report_foot(root, appearance=None, quiet=False):
@@ -569,6 +592,7 @@ def main():
     a.add_argument("--connector", required=True)
     sub.add_parser("status")
     sub.add_parser("refresh-terminal")
+    sub.add_parser("refresh-panel")
     sub.add_parser("choose")
     sub.add_parser("catalog")
     sub.add_parser("install-picker")
@@ -619,6 +643,8 @@ def main():
             if active_session(root):
                 cancel_preview(root)
             apply_picker(root, args.theme)
+        elif args.command == "refresh-panel":
+            refresh_panel(root)
         elif args.command == "refresh-terminal":
             if not active_session(root):
                 raise ValueError("Terminal refresh requires the persistent session")

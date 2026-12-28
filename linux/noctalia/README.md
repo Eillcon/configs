@@ -229,3 +229,24 @@ theme-specific settings are applied on explicit selection, not while browsing.
 If the overlay fails to appear, Escape resets the picker submap without
 relying on Noctalia. You can also run `umbriel msg submap reset` from a terminal.
 The overlay only exists while the submap is active.
+
+### Native split bar
+
+The saved Impasto grouped layout is approximated with three native Noctalia
+capsule groups: launcher/tray/workspaces, clock/date plus active privacy/media,
+and notifications/system controls. The bar's background is transparent and
+its whole-bar compositor blur is disabled to preserve the gaps. Capsule
+appearance follows the selected profile. The native control center opens as
+a centered floating panel to avoid inheriting the transparent bar backing.
+The original content-fitted morphing notch and all of its transient modules
+are not yet reproduced by native capsules.
+
+Update the running persistent profile without changing themes or compositor
+keybindings:
+
+```bash
+bash ~/configs/linux/noctalia/profile.sh refresh-panel
+```
+
+The refresh validates rendered files and rolls back on reload failure. It
+refuses to overwrite GUI bar overrides.

@@ -176,10 +176,15 @@ bash linux/noctalia/profile.sh install-picker
 ```
 
 Super+T now opens a native centered carousel with only the wallpaper, theme
-name and accent dot. Left/Right (including held keys) slide the enlarged centre
+name and accent dot overlaid in the image’s lower-left corner. Left/Right (including held keys) slide the enlarged centre
 preview; click a side preview to centre it, or press Enter/click the centre to
-apply. The strip wraps around; Escape cancels browsing without changing the
-desktop. Native image/row controls do not expose wheel or drag navigation in
+apply. The strip wraps around; the centred theme previews its wallpaper,
+Noctalia palette and the colours of existing managed Foot windows. Escape or
+closing the panel restores the original appearance, while Enter commits the
+full validated theme (including its geometry). The preview never changes the
+profile marker or generated compositor/terminal config. Noctalia’s own glass
+panel backing remains because v5.8.0 cannot disable decoration per plugin;
+the added opaque plugin background is removed. Native image/row controls do not expose wheel or drag navigation in
 Noctalia 5.8.0; those Impasto gestures are not implemented. Apply uses the
 same resolver and live IPC transaction as the terminal picker. If theme-owned
 GUI appearance overrides conflict, the selected theme is queued for next
@@ -198,3 +203,18 @@ bash ~/configs/linux/noctalia/profile.sh choose
 
 Host tests verify catalog, binding persistence, conflict handling and rollback;
 the panel's actual visual layout and IPC require VM verification.
+
+Preview recovery: a short-lived transaction record remembers the applied
+scheme/wallpaper and original theme-owned override values. Serialized,
+token-scoped preview requests cannot overwrite a newer selection after
+dismissal. On graceful close the native IPC restores the original appearance;
+if the shell crashes or the VM is restarted mid-preview, the next persistent
+login restores only the override fields changed by preview before launching
+Noctalia. To cancel manually from the running persistent desktop:
+
+```bash
+bash ~/configs/linux/noctalia/profile.sh cancel-preview
+```
+
+Preview uses palette and wallpaper IPC and Foot OSC only. Geometry and other
+theme-specific settings are applied on explicit selection, not while browsing.

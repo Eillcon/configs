@@ -86,6 +86,92 @@ class ProfileTests(unittest.TestCase):
                 profile.apply_picker(root, "pantheon")
                 queue.assert_called_once_with(root, "pantheon", "fixed")
 
+    def test_preview_snapshot_cancel_and_stale_requests(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            with patch.object(profile, "validate_candidate"):
+                profile.apply_offline(root, {"theme": "f40", "palette": "fixed"}, "Virtual-1")
+            canonical = {p: (root / p).read_bytes() for p in ("profile.json", "wm/foot.ini", "wm/umbriel.toml", "config/noctalia/config.toml")}
+            _, old_palette, old_wallpaper = profile.generated(root, "f40", "fixed", "Virtual-1")
+            with patch.object(profile, "active_session", return_value=True), \
+                 patch.object(profile.subprocess, "check_output", side_effect=[f"custom {old_palette}\n", old_wallpaper+"\n"]), \
+                 patch.object(profile, "preview_ipc") as ipc, patch.object(profile, "report_foot") as foot:
+                token = profile.begin_preview(root)["token"]
+                profile.preview_theme(root, token, "iss")
+                self.assertTrue(profile.preview_record(root)["changed"])
+                self.assertEqual(profile.preview_record(root)["previewed"], "iss")
+                _, next_palette, next_wallpaper = profile.generated(root, "iss", "fixed", "Virtual-1")
+                self.assertTrue((root / f"config/noctalia/palettes/{next_palette}.json").is_file())
+                ipc.assert_any_call("wallpaper-set", "Virtual-1", next_wallpaper)
+                ipc.assert_any_call("color-scheme-set", "custom", next_palette)
+                self.assertEqual(foot.call_count, 1)
+                profile.cancel_preview(root, "wrong-token")
+                self.assertIsNotNone(profile.preview_record(root))
+                profile.cancel_preview(root, token)
+                ipc.assert_any_call("wallpaper-set", "Virtual-1", old_wallpaper)
+                ipc.assert_any_call("color-scheme-set", "custom", old_palette)
+                foot.assert_called_with(root, quiet=True)
+                calls = ipc.call_count
+                profile.preview_theme(root, token, "pantheon")
+                self.assertEqual(ipc.call_count, calls)
+                self.assertIsNone(profile.preview_record(root))
+            for path, data in canonical.items():
+                self.assertEqual((root / path).read_bytes(), data)
+
+    def test_preview_failure_restores_original(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            with patch.object(profile, "validate_candidate"):
+                profile.apply_offline(root, {"theme": "f40", "palette": "fixed"}, "Virtual-1")
+            _, palette, wallpaper = profile.generated(root, "f40", "fixed", "Virtual-1")
+            with patch.object(profile, "active_session", return_value=True), \
+                 patch.object(profile.subprocess, "check_output", side_effect=[f"custom {palette}\n", wallpaper+"\n"]), \
+                 patch.object(profile, "preview_ipc", side_effect=[None, ValueError("preview failed"), None, None]) as ipc, \
+                 patch.object(profile, "report_foot"):
+                token = profile.begin_preview(root)["token"]
+                with self.assertRaisesRegex(ValueError, "preview failed"):
+                    profile.preview_theme(root, token, "iss")
+                ipc.assert_any_call("wallpaper-set", "Virtual-1", wallpaper)
+                ipc.assert_any_call("color-scheme-set", "custom", palette)
+                self.assertIsNone(profile.preview_record(root))
+                self.assertEqual(profile.marker(root)["theme"], "f40")
+
+    @unittest.skipUnless(importlib.util.find_spec("tomlkit"), "tomlkit required")
+    def test_preview_offline_recovery_preserves_unrelated_state(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            spec = {"theme": "f40", "palette": "fixed", "connector": "Virtual-1"}
+            profile.save_marker(root, spec)
+            profile.safe_write(root / profile.PREVIEW_RECORD, json.dumps({
+                "token": "test", "profile": spec, "changed": True,
+                "original": [{"path": ["theme", "source"], "value": "builtin"},
+                             {"path": ["wallpaper", "last", "path"], "value": "/original.webp"}]}))
+            profile.safe_write(root / "state/noctalia/settings.toml",
+                '[theme]\nsource="custom"\ncustom_palette="preview"\nmode="light"\n'
+                '[wallpaper.last]\npath="/preview.webp"\n'
+                '[wallpaper.monitors.Virtual-1]\npath="/preview.webp"\n'
+                '[notification]\nhistory_retention_hours=9\n')
+            profile.recover_preview_offline(root)
+            out = tomllib.loads(profile.settings_text(root))
+            self.assertEqual(out["theme"], {"source": "builtin", "mode": "light"})
+            self.assertEqual(out["wallpaper"]["last"]["path"], "/original.webp")
+            self.assertNotIn("path", out["wallpaper"]["monitors"]["Virtual-1"])
+            self.assertEqual(out["notification"]["history_retention_hours"], 9)
+            self.assertIsNone(profile.preview_record(root))
+
+    def test_preview_commit_does_not_restore_after_success(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            spec = {"theme": "f40", "palette": "fixed", "connector": "Virtual-1"}
+            profile.save_marker(root, spec)
+            profile.safe_write(root / profile.PREVIEW_RECORD, json.dumps({"profile": spec, "token": "test", "changed": True}))
+            with patch.object(profile, "active_session", return_value=True), \
+                 patch.object(profile, "live_switch") as switch, patch.object(profile, "cancel_preview") as cancel:
+                profile.commit_preview(root, "test", "iss")
+                switch.assert_called_once_with(root, "iss", "fixed")
+                cancel.assert_not_called()
+                self.assertIsNone(profile.preview_record(root))
+
     @unittest.skipUnless(importlib.util.find_spec("tomlkit"), "tomlkit required")
     def test_selective_override_preservation(self):
         text = """# retain comment

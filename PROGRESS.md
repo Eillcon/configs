@@ -335,3 +335,17 @@ and Apply buttons; display status only while applying or on queue/error.
 Browsing does not preview changes to the desktop, and wheel/drag are not
 implemented because the pinned native panel API lacks ordinary image/row
 wheel or drag callbacks; avoid global input listeners and extra processes.
+
+### Reversible carousel live previews
+
+Put the caption and accent on the lower-left of each wallpaper, remove the
+plugin's added opaque background, and reduce panel padding/height. The
+Noctalia v5 floating panel's host glass decoration is not configurable per
+plugin, so the host tint remains. Native live previews update the wallpaper,
+custom palette and existing managed Foot colors after the carousel settles;
+no profile marker/WM/Foot config changes until confirmation. Token-scoped
+serialized operations restore the exact starting visible scheme/wallpaper on
+cancel, recover preview-owned settings on next login after a crash, and
+retain unrelated settings. Tested canonical file preservation, stale token
+rejection, native IPC rollback, crash recovery, confirmation, and preview
+OSC output through a real PTY. Actual graphical acceptance still required.

@@ -1,6 +1,6 @@
 id = "eillcon/theme-picker"
 name = "Personal themes"
-version = "1.1.0"
+version = "1.2.0"
 plugin_api = 57
 description = "Browse repository-defined themes in a centred carousel."
 icon = "palette"
@@ -9,7 +9,7 @@ icon = "palette"
 id = "picker"
 entry = "panel.luau"
 width = 900
-height = 290
+height = 270
 placement = "floating"
 position = "center"
 keyboard_focus = "exclusive"

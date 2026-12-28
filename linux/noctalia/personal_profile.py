@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import shlex
+import secrets
 import shutil
 import subprocess
 import sys
@@ -261,10 +262,11 @@ def live_switch(root, theme, palette):
     report_foot(root)
 
 
-def report_foot(root):
+def report_foot(root, appearance=None, quiet=False):
     try:
-        count, failed = refresh_foot(root / "wm/foot.ini")
-        print(f"Updated {count} open Foot window(s); {failed} unavailable.")
+        count, failed = refresh_foot(root / "wm/foot.ini", appearance=appearance)
+        if not quiet:
+            print(f"Updated {count} open Foot window(s); {failed} unavailable.")
     except (OSError, ValueError) as exc:
         print(f"Foot live refresh unavailable: {exc}", file=sys.stderr)
 
@@ -300,6 +302,149 @@ def apply_picker(root, theme):
     else:
         live_switch(root, theme, "fixed")
         print(f"Applied {theme}")
+
+
+PREVIEW_RECORD = Path("preview.json")
+
+
+def preview_record(root):
+    path = root / PREVIEW_RECORD
+    return json.loads(path.read_text()) if path.is_file() else None
+
+
+def preview_paths(connector):
+    # Exact state fields touched by native color-scheme-set custom and
+    # wallpaper-set <connector> <path> in Noctalia 5.8.0.
+    return [("theme", "source"), ("theme", "custom_palette"),
+            ("wallpaper", "last", "path"), ("wallpaper", "monitors", connector, "path")]
+
+
+def begin_preview(root):
+    if not active_session(root):
+        raise ValueError("Preview requires the persistent session")
+    cancel_preview(root)
+    data = catalog(root)
+    spec = marker(root)
+    connector = spec["connector"]
+    scheme = subprocess.check_output(["noctalia", "msg", "color-scheme-get"], text=True, timeout=5).strip().split(maxsplit=1)
+    wallpaper = subprocess.check_output(["noctalia", "msg", "wallpaper-get", connector], text=True, timeout=5).strip()
+    if len(scheme) != 2 or scheme[0] not in ("builtin", "wallpaper", "community", "custom"):
+        raise ValueError("Cannot capture the currently applied color scheme")
+    if not Path(wallpaper).is_file():
+        raise ValueError("Cannot safely preview: the original wallpaper is unavailable")
+    settings = tomllib.loads(settings_text(root) or "")
+    original = []
+    for path in preview_paths(connector):
+        if present(settings, path):
+            value = settings
+            for key in path:
+                value = value[key]
+            original.append({"path": path, "value": value})
+    token = secrets.token_hex(16)
+    safe_write(root / PREVIEW_RECORD, json.dumps({
+        "token": token, "profile": spec, "scheme": scheme, "wallpaper": wallpaper,
+        "original": original, "changed": False,
+    }))
+    data["token"] = token
+    return data
+
+
+def preview_ipc(*args):
+    # A preview operation has a short bounded IPC timeout. Suppress "ok"
+    # responses so begin-preview can always return machine-readable JSON.
+    subprocess.run(["noctalia", "msg", *args], check=True, timeout=5, stdout=subprocess.DEVNULL)
+
+
+def preview_theme(root, token, theme):
+    if not active_session(root):
+        raise ValueError("Preview requires the persistent session")
+    record = preview_record(root)
+    if not record or record["token"] != token:
+        return  # A delayed request must never outlive its picker.
+    if marker(root) != record["profile"]:
+        (root / PREVIEW_RECORD).unlink()
+        return
+    if record.get("previewed") == theme:
+        return
+    files, palette_id, wallpaper = generated(root, theme, "fixed", record["profile"]["connector"])
+    palette_path = Path(f"config/noctalia/palettes/{palette_id}.json")
+    # Cache the validated resolver's immutable palette, never overwrite the
+    # canonical WM/Foot/config files or change profile.json during browsing.
+    safe_write(root / palette_path, files[palette_path])
+    record["changed"] = True
+    safe_write(root / PREVIEW_RECORD, json.dumps(record))
+    try:
+        if theme == record["profile"]["theme"]:
+            preview_ipc("wallpaper-set", record["profile"]["connector"], record["wallpaper"])
+            preview_ipc("color-scheme-set", *record["scheme"])
+            report_foot(root, quiet=True)
+        else:
+            preview_ipc("wallpaper-set", record["profile"]["connector"], wallpaper)
+            preview_ipc("color-scheme-set", "custom", palette_id)
+            report_foot(root, files[Path("wm/foot.ini")], quiet=True)
+        record["previewed"] = theme
+        safe_write(root / PREVIEW_RECORD, json.dumps(record))
+    except BaseException:
+        cancel_preview(root, token)
+        raise
+
+
+def cancel_preview(root, token=None):
+    record = preview_record(root)
+    if not record or (token is not None and token != record["token"]):
+        return
+    if record["changed"] and marker(root) == record["profile"]:
+        if not active_session(root):
+            raise ValueError("Restore the preview at next login or from the persistent session")
+        preview_ipc("wallpaper-set", record["profile"]["connector"], record["wallpaper"])
+        preview_ipc("color-scheme-set", *record["scheme"])
+        report_foot(root, quiet=True)
+    (root / PREVIEW_RECORD).unlink(missing_ok=True)
+
+
+def recover_preview_offline(root):
+    """After a crash/logout, repair only preview-owned persisted override keys."""
+    record = preview_record(root)
+    if not record:
+        return
+    if record["changed"] and marker(root) == record["profile"]:
+        import tomlkit
+        settings = settings_text(root)
+        doc = tomlkit.parse(settings or "")
+        for path in preview_paths(record["profile"]["connector"]):
+            remove_path(doc, path)
+        for entry in record["original"]:
+            parent = doc
+            for key in entry["path"][:-1]:
+                if key not in parent:
+                    parent[key] = tomlkit.table()
+                parent = parent[key]
+            parent[entry["path"][-1]] = entry["value"]
+        if settings is not None:
+            safe_write(root / "backups" / f"preview-recovery-{time.time_ns()}.toml", settings)
+        safe_write(root / "state/noctalia/settings.toml", tomlkit.dumps(doc))
+    (root / PREVIEW_RECORD).unlink(missing_ok=True)
+
+
+def commit_preview(root, token, theme):
+    record = preview_record(root)
+    if not record or record["token"] != token:
+        raise ValueError("Preview expired; reopen the theme picker")
+    if not active_session(root):
+        raise ValueError("Theme selection requires the persistent session")
+    if style_conflicts(tomllib.loads(settings_text(root) or "")):
+        cancel_preview(root, token)
+        queue(root, theme, "fixed")
+        return
+    # live_switch provides the full validated transaction, including
+    # theme-specific geometry. Restore the preview snapshot on failure.
+    try:
+        live_switch(root, theme, "fixed")
+    except BaseException:
+        cancel_preview(root, token)
+        raise
+    (root / PREVIEW_RECORD).unlink(missing_ok=True)
+    print(f"Applied {theme}")
 
 
 def install_picker(root):
@@ -390,6 +535,13 @@ def main():
     sub.add_parser("install-picker")
     a = sub.add_parser("apply-picker")
     a.add_argument("theme")
+    sub.add_parser("begin-preview")
+    for name in ("preview-picker", "commit-preview"):
+        a = sub.add_parser(name)
+        a.add_argument("token")
+        a.add_argument("theme")
+    a = sub.add_parser("cancel-preview")
+    a.add_argument("token", nargs="?")
     args = p.parse_args()
     if os.getuid() == 0:
         p.error("Run as your normal user")
@@ -413,15 +565,28 @@ def main():
             print(json.dumps(marker(root), indent=2))
         elif args.command == "catalog":
             print(json.dumps(catalog(root)))
+        elif args.command == "begin-preview":
+            print(json.dumps(begin_preview(root)))
+        elif args.command == "preview-picker":
+            preview_theme(root, args.token, args.theme)
+        elif args.command == "commit-preview":
+            commit_preview(root, args.token, args.theme)
+        elif args.command == "cancel-preview":
+            cancel_preview(root, args.token)
         elif args.command == "install-picker":
+            cancel_preview(root)
             install_picker(root)
         elif args.command == "apply-picker":
+            if active_session(root):
+                cancel_preview(root)
             apply_picker(root, args.theme)
         elif args.command == "refresh-terminal":
             if not active_session(root):
                 raise ValueError("Terminal refresh requires the persistent session")
             report_foot(root)
         elif args.command == "select":
+            if active_session(root):
+                cancel_preview(root)
             if args.live:
                 if not active_session(root):
                     raise ValueError("Live switch requires the persistent session")
@@ -431,11 +596,14 @@ def main():
                 queue(root, args.theme, args.palette)
         elif args.command == "choose":
             try:
+                if active_session(root):
+                    cancel_preview(root)
                 choose(root)
             except (ValueError, subprocess.CalledProcessError) as exc:
                 print(exc)
                 input("Press Enter to close.")
         elif args.command == "launch":
+            recover_preview_offline(root)
             spec = marker(root)
             if spec["connector"] != args.connector and "pending" not in spec:
                 raise ValueError("Output changed; select the same theme again to regenerate for the new connector")

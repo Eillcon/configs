@@ -69,6 +69,11 @@ class FootLiveTests(unittest.TestCase):
                 self.assertEqual(foot_live.refresh(cfg, proc=root), (1, 0))
                 self.assertTrue(select.select([master], [], [], 1)[0])
                 self.assertEqual(os.read(master, 4096), foot_live.payload(CONF))
+                preview = CONF.replace("123456", "aabbcc")
+                self.assertEqual(foot_live.refresh(cfg, proc=root, appearance=preview), (1, 0))
+                self.assertTrue(select.select([master], [], [], 1)[0])
+                self.assertEqual(os.read(master, 4096), foot_live.payload(preview))
+                self.assertEqual(cfg.read_text(), CONF)
         finally:
             os.close(master)
             os.close(slave)

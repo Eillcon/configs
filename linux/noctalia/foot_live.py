@@ -84,10 +84,10 @@ def write_output(fd, data):
                 raise TimeoutError("PTY output stalled")
 
 
-def refresh(config, proc=Path("/proc"), pts=Path("/dev/pts"), uid=None):
+def refresh(config, proc=Path("/proc"), pts=Path("/dev/pts"), uid=None, appearance=None):
     uid = os.getuid() if uid is None else uid
     config = config.resolve()
-    data = payload(config.read_text())
+    data = payload(config.read_text() if appearance is None else appearance)
     updated = set()
     failures = 0
     for pid in proc.iterdir():

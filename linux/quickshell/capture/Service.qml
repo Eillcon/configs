@@ -332,6 +332,8 @@ Item {
             console.warn(report.error)
             return
         }
+        if (report.to === "file" && report.path)
+            Quickshell.execDetached(["notify-send", "-a", "Screenshot", "Screenshot saved", String(report.path)])
         console.log(root.said(report))
     }
 

@@ -16,6 +16,7 @@ local SIDE = 244
 local CENTRE = 364
 local render
 local load
+local closing = false
 
 local function count()
     return catalog and #catalog.themes or 0
@@ -58,8 +59,9 @@ preview = function()
             finishError(result)
             return
         end
-        -- Rapid navigation coalesces to the newest settled selection.
-        if math.abs(target - position) < 0.025 then preview() end
+        -- Coalesce rapid navigation to the latest target, without waiting
+        -- for the animation to finish.
+        preview()
     end, 30000)
     if not started then
         previewRunning = false
@@ -67,10 +69,21 @@ preview = function()
     end
 end
 
+local function closeOverlay()
+    if closing then return end
+    closing = true
+    -- The compositor event will hide this layer. If IPC fails, hide as
+    -- a fallback; Escape remains a native, unconditional submap reset.
+    local sent = noctalia.umbriel.action({action = "submap", submap = "reset"}, function(ok, _err)
+        if not ok then noctalia.layer.hide("picker") end
+    end)
+    if not sent then noctalia.layer.hide("picker") end
+end
+
 local function apply(theme)
     if busy or not theme or not previewToken then return end
     if theme.id == catalog.active and catalog.pending == "" then
-        panel.close()
+        closeOverlay()
         return
     end
     busy = true
@@ -94,7 +107,7 @@ local function apply(theme)
             previewToken = nil
             busy = false
             message = ""
-            if opened then panel.close() end
+            if opened then closeOverlay() end
         end
     end, 60000)
     if not started then finishError({stderr = "Could not start the profile helper.", stdout = ""}) end
@@ -104,7 +117,8 @@ local function goTo(index)
     if busy or count() < 2 then return end
     -- A circular strip keeps the two adjacent themes visible even at the ends.
     target = index
-    panel.setNeedsFrameTick(true)
+    layer.setNeedsFrameTick(true)
+    preview()
 end
 
 local function press(index)
@@ -169,7 +183,7 @@ render = function()
         end
     end
     local children = {
-        ui.row({key = "carousel", flexGrow = 1, gap = 0, clip = true,
+        ui.row({key = "carousel", width = SIDE * 2 + CENTRE, height = 220, gap = 0, clip = true,
             align = "center", justify = "center"}, tiles),
     }
     -- No heading, instructions, status badges or buttons in the normal view.
@@ -177,9 +191,10 @@ render = function()
         table.insert(children, ui.label({text = message,
             color = failed and "error" or "on_surface_variant", textAlign = "center", maxLines = 2}))
     end
-    panel.render(ui.column({
-        gap = 5, padding = 6, flexGrow = 1, align = "stretch",
-        fill = "#00000000",
+    -- An actual layer-shell surface has no Noctalia panel decoration.
+    layer.render(ui.column({
+        gap = 5, flexGrow = 1, align = "center", justify = "center",
+        fill = "#00000000", onClick = closeOverlay,
     }, children))
 end
 
@@ -217,51 +232,37 @@ load = function()
     if not started then finishError({stderr = "Could not read themes.", stdout = ""}) end
 end
 
-function onOpen(_context)
-    generation += 1
-    opened = true
-    failed = false
-    message = ""
-    previewToken = nil
-    previewRunning = false
-    load()
-end
-
-function onClose()
-    generation += 1
-    opened = false
-    busy = false
-    panel.setNeedsFrameTick(false)
-    cancelToken(previewToken)
-    previewToken = nil
-    previewRunning = false
-end
-
-function onExit()
-    -- Detached cleanup survives a graceful script reload or plugin removal.
-    cancelToken(previewToken)
-end
-
-function onKey(chord, pressed, repeated)
-    if not pressed or busy or not catalog then return end
-    if chord == "Left" then
+-- Layer entries are created only while the compositor submap is active.
+function onIpc(event, _payload)
+    if busy or not catalog or closing then return end
+    if event == "left" then
         goTo(target - 1)
-    elseif chord == "Right" then
+    elseif event == "right" then
         goTo(target + 1)
-    elseif (chord == "Return" or chord == "KP_Enter") and not repeated then
+    elseif event == "apply" then
         apply(themeAt(target))
     end
 end
+
+function onExit()
+    opened = false
+    generation += 1
+    cancelToken(previewToken)
+end
+
+-- Render on entry, since layers have no panel onOpen lifecycle.
+opened = true
+generation += 1
+load()
 
 function onFrameTick(deltaMs)
     if not opened then return end
     local distance = target - position
     if math.abs(distance) < 0.025 then
         position = target
-        panel.setNeedsFrameTick(false)
-        preview()
+        layer.setNeedsFrameTick(false)
     else
-        position += distance * (1 - math.exp(-math.min(tonumber(deltaMs) or 16, 50) / 55))
+        position += distance * (1 - math.exp(-math.min(tonumber(deltaMs) or 16, 50) / 34))
     end
     render()
 end

@@ -84,13 +84,53 @@ def profile_lock(root):
 
 
 PICKER_ID = "eillcon/theme-picker"
-PICKER_ACTION = f"spawn noctalia msg panel-toggle {PICKER_ID}:picker"
+LEGACY_PICKER_ACTION = f"spawn noctalia msg panel-toggle {PICKER_ID}:picker"
+PICKER_SUBMAP = "personal-theme-picker"
+PICKER_ACTION = f"submap {PICKER_SUBMAP}"
 PICKER_MARKER = Path("picker.enabled")
+PICKER_LAYER_VERSION = "layer-v1"
 
 
 def terminal_picker(root):
     return ("spawn foot -c " + shlex.quote(str(root / "wm/foot.ini")) +
             " python3 " + shlex.quote(str(ROOT / "linux/noctalia/personal_profile.py")) + " choose")
+
+
+def picker_bindings(wm, root):
+    """Migrate the known generated picker and add only its modal bindings."""
+    bindings = tomllib.loads(wm)["keybinds"]
+    current = bindings["Super+T"]["action"]
+    if current not in (terminal_picker(root), LEGACY_PICKER_ACTION, PICKER_ACTION,
+                       "spawn noctalia msg settings-toggle appearance"):
+        raise ValueError("Super+T has a custom binding; refusing to overwrite it")
+    wm = wm.replace("action = " + json.dumps(current),
+                    "action = " + json.dumps(PICKER_ACTION), 1)
+    prefix = f"submap[{PICKER_SUBMAP}],"
+    changes = {}
+    for chord, event in (("Left", "left"), ("Right", "right"),
+                         ("Return", "apply"), ("KP_Enter", "apply")):
+        changes[prefix + chord] = {
+            "action": f"spawn noctalia msg plugin {PICKER_ID}:picker all {event}",
+            "repeat": event != "apply",
+        }
+    for chord in ("Escape", "Super+T"):
+        changes[prefix + chord] = {"action": "submap reset", "repeat": False}
+    lines = []
+    for key, value in changes.items():
+        if key in bindings:
+            if bindings[key] != value:
+                raise ValueError(f"Custom theme submap binding: {key}")
+        else:
+            repeat = str(value["repeat"]).lower()
+            lines.append(f'{json.dumps(key)} = {{ action = {json.dumps(value["action"])}, repeat = {repeat} }}')
+    if lines:
+        if "[keybinds]\n" not in wm:
+            raise ValueError("Cannot safely insert modal shortcuts")
+        wm = wm.replace("[keybinds]\n", "[keybinds]\n" + "\n".join(lines) + "\n", 1)
+    result = tomllib.loads(wm)["keybinds"]
+    if result["Super+T"]["action"] != PICKER_ACTION or any(result[key] != val for key, val in changes.items()):
+        raise ValueError("Cannot safely update picker bindings")
+    return wm
 
 
 def generated(root, theme, palette, connector):
@@ -102,8 +142,13 @@ def generated(root, theme, palette, connector):
     palette_id = f"personal-{theme}-{hashlib.sha256(payload.encode()).hexdigest()[:12]}"
     cfg = cfg.replace('custom_palette = "personal"', f'custom_palette = "{palette_id}"')
     wm = render_umbriel(resolved, connector, root / "wm")
-    picker = PICKER_ACTION if (root / PICKER_MARKER).is_file() else terminal_picker(root)
-    wm = wm.replace('action = "spawn noctalia msg settings-toggle appearance"', "action = " + json.dumps(picker), 1)
+    picker_marker = root / PICKER_MARKER
+    if picker_marker.is_file() and picker_marker.read_text().strip() == PICKER_LAYER_VERSION:
+        wm = picker_bindings(wm, root)
+    else:
+        action = LEGACY_PICKER_ACTION if picker_marker.is_file() else terminal_picker(root)
+        wm = wm.replace('action = "spawn noctalia msg settings-toggle appearance"',
+                        "action = " + json.dumps(action), 1)
     tomllib.loads(wm)
     return {
         Path("config/noctalia/config.toml"): cfg,
@@ -455,14 +500,7 @@ def install_picker(root):
     dest = Path("data/noctalia/plugins/theme-picker")
     wm_path = Path("wm/umbriel.toml")
     wm = (root / wm_path).read_text()
-    current = tomllib.loads(wm)["keybinds"]["Super+T"]["action"]
-    if current not in (terminal_picker(root), PICKER_ACTION):
-        raise ValueError("Super+T has a custom binding; refusing to overwrite it")
-    # Replace the exact generated action, preserving every other setting.
-    new_wm = wm.replace("action = " + json.dumps(current),
-                        "action = " + json.dumps(PICKER_ACTION), 1)
-    if tomllib.loads(new_wm)["keybinds"]["Super+T"]["action"] != PICKER_ACTION:
-        raise ValueError("Cannot safely update the Super+T binding")
+    new_wm = picker_bindings(wm, root)
     with tempfile.TemporaryDirectory(dir=root.parent) as td:
         candidate = Path(td) / "umbriel.toml"
         safe_write(candidate, new_wm)
@@ -471,7 +509,8 @@ def install_picker(root):
     script = (source / "panel.luau").read_text().replace(
         'noctalia.expandPath("~/configs/linux/noctalia/personal_profile.py")',
         json.dumps(str(ROOT / "linux/noctalia/personal_profile.py"), ensure_ascii=False), 1)
-    old = publish(root, {dest / "plugin.toml": manifest, dest / "panel.luau": script})
+    old = publish(root, {dest / "plugin.toml": manifest, dest / "panel.luau": script,
+                         dest / "controller.luau": (source / "controller.luau").read_text()})
     try:
         run(["noctalia", "msg", "config-reload"])
         run(["noctalia", "msg", "plugins", "enable", PICKER_ID])
@@ -486,7 +525,7 @@ def install_picker(root):
             if time.monotonic() >= deadline:
                 raise ValueError("Noctalia did not confirm an enabled, compatible theme picker")
             time.sleep(0.25)
-        old.update(publish(root, {wm_path: new_wm, PICKER_MARKER: "enabled\n"}))
+        old.update(publish(root, {wm_path: new_wm, PICKER_MARKER: PICKER_LAYER_VERSION + "\n"}))
         run(["umbriel", "msg", "config-reload"])
     except BaseException:
         restore(root, old)

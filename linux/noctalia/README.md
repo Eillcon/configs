@@ -175,17 +175,20 @@ git pull --ff-only
 bash linux/noctalia/profile.sh install-picker
 ```
 
-Super+T now opens a native centered carousel with only the wallpaper, theme
+Super+T now enters an Umbriel submap that shows a native transparent Noctalia layer with a centered carousel with only the wallpaper, theme
 name and accent dot overlaid in the image’s lower-left corner. Left/Right (including held keys) slide the enlarged centre
 preview; click a side preview to centre it, or press Enter/click the centre to
 apply. The strip wraps around; the centred theme previews its wallpaper,
 Noctalia palette and the colours of existing managed Foot windows. Escape or
 closing the panel restores the original appearance, while Enter commits the
 full validated theme (including its geometry). The preview never changes the
-profile marker or generated compositor/terminal config. Noctalia’s own glass
-panel backing remains because v5.8.0 cannot disable decoration per plugin;
-the added opaque plugin background is removed. Native image/row controls do not expose wheel or drag navigation in
-Noctalia 5.8.0; those Impasto gestures are not implemented. Apply uses the
+profile marker or generated compositor/terminal config. The picker no longer uses a floating panel, so it has no Noctalia glass
+backing at all. A lightweight Noctalia service subscribes to native Umbriel
+submap events (no external process or polling); entering the submap shows the
+transparent layer, leaving it hides the layer. Escape and Super+T reset the
+submap directly even if picker IPC is unavailable. Native image/row controls
+do not expose wheel or drag navigation in Noctalia 5.8.0; those Impasto gestures
+are not implemented. Apply uses the
 same resolver and live IPC transaction as the terminal picker. If theme-owned
 GUI appearance overrides conflict, the selected theme is queued for next
 login; unrelated failures are reported rather than silently queued. The plugin
@@ -216,5 +219,13 @@ Noctalia. To cancel manually from the running persistent desktop:
 bash ~/configs/linux/noctalia/profile.sh cancel-preview
 ```
 
+Preview starts immediately when the selection changes (latest selection wins
+while an IPC request is in flight). The carousel settles faster and has no
+stock panel open/close animation. Native theme palette transition timing is
+still controlled by Noctalia’s global animation settings, which remain unchanged.
 Preview uses palette and wallpaper IPC and Foot OSC only. Geometry and other
 theme-specific settings are applied on explicit selection, not while browsing.
+
+If the overlay fails to appear, Escape resets the picker submap without
+relying on Noctalia. You can also run `umbriel msg submap reset` from a terminal.
+The overlay only exists while the submap is active.

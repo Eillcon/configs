@@ -41,10 +41,46 @@ class ProfileTests(unittest.TestCase):
             for theme in catalog["themes"]:
                 self.assertTrue(Path(theme["wallpaper"]).is_file())
                 self.assertEqual(len(theme["colors"]), 5)
-            profile.safe_write(root / profile.PICKER_MARKER, "enabled")
+            profile.safe_write(root / profile.PICKER_MARKER, profile.PICKER_LAYER_VERSION)
             files, _, _ = profile.generated(root, "iss", "fixed", "Virtual-1")
             self.assertEqual(tomllib.loads(files[Path("wm/umbriel.toml")])["keybinds"]["Super+T"]["action"],
                              profile.PICKER_ACTION)
+
+    def test_transparent_picker_migrates_legacy_and_preserves_other_binds(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            files, _, _ = profile.generated(root, "f40", "fixed", "Virtual-1")
+            original = files[Path("wm/umbriel.toml")]
+            original = original.replace("action = " + json.dumps(profile.terminal_picker(root)),
+                                        "action = " + json.dumps(profile.LEGACY_PICKER_ACTION), 1)
+            updated = profile.picker_bindings(original, root)
+            old = tomllib.loads(original)["keybinds"]
+            new = tomllib.loads(updated)["keybinds"]
+            self.assertEqual(new["Super+T"]["action"], profile.PICKER_ACTION)
+            for key in old.keys() - {"Super+T"}:
+                self.assertEqual(old[key], new[key])
+            prefix = f"submap[{profile.PICKER_SUBMAP}],"
+            self.assertEqual(new[prefix + "Escape"], {"action": "submap reset", "repeat": False})
+            self.assertEqual(new[prefix + "Super+T"]["action"], "submap reset")
+            self.assertTrue(new[prefix + "Left"]["repeat"])
+            self.assertIn("all left", new[prefix + "Left"]["action"])
+            self.assertFalse(new[prefix + "Return"]["repeat"])
+            self.assertEqual(profile.picker_bindings(updated, root), updated)
+            # Pulling the new source alone must not activate the overlay before installation.
+            profile.safe_write(root / profile.PICKER_MARKER, "enabled")
+            legacy, _, _ = profile.generated(root, "iss", "fixed", "Virtual-1")
+            self.assertEqual(tomllib.loads(legacy[Path("wm/umbriel.toml")])["keybinds"]["Super+T"]["action"],
+                             profile.LEGACY_PICKER_ACTION)
+            profile.safe_write(root / profile.PICKER_MARKER, profile.PICKER_LAYER_VERSION)
+            generated, _, _ = profile.generated(root, "iss", "fixed", "Virtual-1")
+            self.assertEqual(tomllib.loads(generated[Path("wm/umbriel.toml")])["keybinds"][prefix + "Escape"],
+                             new[prefix + "Escape"])
+            manifest = tomllib.loads((ROOT / "linux/noctalia/plugins/theme-picker/plugin.toml").read_text())
+            self.assertNotIn("panel", manifest)
+            self.assertEqual(manifest["layer"][0]["layer"], "overlay")
+            self.assertEqual(manifest["layer"][0]["exclusive_zone"], -1)
+            self.assertFalse(manifest["layer"][0]["visible"])
+            self.assertEqual(manifest["service"][0]["id"], "controller")
 
     def test_picker_install_and_reload_failure_rollback(self):
         with tempfile.TemporaryDirectory() as td:
@@ -73,6 +109,7 @@ class ProfileTests(unittest.TestCase):
             manifest = root / "data/noctalia/plugins/theme-picker/plugin.toml"
             self.assertEqual(tomllib.loads(manifest.read_text())["id"], profile.PICKER_ID)
             self.assertTrue((root / profile.PICKER_MARKER).exists())
+            self.assertTrue((manifest.parent / "controller.luau").is_file())
 
     def test_picker_only_queues_for_style_conflict(self):
         with tempfile.TemporaryDirectory() as td:

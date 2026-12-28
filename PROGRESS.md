@@ -349,3 +349,17 @@ cancel, recover preview-owned settings on next login after a crash, and
 retain unrelated settings. Tested canonical file preservation, stale token
 rejection, native IPC rollback, crash recovery, confirmation, and preview
 OSC output through a real PTY. Actual graphical acceptance still required.
+
+### Transparent native layer and faster previews
+
+User confirmed the host panel backing remained undesirable and requested less
+delay. Replace the floating panel with a transparent Noctalia layer-shell
+overlay focused on the current output. An event-driven local service subscribes
+to Umbriel's submap stream; the native Super+T action enters the picker submap;
+Escape or Super+T leaves it without relying on plugin IPC. Modal arrows and
+Enter dispatch to the visible layer; click confirmation resets the submap.
+No custom Noctalia binary, external daemon or global input access. Preview now
+starts immediately on navigation, coalescing rapid changes behind an in-flight
+request; faster carousel easing and no built-in floating-panel animation.
+Noctalia global animation speed is unchanged. Native UI visual acceptance
+requires the user's VM.

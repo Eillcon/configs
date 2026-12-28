@@ -11,11 +11,6 @@
       "style": {
         "radius": 12
       }
-    },
-    "menu": {
-      "style": {
-        "backgroundOpacity": 0.96
-      }
     }
   }
 }

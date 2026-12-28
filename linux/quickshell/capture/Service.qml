@@ -67,7 +67,7 @@ Item {
     readonly property string elapsedLabel: (elapsedSeconds >= 3600 ? Math.floor(elapsedSeconds / 3600) + ":" : "") + String(Math.floor(elapsedSeconds / 60) % 60).padStart(2, "0") + ":" + String(elapsedSeconds % 60).padStart(2, "0")
     property string recordingPath: ""
     property bool audio: false
-    property bool recordingCopy: false
+
     function stopRecording() { if (recorder.running) recorder.signal(2) }
     function toggleRecording() { if (recording) stopRecording(); else open("screen", "video", "", 1) }
     Timer { id: recordDelay; interval: 200; onTriggered: recorder.running = true }
@@ -75,7 +75,7 @@ Item {
         id: recorder
         stderr: StdioCollector { onStreamFinished: if (text.trim()) console.warn("recorder:", text) }
         onExited: (code, status) => {
-            Quickshell.execDetached(["python3", root.script, "recording-finished", root.recordingPath, root.recordingCopy ? "clipboard" : "file"])
+            Quickshell.execDetached(["python3", root.script, "recording-finished", root.recordingPath, "clipboard"])
         }
     }
     onRecordRequested: (shape, geometry) => {
@@ -207,7 +207,7 @@ Item {
             // Recordings are of the live screen, so the photos are discarded
             // and only the box is passed on. `shell.qml` connects this to the
             // recorder, which keeps the two services free of a cycle.
-            root.recordingCopy = destination === "clipboard"
+
             root.recordRequested(whole ? "screen" : root.shape,
                                  whole ? "" : root.box(x, y, width, height))
             return

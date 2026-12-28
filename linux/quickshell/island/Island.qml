@@ -150,26 +150,33 @@ Item {
         enabled: root.mediaCompact
         Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
         Row {
-            anchors.fill: parent
+            anchors.centerIn: parent
             spacing: Settings.panel.spacing
-        Image {
-            id: compactArt
-            width: Math.max(1, Settings.panel.height - 6)
-            height: width
-            anchors.verticalCenter: parent.verticalCenter
-            source: root.player?.trackArtUrl ?? ""
-            asynchronous: true
-            fillMode: Image.PreserveAspectCrop
-        }
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            width: Math.max(0, parent.width - compactArt.width - parent.spacing)
-            text: (root.player?.isPlaying ? "󰎇  " : "󰏤  ") + (root.player?.trackTitle ?? "")
-            elide: Text.ElideRight
-            font.family: root.tokens.fontFamily
-            font.pixelSize: Settings.panel.dateFontPixels
-            color: root.colors.text
-        }
+            Image {
+                id: compactArt
+                width: Math.max(1, Settings.panel.height - 6)
+                height: width
+                anchors.verticalCenter: parent.verticalCenter
+                source: root.player?.trackArtUrl ?? ""
+                asynchronous: true
+                fillMode: Image.PreserveAspectCrop
+                visible: status === Image.Ready
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.player?.isPlaying ? "󰎇" : "󰏤"
+                font.family: root.tokens.fontMono
+                font.pixelSize: Settings.panel.dateFontPixels
+                color: root.colors.accent
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Qt.formatDateTime(root.clock, Settings.panel.clockFormat)
+                font.family: root.tokens.fontFamily
+                font.pixelSize: Settings.panel.clockFontPixels
+                font.weight: Font.DemiBold
+                color: root.colors.text
+            }
         }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleMedia() }
     }

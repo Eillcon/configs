@@ -164,3 +164,33 @@ The direct session fallback stays independent from the persistent profile.
 Host tests cover generation, preserved GUI override values and capsule members,
 queued theme application, and mocked native IPC. Live reload, settings
 persistence across real login and existing app rendering require VM acceptance.
+
+### Native graphical theme picker
+
+In the running persistent desktop, install the local Noctalia v5 panel:
+
+```bash
+cd ~/configs
+git pull --ff-only
+bash linux/noctalia/profile.sh install-picker
+```
+
+Super+T now opens a native centered panel with wallpaper previews, palette
+swatches, and active/queued state for each repository theme. Apply uses the
+same resolver and live IPC transaction as the terminal picker. If theme-owned
+GUI appearance overrides conflict, the selected theme is queued for next
+login; unrelated failures are reported rather than silently queued. The plugin
+is loaded from the isolated profile data directory, uses no new packages or
+background daemon, and does not change the greeter. The installer verifies the
+native enabled registry and validates the new binding, rolls back installed
+files and binding if activation/reload fails, and can be rerun to update the
+plugin. Plugin enable is an app-managed setting; if activation fails after
+enabling, it may remain listed as enabled until disabled or reinstalled.
+The terminal fallback remains available:
+
+```bash
+bash ~/configs/linux/noctalia/profile.sh choose
+```
+
+Host tests verify catalog, binding persistence, conflict handling and rollback;
+the panel's actual visual layout and IPC require VM verification.

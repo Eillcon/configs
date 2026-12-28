@@ -30,6 +30,62 @@ class ProfileTests(unittest.TestCase):
             f40, other, _ = profile.generated(root, "f40", "fixed", "Virtual-1")
             self.assertNotEqual(name, other)
 
+    def test_graphical_picker_catalog_and_binding(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            profile.save_marker(root, {"theme": "f40", "palette": "fixed", "connector": "Virtual-1",
+                                       "pending": {"theme": "iss", "palette": "fixed"}})
+            catalog = profile.catalog(root)
+            self.assertEqual((catalog["active"], catalog["pending"]), ("f40", "iss"))
+            self.assertEqual({theme["id"] for theme in catalog["themes"]}, {"f40", "iss", "pantheon"})
+            for theme in catalog["themes"]:
+                self.assertTrue(Path(theme["wallpaper"]).is_file())
+                self.assertEqual(len(theme["colors"]), 5)
+            profile.safe_write(root / profile.PICKER_MARKER, "enabled")
+            files, _, _ = profile.generated(root, "iss", "fixed", "Virtual-1")
+            self.assertEqual(tomllib.loads(files[Path("wm/umbriel.toml")])["keybinds"]["Super+T"]["action"],
+                             profile.PICKER_ACTION)
+
+    def test_picker_install_and_reload_failure_rollback(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            with patch.object(profile, "validate_candidate"):
+                profile.apply_offline(root, {"theme": "f40", "palette": "fixed"}, "Virtual-1")
+            wm = root / "wm/umbriel.toml"
+            original = wm.read_bytes()
+            calls = []
+            def run(args, env=None):
+                calls.append(args)
+                if args == ["umbriel", "msg", "config-reload"] and len(calls) == 4:
+                    raise ValueError("reload failure")
+            with patch.object(profile, "active_session", return_value=True), \
+                 patch.object(profile, "check_versions"), patch.object(profile, "run", side_effect=run), \
+                 patch.object(profile.subprocess, "check_output", return_value="eillcon/theme-picker [local] 1.0.0 enabled\n"), \
+                 patch.object(profile.subprocess, "run"):
+                with self.assertRaises(ValueError):
+                    profile.install_picker(root)
+                self.assertEqual(wm.read_bytes(), original)
+                self.assertFalse((root / profile.PICKER_MARKER).exists())
+                calls.clear()
+                with patch.object(profile, "run"):
+                    profile.install_picker(root)
+            self.assertEqual(tomllib.loads(wm.read_text())["keybinds"]["Super+T"]["action"], profile.PICKER_ACTION)
+            manifest = root / "data/noctalia/plugins/theme-picker/plugin.toml"
+            self.assertEqual(tomllib.loads(manifest.read_text())["id"], profile.PICKER_ID)
+            self.assertTrue((root / profile.PICKER_MARKER).exists())
+
+    def test_picker_only_queues_for_style_conflict(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            with patch.object(profile, "active_session", return_value=True), \
+                 patch.object(profile, "live_switch") as switch, patch.object(profile, "queue") as queue:
+                profile.apply_picker(root, "iss")
+                switch.assert_called_once_with(root, "iss", "fixed")
+                queue.assert_not_called()
+                profile.safe_write(root / "state/noctalia/settings.toml", "[bar.island]\nradius = 10\n")
+                profile.apply_picker(root, "pantheon")
+                queue.assert_called_once_with(root, "pantheon", "fixed")
+
     @unittest.skipUnless(importlib.util.find_spec("tomlkit"), "tomlkit required")
     def test_selective_override_preservation(self):
         text = """# retain comment

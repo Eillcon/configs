@@ -10,12 +10,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import tomllib
 import fcntl
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "linux"))
-from noctalia.render import render, resolve_appearance, render_umbriel, foot_config
+from noctalia.render import render, resolve_appearance, render_umbriel, foot_config, component
 from noctalia.foot_live import refresh as refresh_foot
 
 # Only these Noctalia values are owned by theme selection. Other GUI settings
@@ -81,6 +82,16 @@ def profile_lock(root):
         yield
 
 
+PICKER_ID = "eillcon/theme-picker"
+PICKER_ACTION = f"spawn noctalia msg panel-toggle {PICKER_ID}:picker"
+PICKER_MARKER = Path("picker.enabled")
+
+
+def terminal_picker(root):
+    return ("spawn foot -c " + shlex.quote(str(root / "wm/foot.ini")) +
+            " python3 " + shlex.quote(str(ROOT / "linux/noctalia/personal_profile.py")) + " choose")
+
+
 def generated(root, theme, palette, connector):
     resolved = resolve_appearance(ROOT, theme, palette)
     cfg, colors = render(resolved, native_wallpaper=True)
@@ -90,8 +101,7 @@ def generated(root, theme, palette, connector):
     palette_id = f"personal-{theme}-{hashlib.sha256(payload.encode()).hexdigest()[:12]}"
     cfg = cfg.replace('custom_palette = "personal"', f'custom_palette = "{palette_id}"')
     wm = render_umbriel(resolved, connector, root / "wm")
-    # Persistent profile only: launch a small keyboard-driven theme menu.
-    picker = "spawn foot -c " + shlex.quote(str(root / "wm/foot.ini")) + " python3 " + shlex.quote(str(ROOT / "linux/noctalia/personal_profile.py")) + " choose"
+    picker = PICKER_ACTION if (root / PICKER_MARKER).is_file() else terminal_picker(root)
     wm = wm.replace('action = "spawn noctalia msg settings-toggle appearance"', "action = " + json.dumps(picker), 1)
     tomllib.loads(wm)
     return {
@@ -267,6 +277,80 @@ def queue(root, theme, palette):
     print(f"{theme} queued for next login. Log out and back in to apply.")
 
 
+def catalog(root):
+    spec = marker(root)
+    themes = []
+    for path in sorted((ROOT / "linux/appearance/themes").glob("*.json")):
+        resolved = resolve_appearance(ROOT, path.stem, "fixed")
+        colors = component(resolved, "panel")["colors"]
+        themes.append({
+            "id": path.stem, "name": resolved["name"],
+            "wallpaper": str(ROOT / "linux/appearance/wallpapers" / (resolved["wallpaperId"] + ".webp")),
+            "colors": [colors[k] for k in ("background", "surface", "accent", "text", "blue")],
+        })
+    return {"active": spec["theme"], "pending": spec.get("pending", {}).get("theme", ""),
+            "themes": themes}
+
+
+def apply_picker(root, theme):
+    if not active_session(root):
+        raise ValueError("Graphical picker requires the persistent session")
+    if style_conflicts(tomllib.loads(settings_text(root) or "")):
+        queue(root, theme, "fixed")
+    else:
+        live_switch(root, theme, "fixed")
+        print(f"Applied {theme}")
+
+
+def install_picker(root):
+    if not active_session(root):
+        raise ValueError("Install the picker inside the persistent desktop session")
+    check_versions()
+    source = ROOT / "linux/noctalia/plugins/theme-picker"
+    dest = Path("data/noctalia/plugins/theme-picker")
+    wm_path = Path("wm/umbriel.toml")
+    wm = (root / wm_path).read_text()
+    current = tomllib.loads(wm)["keybinds"]["Super+T"]["action"]
+    if current not in (terminal_picker(root), PICKER_ACTION):
+        raise ValueError("Super+T has a custom binding; refusing to overwrite it")
+    # Replace the exact generated action, preserving every other setting.
+    new_wm = wm.replace("action = " + json.dumps(current),
+                        "action = " + json.dumps(PICKER_ACTION), 1)
+    if tomllib.loads(new_wm)["keybinds"]["Super+T"]["action"] != PICKER_ACTION:
+        raise ValueError("Cannot safely update the Super+T binding")
+    with tempfile.TemporaryDirectory(dir=root.parent) as td:
+        candidate = Path(td) / "umbriel.toml"
+        safe_write(candidate, new_wm)
+        run(["umbriel", "config", "validate", "-c", str(candidate)])
+    manifest = (source / "plugin.toml").read_text()
+    script = (source / "panel.luau").read_text().replace(
+        'noctalia.expandPath("~/configs/linux/noctalia/personal_profile.py")',
+        json.dumps(str(ROOT / "linux/noctalia/personal_profile.py"), ensure_ascii=False), 1)
+    old = publish(root, {dest / "plugin.toml": manifest, dest / "panel.luau": script})
+    try:
+        run(["noctalia", "msg", "config-reload"])
+        run(["noctalia", "msg", "plugins", "enable", PICKER_ID])
+        # Native enable is asynchronous (even for local plugins). Wait for
+        # the actual enabled registry listing before changing the keybinding.
+        deadline = time.monotonic() + 45
+        while True:
+            listing = subprocess.check_output(["noctalia", "msg", "plugins", "list"], text=True, timeout=5)
+            if any(line.startswith(PICKER_ID + " ") and " enabled" in line
+                   and " incompatible" not in line for line in listing.splitlines()):
+                break
+            if time.monotonic() >= deadline:
+                raise ValueError("Noctalia did not confirm an enabled, compatible theme picker")
+            time.sleep(0.25)
+        old.update(publish(root, {wm_path: new_wm, PICKER_MARKER: "enabled\n"}))
+        run(["umbriel", "msg", "config-reload"])
+    except BaseException:
+        restore(root, old)
+        subprocess.run(["noctalia", "msg", "config-reload"], check=False)
+        subprocess.run(["umbriel", "msg", "config-reload"], check=False)
+        raise
+    print("Graphical theme picker installed. Press Super+T.")
+
+
 def choose(root):
     themes = sorted(p.stem for p in (ROOT / "linux/appearance/themes").glob("*.json"))
     for i, name in enumerate(themes, 1):
@@ -302,6 +386,10 @@ def main():
     sub.add_parser("status")
     sub.add_parser("refresh-terminal")
     sub.add_parser("choose")
+    sub.add_parser("catalog")
+    sub.add_parser("install-picker")
+    a = sub.add_parser("apply-picker")
+    a.add_argument("theme")
     args = p.parse_args()
     if os.getuid() == 0:
         p.error("Run as your normal user")
@@ -323,6 +411,12 @@ def main():
             print("Persistent profile enabled. Log out and back in.")
         elif args.command == "status":
             print(json.dumps(marker(root), indent=2))
+        elif args.command == "catalog":
+            print(json.dumps(catalog(root)))
+        elif args.command == "install-picker":
+            install_picker(root)
+        elif args.command == "apply-picker":
+            apply_picker(root, args.theme)
         elif args.command == "refresh-terminal":
             if not active_session(root):
                 raise ValueError("Terminal refresh requires the persistent session")
@@ -362,6 +456,6 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+    except (ValueError, OSError, subprocess.SubprocessError) as exc:
         print(f"Profile error: {exc}", file=sys.stderr)
         raise SystemExit(1)

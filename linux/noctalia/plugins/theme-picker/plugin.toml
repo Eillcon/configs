@@ -1,0 +1,14 @@
+id = "eillcon/theme-picker"
+name = "Personal themes"
+version = "1.0.0"
+plugin_api = 24
+description = "Select a repository-defined appearance profile."
+icon = "palette"
+
+[[panel]]
+id = "picker"
+entry = "panel.luau"
+width = 780
+height = 410
+placement = "floating"
+position = "center"

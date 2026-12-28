@@ -311,3 +311,15 @@ before. Fonts/padding and program-specific truecolor styles are not changed
 in existing windows. 117 tests discovered, 113 passed, 4 skipped, including
 real PTY byte delivery and exclusion of unrelated terminals. Actual Foot
 visual update awaits VM verification.
+
+### Native theme selector
+
+After the user confirmed Foot live refresh in the VM, added the opt-in local
+Noctalia v5 panel with existing repository wallpaper previews, component
+palette swatches and active/pending status. No new package or daemon. The
+installer validates the Umbriel candidate, waits for asynchronous native plugin
+enable confirmation, preserves unrelated bindings and rolls back generated
+files on failure. Existing profile resolver and native live switching remain
+the sole appearance authority. Upstream v5.8.0 Luau parser accepted panel
+syntax; 120 repository tests discovered, 116 passed, four environment skips.
+The actual Noctalia panel open/layout and switching still need VM acceptance.

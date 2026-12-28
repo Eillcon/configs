@@ -12,6 +12,7 @@
   "windowOpacity": 1,
   "inactiveWindowOpacity": 1,
   "blurEnabled": true,
+  "refractionEnabled": true,
   "blurSize": 6,
   "blurPasses": 2,
   "shadowEnabled": false,

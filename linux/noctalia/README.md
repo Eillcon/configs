@@ -57,3 +57,45 @@ Mouse drag/resize uses Umbriel's native Super+left/right drag rather than Alt+dr
 ### VM acceptance
 
 After launching, open Foot twice, run `umbriel workspaces` and `umbriel layers`, cycle all four layouts, verify numbered workspace and move bindings, Alt+Tab, launcher, settings, screenshots, wallpaper and transparency. Exit with Super+Shift+E. Repeat the launch for each theme. Record resource usage using `ps -C umbriel,noctalia -o pid,comm,rss,%cpu` and, for a more representative memory measurement, `grep -E "^(Pss|Private_)" /proc/$(pgrep -x umbriel)/smaps_rollup` (repeat for noctalia). Compare on the same VM at idle and under equivalent load; no measured GPU/CPU claim yet. If the compositor fails, capture the TTY error and Umbriel log. Production installer integration and live VM acceptance remain separate gates.
+
+## Optional graphical login — Noctalia Greeter
+
+This is a separate opt-in step after the TTY desktop has been tested. Save a clean
+VM snapshot first. Boot to the normal user's TTY, with the repository at
+`~/configs`, and run:
+
+```bash
+cd ~/configs
+bash linux/noctalia/greeter.sh --install f40
+sudo reboot
+```
+
+The installer selects the additional official greetd and noctalia-greeter packages
+from the central manifest; it pins the audited greeter 1.7.3, compositor 1.1.0,
+and shell 5.8.0 versions. It configures the packaged greeter compositor wrapper,
+initializes the greeter state with the upstream helper, and enables greetd for
+the next boot. No PAM edits, automatic login, other display-manager replacement,
+or passwordless polkit rule. It refuses custom/active greetd sessions or existing
+trial files. It registers **Personal Noctalia (Umbriel)** separately from the
+stock Umbriel entry. Select that entry, not stock Umbriel. It launches the same
+validated direct TTY script as the authenticated normal user; no user checkout
+is executed as root. The selected theme is declared both for login and desktop,
+with a copied wallpaper, full greeter palette, font and UK keyboard. Automatic
+sync and greeter theme changes are deferred; declarative greeter settings win.
+Do not suspend/lock or rely on the greeter as a lock screen.
+
+If the login screen fails, use GNOME Boxes Send Key -> Ctrl+Alt+F3, log in, then:
+
+```bash
+sudo systemctl disable --now greetd.service
+sudo systemctl set-default multi-user.target
+sudo reboot
+```
+
+The manual launch still works. Logs: `journalctl -b -u greetd --no-pager` and
+`~/.local/state/configs-noctalia/greeter-session.log`. Original greetd and greeter
+config backups are in `/etc/greetd/*.configs-noctalia-backup`. The opt-in
+installer intentionally refuses a second installation instead of overwriting
+existing configuration; restore the pre-greeter snapshot for another clean
+trial. Live login, logout, re-login and boot verification require the VM;
+the host only verified config rendering/merge, package selection and syntax.

@@ -181,3 +181,8 @@ native = [
     "xdg-desktop-portal-umbriel", "xdg-desktop-portal-gtk", "xdg-utils",
 ]
 aur = []
+
+# Optional graphical login for the isolated fresh-VM trial.
+[arch.trials.noctalia_greeter]
+native = ["greetd", "noctalia-greeter"]
+aur = []

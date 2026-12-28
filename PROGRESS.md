@@ -269,3 +269,17 @@ Exact tagged source reviewed for layout/appearance/window and layer rules, short
 ### GNOME Boxes black-screen launch correction
 
 Umbriel v1.1.0's packaged systemd wrapper ignores `-c` and starts its service with the bare executable. Observed VM process command line was `/usr/bin/umbriel` only, without the trial configuration, and Noctalia was not running. Switch the disposable trial to direct `umbriel -c` launch (not the permanent managed session). Regression mock rejects use of the wrapper; all 106 tests discovered, 102 passed, 4 skipped. Actual VM rendering remains to be tested.
+
+### Optional Noctalia Greeter integration (GNOME Boxes)
+
+VM user confirmed the corrected direct Umbriel session launches. Reported idle
+snapshot: 0.0% CPU per Umbriel/Noctalia, 96.7% aggregate idle, 765.4 MiB system
+used memory, 184764/312192 KiB resident compositor/shell memory. Not a benchmark.
+
+Added separate opt-in Arch trial package selection and greetd installer. Exact
+Greeter v1.7.3 source audited (559bb9691e0ead9fecc19a7e6bc3dcb176ee10bf);
+declarative greeter profile uses existing login component and theme wallpaper,
+stock authentication stays unchanged, and a distinct session runs the tested
+direct launcher as the authenticated user. Backup and TTY recovery documented.
+110 host tests discovered, 106 passed, 4 environment skips. Actual graphical
+login, PAM/session handoff and logout/re-login not tested in the host.

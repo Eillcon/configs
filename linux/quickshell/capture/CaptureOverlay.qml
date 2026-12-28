@@ -27,6 +27,9 @@ import "../components"
 PanelWindow {
     id: root
     required property var capture
+    readonly property var appearance: Settings.componentStyle("capture")
+    readonly property var tokens: appearance.style
+    readonly property var colors: appearance.colors
 
     // The window under the pointer in window mode, the dragged box in region
     // mode.
@@ -133,7 +136,7 @@ PanelWindow {
                 anchors.right: parent.right
                 anchors.top: parent.top
                 height: Math.max(0, root.showing ? root.selection.y : parent.height)
-                color: Qt.rgba(0, 0, 0, 0.45)
+                color: Qt.alpha(root.colors.background, root.tokens.backgroundOpacity)
             }
 
             Rectangle {
@@ -143,7 +146,7 @@ PanelWindow {
                 height: root.showing
                     ? Math.max(0, parent.height - root.selection.y - root.selection.height)
                     : 0
-                color: Qt.rgba(0, 0, 0, 0.45)
+                color: Qt.alpha(root.colors.background, root.tokens.backgroundOpacity)
             }
 
             Rectangle {
@@ -152,7 +155,7 @@ PanelWindow {
                 y: root.selection.y
                 width: Math.max(0, root.selection.x)
                 height: root.selection.height
-                color: Qt.rgba(0, 0, 0, 0.45)
+                color: Qt.alpha(root.colors.background, root.tokens.backgroundOpacity)
             }
 
             Rectangle {
@@ -161,7 +164,7 @@ PanelWindow {
                 y: root.selection.y
                 width: Math.max(0, parent.width - root.selection.x - root.selection.width)
                 height: root.selection.height
-                color: Qt.rgba(0, 0, 0, 0.45)
+                color: Qt.alpha(root.colors.background, root.tokens.backgroundOpacity)
             }
         }
 
@@ -171,7 +174,7 @@ PanelWindow {
             anchors.fill: parent
             visible: root.whole
             color: "transparent"
-            border.color: Theme.accent
+            border.color: root.colors.accent
             border.width: 3
         }
 
@@ -184,7 +187,7 @@ PanelWindow {
             width: root.selection.width
             height: root.selection.height
             color: "transparent"
-            border.color: Theme.accent
+            border.color: root.colors.accent
             border.width: 2
         }
 
@@ -202,8 +205,8 @@ PanelWindow {
             width: readingText.implicitWidth + 20
             height: 28
             radius: height / 2
-            color: Theme.surface
-            border.color: Theme.border
+            color: Qt.alpha(root.colors.surface, root.tokens.backgroundOpacity)
+            border.color: root.colors.border
             border.width: 1
 
             Text {
@@ -211,10 +214,10 @@ PanelWindow {
 
                 anchors.centerIn: parent
                 text: `${Math.round(root.selection.width)} × ${Math.round(root.selection.height)}`
-                font.family: Style.tokens.fontMono
-                font.pixelSize: 12
+                font.family: root.tokens.fontMono
+                font.pixelSize: root.tokens.terminalFontSize
                 font.weight: Font.DemiBold
-                color: Theme.ink
+                color: root.colors.text
             }
         }
 
@@ -283,14 +286,14 @@ PanelWindow {
 
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 24
+            anchors.bottomMargin: 2 * root.tokens.padding
             // Above the pointer area, so pressing a segment does not start a
             // selection.
             z: 5
             opacity: root.dragging ? 0 : 1
 
             Behavior on opacity {
-                NumberAnimation { duration: Motion.duration; easing.type: Motion.curve }
+                NumberAnimation { duration: root.tokens.animationMs; easing.type: Motion.curve }
             }
         }
     }

@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Services.Mpris
 import "../core"
+import "../components" as UI
 
 // The resting clock face. No simulated activity indicators.
 Item {
@@ -241,8 +242,8 @@ Item {
                             required property string modelData
                             width: root.tokens.terminalFontSize * 3
                             height: width
-                            radius: Math.min(width / 2, root.tokens.radius)
-                            color: pointer.containsMouse ? Settings.componentStyle("hover").colors.surfaceHover : modelData === "toggle" ? root.colors.accent : root.colors.surface
+                            radius: Math.min(width / 2, Settings.componentStyle("hover").style.radius)
+                            color: pointer.containsMouse ? Settings.componentStyle("hover").colors.surfaceHover : modelData === "toggle" ? root.colors.accent : "transparent"
                             opacity: pointer.enabled ? 1 : 0.4
                             Text {
                                 anchors.centerIn: parent
@@ -250,6 +251,10 @@ Item {
                                 font.family: root.tokens.fontMono
                                 font.pixelSize: root.tokens.terminalFontSize * 1.5
                                 color: parent.modelData === "toggle" && !pointer.containsMouse ? root.colors.accentText : root.colors.text
+                            }
+                            UI.ThemeTooltip {
+                                visible: pointer.containsMouse && pointer.enabled
+                                text: parent.modelData === "previous" ? "Previous" : parent.modelData === "next" ? "Next" : root.player?.isPlaying ? "Pause" : "Play"
                             }
                             MouseArea {
                                 id: pointer

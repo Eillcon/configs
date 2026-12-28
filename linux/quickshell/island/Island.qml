@@ -5,11 +5,12 @@ import "../core"
 Item {
     id: root
     required property date clock
+    property bool expanded: false
     readonly property var profile: Settings.componentStyle("island")
     readonly property var tokens: profile.style
     readonly property var colors: profile.colors
     readonly property bool custom: !!Settings.appearance.components.island
-    readonly property real corner: Math.min(height / 2, custom ? tokens.radius : height / 2)
+    readonly property real corner: Math.min(height / 2, custom ? tokens.radius : Settings.panel.height / 2)
     readonly property real opacityValue: custom ? tokens.backgroundOpacity : Settings.panel.opacity
 
     Rectangle {
@@ -17,7 +18,7 @@ Item {
         radius: root.corner
         topLeftRadius: 0
         topRightRadius: 0
-        color: Qt.alpha(root.colors.background, root.opacityValue)
+        color: Qt.alpha(root.colors.background, root.expanded ? 1 : root.opacityValue)
     }
     // Small outward concave fillets join the attached island to the top edge.
     // Only redraw when geometry or theme changes, never per frame.
@@ -56,6 +57,7 @@ Item {
     Row {
         id: clockRow
         anchors.centerIn: parent
+        visible: !root.expanded
         spacing: Settings.panel.spacing
         Text {
             id: timeLabel

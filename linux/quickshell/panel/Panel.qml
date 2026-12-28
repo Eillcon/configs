@@ -101,7 +101,7 @@ PanelWindow {
     readonly property var battery: UPower.displayDevice
     readonly property bool batteryAvailable: !!battery && battery.ready && battery.isLaptopBattery
     readonly property int batteryPercent: batteryAvailable ? Math.round(battery.percentage * 100) : 0
-    readonly property bool batteryCharging: batteryAvailable && battery.state === UPowerDeviceState.Charging
+    readonly property bool batteryCharging: batteryAvailable && (battery.state === UPowerDeviceState.Charging || battery.state === UPowerDeviceState.FullyCharged || battery.state === UPowerDeviceState.PendingCharge)
     readonly property var batteryIcons: ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"]
     readonly property var connectivityEntries: [
         {id: "network", glyph: networkGlyph, label: networkLabel, dim: !wired && !wifi},

@@ -22,9 +22,12 @@ Item {
         if (current === entry) { current = null; expiry.stop() }
         if (entry.live) entry.live.dismiss()
     }
+    function isCapture(entry) {
+        return ((entry.app === "Screen recorder" && entry.summary === "Recording saved") || (entry.app === "Screenshot" && entry.summary === "Screenshot saved")) && entry.body.startsWith(Quickshell.env("HOME") + "/")
+    }
     function activate(entry) {
-        if (entry.app === "Screen recorder" && entry.summary === "Recording saved") {
-            Quickshell.execDetached(Array.from(Settings.launchArgv.file_manager).concat([Quickshell.env("HOME") + "/Videos/Screenrecordings"]))
+        if (root.isCapture(entry)) {
+            Quickshell.execDetached(Array.from(Settings.launchArgv.file_manager).concat([entry.body.substring(0, entry.body.lastIndexOf("/"))]))
             if (current === entry) { current = null; expiry.stop() }
             return
         }

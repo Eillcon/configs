@@ -18,7 +18,7 @@ STYLE = {
     "fontFamily": str, "fontMono": str, "terminalFontSize": int, "padding": int,
     "radius": int, "windowRadius": int, "borderWidth": int, "gapInner": int, "gapOuter": int,
     "backgroundOpacity": float, "windowOpacity": float, "inactiveWindowOpacity": float,
-    "blurEnabled": bool, "blurSize": int, "blurPasses": int, "shadowEnabled": bool,
+    "refractionEnabled": bool, "blurEnabled": bool, "blurSize": int, "blurPasses": int, "shadowEnabled": bool,
     "animationMs": int, "cursorSize": int, "cursorTheme": str, "iconTheme": str,
 }
 

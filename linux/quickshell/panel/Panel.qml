@@ -162,6 +162,7 @@ PanelWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(Math.max(Settings.panel.islandWidth, 400), Math.max(1, panel.layoutWidth * 0.42))
             height: parent.height
+            clip: true
             service: panel.notices
             shown: island.expanded
         }

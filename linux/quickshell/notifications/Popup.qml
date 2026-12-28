@@ -130,7 +130,7 @@ Item {
                             spacing: root.tokens.padding
                             Repeater {
                                 id: actionRepeater
-                                model: modelData.live ? Array.from(modelData.live.actions).filter(a => a.identifier !== "default") : []
+                                model: modelData.live && !(modelData.app === "Screen recorder" && modelData.summary === "Recording saved") ? Array.from(modelData.live.actions).filter(a => a.identifier !== "default") : []
                                 UI.Button { appearance: root.profile;
                                     required property var modelData
                                     required property int index

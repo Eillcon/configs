@@ -21,6 +21,14 @@ Item {
         if (current === entry) { current = null; expiry.stop() }
         if (entry.live) entry.live.dismiss()
     }
+    function activate(entry) {
+        if (!entry.live) return
+        const actions = Array.from(entry.live.actions)
+        const action = actions.find(a => a.identifier === "default") ?? actions[0]
+        if (!action) return
+        action.invoke()
+        if (current === entry) { current = null; expiry.stop() }
+    }
     function clear() { for (const entry of history.slice()) remove(entry) }
     function receive(n) {
         n.tracked = true

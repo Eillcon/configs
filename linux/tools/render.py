@@ -116,7 +116,7 @@ def generate(root, owner, target, kind, plan):
         data = validate(raw)
         if kind == "hypr_registry":
             return raw
-        value = {"native": {k: v["key"] for k,v in data["native"].items()}, "layouts": data["layouts"], "shortcuts": [entry for entry in data["shortcuts"] if entry["action"] in ("capture", "appearance")]}
+        value = {"native": {k: v["key"] for k,v in data["native"].items()}, "layouts": data["layouts"], "shortcuts": [entry for entry in data["shortcuts"] if entry["action"] in ("capture", "appearance", "record")]}
     elif kind == "hypr_programs":
         value = {k: shlex.join(v) for k,v in plan["launch_argv"].items()}
         for role in ("terminal", "editor"):

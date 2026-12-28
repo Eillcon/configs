@@ -67,3 +67,7 @@ not direct edits of deployed appearance.json or app files.
 ## Presets
 
 Named JSON profiles in presets/ may supply style, components, colors, wallpaper and panel. Themes select a preset (minimal by default) and override individual keys. The combined palette must contain all 13 semantic colors. Panel keys inherit linux/quickshell/panel.json; theme panel keys override preset panel keys. Removing an override restores inheritance. Explicit wallpaper selection takes precedence. The existing panel baseline is unchanged. GUI editing remains deferred.
+
+## Independent interaction profiles
+
+Each theme can override its inherited preset's `style`, `colors`, `panel` and `components`. The `hover`, `tooltip`, `capture` and `notifications` component profiles accept partial style and color overrides. For example, set `"components": {"hover": {"style": {"radius": 0}}, "tooltip": {"style": {"radius": 0, "backgroundOpacity": 1.0}}}` in one theme JSON to give only that theme square interactions. The live panel reads the active appearance's panel data. Shared controls must consume these profiles rather than hardcode appearance.

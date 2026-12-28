@@ -29,7 +29,7 @@ Rectangle {
                 implicitHeight: Math.round(root.tokens.terminalFontSize * 2 + padding)
                 implicitWidth: implicitHeight
                 background: Rectangle {
-                    radius: Math.min(width / 2, root.tokens.radius)
+                    radius: Math.min(width, height) / 2
                     color: parent.checked ? root.colors.accent : parent.hovered ? root.colors.surfaceHover : "transparent"
                 }
                 contentItem: Text {
@@ -57,7 +57,7 @@ Rectangle {
                 implicitHeight: Math.round(root.tokens.terminalFontSize * 2 + padding)
                 implicitWidth: implicitHeight
                 background: Rectangle {
-                    radius: Math.min(width / 2, root.tokens.radius)
+                    radius: Math.min(width, height) / 2
                     color: parent.checked ? root.colors.accent : parent.hovered ? root.colors.surfaceHover : "transparent"
                 }
                 contentItem: Text {

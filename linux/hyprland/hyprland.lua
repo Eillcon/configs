@@ -3,5 +3,3 @@ for _, name in ipairs({"monitors", "env", "look", "layouts", "animations", "inpu
     require(name)
 end
 
--- Apply the resolved shadow policy after all compositor modules.
-hl.config({ decoration = { shadow = { enabled = require("appearance").shadowEnabled } } })

@@ -21,8 +21,32 @@ PanelWindow {
     property var capture: null
     readonly property bool showingNotices: notices.output === panel.screen && (notices.historyOpen || notices.current !== null)
     property bool launcherOpen: false
+    property bool clipboardMode: false
+    property var clipboardEntries: []
+    function toggleClipboard() {
+        if (launcherOpen && clipboardMode) { launcherOpen=false; return }
+        closeOperations("launcher")
+        clipboardMode=true
+        launcherSearch.text=""
+        launcherOpen=true
+        clipboardList.running=true
+        Qt.callLater(() => launcherSearch.forceActiveFocus())
+    }
+    Process {
+        id: clipboardList
+        command: ["cliphist","list"]
+        stdout: StdioCollector {
+            onStreamFinished: panel.clipboardEntries=text.trimEnd().split("\n").filter(line => /^\d+\t/.test(line)).map(line => ({kind:"clipboard", name:line.slice(line.indexOf("\t")+1), payload:line.split("\t")[0]}))
+        }
+    }
+    Process {
+        id: clipboardClear
+        command: ["cliphist","wipe"]
+        onExited: { panel.clipboardEntries=[]; clipboardList.running=true }
+    }
     function toggleLauncher() {
-        if (launcherOpen) { launcherOpen = false; return }
+        if (launcherOpen && !clipboardMode) { launcherOpen = false; return }
+        clipboardMode = false
         closeOperations("launcher")
         launcherOpen = true
         launcherSearch.text = ""
@@ -840,7 +864,7 @@ PanelWindow {
                 launches = next
                 launcherHistory.setText(JSON.stringify(next))
             }
-            readonly property bool calculatorMode: launcherSearch.text.trim().startsWith("=") || (/\d/.test(launcherSearch.text) && /[+*/%()-]/.test(launcherSearch.text) && /^[0-9+*/%(). -]+$/.test(launcherSearch.text))
+            readonly property bool calculatorMode: !panel.clipboardMode && (launcherSearch.text.trim().startsWith("=") || (/\d/.test(launcherSearch.text) && /[+*/%()-]/.test(launcherSearch.text) && /^[0-9+*/%(). -]+$/.test(launcherSearch.text)))
             property var calculatorResult: null
             readonly property var calculatorProfile: Settings.componentStyle("calculator")
             readonly property string calculatorColor: calculatorProfile.colors.text
@@ -886,6 +910,7 @@ PanelWindow {
             readonly property var results: {
                 const raw = launcherSearch.text.trim()
                 const q = raw.toLowerCase()
+                if (panel.clipboardMode) return panel.clipboardEntries.filter(e => e.name.toLowerCase().includes(q))
                 if (calculatorMode) {
                     const result = calculatorResult
                     if (!result) return [{kind:"calcStatus", name:"Calculating…"}]
@@ -908,6 +933,11 @@ PanelWindow {
             }
             function launch(entry) {
                 if (!entry) return
+                if (entry.kind === "clipboard") {
+                    Quickshell.execDetached(["sh","-c",'printf "%s\n" "$1" | cliphist decode | wl-copy',"clipboard",entry.payload])
+                    panel.launcherOpen=false
+                    return
+                }
                 if (entry.kind === "calcStatus") return
                 if (entry.kind === "calc") {
                     Quickshell.execDetached(["wl-copy", entry.payload])
@@ -945,8 +975,9 @@ PanelWindow {
                 selectionColor: island.colors.accent
                 clip: true
                 selectByMouse: true
-                Text { anchors.verticalCenter: parent.verticalCenter; visible: !launcherSearch.text; text: "Search applications…"; color: island.colors.textMuted; font: launcherSearch.font }
+                Text { anchors.verticalCenter: parent.verticalCenter; visible: !launcherSearch.text; text: panel.clipboardMode ? "Search clipboard…" : "Search applications…"; color: island.colors.textMuted; font: launcherSearch.font }
                 onTextChanged: { launcherList.currentIndex = 0; launcherList.positionViewAtBeginning(); launcherBody.scheduleCalculation() }
+                Keys.onDeletePressed: event => { if (panel.clipboardMode && (event.modifiers & Qt.ControlModifier)) { clipboardClear.running=true; event.accepted=true } }
                 Keys.onEscapePressed: panel.launcherOpen = false
                 Keys.onDownPressed: if (launcherList.count) { launcherList.currentIndex = (launcherList.currentIndex + 1) % launcherList.count; launcherList.positionViewAtIndex(launcherList.currentIndex, ListView.Contain) }
                 Keys.onUpPressed: if (launcherList.count) { launcherList.currentIndex = (launcherList.currentIndex + launcherList.count - 1) % launcherList.count; launcherList.positionViewAtIndex(launcherList.currentIndex, ListView.Contain) }
@@ -994,7 +1025,7 @@ PanelWindow {
                             Text {
                                 anchors.centerIn: parent
                                 visible: !launcherIcon.visible
-                                text: ({calc:"󰃬", calcStatus:"󰃬", run:"󰆍", web:"󰖟"})[appRow.modelData.kind] ?? "󰀻"
+                                text: ({calc:"󰃬", calcStatus:"󰃬", clipboard:"󰅌", run:"󰆍", web:"󰖟"})[appRow.modelData.kind] ?? "󰀻"
                                 font.family: island.tokens.fontMono
                                 font.pixelSize: parent.width * 0.8
                                 color: island.colors.accent
@@ -1025,7 +1056,7 @@ PanelWindow {
                             Text {
                                 width: parent.width
                                 elide: Text.ElideRight
-                                text: ({calc:appRow.modelData.decimal ? "≈ " + appRow.modelData.decimal + " · Shift+Enter: LaTeX" : "Enter: copy · Shift+Enter: LaTeX", calcStatus:"", run:"Execute command", web:"Search in browser"})[appRow.modelData.kind] ?? appRow.modelData.genericName ?? ""
+                                text: ({calc:appRow.modelData.decimal ? "≈ " + appRow.modelData.decimal + " · Shift+Enter: LaTeX" : "Enter: copy · Shift+Enter: LaTeX", calcStatus:"", clipboard:"Enter: copy", run:"Execute command", web:"Search in browser"})[appRow.modelData.kind] ?? appRow.modelData.genericName ?? ""
                                 visible: text.length > 0 && text !== appRow.modelData.name
                                 color: island.colors.textMuted
                                 font.family: island.tokens.fontFamily
@@ -1041,10 +1072,11 @@ PanelWindow {
                     }
                 }
             }
+            Text { visible: panel.clipboardMode; text: "Ctrl+Delete: clear history"; color: island.colors.textMuted; font.family: island.tokens.fontFamily; font.pixelSize: island.tokens.terminalFontSize }
             Calc.Plot {
                 width: parent.width
                 height: visible ? 240 : 0
-                visible: launcherBody.calculatorMode && !!launcherBody.calculatorResult?.curves
+                visible: !panel.clipboardMode && launcherBody.calculatorMode && !!launcherBody.calculatorResult?.curves
                 curves: launcherBody.calculatorResult?.curves ?? []
                 colors: launcherBody.calculatorProfile.colors
             }

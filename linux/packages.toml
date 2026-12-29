@@ -65,6 +65,10 @@ aur = [
     "bibata-cursor-theme-bin",
 ]
 
+[arch.modules.btop]
+native = ["btop"]
+aur = []
+
 [arch.modules.brave]
 native = []
 aur = [

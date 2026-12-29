@@ -160,8 +160,10 @@ example: `./linux/sync.sh --home --wallpaper iss --apply`; reset with
 
 The file transaction verifies staged Hyprland and Foot configs, TOML/JSON
 and Bash syntax, writes via Chezmoi, then commits the state; only after that
-does an actual live-home apply reload Hyprland, check configerrors and
-refresh the wallpaper. A failed refresh reports files committed and does
+does an actual live-home apply update the running desktop. Compatible
+theme-only changes update runtime data and changed native values in place;
+functional native configuration changes reload Hyprland and code changes
+restart only the personal shell. A failed refresh reports files committed and does
 not pretend to undo session state. Session startup calls the same wallpaper
 script; it serializes daemon startup per Wayland display, checks readiness
 and preserves startup diagnostics under XDG_RUNTIME_DIR. No wallpaper

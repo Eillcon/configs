@@ -49,7 +49,19 @@ def render(root, owner, source, target, kind, content, plan):
         expected = {"yazi_theme": ("yazi", ".config/yazi/theme.toml"),
                     "zed_theme": ("zed", ".config/zed/themes/personal-desktop.json")}
         require(expected[kind] == (owner, target), "Unexpected application theme target")
-        return Template(text).substitute(values(plan["appearance"], owner)).encode()
+        tokens = values(plan["appearance"], owner)
+        if owner == "yazi":
+            # ANSI remains the live default; use exact RGB when Yazi intentionally
+            # differs from the terminal palette.
+            foot = values(plan["appearance"], "foot")
+            for key, ansi, value in (("yaziAccent","cyan","accent"),("yaziBackground","black","background"),
+                                     ("yaziText","white","text"),("yaziMuted","gray","textMuted"),
+                                     ("yaziDarkGray","darkgray","textMuted"),("yaziRed","red","red"),
+                                     ("yaziGreen","green","green"),("yaziYellow","yellow","yellow"),
+                                     ("yaziBlue","blue","blue")):
+                tokens[key] = ansi if tokens[value] == foot[value] else tokens[value]
+            tokens["yaziMagenta"] = "magenta" if tokens["regular5"] == foot["regular5"] else "#" + tokens["regular5"]
+        return Template(text).substitute(tokens).encode()
     raise ValueError(f"Unknown renderer: {kind} in {source}")
 
 
@@ -90,10 +102,20 @@ def generate(root, owner, target, kind, plan):
                 "settingsMetadata": appearance_metadata(), "desktop": desktop_settings(root), "desktopMetadata": [field for field in FIELDS if field["key"] != "workspaceAppearance"]}
         serialized = json.dumps(data, sort_keys=True, ensure_ascii=True)
         revision = hashlib.sha256(serialized.encode())
+        code_revision = hashlib.sha256(json.dumps({k:data[k] for k in ("profile","settingsMetadata","desktopMetadata")},sort_keys=True).encode())
+        code_revision.update(regular_source(root,"linux/tools/render.py").read_bytes())
+        native_revision = hashlib.sha256(json.dumps({k:data[k] for k in ("desktop","shortcuts","roles","launchArgv")},sort_keys=True).encode())
+        native_folder=root/"linux/hyprland"
+        native_manifest=read(regular_source(native_folder,"deploy.toml"))
+        for source in sorted(native_manifest["files"]):
+            native_revision.update(source.encode()+b"\0"+regular_source(native_folder,source).read_bytes()+b"\0")
+        native_revision.update(regular_source(root,plan["monitors"]).read_bytes())
         folder = root / "linux/quickshell"
         manifest = read(regular_source(folder, "deploy.toml"))
         for path in sorted(manifest["files"]):
-            revision.update(path.encode() + b"\0" + regular_source(folder, path).read_bytes() + b"\0")
+            payload=path.encode() + b"\0" + regular_source(folder, path).read_bytes() + b"\0"
+            revision.update(payload)
+            code_revision.update(payload)
         lines = ["pragma Singleton", "import QtQuick", "", "QtObject {"]
         for key, value in data.items():
             if key == "profile":
@@ -102,14 +124,27 @@ def generate(root, owner, target, kind, plan):
                 lines.append("    readonly property var panel: appearance.panel")
             elif key == "appearance":
                 lines.append(f"    readonly property var baseAppearance: ({json.dumps(value, ensure_ascii=True)})")
-                lines.append("    readonly property var appearance: previewAppearance || baseAppearance")
+                lines.append("    property var committedAppearance: baseAppearance")
+                lines.append("    readonly property var appearance: previewAppearance || committedAppearance")
             else:
-                lines.append(f"    readonly property var {key}: ({json.dumps(value, ensure_ascii=True)})")
-        lines += [f'    readonly property var themeCatalog: ({json.dumps(theme_catalog, ensure_ascii=True)})', '    property var previewAppearance: null', '    function componentStyle(name: string): var {',
+                qualifier = "" if key in ("shortcuts","applications","roles","launchArgv","desktop") else "readonly "
+                lines.append(f"    {qualifier}property var {key}: ({json.dumps(value, ensure_ascii=True)})")
+        lines += [f'    property var themeCatalog: ({json.dumps(theme_catalog, ensure_ascii=True)})', '    property var previewAppearance: null', '    function componentStyle(name: string): var {',
                   '        return appearance.components[name] || {variant: "default", style: appearance.style, colors: appearance.colors}',
+                  '    }',
+                  '    function styleOverride(name: string, key: string): bool {',
+                  '        return !!appearance.overrides?.components?.[name]?.style?.includes(key) || !!appearance.overrides?.style?.includes(key)',
+                  '    }',
+                  '    function panelStyleOverride(name: string, key: string, panelKey: string): bool {',
+                  '        return !!appearance.overrides?.components?.[name]?.style?.includes(key) || (!appearance.overrides?.panel?.includes(panelKey) && !!appearance.overrides?.style?.includes(key))',
                   '    }', '}']
         revision.update('\n'.join(lines).encode())
+        revision.update(code_revision.digest()+native_revision.digest())
         lines.insert(-1, f'    readonly property string revision: "{revision.hexdigest()}"')
+        lines.insert(-1, f'    readonly property string codeRevision: "{code_revision.hexdigest()}"')
+        lines.insert(-1, f'    readonly property string nativeRevision: "{native_revision.hexdigest()}"')
+        lines.insert(-1, '    property string runtimeRevision: revision')
+        lines.insert(-1, '    property string runtimeNativeRevision: nativeRevision')
         return ("\n".join(lines) + "\n").encode()
     if kind == "active_appearance":
         require(owner == "appearance" and target == ".config/personal-desktop/appearance/active.json",

@@ -158,24 +158,6 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         elide: Text.ElideNone
     }
-    Rectangle {
-        visible: !root.managing && !root.reviewing && root.category===0 && !!root.previewProfile
-        Layout.fillWidth: true
-        Layout.preferredHeight: visible ? Math.min(72, root.tokens.terminalFontSize*4) : 0
-        readonly property var sample: root.selectedScope ? (root.previewProfile?.components?.[root.selectedScope] ?? root.previewProfile) : root.previewProfile
-        color: sample ? Qt.alpha(sample.colors.surface,sample.style.backgroundOpacity) : root.colors.surface
-        radius: sample?.style?.radius ?? root.tokens.radius
-        border.color: sample?.colors?.border ?? root.colors.border
-        border.width: sample?.style?.borderWidth ?? 1
-        clip: true
-        UI.DesktopText {
-            anchors.centerIn: parent
-            text: "Live style sample"
-            font.family: parent.sample?.style?.fontFamily ?? root.tokens.fontFamily
-            font.pixelSize: parent.sample?.style?.terminalFontSize ?? root.tokens.terminalFontSize
-            color: parent.sample?.colors?.text ?? root.colors.text
-        }
-    }
     ListView {
         id: fields
         property var lockedPicker: null

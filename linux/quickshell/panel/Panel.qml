@@ -768,6 +768,7 @@ PanelWindow {
     readonly property var tokens: profile.style
     readonly property var colors: profile.colors
     readonly property bool custom: !!Settings.appearance.components.panel
+    readonly property int dateFontPixels: Math.max(1, Math.min(sideHeight-2, Settings.panelStyleOverride("panel","terminalFontSize","dateFontPixels") ? tokens.terminalFontSize : Settings.panel.dateFontPixels))
     readonly property int barHeight: Settings.panel.height
     readonly property real edge: Settings.panel.sideMargin
     readonly property real gap: Settings.panel.spacing
@@ -779,10 +780,11 @@ PanelWindow {
     readonly property var geometryStatus: ({
         width: layoutWidth, islandX: island.x, islandWidth: island.width,
         leftX: leftZone.x, leftWidth: leftZone.width, rightX: connectivity.x,
-        rightWidth: connectivity.width, bellX: bell.x, bellWidth: bell.width, sideY: leftZone.y, sideHeight: workspaceStrip.height
+        rightWidth: connectivity.width, bellX: bell.x, bellWidth: bell.width, sideY: leftZone.y, sideHeight: workspaceStrip.height, radius: capsuleRadius, opacity: capsuleOpacity, indicator: Settings.panel.workspaceAppearance, accent: colors.accent
     })
-    readonly property color ground: Qt.alpha(colors.background, custom ? tokens.backgroundOpacity : Settings.panel.opacity)
-    readonly property real capsuleRadius: custom ? Math.min(sideHeight / 2, tokens.radius) : sideHeight / 2
+    readonly property color ground: Qt.alpha(colors.background, Settings.panelStyleOverride("panel","backgroundOpacity","opacity") ? tokens.backgroundOpacity : Settings.panel.opacity)
+    readonly property real capsuleOpacity: ground.a
+    readonly property real capsuleRadius: Settings.styleOverride("panel","radius") ? Math.min(sideHeight / 2, tokens.radius) : sideHeight / 2
     readonly property var monitor: screen ? Hyprland.monitorFor(screen) : null
     readonly property int activeWorkspace: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : 0
     property string currentLayout: ""
@@ -824,7 +826,7 @@ PanelWindow {
     function workspaceMark(i) {
         const base = i === activeWorkspace ? Settings.panel.workspaceActiveWidth : Settings.panel.workspaceDot
         return Settings.panel.workspaceAppearance === "dots" ? base :
-            Math.max(base, Math.min(8, workspaceIndicator(i).length) * Settings.panel.dateFontPixels * 0.65 + 4)
+            Math.max(base, Math.min(8, workspaceIndicator(i).length) * panel.dateFontPixels * 0.65 + 4)
     }
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var audio: sink && sink.ready ? sink.audio : null
@@ -1463,7 +1465,7 @@ PanelWindow {
                             height: Math.min(width, Settings.panel.workspaceDot * workspaceStrip.fit)
                             radius: Math.min(width, height) / 2
                             color: slot.active || slot.occupied || mouse.containsMouse ? panel.colors.accent
-                                : panel.custom ? panel.colors.textMuted : "#4d4d4d"
+                                : panel.colors.textMuted
                             opacity: slot.active || mouse.containsMouse ? 1 : slot.occupied ? 0.55 : 1
                         }
                         Text {
@@ -1474,7 +1476,7 @@ PanelWindow {
                             horizontalAlignment: Text.AlignHCenter
                             elide: Text.ElideRight
                             font.family: panel.tokens.fontFamily
-                            font.pixelSize: Math.min(panel.sideHeight - 2, Settings.panel.dateFontPixels)
+                            font.pixelSize: panel.dateFontPixels
                             font.bold: slot.active
                             color: slot.active || slot.occupied || mouse.containsMouse ? panel.colors.accent : panel.colors.textMuted
                         }
@@ -1569,7 +1571,7 @@ PanelWindow {
             anchors.centerIn: parent
             text: (panel.notices.dnd ? "󰂛" : "󰂚") + " " + panel.notices.history.length
             font.family: panel.tokens.fontMono
-            font.pixelSize: Settings.panel.dateFontPixels
+            font.pixelSize: panel.dateFontPixels
             color: panel.colors.text
         }
         MouseArea {
@@ -1636,7 +1638,7 @@ PanelWindow {
                         elide: Text.ElideRight
                         text: chip.modelData.label
                         font.family: panel.tokens.fontFamily
-                        font.pixelSize: Settings.panel.dateFontPixels
+                        font.pixelSize: panel.dateFontPixels
                         font.weight: Font.DemiBold
                         color: panel.colors.text
                     }

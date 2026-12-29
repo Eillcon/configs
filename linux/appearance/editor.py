@@ -156,14 +156,18 @@ def select(root, home, theme, runner=deploy.run_chezmoi):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("read", "preview", "live-preview", "restore-preview", "save", "refresh", "manage", "select"))
+    parser.add_argument("action", choices=("read", "preview", "live-preview", "restore-preview", "restore-files", "save", "refresh", "manage", "select"))
     parser.add_argument("request", nargs="?")
     args = parser.parse_args()
     try:
         home = deploy.safe_live_home()
+        if args.action == "restore-files":
+            with deploy.lock(deploy.state_path(home)):
+                deploy.restore_preview_files(home)
+            return 0
         if args.action == "refresh":
             try:
-                deploy.refresh_live(home)
+                hot = deploy.refresh_live(home)
             except (ValueError, OSError, subprocess.SubprocessError) as exc:
                 log = deploy.state_file(deploy.state_path(home) / "appearance-refresh-error.txt")
                 deploy.atomic_bytes(log, (str(exc) + "\n").encode())
@@ -171,13 +175,24 @@ def main():
                     subprocess.run(["notify-send", "-a", "Settings", "Appearance saved; live refresh failed", str(exc)], check=False)
                 raise
             deploy.state_file(deploy.state_path(home) / "appearance-refresh-error.txt").unlink(missing_ok=True)
-            if args.request:
+            # Apply the committed palette to existing terminals even when Apply
+            # happened before the last debounced preview was dispatched.
+            if not hot:
+                from appearance.live_preview import apply
+                _, _, _, _, _, resolved = prepare(ROOT, home)
+                warning = apply(ROOT, home, resolved)
+                if warning and shutil.which("notify-send"):
+                    subprocess.run(["notify-send","-a","Settings","Some live appearance values could not be refreshed",warning], check=False)
+            if args.request and not hot:
                 navigation = json.loads(args.request)
                 deploy.require(isinstance(navigation, dict), "Invalid settings navigation")
                 subprocess.run(["qs", "ipc", "-c", "personal", "call", "settings", "reopen", json.dumps(navigation)], check=True, timeout=10)
             return 0
         request = json.loads(args.request, object_pairs_hook=unique_pairs) if args.request else None
         previous = None
+        if args.action == "restore-preview":
+            previous = request
+            request = None
         if args.action == "live-preview":
             deploy.require(isinstance(request, dict) and set(request) == {"draft","previous"}, "Invalid live preview request")
             previous = request["previous"]
@@ -197,10 +212,15 @@ def main():
             deploy.require(args.action in ("read", "restore-preview") or request is not None, "Missing preview request")
             state, _, source, sha, edited, resolved = prepare(ROOT, home, request)
             result = response(ROOT, state, edited if request is not None else source, sha, resolved)
+        if args.action == "live-preview":
+            # Publish the validated shell state before slower external adapters.
+            print(json.dumps({"phase":"resolved","appearance":resolved}, separators=(",", ":")), flush=True)
         if args.action in ("live-preview", "restore-preview"):
             from appearance.live_preview import apply
-            result["previewWarning"] = apply(ROOT, home, resolved, previous)
-        result["options"] = installed_options(home)
+            result["previewWarning"] = apply(ROOT, home, resolved, previous,
+                                              overlay=args.action=="live-preview", restore=args.action=="restore-preview")
+        if args.action not in ("live-preview","restore-preview","preview"):
+            result["options"] = installed_options(home)
         print(json.dumps(result, separators=(",", ":")))
     except (ValueError, OSError, TypeError, KeyError, subprocess.SubprocessError) as exc:
         print(json.dumps({"error": str(exc)}))

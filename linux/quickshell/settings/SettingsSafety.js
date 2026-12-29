@@ -28,14 +28,20 @@ function safeProfile(active, original, screenWidth, screenHeight) {
     const current = component(active)
     const source = component(original || active)
     const compact = screenHeight < 680 || screenWidth < 850
+    // Ordinary values preview in the real settings controls; extreme values retain
+    // the committed recovery geometry rather than making controls unreachable.
+    function safe(key, low, high) {
+        const v=current.style[key]
+        return Number.isFinite(v) && v>=low && v<=high ? v : clamp(source.style[key],low,high)
+    }
     const style = Object.assign({}, current.style, {
         // Editing geometry must not move or destroy its own recovery controls.
-        padding: clamp(source.style.padding, 3, compact ? 7 : 12),
-        terminalFontSize: clamp(source.style.terminalFontSize, 9, compact ? 10 : 14),
-        radius: clamp(source.style.radius, 0, 12),
-        borderWidth: clamp(source.style.borderWidth, 0, 2),
-        animationMs: clamp(source.style.animationMs, 0, 250),
-        fontFamily: source.style.fontFamily,
+        padding: safe("padding", 3, compact ? 7 : 12),
+        terminalFontSize: safe("terminalFontSize", 9, compact ? 10 : 14),
+        radius: safe("radius", 0, 12),
+        borderWidth: safe("borderWidth", 0, 2),
+        animationMs: safe("animationMs", 0, 250),
+        fontFamily: current.style.fontFamily || source.style.fontFamily,
         backgroundOpacity: clamp(current.style.backgroundOpacity, 0.60, 1)
     })
     return {style: style, colors: recoveryColors(current.colors), variant: current.variant, recoveryChrome: true}

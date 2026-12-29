@@ -124,6 +124,71 @@ def lock(directory):
         os.close(fd)
 
 
+# Only explicitly rendered appearance files may be overlaid in a live preview.
+PREVIEW_TARGETS = {".config/foot/foot.ini", ".config/yazi/theme.toml", ".config/zed/themes/personal-desktop.json"}
+
+def preview_journal(home):
+    return state_file(state_path(home) / "appearance-preview.json")
+
+def restore_preview_files(home):
+    """Called with deployment lock held. Refuse to overwrite unrelated edits."""
+    journal = preview_journal(home)
+    entries = read_json(journal, {})
+    require(isinstance(entries, dict) and set(entries) <= PREVIEW_TARGETS, "Invalid appearance preview journal")
+    for target, entry in entries.items():
+        path = safe_target(home, target)
+        original = base64.b64decode(entry["data"], validate=True)
+        require(path.exists() and digest(path.read_bytes()) in {digest(original), *entry["hashes"]},
+                f"Preview target changed externally: {target}; review {journal} before restoring")
+    for target, entry in entries.items():
+        path = safe_target(home, target)
+        original = base64.b64decode(entry["data"], validate=True)
+        if path.read_bytes() != original:
+            atomic_bytes(path, original, entry["mode"])
+    journal.unlink(missing_ok=True)
+
+def overlay_preview_files(home, rendered):
+    """Apply temporary managed app bytes; preserve the committed deployment hashes."""
+    require(set(rendered) <= PREVIEW_TARGETS, "Invalid preview target")
+    directory = state_path(home)
+    with lock(directory):
+        require(not state_file(directory / "pending.json").exists(), "Interrupted deployment; recover first")
+        saved = read_json(directory / "state.json") or {}
+        journal = preview_journal(home)
+        entries = read_json(journal, {})
+        require(isinstance(entries, dict) and set(entries) <= PREVIEW_TARGETS, "Invalid appearance preview journal")
+        warnings = []
+        for target, data in rendered.items():
+            path = safe_target(home, target)
+            if not path.exists():
+                warnings.append(f"Preview file absent: {target}")
+                continue
+            current = path.read_bytes()
+            actual = digest(current)
+            entry = entries.get(target)
+            if entry is None:
+                if actual != saved.get("hashes", {}).get(target):
+                    warnings.append(f"Local change protected: {target}")
+                    continue
+                if current == data:
+                    continue
+                entry = {"data":base64.b64encode(current).decode(), "mode":stat.S_IMODE(path.stat().st_mode), "hashes":[]}
+            elif actual not in {digest(base64.b64decode(entry["data"], validate=True)), *entry["hashes"]}:
+                warnings.append(f"Local change protected: {target}")
+                continue
+            if current == data:
+                continue
+            new_hash = digest(data)
+            # Journal both transition endpoints before replacing a file, so a crash is recoverable.
+            entry["hashes"] = [actual, new_hash]
+            entries[target] = entry
+            atomic_json(journal, entries)
+            atomic_bytes(path, data, entry["mode"])
+            entry["hashes"] = [new_hash]
+            atomic_json(journal, entries)
+        return warnings
+
+
 def snapshot(home, targets, state):
     files, directories = {}, {}
     for target in sorted(targets):
@@ -303,17 +368,75 @@ def execute(home, profile, action, replace=False, root=ROOT, runner=run_chezmoi,
         # Live refresh is deliberately after the committed file transaction.
         # A failed reload reports an error without claiming file rollback.
         if live and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and os.environ.get("WAYLAND_DISPLAY"):
-            refresh_live(home)
+            refresh_live(home, root)
     if action == "apply":
         with lock(directory):
+            restore_preview_files(home)
             with source_edit if source_edit is not None else nullcontext():
                 work()
     else:
+        require(not preview_journal(home).exists(), "Live appearance preview is active; apply or discard settings before verification")
         work()
 
 
-def refresh_live(home):
+def runtime_payload(home):
+    """Read only the generated data contract, never evaluate QML."""
+    import re
+    path = safe_target(home, ".config/quickshell/personal/core/Settings.qml")
+    if not path.exists():
+        return None
+    text = path.read_text()
+    result = {}
+    for name in ("revision","codeRevision","nativeRevision"):
+        match = re.search(r'^\s*readonly property string '+name+r': "([a-f0-9]{64})"$', text, re.M)
+        if not match:
+            return None
+        result[name] = match.group(1)
+    for name in ("baseAppearance","themeCatalog","shortcuts","applications","roles","launchArgv","desktop"):
+        match = re.search(r'^\s*(?:readonly )?property var '+name+r': \((.*)\)$',text,re.M)
+        require(match is not None, f"Missing runtime data: {name}")
+        result["appearance" if name=="baseAppearance" else name] = json.loads(match.group(1))
+    return result
+
+
+def hot_refresh(home, root=ROOT):
+    """Update a compatible running shell without destroying its windows."""
+    payload = runtime_payload(home)
+    if payload is None:
+        return False
+    command = ["qs", "ipc", "-p", str(home/".config/quickshell/personal"), "call", "desktop"]
     try:
+        status = subprocess.run([*command,"status"],capture_output=True,text=True,check=True,timeout=4)
+        running = json.loads(status.stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+    if running.get("codeRevision") != payload["codeRevision"]:
+        return False
+    # Only reload native compositor config if functional/native sources changed.
+    if running.get("nativeRevision") != payload["nativeRevision"]:
+        subprocess.run(["hyprctl","reload"],check=True,timeout=15)
+        errors = subprocess.run(["hyprctl","configerrors"],capture_output=True,text=True,check=True,timeout=15)
+        require(not errors.stdout.strip(), f"Hyprland reports config errors: {errors.stdout}")
+    previous = subprocess.run([*command,"currentNativeAppearance"],capture_output=True,text=True,check=True,timeout=5)
+    prior = json.loads(previous.stdout)
+    from appearance.live_preview import apply
+    warning = apply(root,home,payload["appearance"],prior,runner=subprocess.run)
+    payload["nativeOK"] = not bool(warning)
+    # No fallback restart on a supported shell: failures remain explicit instead.
+    response = subprocess.run([*command,"commitRuntime",json.dumps(payload,separators=(",",":"))],
+                              capture_output=True,text=True,check=True,timeout=10)
+    require(response.stdout.strip()=="true", "Running shell rejected the runtime settings update")
+    if warning:
+        print("Live appearance warning: "+warning,file=sys.stderr)
+        if shutil.which("notify-send"):
+            subprocess.run(["notify-send","-a","Settings","Live appearance limited",warning],check=False)
+    return True
+
+
+def refresh_live(home, root=ROOT):
+    try:
+        if hot_refresh(home, root):
+            return True
         subprocess.run(["hyprctl", "reload"], check=True, timeout=15)
         result = subprocess.run(["hyprctl", "configerrors"], check=True, capture_output=True, text=True, timeout=15)
         require(not result.stdout.strip(), f"Hyprland reports config errors: {result.stdout}")
@@ -321,6 +444,7 @@ def refresh_live(home):
                        check=True, stdin=subprocess.DEVNULL, timeout=100)
         subprocess.run(["bash", str(home / ".config/quickshell/personal/session.sh"), "start"],
                        check=True, stdin=subprocess.DEVNULL, timeout=150)
+        return False
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
         raise ValueError(f"Files committed; live refresh failed (retry sync or restart session): {exc}") from exc
 

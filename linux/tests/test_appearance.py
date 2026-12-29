@@ -352,6 +352,66 @@ class AppearanceTests(unittest.TestCase):
         self.assertTrue(list(runtime.glob("configs-awww-*")))
 
 
+    def test_live_app_overlay_is_reversible_and_conflict_safe(self):
+        from appearance.live_preview import render_apps
+        import copy
+        self.apply()
+        state=deploy.state_path(self.home)/"state.json"
+        state_before=state.read_bytes()
+        original=resolve_appearance(self.root)
+        edited=copy.deepcopy(original)
+        edited["style"].update(terminalFontSize=14,padding=6)
+        edited["colors"]["accent"]="#123456"
+        prior={target:(self.home/target).read_bytes() for target in deploy.PREVIEW_TARGETS}
+        rendered=render_apps(self.root,self.home,edited)
+        self.assertEqual(deploy.overlay_preview_files(self.home,rendered),[])
+        self.assertIn(b"size=14", (self.home/".config/foot/foot.ini").read_bytes())
+        self.assertIn(b"#123456", (self.home/".config/zed/themes/personal-desktop.json").read_bytes())
+        self.assertEqual(state.read_bytes(),state_before)
+        # Preview another value, then restore the exact original committed bytes.
+        edited["style"]["terminalFontSize"]=16
+        deploy.overlay_preview_files(self.home,render_apps(self.root,self.home,edited))
+        with deploy.lock(deploy.state_path(self.home)):
+            deploy.restore_preview_files(self.home)
+        self.assertEqual({target:(self.home/target).read_bytes() for target in prior},prior)
+        self.assertFalse(deploy.preview_journal(self.home).exists())
+        deploy.overlay_preview_files(self.home,rendered)
+        self.apply()
+        self.assertEqual({target:(self.home/target).read_bytes() for target in prior},prior)
+        deploy.overlay_preview_files(self.home,rendered)
+        path=self.home/".config/foot/foot.ini"
+        path.write_bytes(b"# local edit")
+        with deploy.lock(deploy.state_path(self.home)), self.assertRaisesRegex(ValueError,"changed externally"):
+            deploy.restore_preview_files(self.home)
+        self.assertEqual(path.read_bytes(),b"# local edit")
+        self.assertTrue(deploy.preview_journal(self.home).exists())
+
+    def test_compatible_theme_refresh_does_not_restart_or_reload(self):
+        from types import SimpleNamespace
+        self.apply()
+        previous=deploy.runtime_payload(self.home)
+        self.apply(theme="iss")
+        current=deploy.runtime_payload(self.home)
+        self.assertNotEqual(previous["revision"],current["revision"])
+        self.assertEqual(previous["codeRevision"],current["codeRevision"])
+        self.assertEqual(previous["nativeRevision"],current["nativeRevision"])
+        commands=[]
+        def run(argv, **kwargs):
+            commands.append(argv)
+            if argv[-1]=="status":
+                return SimpleNamespace(stdout=json.dumps({k:previous[k] for k in ("revision","codeRevision","nativeRevision")}))
+            if argv[-1]=="currentNativeAppearance":
+                return SimpleNamespace(stdout=json.dumps(previous["appearance"]))
+            if "commitRuntime" in argv:
+                self.assertEqual(json.loads(argv[-1])["appearance"]["theme"],"iss")
+                return SimpleNamespace(stdout="true")
+            return SimpleNamespace(stdout="ok",stderr="")
+        with patch.object(deploy.subprocess,"run",side_effect=run):
+            self.assertTrue(deploy.hot_refresh(self.home,self.root))
+        self.assertFalse(any(argv[0]=="bash" or argv[:2]==["hyprctl","reload"] for argv in commands))
+        self.assertTrue(any("commitRuntime" in argv for argv in commands))
+
+
 @unittest.skipUnless(all(shutil.which(x) for x in ("chezmoi","Hyprland","foot")) and os.geteuid()!=0,
                      "Real Chezmoi, Hyprland and Foot required")
 class AppearanceIntegration(unittest.TestCase):

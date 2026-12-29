@@ -13,6 +13,7 @@ import "settings" as ConfigUI
 ShellRoot {
     id: desktop
     property int settingsSection: 0
+    readonly property string shellInstance: Date.now().toString()+"-"+Math.random().toString()
     property var resumeNavigation: null
     property bool selectingTheme: themeSelection.running
     function settingsNavigation() { return settingsWindow.active && settingsWindow.item ? settingsWindow.item.navigation() : null }
@@ -52,7 +53,8 @@ ShellRoot {
                 return
             }
             appearanceEditor.switched(result)
-            // Refresh restores the exact navigation after the new revision restarts.
+            if (desktop.resumeNavigation && settingsWindow.item) settingsWindow.item.restoreNavigation(desktop.resumeNavigation)
+            // The runtime refresh patches the existing shell and retains navigation.
             desktop.refreshSettings(desktop.resumeNavigation)
             desktop.resumeNavigation=null
         }
@@ -80,13 +82,15 @@ ShellRoot {
         behaviorService.open()
         settingsWindow.active = true
     }
-    // Deploy the complete configuration transaction first, then restart on
-    // a changed revision. Avoid watching individual files mid-transaction.
+    // Only code changes require a restart. Runtime settings are patched atomically
+    // via IPC after the complete deployment transaction; avoid file-watch reloads.
     Component.onCompleted: Quickshell.watchFiles = false
-    property var committedAppearance: Settings.baseAppearance
+    property var committedAppearance: Settings.committedAppearance
+    property var nativeAppearance: Settings.baseAppearance
     ConfigUI.AppearanceService {
         id: appearanceEditor
         onSaved: appearance => desktop.committedAppearance = appearance
+        onLiveApplied: appearance => desktop.nativeAppearance=appearance
         onRefreshRequested: desktop.refreshSettings()
     }
     ConfigUI.DesktopService { id: behaviorService }
@@ -211,6 +215,25 @@ ShellRoot {
         function testDiscard(): void {
             if (Quickshell.env("CONFIGS_SHELL_TEST") === "1" && settingsWindow.active && settingsWindow.item) settingsWindow.item.discardDrafts()
         }
+        function testLiveStyle(): void {
+            if (Quickshell.env("CONFIGS_SHELL_TEST") !== "1" || !settingsWindow.active) return
+            const draft=JSON.parse(JSON.stringify(Settings.appearance))
+            draft.style.padding=6
+            draft.style.radius=2
+            draft.style.backgroundOpacity=0.72
+            draft.style.terminalFontSize=9
+            draft.colors.accent="#123456"
+            draft.panel.workspaceAppearance="numbers"
+            draft.overrides.style=["padding","radius","backgroundOpacity","terminalFontSize"]
+            draft.overrides.panel=[]
+            delete draft.components.panel
+            delete draft.components.settings
+            delete draft.components.island
+            delete draft.overrides.components.panel
+            delete draft.overrides.components.settings
+            delete draft.overrides.components.island
+            Settings.previewAppearance=draft
+        }
         function stressPreview(): void {
             if (Quickshell.env("CONFIGS_SHELL_TEST") !== "1" || !settingsWindow.active) return
             const extreme = JSON.parse(JSON.stringify(Settings.appearance))
@@ -264,9 +287,17 @@ ShellRoot {
                 onSectionRequested: index => desktop.settingsSection = index
                 onDismissed: desktop.closeSettings()
                 onDiscarded: desktop.finishSettingsClose()
-                onAccepted: appearance => {
-                    desktop.finishSettingsClose()
-                    Quickshell.execDetached(["python3", appearanceEditor.script, "refresh"])
+                onAccepted: (appearance,closeAfter) => {
+                    if (closeAfter) {
+                        desktop.finishSettingsClose()
+                        desktop.refreshSettings()
+                    } else {
+                        const nav=settingsContent.navigation()
+                        appearanceEditor.open()
+                        behaviorService.open()
+                        settingsContent.restoreNavigation(nav)
+                        desktop.refreshSettings(nav)
+                    }
                 }
                 onThemeRequested: {
                     if (settingsContent.dirty || settingsContent.busy) { settingsContent.review(); return }
@@ -290,25 +321,30 @@ ShellRoot {
             property var themes: Object.keys(Settings.themeCatalog).map(id => ({id:id, name:Settings.themeCatalog[id].name, accent:Settings.themeCatalog[id].colors.accent}))
             property bool ready: false
             function path(id) { return Quickshell.env("HOME") + "/" + Settings.themeCatalog[id].wallpaper }
-            function updateTerminalColors() {
-                const a = Settings.componentStyle("foot").colors
-                Quickshell.execDetached(["python3", Quickshell.env("HOME") + "/configs/linux/appearance/foot-live.py", JSON.stringify(a)])
+            function applyPickerAppearance(target) {
+                const previous=JSON.parse(JSON.stringify(desktop.nativeAppearance ?? desktop.committedAppearance))
+                const footColors=(target.components.foot ?? target).colors
+                const priorFoot=(previous.components.foot ?? previous)
+                const hypr=previous.components.hyprland ?? {style:previous.style,colors:previous.colors}
+                const colors=(target.components.hyprland ?? target).colors
+                Settings.previewAppearance=target
+                if (JSON.stringify(priorFoot.colors)!==JSON.stringify(footColors))
+                    Quickshell.execDetached(["python3",Quickshell.env("HOME")+"/configs/linux/appearance/foot-live.py",JSON.stringify(footColors)])
+                if (hypr.colors.accent!==colors.accent || hypr.colors.border!==colors.border)
+                    Quickshell.execDetached(["hyprctl","eval",'hl.config({general={col={active_border="rgba('+colors.accent.slice(1)+'ff)",inactive_border="rgba('+colors.border.slice(1)+'ff)"}}})'])
+                if (previous.wallpaper!==target.wallpaper)
+                    Quickshell.execDetached(["awww","img","--transition-type","none",Quickshell.env("HOME")+"/"+target.wallpaper])
+                previous.wallpaper=target.wallpaper
+                previous.components.foot={style:priorFoot.style,colors:footColors}
+                previous.components.hyprland={style:hypr.style,colors:Object.assign({},hypr.colors,{accent:colors.accent,border:colors.border})}
+                desktop.nativeAppearance=previous
             }
-            function applyPreview(id) {
-                Settings.previewAppearance = Settings.themeCatalog[id]
-                updateTerminalColors()
-                const a = Settings.componentStyle("hyprland").colors
-                Quickshell.execDetached(["hyprctl", "eval", 'hl.config({general={col={active_border="rgba(' + a.accent.slice(1) + 'ff)",inactive_border="rgba(' + a.border.slice(1) + 'ff)"}}})'])
-                Quickshell.execDetached(["awww", "img", "--transition-type", "none", picker.path(id)])
-            }
+            function applyPreview(id) { applyPickerAppearance(Settings.themeCatalog[id]) }
             function cancel() {
                 previewDelay.stop()
-                Settings.previewAppearance = committedAppearance
-                updateTerminalColors()
-                const a = Settings.componentStyle("hyprland").colors
-                Quickshell.execDetached(["hyprctl", "eval", 'hl.config({general={col={active_border="rgba(' + a.accent.slice(1) + 'ff)",inactive_border="rgba(' + a.border.slice(1) + 'ff)"}}})'])
-                Quickshell.execDetached(["awww", "img", "--transition-type", "none", Quickshell.env("HOME") + "/" + Settings.appearance.wallpaper])
-                themePicker.active = false
+                applyPickerAppearance(desktop.committedAppearance)
+                desktop.nativeAppearance=desktop.committedAppearance
+                themePicker.active=false
             }
             function confirm() {
                 previewDelay.stop()
@@ -384,10 +420,27 @@ ShellRoot {
     }
     IpcHandler {
         target: "desktop"
+        function currentNativeAppearance(): string { return JSON.stringify(desktop.nativeAppearance) }
+        function commitRuntime(payload: string): bool {
+            let data
+            try { data=JSON.parse(payload) } catch(e) { return false }
+            if (data.codeRevision !== Settings.codeRevision || !data.appearance || !data.themeCatalog) return false
+            const next = JSON.stringify(Settings.appearance)===JSON.stringify(data.appearance) ? Settings.appearance : data.appearance
+            if (Settings.committedAppearance!==next) Settings.committedAppearance=next
+            desktop.committedAppearance=next
+            desktop.nativeAppearance=data.nativeOK===false ? null : data.appearance
+            if (Settings.previewAppearance!==null) Settings.previewAppearance=null
+            if (JSON.stringify(Settings.themeCatalog)!==JSON.stringify(data.themeCatalog)) Settings.themeCatalog=data.themeCatalog
+            for (const key of ["shortcuts","applications","roles","launchArgv","desktop"])
+                if (JSON.stringify(Settings[key])!==JSON.stringify(data[key])) Settings[key]=data[key]
+            Settings.runtimeRevision=data.revision
+            Settings.runtimeNativeRevision=data.nativeRevision
+            return true
+        }
         function status(): string {
             return JSON.stringify({theme: Theme.name, profile: Settings.profile,
                 layout: Commands.keys("layout"), terminal: Commands.argv("terminal"),
-                revision: Settings.revision, panelCount: panels.instances.length,
+                shellInstance: desktop.shellInstance, revision: Settings.runtimeRevision, codeRevision: Settings.codeRevision, nativeRevision: Settings.runtimeNativeRevision, panelCount: panels.instances.length,
                 panels: panels.instances.map(p => ({screen: p.screen ? p.screen.name : "", height: p.barHeight, visible: p.visible, workspace: p.activeWorkspace, geometry: p.geometryStatus, connectivity: p.connectivityIds, networkKind: p.networkKind})),
                 notificationHistory: notificationService.historyOpen,
                 appearancePadding: Settings.appearance.style.padding,

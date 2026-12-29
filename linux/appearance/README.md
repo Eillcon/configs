@@ -89,11 +89,22 @@ both source and home transactions requires manual source review and the
 existing deployment recovery. No automatic Git commit/push. Review local
 theme source changes before pulling future revisions.
 
-Live preview updates Quickshell, supported Hyprland window properties, Foot colours and wallpaper; Apply refreshes the compositor and shell using
-the existing revision-checked workflow. The current workflow can restart
-Quickshell after a changed revision; seamless updates are Stage 11E. If
-refresh fails, the source and deployed files remain committed and the error
-is retained in ~/.configs-rework-state/appearance-refresh-error.txt.
+Live preview updates the running shell, supported Hyprland window and layer
+properties, Foot colours and wallpaper. Selected Foot, Yazi and Zed theme
+configs are rendered through their regular adapters and temporarily overlaid
+with a private recovery journal; Cancel restores them, Apply restores them
+before the normal deployment, and external edits are never overwritten.
+Existing clients respond only to their supported live reload mechanisms:
+Foot fonts/padding/opacity in existing windows, native GTK/Qt palettes and
+startup-only icon settings are not universally live.
+
+Theme/appearance-only Apply sends resolved runtime data to the existing
+Quickshell instance without restarting it or reloading Hyprland wholesale.
+Native settings are applied differentially. Actual shell code changes still
+require a scoped restart. Quickshell's startup icon theme is not changed by
+the hot data path. If refresh fails, the source and deployed files remain
+committed and the error is retained in
+~/.configs-rework-state/appearance-refresh-error.txt.
 Wallpaper-derived palettes override fixed base colours while in wallpaper
 mode. Theme/preset creation, duplication, renaming/deletion, preset source
 editing and specialized terminal/Fastfetch controls remain separate work.

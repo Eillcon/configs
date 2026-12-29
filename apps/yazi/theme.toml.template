@@ -1,42 +1,42 @@
 # ANSI colours inherit the live terminal palette (see appearance/generate.py).
 [mgr]
-cwd = { fg = "cyan" }
-hovered = { fg = "black", bg = "cyan" }
-preview_hovered = { fg = "white", bg = "darkgray" }
-border_style = { fg = "darkgray" }
-marker_copied = { fg = "green", bg = "green" }
-marker_cut = { fg = "red", bg = "red" }
-marker_marked = { fg = "yellow", bg = "yellow" }
-marker_selected = { fg = "cyan", bg = "cyan" }
-count_copied = { fg = "black", bg = "green" }
-count_cut = { fg = "black", bg = "red" }
-count_selected = { fg = "black", bg = "cyan" }
+cwd = { fg = "$yaziAccent" }
+hovered = { fg = "$yaziBackground", bg = "$yaziAccent" }
+preview_hovered = { fg = "$yaziText", bg = "$yaziDarkGray" }
+border_style = { fg = "$yaziDarkGray" }
+marker_copied = { fg = "$yaziGreen", bg = "$yaziGreen" }
+marker_cut = { fg = "$yaziRed", bg = "$yaziRed" }
+marker_marked = { fg = "$yaziYellow", bg = "$yaziYellow" }
+marker_selected = { fg = "$yaziAccent", bg = "$yaziAccent" }
+count_copied = { fg = "$yaziBackground", bg = "$yaziGreen" }
+count_cut = { fg = "$yaziBackground", bg = "$yaziRed" }
+count_selected = { fg = "$yaziBackground", bg = "$yaziAccent" }
 
 [tabs]
-active = { fg = "black", bg = "cyan", bold = true }
-inactive = { fg = "gray", bg = "black" }
+active = { fg = "$yaziBackground", bg = "$yaziAccent", bold = true }
+inactive = { fg = "$yaziMuted", bg = "$yaziBackground" }
 
 [mode]
-normal_main = { fg = "black", bg = "cyan", bold = true }
-normal_alt = { fg = "white", bg = "black" }
-select_main = { fg = "black", bg = "green", bold = true }
-select_alt = { fg = "green", bg = "black" }
-unset_main = { fg = "black", bg = "yellow", bold = true }
-unset_alt = { fg = "yellow", bg = "black" }
+normal_main = { fg = "$yaziBackground", bg = "$yaziAccent", bold = true }
+normal_alt = { fg = "$yaziText", bg = "$yaziBackground" }
+select_main = { fg = "$yaziBackground", bg = "$yaziGreen", bold = true }
+select_alt = { fg = "$yaziGreen", bg = "$yaziBackground" }
+unset_main = { fg = "$yaziBackground", bg = "$yaziYellow", bold = true }
+unset_alt = { fg = "$yaziYellow", bg = "$yaziBackground" }
 
 [help]
-border = { fg = "darkgray" }
-hovered = { fg = "black", bg = "cyan" }
-on = { fg = "cyan" }
-run = { fg = "green" }
-desc = { fg = "white" }
+border = { fg = "$yaziDarkGray" }
+hovered = { fg = "$yaziBackground", bg = "$yaziAccent" }
+on = { fg = "$yaziAccent" }
+run = { fg = "$yaziGreen" }
+desc = { fg = "$yaziText" }
 
 [filetype]
 rules = [
-    { mime = "image/*", fg = "cyan" },
-    { mime = "{audio,video}/*", fg = "yellow" },
-    { mime = "application/{zip,gzip,x-tar,x-bzip2,x-7z-compressed,x-rar}", fg = "magenta" },
-    { mime = "application/{pdf,doc,rtf}", fg = "green" },
-    { url = "*/", fg = "blue" },
-    { url = "*", fg = "white" },
+    { mime = "image/*", fg = "$yaziAccent" },
+    { mime = "{audio,video}/*", fg = "$yaziYellow" },
+    { mime = "application/{zip,gzip,x-tar,x-bzip2,x-7z-compressed,x-rar}", fg = "$yaziMagenta" },
+    { mime = "application/{pdf,doc,rtf}", fg = "$yaziGreen" },
+    { url = "*/", fg = "$yaziBlue" },
+    { url = "*", fg = "$yaziText" },
 ]

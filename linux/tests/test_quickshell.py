@@ -19,7 +19,7 @@ SETTINGS = PREFIX + "core/Settings.qml"
 
 def property_data(content, name):
     line = next(line.strip() for line in content.decode().splitlines()
-                if line.strip().startswith(f"readonly property var {name}: ("))
+                if line.strip().startswith((f"readonly property var {name}: (", f"property var {name}: (")))
     return json.loads(line.split(": (", 1)[1][:-1])
 
 
@@ -55,7 +55,7 @@ class ShellTests(unittest.TestCase):
             content = targets[SETTINGS][1]
             self.assertEqual(property_data(content, "baseAppearance"),
                              json.loads(targets[".config/personal-desktop/appearance/active.json"][1]))
-            self.assertIn(b"readonly property var appearance: previewAppearance || baseAppearance", content)
+            self.assertIn(b"readonly property var appearance: previewAppearance || committedAppearance", content)
             self.assertIn(b"property var previewAppearance: null", content)
             catalog = property_data(content, "themeCatalog")
             self.assertEqual(set(catalog), theme_ids)
@@ -259,6 +259,14 @@ class LiveShellTests(unittest.TestCase):
                 ipc("toggle", target="settings")
                 wait_for(lambda x: x["settings"] and x["settingsReady"] and x["settingsGeometry"]["footerFits"])
                 before = json.loads(ipc("status").stdout)
+                ipc("testLiveStyle", target="settings")
+                live=wait_for(lambda x: x["appearancePadding"]==6 and x["settingsGeometry"]["padding"]==6
+                              and all(p["geometry"]["radius"]==2 and p["geometry"]["indicator"]=="numbers"
+                                      and p["geometry"]["accent"]=="#123456"
+                                      and abs(p["geometry"]["opacity"]-0.72)<0.01 for p in x["panels"]))
+                self.assertEqual(live["settingsGeometry"]["fontSize"],9)
+                ipc("cancelPreview", target="settings")
+                wait_for(lambda x: x["appearancePadding"]==before["appearancePadding"] and x["settingsGeometry"]["padding"]==before["settingsGeometry"]["padding"] and x["settingsSize"]==before["settingsSize"])
                 ipc("stressPreview", target="settings")
                 wait_for(lambda x: x["appearancePadding"] == 100 and x["settingsGeometry"]["footerFits"])
                 after = json.loads(ipc("status").stdout)
@@ -303,9 +311,23 @@ class LiveShellTests(unittest.TestCase):
                 replacement = settings.with_suffix(".new")
                 replacement.write_bytes(new[SETTINGS][1])
                 replacement.replace(settings)
-                # Exercise the SAME explicit revision-checked restart used after real sync.
+                # Patch the committed runtime data without reloading QML or replacing
+                # any Wayland surfaces. The startup helper must also accept that revision.
+                from deploy import runtime_payload
+                runtime=runtime_payload(home)
+                old_instance=json.loads(ipc("status").stdout)["shellInstance"]
+                self.assertEqual(ipc("commitRuntime",args=(json.dumps(runtime),)).stdout.strip(),"true")
+                live=wait_for(lambda x: x["theme"]=="iss" and x["revision"]==revision(new[SETTINGS][1]))
+                self.assertEqual(live["shellInstance"],old_instance)
                 shell_command("start")
-                wait_for(lambda x: x["theme"] == "iss" and x["revision"] == revision(new[SETTINGS][1]))
+                self.assertEqual(json.loads(ipc("status").stdout)["shellInstance"],old_instance)
+                # Genuine code revision changes must still get a clean restart.
+                old_revision=revision(new[SETTINGS][1])
+                changed_revision="f"*64 if old_revision!="f"*64 else "e"*64
+                settings.write_bytes(new[SETTINGS][1].replace(old_revision.encode(),changed_revision.encode()))
+                shell_command("start")
+                restarted=wait_for(lambda x: x["revision"]==changed_revision)
+                self.assertNotEqual(restarted["shellInstance"],old_instance)
                 # Exercise the same IPC used by the detached refresh helper after restart.
                 ipc("reopen",target="settings",args=(json.dumps(saved_nav),))
                 restored=wait_for(lambda x: x["settingsReady"] and x["settingsNavigation"]["appearance"]["category"]==2 and x["settingsNavigation"]["appearance"]["target"]=="preset")

@@ -16,11 +16,12 @@ per-component resolved tokens for future explicit variants, without claiming
 that a pixel-art or industrial variant has already been rendered.
 
 Hyprland starts the shell via the named path in its startup event; the same
-idempotent helper runs when real-home apply completes. It checks IPC revision and restarts only the identified personal
-configuration when the revision changes. Quickshell file watching is disabled:
-atomic Settings.qml replacement did not trigger a reload in the VM, and
-watching files during a multi-file transaction can load incomplete data.
-The explicit restart follows the committed file transaction. It uses a
+idempotent helper runs when real-home apply completes. Compatible code accepts
+committed runtime data by IPC; theme-only changes preserve the shell instance
+and open surfaces, with no wholesale compositor reload. Actual code revision
+changes restart only the identified personal configuration. Quickshell file
+watching is disabled because watching files during a multi-file transaction
+can load incomplete data. The scoped restart uses a
 private per-config runtime lock and qs -n to
 prevent duplicate starts. It never indiscriminately kills other shells.
 The shutdown handler requests path-filtered stop; logout cleanup is still a
@@ -38,8 +39,9 @@ system services are active.
 
 Actual Wayland test: run check.sh from Foot in the existing VM session. The
 test launches a temporary path-filtered Quickshell configuration and verifies
-status, actual lazy surface loading, close/reopen, generated theme restart via the same production lifecycle helper,
-reopen after restart, and scoped process/IPC cleanup. If absent or outside Wayland,
+status, actual lazy surface loading, close/reopen, actual panel/settings live
+style, in-place theme data updates with the same instance identity, actual code
+revision restart via the production lifecycle helper, and scoped cleanup. If absent or outside Wayland,
 this runtime test is skipped, not counted as a pass. Then deploy to the VM's
 real home and use:
 
@@ -52,8 +54,8 @@ Escape, close/reopen and actual readability/size/blur. Review logs if needed:
     qs log -c personal
 
 Repeat normal sync with a different theme; status should report the new
-theme/revision, then reopen the preview to confirm colors. The preview may
-close/reset during a shell restart (no persistent demonstration state).
+theme/revision and the same shellInstance; open surfaces and the bar should
+remain present throughout the change.
 Test logout/login and one intended shell instance. Rendering and actual
 keyboard/mouse behavior are not verified by static tests.
 

@@ -258,7 +258,8 @@ def resolve_appearance(root, theme="f40", mode="fixed", wallpaper=None, assets=N
             and all(ord(c) >= 32 for c in palette["name"]), "Invalid theme name")
     style = validate_style(read_json(root, "linux/appearance/style.json"))
     preset_style, preset_components, preset = resolve_preset(root, palette.get("preset", "minimal"), preset_overrides)
-    style = {**style, **preset_style, **validate_style(palette.get("style", {}), partial=True)}
+    theme_style = validate_style(palette.get("style", {}), partial=True)
+    style = {**style, **preset_style, **theme_style}
     colors = validate_colors({**validate_colors(preset.get("colors", {}), partial=True),
                               **validate_colors(palette.get("colors", {}), partial=True)})
     # Preserve old user-selected shared defaults; new edits belong to the theme.
@@ -287,7 +288,11 @@ def resolve_appearance(root, theme="f40", mode="fixed", wallpaper=None, assets=N
         resolved[name] = {"variant": variant, "style": component_style, "colors": component_colors}
     return {"version": 1, "theme": theme, "name": palette["name"], "paletteMode": mode,
             "wallpaper": f".local/share/wallpapers/{wallpaper_id}.webp",
-            "wallpaperId": wallpaper_id, "style": style, "colors": colors, "components": resolved, "panel": panel}
+            "wallpaperId": wallpaper_id, "style": style, "colors": colors, "components": resolved, "panel": panel,
+            "overrides": {"style": sorted(set(preset_style) | set(theme_style)),
+                          "panel": sorted(set(preset.get("panel", {})) | set(palette.get("panel", {}))),
+                          "components": {name: {"style":sorted(profile.get("style", {})), "colors":sorted(profile.get("colors", {}))}
+                                         for name,profile in components.items()}}}
 
 
 def component(appearance, owner):

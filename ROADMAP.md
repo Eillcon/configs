@@ -33,7 +33,7 @@ Approved by Callum on 2026-12-29. This is the forward implementation plan for th
 - Define typed settings metadata so later search, basic/advanced modes, contextual descriptions, validation and diffs share one setting definition; maintain existing functional UI while adopting it incrementally.
 - Implement and test rollback/confirmation machinery before enabling live changes that might make a display inaccessible. Stage 11E later completes cross-domain recovery, diff and targeted refresh.
 
-**Gate:** extreme padding/font preview cannot obstruct recovery controls; cancel restores previous appearance; invalid values are rejected; no file edits on preview; sidebar remains fixed across pages.
+**Gate:** extreme padding/font preview cannot obstruct recovery controls; cancel restores previous appearance; invalid values are rejected; no source edits on preview; temporary managed app overlays are restored; sidebar remains stable across pages.
 
 #### 11C.1 — Workspace and compositor foundation
 - Workspace count, retaining the existing ten-workspace default and existing key semantics initially; consistently drive persistent compositor workspaces, panel labels/dots, overview, keyboard navigation and bounds from the same setting. Preserve windows when reducing count; do not close or silently move them.
@@ -85,12 +85,12 @@ Complete the cross-domain foundation begun in 11C.0 before adding the larger rem
 - Universal settings search across categories and individual properties, with direct navigation to matching controls and keyword aliases.
 - Basic and advanced modes; common controls first, advanced details available without clutter; do not hide critical recovery functionality.
 - Contextual explanations using shared ThemeTooltip, including unavailable hardware, effect scope and reset behaviour.
-- Live visual previews with clear distinction between previewable shell/compositor changes and settings requiring a compositor/app reload; cancel/discard returns to the prior state. Dirty settings must intercept every normal dismissal path and list pending edits across source categories before apply/discard.
+- Live visual previews in the real shell, differential compositor properties and managed application adapters (implemented; VM gate pending). Distinguish unsupported native app live reloads; cancel/discard restores prior state and temporary app files. Dirty settings must intercept every normal dismissal path and list pending edits across source categories before apply/discard.
 - Sliders and exact numerical inputs, shared validation and units/ranges; consistent keyboard access.
 - Reset and inheritance controls for individual properties or whole categories. Removing a theme override restores inheritance; system reset uses declared defaults, not arbitrary hardcoded values.
 - Safe display confirmation/automatic rollback as implemented in 11C.2, with regression and interrupted-operation recovery.
 - Configuration diff viewer showing the exact source settings and consequential deployed changes, including scope and restart/reload requirements, before Apply.
-- Source/deployment transaction recovery across interrupted edits; stale revision checks, durable rollback/snapshots, appropriate locking, unified error/status reporting. Minimise live reloads; direct state updates when supported, explicit restart/reload only when necessary.
+- Source/deployment transaction recovery across interrupted edits; stale revision checks, durable rollback/snapshots, appropriate locking, unified error/status reporting. Theme/appearance runtime data updates now keep the existing Quickshell instance and avoid a wholesale compositor reload; code changes still use a scoped restart and functional native config changes may need compositor reload. Verify process identity and affected-only changes on the VM.
 
 **Gate:** exercise read/preview/edit/reset/diff/apply/cancel/failure/interruption/recovery across representative appearance, display, workspace, application and shortcut settings. Verify no unrelated changes, repeated deployment, fresh VM install and actual live behaviour.
 

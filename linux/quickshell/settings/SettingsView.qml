@@ -11,7 +11,8 @@ import "../components" as UI
 Rectangle {
     id: root
     signal dismissed()
-    signal accepted(var appearance)
+    signal accepted(var appearance, bool closeAfter)
+    property bool closeAfterConfirm: false
     signal discarded()
     signal selectTheme(string id)
     function navigation() { return {section:section,query:query,advanced:advanced,search:searchResultsOpen,appearance:appearanceEditor.navigation()} }
@@ -40,10 +41,10 @@ Rectangle {
         return rows
     }
     function requestClose() {
-        if (dirty || busy) { confirming=true; return false }
+        if (dirty || busy) { closeAfterConfirm=true; confirming=true; return false }
         return true
     }
-    function review() { confirming=true; applyError="" }
+    function review() { closeAfterConfirm=false; confirming=true; applyError="" }
     function applyAll() {
         if (busy || !dirty || !editor.validDraft || !desktopEditor.validDraft) return
         const request={}
@@ -62,11 +63,13 @@ Rectangle {
         onExited: code => {
             let result
             try { result=JSON.parse(transactionOutput.text.trim().split("\n").pop()) }
-            catch(e) { root.applyError=transactionError.text || "Settings transaction failed"; return }
-            if (code!==0 || result.error) { root.applyError=result.error || "Settings transaction failed"; return }
+            catch(e) { root.applyError=transactionError.text || "Settings transaction failed"; root.editor.resumePreview(); return }
+            if (code!==0 || result.error) { root.applyError=result.error || "Settings transaction failed"; root.editor.resumePreview(); return }
             root.editor.accept(result.appearance)
             root.desktopEditor.clear()
-            root.accepted(result.appearance)
+            const closeAfter=root.closeAfterConfirm
+            root.confirming=false
+            root.accepted(result.appearance,closeAfter)
         }
     }
     signal themeRequested()
@@ -118,7 +121,7 @@ Rectangle {
     // Shrink the actual layer surface, not just its contents, on confirmation.
     implicitWidth: Math.round(tokens.terminalFontSize * (confirming ? 36 : 78))
     implicitHeight: confirming ? confirmationLayout.implicitHeight + 2*pad : Math.round(tokens.terminalFontSize * 55)
-    readonly property real opacityValue: Math.max(0.60, Settings.appearance.components.settings || Settings.appearance.components.island ? tokens.backgroundOpacity : Settings.panel.opacity)
+    readonly property real opacityValue: Math.max(0.60, Settings.panelStyleOverride("settings","backgroundOpacity","opacity") || Settings.panelStyleOverride("island","backgroundOpacity","opacity") ? tokens.backgroundOpacity : Settings.panel.opacity)
     color: Qt.alpha(colors.background, opacityValue)
     radius: tokens.radius
     border.width: tokens.borderWidth
@@ -311,7 +314,7 @@ Rectangle {
         }
         RowLayout {
             Layout.fillWidth: true
-            UI.Button { Layout.fillWidth: true; appearance: root.profile; text:"Keep editing"; enabled: !transaction.running; onClicked: root.confirming=false }
+            UI.Button { Layout.fillWidth: true; appearance: root.profile; text:"Keep editing"; enabled: !transaction.running; onClicked: { root.confirming=false; root.closeAfterConfirm=false } }
             UI.Button {
                 Layout.fillWidth: true; appearance: root.profile; text:"Discard"
                 enabled: !root.busy

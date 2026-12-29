@@ -17,9 +17,10 @@ hl.config({
 })
 
 -- Optional original Impasto refraction backend. Never load an unverified ABI plugin.
-if hl.plugin and hl.plugin.hyprglass ~= nil then
-    hl.plugin.hyprglass.config({
-        enabled = a.blurEnabled and a.refractionEnabled,
+function configsSetRefraction(enabled)
+    if hl.plugin and hl.plugin.hyprglass ~= nil then
+        hl.plugin.hyprglass.config({
+        enabled = enabled,
         blur_strength = 0.7,
         refraction_strength = 1.0,
         chromatic_aberration = 0.6,
@@ -29,6 +30,8 @@ if hl.plugin and hl.plugin.hyprglass ~= nil then
         lens_distortion = 0.3,
         tint_color = 0x8899aa11,
         dark = { brightness = 1.0, contrast = 1.0, saturation = 0.9, adaptive_dim = 0.0 },
-    })
+        })
+    end
 end
+configsSetRefraction(a.blurEnabled and a.refractionEnabled)
 

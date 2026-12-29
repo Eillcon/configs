@@ -24,6 +24,9 @@ if [[ ${1:-} == stop ]]; then
     # Path-filtered; no broad process matching or killing other configurations.
     timeout 8 qs kill -p "$dir" || true
     wait_stopped
+    if [[ -f "$HOME/.configs-rework-state/appearance-preview.json" ]]; then
+        python3 "$HOME/configs/linux/appearance/editor.py" restore-files
+    fi
     exit 0
 fi
 [[ ${1:-} == start ]] || { echo "Usage: session.sh start|stop" >&2; exit 2; }
@@ -47,6 +50,11 @@ if raw=$(status); then
     echo "Personal shell revision changed; restarting personal shell."
     timeout 8 qs kill -p "$dir"
     wait_stopped
+fi
+# A crashed/terminated shell must not leave temporary app appearance on disk.
+if [[ -f "$HOME/.configs-rework-state/appearance-preview.json" ]]; then
+    python3 "$HOME/configs/linux/appearance/editor.py" restore-files
+    python3 "$HOME/configs/linux/appearance/editor.py" restore-preview || echo "Runtime appearance restore failed; check settings" >&2
 fi
 # -n prevents duplicates even if startup/login and deployment overlap.
 # VirtualBox graphics can reject Qt Quick GPU-backed Wayland buffers.

@@ -19,6 +19,8 @@ Item {
     property bool livePreviewed: false
     property bool catalogBlocked: false
     function pausePreview() { previewTimer.stop() }
+    function resumePreview() { if (dirty && validDraft) { previewFailed=true; previewTimer.restart() } }
+    property var lastResponse: null
     readonly property bool dirty: Object.keys(changes).length > 0
     readonly property bool validDraft: Object.values(changes).every(e => {
         const spec = Settings.settingsMetadata[e.group]?.find(s => s.key === e.key)
@@ -28,6 +30,7 @@ Item {
     property var resolvedPreview: null
     property bool previewFailed: false
     signal saved(var appearance)
+    signal liveApplied(var appearance)
     signal refreshRequested()
     readonly property string script: Quickshell.env("HOME") + "/configs/linux/appearance/editor.py"
     readonly property bool testMode: Quickshell.env("CONFIGS_SHELL_TEST") === "1"
@@ -77,10 +80,11 @@ Item {
     function restore() {
         previewTimer.stop()
         if (originalAppearance !== null) Settings.previewAppearance = originalAppearance
+        const previous=previewFailed ? null : resolvedPreview ?? originalAppearance
         resolvedPreview = null
         if (livePreviewed && !testMode) {
             livePreviewed = false
-            request("restore-preview")
+            request("restore-preview",previous)
         }
     }
     function close() {
@@ -117,7 +121,7 @@ Item {
         else restore()
     }
     function pending(group, key, component, target) { return changes[(target || "theme") + "/" + component + "/" + group + "/" + key] }
-    function request(which) {
+    function request(which, previous) {
         if (processing || (!snapshot && which !== "read" && which !== "restore-preview")) return
         if (!["read","restore-preview"].includes(which) && !validDraft) { error = "Correct invalid values first"; return }
         if (which === "preview") which = "live-preview"
@@ -128,12 +132,15 @@ Item {
             args.push(JSON.stringify({draft:draftRequest(),previous:previewFailed ? null : resolvedPreview ?? originalAppearance}))
             livePreviewed = true
         }
+        if (which==="restore-preview" && previous) args.push(JSON.stringify(previous))
+        lastResponse = null
         worker.command = args
         worker.running = true
     }
     function manage(group, operation, id, name) {
         if (processing || dirty || catalogBlocked || !snapshot?.catalog) return
         action = "manage"; error = ""; message = ""
+        lastResponse = null
         worker.command = ["python3",script,"manage",JSON.stringify({sha:snapshot.catalog.sha,group:group,operation:operation,id:id,name:name})]
         if (!testMode) worker.running = true
     }
@@ -155,7 +162,7 @@ Item {
     }
     Timer {
         id: previewTimer
-        interval: 300
+        interval: 120
         onTriggered: {
             if (!root.opened || !root.dirty || !root.validDraft) return
             if (root.processing) restart()
@@ -164,7 +171,18 @@ Item {
     }
     Process {
         id: worker
-        stdout: StdioCollector { id: output }
+        stdout: SplitParser {
+            onRead: line => {
+                let result
+                try { result=JSON.parse(line) } catch(e) { return }
+                if (result.phase==="resolved") {
+                    if (root.opened && root.action==="live-preview") {
+                        Settings.previewAppearance=result.appearance
+                        root.message="Previewing desktop and applications…"
+                    }
+                } else root.lastResponse=result
+            }
+        }
         stderr: StdioCollector { id: errors }
         onExited: (code, status) => {
             const completed = root.action
@@ -174,9 +192,8 @@ Item {
                 Qt.callLater(() => { if (root.opened) root.open() })
                 return
             }
-            let result
-            try { result = JSON.parse(output.text.trim().split("\n").pop()) }
-            catch (e) { root.error = errors.text.trim().slice(-600) || "Appearance editor did not return a result"; return }
+            const result=root.lastResponse
+            if (!result) { root.error = errors.text.trim().slice(-600) || "Appearance editor did not return a result"; return }
             if (code !== 0 || result.error) { root.error = result.error || "Appearance operation failed"; if (completed === "live-preview") root.previewFailed=true; return }
             if (completed === "manage") {
                 root.originalAppearance = result.appearance
@@ -187,13 +204,15 @@ Item {
                 root.refreshRequested()
             } else if (completed === "live-preview" && root.opened) {
                 root.previewFailed = !!result.previewWarning
+                root.liveApplied(result.previewWarning ? null : result.appearance)
                 root.resolvedPreview = result.appearance
                 Settings.previewAppearance = result.appearance
-                root.message = result.previewWarning ? "Preview limited: " + result.previewWarning : "Live preview · Apply to save"
+                root.message = result.previewWarning ? "Preview limited: " + result.previewWarning : "Desktop preview · Apply to save"
             } else if (completed === "read" && root.opened) {
                 root.snapshot = result
-            } else if (completed === "restore-preview" && result.previewWarning) {
-                Quickshell.execDetached(["notify-send","-a","Settings","Preview restoration incomplete",result.previewWarning])
+            } else if (completed === "restore-preview") {
+                root.liveApplied(result.previewWarning ? null : result.appearance)
+                if (result.previewWarning) Quickshell.execDetached(["notify-send","-a","Settings","Preview restoration incomplete",result.previewWarning])
             }
         }
     }

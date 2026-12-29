@@ -45,8 +45,11 @@ Item {
     readonly property var tokens: profile.style
     readonly property var colors: profile.colors
     readonly property bool custom: !!Settings.appearance.components.island
-    readonly property real corner: Math.min(height / 2, custom ? tokens.radius : Settings.panel.height / 2)
-    readonly property real opacityValue: custom ? tokens.backgroundOpacity : Settings.panel.opacity
+    readonly property real corner: Math.min(height / 2, Settings.styleOverride("island","radius") ? tokens.radius : Settings.panel.height / 2)
+    readonly property real opacityValue: Settings.panelStyleOverride("island","backgroundOpacity","opacity") ? tokens.backgroundOpacity : Settings.panel.opacity
+
+    readonly property real clockPixels: Math.max(1, Math.min(height-2, Settings.panelStyleOverride("island","terminalFontSize","clockFontPixels") ? tokens.terminalFontSize*1.3 : Settings.panel.clockFontPixels))
+    readonly property real datePixels: Math.max(1, Math.min(height-2, Settings.panelStyleOverride("island","terminalFontSize","dateFontPixels") ? tokens.terminalFontSize : Settings.panel.dateFontPixels))
 
     Rectangle {
         anchors.fill: parent
@@ -90,7 +93,7 @@ Item {
             visible: root.layoutName.length > 0
             text: root.layoutName.charAt(0).toUpperCase() + root.layoutName.slice(1)
             font.family: root.tokens.fontFamily
-            font.pixelSize: Settings.panel.dateFontPixels
+            font.pixelSize: root.datePixels
             color: root.colors.accent
         }
         Text {
@@ -98,7 +101,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: Qt.formatDateTime(root.clock, Settings.panel.clockFormat)
             font.family: root.tokens.fontFamily
-            font.pixelSize: root.custom ? Math.min(root.height - 2, root.tokens.terminalFontSize * 1.3) : Settings.panel.clockFontPixels
+            font.pixelSize: root.clockPixels
             font.weight: Font.DemiBold
             color: root.colors.text
         }
@@ -107,7 +110,7 @@ Item {
             visible: timeLabel.implicitWidth + clockRow.spacing + implicitWidth + (layoutLabel.visible ? layoutLabel.implicitWidth + clockRow.spacing : 0) <= root.width - 8
             text: Qt.formatDateTime(root.clock, Settings.panel.dateFormat)
             font.family: root.tokens.fontFamily
-            font.pixelSize: root.custom ? Math.min(root.height - 2, root.tokens.terminalFontSize) : Settings.panel.dateFontPixels
+            font.pixelSize: root.datePixels
             color: root.colors.textMuted
         }
     }
@@ -129,7 +132,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: root.elapsedLabel
             font.family: root.tokens.fontMono
-            font.pixelSize: Settings.panel.clockFontPixels
+            font.pixelSize: root.clockPixels
             font.weight: Font.DemiBold
             color: root.colors.text
         }
@@ -137,7 +140,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: "󰓛"
             font.family: root.tokens.fontMono
-            font.pixelSize: Settings.panel.clockFontPixels
+            font.pixelSize: root.clockPixels
             color: stopPointer.containsMouse ? root.colors.accent : root.colors.textMuted
             MouseArea {
                 id: stopPointer
@@ -165,7 +168,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Qt.formatDateTime(root.clock, Settings.panel.clockFormat)
                 font.family: root.tokens.fontFamily
-                font.pixelSize: Settings.panel.clockFontPixels
+                font.pixelSize: root.clockPixels
                 font.weight: Font.DemiBold
                 color: root.colors.text
             }
@@ -174,7 +177,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Qt.formatDateTime(root.clock, Settings.panel.dateFormat)
                 font.family: root.tokens.fontFamily
-                font.pixelSize: Settings.panel.dateFontPixels
+                font.pixelSize: root.datePixels
                 color: root.colors.textMuted
             }
         }
@@ -208,7 +211,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: [root.player?.trackTitle, root.player?.trackArtist].filter(Boolean).join(" · ")
                     font.family: root.tokens.fontFamily
-                    font.pixelSize: Settings.panel.dateFontPixels
+                    font.pixelSize: root.datePixels
                     color: root.colors.text
                     x: 0
                     SequentialAnimation on x {
@@ -346,7 +349,7 @@ Item {
                         anchors.left: parent.left
                         text: root.mediaTime(root.player?.position ?? 0)
                         font.family: root.tokens.fontMono
-                        font.pixelSize: Settings.panel.dateFontPixels
+                        font.pixelSize: root.datePixels
                         color: root.colors.textMuted
                     }
                     Text {
@@ -354,7 +357,7 @@ Item {
                         anchors.right: parent.right
                         text: root.mediaTime(root.player?.length ?? 0)
                         font.family: root.tokens.fontMono
-                        font.pixelSize: Settings.panel.dateFontPixels
+                        font.pixelSize: root.datePixels
                         color: root.colors.textMuted
                     }
                 }

@@ -268,7 +268,10 @@ class LiveShellTests(unittest.TestCase):
                 ipc("testDrafts", target="settings")
                 wait_for(lambda x: x["settingsPendingCount"] == 3)
                 self.assertEqual(ipc("closeForShortcut", target="settings").stdout.strip(),"true")
-                confirmed = wait_for(lambda x: x["settingsConfirming"] and x["settingsPendingCount"] == 3)
+                # The IPC state changes immediately; layer-shell configure/resize is asynchronous.
+                confirmed = wait_for(lambda x: x["settingsConfirming"] and x["settingsPendingCount"] == 3
+                                     and x["settingsSize"][0] < before["settingsSize"][0]
+                                     and x["settingsSize"][1] < before["settingsSize"][1] / 2)
                 self.assertTrue(any(label.startswith("Preset: Minimal") for label in confirmed["settingsPendingLabels"]))
                 self.assertTrue(any(label.startswith("Theme: ") for label in confirmed["settingsPendingLabels"]))
                 self.assertLess(confirmed["settingsSize"][0], before["settingsSize"][0])

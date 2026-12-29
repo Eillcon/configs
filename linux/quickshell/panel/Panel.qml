@@ -25,7 +25,21 @@ PanelWindow {
         launcherFocusDelay.stop()
         launcherOpen = false
         clipboardMode = false
+        powerMode = false
+        powerConfirm = ""
         launcherSearch.focus = false
+    }
+    property bool powerMode: false
+    property string powerConfirm: ""
+    function togglePower() {
+        if (launcherOpen && powerMode) { closeLauncher(); return }
+        closeOperations("launcher")
+        clipboardMode = false
+        powerMode = true
+        powerConfirm = ""
+        launcherSearch.text = ""
+        launcherOpen = true
+        launcherFocusDelay.restart()
     }
     property bool clipboardMode: false
     property var clipboardEntries: []
@@ -55,6 +69,7 @@ PanelWindow {
     }
     function openClipboard() {
         closeOperations("launcher")
+        powerMode=false
         clipboardMode=true
         launcherSearch.text=""
         launcherOpen=true
@@ -79,7 +94,8 @@ PanelWindow {
         onExited: { panel.clipboardEntries=[]; clipboardList.running=true }
     }
     function toggleLauncher() {
-        if (launcherOpen && !clipboardMode) { launcherOpen = false; return }
+        if (launcherOpen && !clipboardMode && !powerMode) { launcherOpen = false; return }
+        powerMode = false
         clipboardMode = false
         closeOperations("launcher")
         launcherOpen = true
@@ -944,6 +960,12 @@ PanelWindow {
             readonly property var results: {
                 const raw = launcherSearch.text.trim()
                 const q = raw.toLowerCase()
+                if (panel.powerMode) return [
+                    {kind:"power",name:"Suspend",payload:"suspend"},
+                    {kind:"power",name:"Log out",payload:"logout"},
+                    {kind:"power",name:"Restart",payload:"reboot"},
+                    {kind:"power",name:"Shut down",payload:"poweroff"}
+                ].filter(e => e.name.toLowerCase().includes(q)).map(e => ({...e,name:panel.powerConfirm === e.payload ? "Confirm: " + e.name : e.name}))
                 if (panel.clipboardMode) return panel.clipboardEntries.filter(e => e.name.toLowerCase().includes(q))
                 if (calculatorMode) {
                     const result = calculatorResult
@@ -967,6 +989,16 @@ PanelWindow {
             }
             function launch(entry) {
                 if (!entry) return
+                if (entry.kind === "power") {
+                    if (panel.powerConfirm !== entry.payload) {
+                        panel.powerConfirm = entry.payload
+                        return
+                    }
+                    panel.closeLauncher()
+                    if (entry.payload === "logout") Quickshell.execDetached(["hyprctl","dispatch","exit"])
+                    else if (["suspend","reboot","poweroff"].includes(entry.payload)) Quickshell.execDetached(["systemctl",entry.payload])
+                    return
+                }
                 if (entry.kind === "clipboard") {
                     panel.launcherOpen=false
                     Quickshell.execDetached(["sh","-c",'cliphist decode "$1" | wl-copy && sleep 0.03 && if [ "$2" = terminal ]; then wtype -M ctrl -M shift -k v -m shift -m ctrl; else wtype -M ctrl -k v -m ctrl; fi',"clipboard",entry.payload,panel.clipboardTerminal ? "terminal" : "normal"])
@@ -1009,7 +1041,7 @@ PanelWindow {
                 selectionColor: island.colors.accent
                 clip: true
                 selectByMouse: true
-                Text { anchors.verticalCenter: parent.verticalCenter; visible: !launcherSearch.text; text: panel.clipboardMode ? "Search clipboard…" : "Search applications…"; color: island.colors.textMuted; font: launcherSearch.font }
+                Text { anchors.verticalCenter: parent.verticalCenter; visible: !launcherSearch.text; text: panel.powerMode ? "Power menu" : panel.clipboardMode ? "Search clipboard…" : "Search applications…"; color: island.colors.textMuted; font: launcherSearch.font }
                 onTextChanged: { launcherList.currentIndex = 0; launcherList.positionViewAtBeginning(); launcherBody.scheduleCalculation() }
                 Keys.onReleased: event => {
                     if (event.key === Qt.Key_Escape) {
@@ -1076,7 +1108,7 @@ PanelWindow {
                             Text {
                                 anchors.centerIn: parent
                                 visible: !launcherIcon.visible
-                                text: ({calc:"󰃬", calcStatus:"󰃬", clipboard:"󰅌", run:"󰆍", web:"󰖟"})[appRow.modelData.kind] ?? "󰀻"
+                                text: ({calc:"󰃬", calcStatus:"󰃬", clipboard:"󰅌", power:"󰐥", run:"󰆍", web:"󰖟"})[appRow.modelData.kind] ?? "󰀻"
                                 font.family: island.tokens.fontMono
                                 font.pixelSize: parent.width * 0.8
                                 color: island.colors.accent
@@ -1107,7 +1139,7 @@ PanelWindow {
                             Text {
                                 width: parent.width
                                 elide: Text.ElideRight
-                                text: ({calc:appRow.modelData.decimal ? "≈ " + appRow.modelData.decimal + " · Shift+Enter: LaTeX" : "Enter: copy · Shift+Enter: LaTeX", calcStatus:"", clipboard:"Enter: paste", run:"Execute command", web:"Search in browser"})[appRow.modelData.kind] ?? appRow.modelData.genericName ?? ""
+                                text: ({calc:appRow.modelData.decimal ? "≈ " + appRow.modelData.decimal + " · Shift+Enter: LaTeX" : "Enter: copy · Shift+Enter: LaTeX", calcStatus:"", clipboard:"Enter: paste", power:"Select twice to confirm", run:"Execute command", web:"Search in browser"})[appRow.modelData.kind] ?? appRow.modelData.genericName ?? ""
                                 visible: text.length > 0 && text !== appRow.modelData.name
                                 color: island.colors.textMuted
                                 font.family: island.tokens.fontFamily

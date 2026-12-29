@@ -939,8 +939,8 @@ PanelWindow {
             function launch(entry) {
                 if (!entry) return
                 if (entry.kind === "clipboard") {
-                    Quickshell.execDetached(["sh","-c",'cliphist decode "$1" | wl-copy',"clipboard",entry.payload])
                     panel.launcherOpen=false
+                    Quickshell.execDetached(["sh","-c",'cliphist decode "$1" | wl-copy && sleep 0.15 && wtype -M ctrl -k v -m ctrl',"clipboard",entry.payload])
                     return
                 }
                 if (entry.kind === "calcStatus") return
@@ -1072,7 +1072,7 @@ PanelWindow {
                             Text {
                                 width: parent.width
                                 elide: Text.ElideRight
-                                text: ({calc:appRow.modelData.decimal ? "≈ " + appRow.modelData.decimal + " · Shift+Enter: LaTeX" : "Enter: copy · Shift+Enter: LaTeX", calcStatus:"", clipboard:"Enter: copy", run:"Execute command", web:"Search in browser"})[appRow.modelData.kind] ?? appRow.modelData.genericName ?? ""
+                                text: ({calc:appRow.modelData.decimal ? "≈ " + appRow.modelData.decimal + " · Shift+Enter: LaTeX" : "Enter: copy · Shift+Enter: LaTeX", calcStatus:"", clipboard:"Enter: paste", run:"Execute command", web:"Search in browser"})[appRow.modelData.kind] ?? appRow.modelData.genericName ?? ""
                                 visible: text.length > 0 && text !== appRow.modelData.name
                                 color: island.colors.textMuted
                                 font.family: island.tokens.fontFamily

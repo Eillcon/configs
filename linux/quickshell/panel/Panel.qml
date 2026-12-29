@@ -772,18 +772,13 @@ PanelWindow {
                     readonly property var audio: modelData?.ready ? modelData.audio : null
                     width: ListView.view.width
                     spacing: 2
-                    Row {
+                    Text {
                         width: parent.width
-                        spacing: 4
-                        Image { width: systemPopup.tokens.terminalFontSize; height: width; source: Quickshell.iconPath(streamRow.metadata["application.icon-name"] || streamRow.metadata["application.process.binary"] || "audio-x-generic", "audio-x-generic") }
-                        Text {
-                        width: parent.width - systemPopup.tokens.terminalFontSize - 4
                         elide: Text.ElideRight
                         text: streamRow.appName + " · " + Math.round((streamRow.audio?.volume ?? 0)*100) + "%"
                         color: systemPopup.colors.text
                         font.family: systemPopup.tokens.fontFamily
                         font.pixelSize: systemPopup.tokens.terminalFontSize
-                    }
                     }
                     Text {
                         width: parent.width

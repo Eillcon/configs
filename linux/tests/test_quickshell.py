@@ -45,26 +45,46 @@ class ShellTests(unittest.TestCase):
         self.assertIn(b'qs ipc -c personal call settings toggle', targets[".config/hypr/shell.lua"][1])
         self.assertIn(b'target: "settings"', targets[PREFIX + "shell.qml"][1])
 
-    def test_generated_contract_and_revision(self):
-        plan = resolve(ROOT, "vm")
+    def assert_generated_catalog(self, root):
+        plan = resolve(root, "vm")
+        theme_ids = {p.stem for p in (root / "linux/appearance/themes").glob("*.json")}
+        self.assertTrue(theme_ids)
         revisions = set()
-        for theme in ("f40", "iss", "pantheon"):
-            targets, _ = collect(ROOT, plan, theme)
+        for theme in sorted(theme_ids):
+            targets, _ = collect(root, plan, theme)
             content = targets[SETTINGS][1]
             self.assertEqual(property_data(content, "baseAppearance"),
                              json.loads(targets[".config/personal-desktop/appearance/active.json"][1]))
             self.assertIn(b"readonly property var appearance: previewAppearance || baseAppearance", content)
             self.assertIn(b"property var previewAppearance: null", content)
             catalog = property_data(content, "themeCatalog")
-            self.assertEqual(set(catalog), {"f40", "iss", "pantheon"})
+            self.assertEqual(set(catalog), theme_ids)
             self.assertEqual(catalog[theme]["colors"], property_data(content, "baseAppearance")["colors"])
             self.assertEqual(property_data(content, "launchArgv"), plan["launch_argv"])
             self.assertEqual(property_data(content, "roles"), plan["roles"])
             self.assertEqual(property_data(content, "shortcuts"),
                              json.loads(targets[".config/personal-desktop/shortcuts.json"][1]))
-            self.assertEqual(content, collect(ROOT, plan, theme)[0][SETTINGS][1])
+            self.assertEqual(content, collect(root, plan, theme)[0][SETTINGS][1])
             revisions.add(revision(content))
-        self.assertEqual(len(revisions), 3)
+        self.assertEqual(len(revisions), len(theme_ids))
+
+    def test_generated_contract_and_revision(self):
+        self.assert_generated_catalog(ROOT)
+
+    def test_generated_catalog_includes_custom_theme(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("linux", "apps", "hardware"):
+                shutil.copytree(ROOT / name, root / name)
+            themes = root / "linux/appearance/themes"
+            custom = json.loads((themes / "f40.json").read_text())
+            custom["name"] = "Catalog regression test"
+            custom["wallpaper"] = "f40"
+            candidate = themes / "catalog-regression-test.json"
+            while candidate.exists():
+                candidate = candidate.with_name(candidate.stem + "-x.json")
+            candidate.write_text(json.dumps(custom))
+            self.assert_generated_catalog(root)
 
     def test_panel_profile_contract_and_validation(self):
         plan = resolve(ROOT, "vm")

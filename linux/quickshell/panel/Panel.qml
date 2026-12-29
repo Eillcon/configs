@@ -940,7 +940,7 @@ PanelWindow {
                 if (!entry) return
                 if (entry.kind === "clipboard") {
                     panel.launcherOpen=false
-                    Quickshell.execDetached(["sh","-c",'cliphist decode "$1" | wl-copy && sleep 0.15 && wtype -M ctrl -k v -m ctrl',"clipboard",entry.payload])
+                    Quickshell.execDetached(["sh","-c",'cliphist decode "$1" | wl-copy && sleep 0.03 && wtype -M ctrl -k v -m ctrl',"clipboard",entry.payload])
                     return
                 }
                 if (entry.kind === "calcStatus") return
@@ -982,6 +982,12 @@ PanelWindow {
                 selectByMouse: true
                 Text { anchors.verticalCenter: parent.verticalCenter; visible: !launcherSearch.text; text: panel.clipboardMode ? "Search clipboard…" : "Search applications…"; color: island.colors.textMuted; font: launcherSearch.font }
                 onTextChanged: { launcherList.currentIndex = 0; launcherList.positionViewAtBeginning(); launcherBody.scheduleCalculation() }
+                Shortcut {
+                    sequence: "Escape"
+                    context: Qt.WindowShortcut
+                    enabled: panel.launcherOpen
+                    onActivated: panel.launcherOpen = false
+                }
                 Keys.priority: Keys.BeforeItem
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_Escape) {

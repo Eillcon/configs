@@ -1026,12 +1026,13 @@ PanelWindow {
 
     readonly property var audioSource: Pipewire.defaultAudioSource
     readonly property var microphone: audioSource && audioSource.ready ? audioSource.audio : null
-    readonly property var audioStreams: Pipewire.nodes.values.filter(n => n && n.isStream && n.audio && n.properties?.["media.class"] === "Stream/Output/Audio")
+    readonly property var audioStreamCandidates: Pipewire.nodes.values.filter(n => n && n.isStream)
+    readonly property var audioStreams: audioStreamCandidates.filter(n => n.ready && n.audio && n.properties?.["media.class"] === "Stream/Output/Audio")
     readonly property var audioOutputs: Pipewire.nodes.values.filter(n => n && n.isSink && !n.isStream && n.audio)
     readonly property var audioInputCandidates: Pipewire.nodes.values.filter(n => n && !n.isSink && !n.isStream && n.audio)
     readonly property var audioInputs: audioInputCandidates.filter(n => (n.properties?.["media.class"] ?? "") === "Audio/Source")
     PwObjectTracker {
-        objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource].filter(n => !!n).concat(panel.systemMenu === "volume" ? panel.audioOutputs.concat(panel.audioInputCandidates, panel.audioStreams) : [])
+        objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource].filter(n => !!n).concat(panel.systemMenu === "volume" ? panel.audioOutputs.concat(panel.audioInputCandidates, panel.audioStreamCandidates) : [])
     }
 
     // Absolute centring: left and right content may change independently.

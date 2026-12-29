@@ -15,8 +15,12 @@ References consulted 2026-12-29:
 Controls:
 - Searchable installed font/cursor/icon/preset/wallpaper choices; font samples use the chosen family. Mono options use Fontconfig spacing. Font style/weight is not exposed until supported by source schema/adapters.
 - Toggles for booleans; sliders with exact units for continuous quantities; steppers for small discrete counts; free text only for genuinely editable content (custom labels, dates/formats, hex).
-- Colour wells open a bounded saturation/value plane with hue slider and existing theme swatches. Preview remains explicit and resolver validates contrast.
+- Colour wells open a saturation/value plane, hue slider, RGB controls, hex input and existing theme swatches. Any valid RGB colour is allowed; only the settings recovery palette falls back to readable colours. Appearance edits preview automatically after a short debounce.
 - Basic/advanced modes, cross-category search, draft review, checked/disabled states; keep source edits separate from preview. App modules with no alternatives are reported honestly.
 - Desktop source settings and shortcut registry use one locked transactional deployment and source rollback on ordinary errors. Review reflects exact changed properties, not yet a full diff of generated files. No GUI auto-commit/push.
 
 Limitations: no live display write until compositor-specific independent watchdog is verified; no arbitrary changes to the installed system or application/package installation; GUI source edits still restricted to the verified VM by the existing deployment guard. Real QML/runtime verification remains mandatory.
+
+## Stage 11 corrections
+
+Appearance drafts auto-preview in the shell, supported Hyprland geometry/opacity/shadow/blur/borders, Foot palette and wallpaper. Font/icon/cursor changes in native applications, layer-rule/plugin changes and settings recovery geometry are not all live; apply/restart as indicated. Audio is an immediate PipeWire device/stream control page (no source draft); default input/output, volume and mute are live. Per-stream routing and EQ remain future work. Source changes across appearance, desktop and shortcuts are listed together on dismissal and apply via one deployment transaction. Discard restores the preview; Keep editing retains drafts. Simulated deployments cover combined rollback; actual Qt/Wayland and PipeWire behaviour requires VM acceptance.

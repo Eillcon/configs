@@ -8,6 +8,8 @@ ColumnLayout {
     required property var editor
     required property var profile
     signal themeRequested()
+    signal applyRequested()
+    property bool catalogBlocked: false
     readonly property var tokens: profile.style
     readonly property var colors: profile.colors
     readonly property int gap: Math.max(2, Math.round(tokens.padding / 2))
@@ -21,6 +23,7 @@ ColumnLayout {
     readonly property string groupName: groups[category]
     readonly property var componentOptions: [""].concat(editor.snapshot?.components ?? [])
     readonly property var appearance: editor.snapshot?.appearance
+    readonly property var previewProfile: editor.resolvedPreview ?? appearance
     onCategoryChanged: if (scopeMenu) scopeMenu.visible = false
     function humanize(value) {
         const s = value.replace(/([a-z])([A-Z])/g, "$1 $2")
@@ -61,7 +64,7 @@ ColumnLayout {
             font.family: root.tokens.fontFamily
             font.pointSize: root.tokens.terminalFontSize
         }
-        UI.Button { appearance: root.profile; text: root.managing ? "Back" : "Manage"; enabled: !editor.busy; onClicked: root.managing = !root.managing }
+        UI.Button { appearance: root.profile; text: root.managing ? "Back" : "Manage"; enabled: !editor.processing && (!root.catalogBlocked || root.managing); onClicked: root.managing = !root.managing }
         UI.Button {
             appearance: root.profile
             text: "Themes"
@@ -105,6 +108,8 @@ ColumnLayout {
     // A bounded in-layout scope chooser using the same themed buttons.
     ListView {
         id: scopeMenu
+        boundsBehavior: Flickable.StopAtBounds
+        WheelHandler { target: null; acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onWheel: event => { scopeMenu.contentY = Math.max(0, Math.min(Math.max(0,scopeMenu.contentHeight-scopeMenu.height),scopeMenu.contentY-(event.pixelDelta.y || event.angleDelta.y/120*48))); event.accepted=true } }
         visible: false
         Layout.fillWidth: true
         Layout.preferredHeight: visible ? Math.min(contentHeight, root.tokens.terminalFontSize * 10) : 0
@@ -129,8 +134,28 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         elide: Text.ElideNone
     }
+    Rectangle {
+        visible: !root.managing && !root.reviewing && root.category===0 && !!root.previewProfile
+        Layout.fillWidth: true
+        Layout.preferredHeight: visible ? Math.min(72, root.tokens.terminalFontSize*4) : 0
+        readonly property var sample: root.selectedScope ? (root.previewProfile?.components?.[root.selectedScope] ?? root.previewProfile) : root.previewProfile
+        color: sample ? Qt.alpha(sample.colors.surface,sample.style.backgroundOpacity) : root.colors.surface
+        radius: sample?.style?.radius ?? root.tokens.radius
+        border.color: sample?.colors?.border ?? root.colors.border
+        border.width: sample?.style?.borderWidth ?? 1
+        clip: true
+        UI.DesktopText {
+            anchors.centerIn: parent
+            text: "Live style sample"
+            font.family: parent.sample?.style?.fontFamily ?? root.tokens.fontFamily
+            font.pixelSize: parent.sample?.style?.terminalFontSize ?? root.tokens.terminalFontSize
+            color: parent.sample?.colors?.text ?? root.colors.text
+        }
+    }
     ListView {
         id: fields
+        property var lockedPicker: null
+        interactive: !lockedPicker
         visible: !root.managing && !root.reviewing
         Layout.fillWidth: true
         Layout.fillHeight: true
@@ -140,11 +165,14 @@ ColumnLayout {
         boundsBehavior: Flickable.StopAtBounds
         model: editor.snapshot ? Settings.settingsMetadata[root.groupName].filter(s => (root.advanced || !s.advanced || root.query.length) && (s.label+" "+s.description+" "+s.key).toLowerCase().includes(root.query.toLowerCase().trim())) : []
         delegate: SettingField {
+            id: fieldDelegate
             required property var modelData
             width: ListView.view.width
+            onPickerHoveredChanged: { if (pickerHovered) fields.lockedPicker=fieldDelegate; else if (fields.lockedPicker===fieldDelegate) fields.lockedPicker=null }
+            Component.onDestruction: if (fields.lockedPicker===fieldDelegate) fields.lockedPicker=null
             spec: modelData
             profile: root.profile
-            original: root.resolved(spec.key)
+            original: root.value(spec.key) === null && root.previewProfile ? (root.groupName==="wallpaper" ? root.previewProfile.wallpaperId : root.groupName==="preset" ? "minimal" : (root.scope() ? root.previewProfile.components[root.scope()] ?? root.previewProfile : root.previewProfile)[root.groupName]?.[spec.key]) : root.resolved(spec.key)
             current: root.value(spec.key)
             overridden: root.raw(spec.key) !== undefined
             edited: !!root.editor.pending(root.groupName, spec.key, root.scope())
@@ -176,7 +204,7 @@ ColumnLayout {
             elide: Text.ElideNone
         }
     }
-    ThemeManager { Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 0; visible: root.managing; profile: root.profile; editor: root.editor }
+    ThemeManager { Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 0; visible: root.managing; enabled: !root.catalogBlocked; profile: root.profile; editor: root.editor }
     UI.DesktopText {
         visible: !editor.validDraft || editor.error !== "" || editor.message !== "" || editor.busy
         Layout.fillWidth: true
@@ -191,9 +219,9 @@ ColumnLayout {
         id: footer
         Layout.fillWidth: true
         spacing: root.gap
-        UI.Button { Layout.fillWidth: true; appearance: root.profile; text: "Cancel edits"; enabled: editor.dirty && !editor.busy; onClicked: { root.reviewing=false; editor.cancel() } }
+        UI.Button { Layout.fillWidth: true; appearance: root.profile; text: "Cancel edits"; enabled: editor.dirty && !editor.processing; onClicked: { root.reviewing=false; editor.cancel() } }
         UI.Button { Layout.fillWidth: true; appearance: root.profile; text: root.reviewing ? "Back" : "Review"; enabled: editor.dirty && !editor.busy && !root.managing; onClicked: root.reviewing=!root.reviewing }
-        UI.Button { Layout.fillWidth: true; appearance: root.profile; text: "Preview"; enabled: editor.dirty && editor.validDraft && !editor.busy; onClicked: editor.request("preview") }
-        UI.Button { Layout.fillWidth: true; appearance: root.profile; text: "Apply"; enabled: editor.dirty && editor.validDraft && !editor.busy; onClicked: editor.request("save") }
+        UI.Button { Layout.fillWidth: true; appearance: root.profile; text: "Refresh preview"; enabled: editor.dirty && editor.validDraft && !editor.processing; onClicked: editor.request("preview") }
+        UI.Button { Layout.fillWidth: true; appearance: root.profile; text: "Apply"; enabled: editor.dirty && editor.validDraft && !editor.busy; onClicked: root.applyRequested() }
     }
 }

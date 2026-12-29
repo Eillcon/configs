@@ -112,7 +112,7 @@ class AppearanceTests(unittest.TestCase):
         before = path.read_bytes()
         for change in (
             {"group":"style", "key":"backgroundOpacity", "component":"", "value":"bad"},
-            {"group":"colors", "key":"text", "component":"", "value":"#171714"},
+            {"group":"colors", "key":"text", "component":"", "value":"not-a-colour"},
             {"group":"panel", "key":"spacing", "component":"", "value":999},
             {"group":"preset", "key":"preset", "component":"", "value":"../bad"},
         ):
@@ -288,7 +288,7 @@ class AppearanceTests(unittest.TestCase):
         path = self.root / "linux/appearance/themes/f40.json"
         orig = json.loads(path.read_text())
         for change in ({"style":{"gapInner":999}}, {"style":{"windowRadius":-1}}, {"style":{"terminalFontSize":0}}, {"components":{"dock":{"variant":"../x"}}},
-                       {"components":{"foot":{"variant":"pixel"}}}, {"name":3}, {"colors":dict(orig["colors"],text="#171714")}):
+                       {"components":{"foot":{"variant":"pixel"}}}, {"name":3}, {"colors":dict(orig["colors"],text="#invalid")}):
             path.write_text(json.dumps(dict(orig, **change)))
             with self.subTest(change=change), self.assertRaises(ValueError):
                 resolve_appearance(self.root)

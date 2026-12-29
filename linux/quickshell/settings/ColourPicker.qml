@@ -15,11 +15,12 @@ ColumnLayout {
     property real brightness: selectedColour.hsvValue
     function publish() {
         const c = Qt.hsva(hue, saturation, brightness, 1)
-        chosen(String(c))
+        chosen(hex(c))
     }
+    function hex(c) { return "#" + [c.r,c.g,c.b].map(n=>Math.round(n*255).toString(16).padStart(2,"0")).join("") }
     onSelectedColourChanged: {
         if (selectedColour.hsvHue >= 0) hue = selectedColour.hsvHue
-        saturation = selectedColour.hsvSaturation
+        if (selectedColour.hsvValue > 0) saturation = selectedColour.hsvSaturation
         brightness = selectedColour.hsvValue
     }
     spacing: Math.max(2, tokens.padding / 2)
@@ -78,6 +79,7 @@ ColumnLayout {
                 root.brightness = 1-Math.max(0, Math.min(1, y/height))
                 root.publish()
             }
+            preventStealing: true
             onPressed: mouse => selectAt(mouse.x,mouse.y)
             onPositionChanged: mouse => { if (pressed) selectAt(mouse.x,mouse.y) }
         }
@@ -100,6 +102,50 @@ ColumnLayout {
                 GradientStop { position: 4/6; color: "blue" }
                 GradientStop { position: 5/6; color: "magenta" }
                 GradientStop { position: 1; color: "red" }
+            }
+        }
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        Rectangle {
+            Layout.preferredWidth: root.tokens.terminalFontSize * 3
+            Layout.preferredHeight: root.tokens.terminalFontSize * 2
+            radius: root.tokens.radius
+            color: root.selectedColour
+            border.width: 1; border.color: root.colors.border
+        }
+        UI.Input {
+            Layout.fillWidth: true
+            appearance: root.profile
+            text: root.hex(root.selectedColour)
+            placeholderText: "#RRGGBB"
+            invalidValue: !/^#[0-9a-fA-F]{6}$/.test(text)
+            onTextEdited: if (/^#[0-9a-fA-F]{6}$/.test(text)) root.chosen(text)
+        }
+    }
+    Repeater {
+        model: ["R","G","B"]
+        RowLayout {
+            id: rgbRow
+            required property string modelData
+            required property int index
+            Layout.fillWidth: true
+            UI.DesktopText {
+                text: modelData
+                color: root.colors.text
+                font.family: root.tokens.fontFamily
+                font.pixelSize: root.tokens.terminalFontSize
+            }
+            UI.Slider {
+                Layout.fillWidth: true
+                appearance: root.profile
+                from: 0; to: 255; stepSize: 1
+                value: Math.round([root.selectedColour.r,root.selectedColour.g,root.selectedColour.b][rgbRow.index]*255)
+                onMoved: {
+                    const rgb = [root.selectedColour.r,root.selectedColour.g,root.selectedColour.b]
+                    rgb[rgbRow.index] = value/255
+                    root.chosen(root.hex(Qt.rgba(rgb[0],rgb[1],rgb[2],1)))
+                }
             }
         }
     }

@@ -60,7 +60,7 @@ PanelWindow {
     function toggleOverview() {
         if (launcherOpen && overviewMode) { closeLauncher(); return }
         closeLauncher()
-        closeOperations("launcher")
+        if (!closeOperations("launcher")) return
         overviewOpening.restart()
         overviewMode = true
         overviewIndex = Math.max(0, workspaceIds.indexOf(activeWorkspace))
@@ -87,7 +87,7 @@ PanelWindow {
     property bool keysMode: false
     function toggleKeys() {
         if (launcherOpen && keysMode) { closeLauncher(); return }
-        closeOperations("launcher")
+        if (!closeOperations("launcher")) return
         clipboardMode = false
         powerMode = false
         overviewMode = false
@@ -100,7 +100,7 @@ PanelWindow {
     property string powerConfirm: ""
     function togglePower() {
         if (launcherOpen && powerMode) { closeLauncher(); return }
-        closeOperations("launcher")
+        if (!closeOperations("launcher")) return
         clipboardMode = false
         keysMode = false
         overviewMode = false
@@ -137,7 +137,7 @@ PanelWindow {
         }
     }
     function openClipboard() {
-        closeOperations("launcher")
+        if (!closeOperations("launcher")) return
         keysMode=false
         overviewMode=false
         powerMode=false
@@ -170,7 +170,7 @@ PanelWindow {
         keysMode = false
         powerMode = false
         clipboardMode = false
-        closeOperations("launcher")
+        if (!closeOperations("launcher")) return
         launcherOpen = true
         launcherSearch.text = ""
         Qt.callLater(() => launcherSearch.forceActiveFocus())
@@ -320,6 +320,7 @@ PanelWindow {
     }
 
     function toggleSystemMenu(kind, x) {
+        if (allowOperation && !allowOperation()) return
         const next = systemMenu === kind ? "" : kind
         closeOperations("")
         systemMenuX = x
@@ -750,13 +751,16 @@ PanelWindow {
     Shortcut { sequence: "Escape"; enabled: systemPopup.visible; onActivated: panel.systemMenu = "" }
     // One transient operation at a time. Future connectivity menus use this entry point.
     signal operationOpened()
+    property var allowOperation: null
     function closeOperations(except) {
+        if (except && (except !== "notifications" || notices.historyOpen) && allowOperation && !allowOperation()) return false
         if (except !== "notifications" || notices.historyOpen) operationOpened()
         if (except !== "launcher") launcherOpen = false
         if (except !== "system") systemMenu = ""
         if (except !== "tray") trayMenuStack = []
         if (except !== "media") mediaRequested = false
         if (except !== "notifications") notices.minimize()
+        return true
     }
     onShowingNoticesChanged: if (showingNotices) closeOperations("notifications")
     required property bool testMode
@@ -958,7 +962,7 @@ PanelWindow {
         mediaOpen: panel.mediaRequested && mediaAvailable && !recording && !panel.showingNotices && !panel.testMode
         onMediaAvailableChanged: if (!mediaAvailable) panel.mediaRequested = false
         onRecordingChanged: if (recording) panel.mediaRequested = false
-        onToggleMedia: { panel.closeOperations("media"); panel.mediaRequested = !panel.mediaRequested }
+        onToggleMedia: { if (!panel.closeOperations("media")) return; panel.mediaRequested = !panel.mediaRequested }
         clock: panel.clock
         layoutName: panel.layoutFlash ? panel.currentLayout : ""
         recording: panel.capture?.recording ?? false
@@ -1514,7 +1518,7 @@ PanelWindow {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: { panel.closeOperations("tray"); panel.trayOpen = !panel.trayOpen }
+                        onClicked: { if (!panel.closeOperations("tray")) return; panel.trayOpen = !panel.trayOpen }
                     }
                 }
                 Repeater {
@@ -1540,7 +1544,7 @@ PanelWindow {
                                 if ((mouse.button === Qt.RightButton || mouse.button === Qt.LeftButton) && modelData.hasMenu) {
                                     const pt = mapToItem(panel.contentItem, 0, height)
                                     panel.trayMenuX = Math.round(pt.x)
-                                    panel.closeOperations("tray")
+                                    if (!panel.closeOperations("tray")) return
                                     panel.trayMenuStack = [modelData.menu]
                                 } else if (mouse.button === Qt.MiddleButton) modelData.secondaryActivate()
                                 else if (mouse.button === Qt.LeftButton) modelData.activate()
@@ -1573,10 +1577,12 @@ PanelWindow {
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: mouse => {
                 if (mouse.button === Qt.RightButton) {
+                    if (panel.allowOperation && !panel.allowOperation()) return
                     panel.closeOperations("")
                     panel.notices.dnd = !panel.notices.dnd
                 } else {
-                    panel.closeOperations("notifications")
+                    if (panel.allowOperation && !panel.allowOperation()) return
+                    if (!panel.closeOperations("notifications")) return
                     panel.notices.toggleHistory(panel.screen)
                 }
             }
@@ -1639,6 +1645,7 @@ PanelWindow {
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         onClicked: mouse => {
                             if (mouse.button === Qt.RightButton && chip.modelData.id === "volume" && panel.audioAvailable) {
+                                if (panel.allowOperation && !panel.allowOperation()) return
                                 panel.closeOperations("")
                                 panel.audio.muted = !panel.audio.muted
                             } else if (mouse.button === Qt.LeftButton) {

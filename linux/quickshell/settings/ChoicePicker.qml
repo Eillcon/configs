@@ -9,6 +9,8 @@ ColumnLayout {
     property var selected
     property bool fontPreview: false
     signal chosen(string value)
+    readonly property bool pointerInside: wheelHover.hovered
+    HoverHandler { id: wheelHover }
     readonly property var matches: options.filter(value => String(value).toLowerCase().includes(query.text.toLowerCase()))
     spacing: Math.max(2, Math.round(profile.style.padding / 2))
     UI.Input {
@@ -26,8 +28,11 @@ ColumnLayout {
         clip: true
         spacing: root.spacing
         boundsBehavior: Flickable.StopAtBounds
+        boundsMovement: Flickable.StopAtBounds
+        flickableDirection: Flickable.VerticalFlick
         WheelHandler {
             target: null
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             onWheel: event => {
                 const delta = event.pixelDelta.y || event.angleDelta.y / 120 * 48
                 choices.contentY = Math.max(0, Math.min(Math.max(0, choices.contentHeight - choices.height), choices.contentY - delta))

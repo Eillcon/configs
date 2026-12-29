@@ -58,9 +58,7 @@ The generated active.json
 is a read-only consumer contract, not a source of truth.
 
 All source images are decoded with ImageMagick before deployment. Style
-and color values are bounded and checked, including contrast against opaque
-backgrounds; translucent backgrounds and app-specific syntax states still
-require visual testing. Asset validation caches decoded byte inputs within
+values are bounded for geometry and type checking; colour strings accept the complete #RRGGBB range without contrast restrictions. Settings recovery chrome alone falls back to readable colours. Visual testing remains required. Asset validation caches decoded byte inputs within
 one process only; no persistent cache. Use the central sync transaction,
 not direct edits of deployed appearance.json or app files.
 
@@ -80,10 +78,10 @@ and colour overrides. Edit a value, Preview to resolve and temporarily apply
 it to Quickshell, or Apply to write the active theme's JSON source and deploy
 through the existing Chezmoi transaction. Reset removes the individual
 override (a required colour can only be removed if supplied by the preset).
-Cancel edits or close the window to restore the previous shell appearance.
+Cancel edits or choose Discard from the unsaved-changes dialogue to restore the previous shell and supported live adapter appearance.
 
 The editor uses the source checkout at ~/configs, as the existing theme
-selector does. It validates candidate values and contrast with the existing
+selector does. It validates candidate values and colour syntax with the existing
 resolver, preserves other themes and checks the source digest and active
 theme before a write. Source file edits are atomic and restored if the
 file-deployment transaction fails; an abrupt process/system crash across
@@ -91,7 +89,7 @@ both source and home transactions requires manual source review and the
 existing deployment recovery. No automatic Git commit/push. Review local
 theme source changes before pulling future revisions.
 
-Preview is Quickshell-only; Apply refreshes the compositor and shell using
+Live preview updates Quickshell, supported Hyprland window properties, Foot colours and wallpaper; Apply refreshes the compositor and shell using
 the existing revision-checked workflow. The current workflow can restart
 Quickshell after a changed revision; seamless updates are Stage 11E. If
 refresh fails, the source and deployed files remain committed and the error

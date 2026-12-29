@@ -182,3 +182,62 @@ class DesktopEditorTests(unittest.TestCase):
         self.assertNotIn("test-preset",inventory(self.root)["presets"])
         source=editor.candidate({},[{"group":"wallpaper","key":"wallpaper","component":"","value":"iss"}])
         self.assertEqual(source,{"wallpaper":"iss"})
+
+    def test_combined_apply_and_rollback(self):
+        from appearance import editor
+        from settings import transaction
+        from appearance.generate import resolve_appearance
+        import json
+        appearance_file = self.root / "linux/appearance/themes/f40.json"
+        desktop_file = self.root / "linux/desktop.json"
+        before = (appearance_file.read_bytes(), desktop_file.read_bytes())
+        state, _, _, sha = editor.session(self.root,self.home)
+        request = {
+            "appearance":{"theme":state["theme"],"sha":sha,"changes":[
+                {"group":"colors","key":"text","component":"","value":"#000000"},
+                {"group":"colors","key":"background","component":"","value":"#000000"},
+                {"group":"colors","key":"accent","component":"settings","value":"#ffffff"}]},
+            "desktop":self.request({"desktop":{"workspaceCount":5}})
+        }
+        def fail(home,targets,action,executable):
+            self.runner(home,targets,action,executable)
+            raise RuntimeError("injected combined deployment failure")
+        with self.assertRaises(RuntimeError):
+            transaction.save(self.root,self.home,request,fail,check_live=False)
+        self.assertEqual((appearance_file.read_bytes(),desktop_file.read_bytes()),before)
+        broken = dict(request,desktop=self.request({"desktop":{"workspaceCount":0}}))
+        with self.assertRaises(ValueError):
+            transaction.save(self.root,self.home,broken,self.runner,check_live=False)
+        self.assertEqual((appearance_file.read_bytes(),desktop_file.read_bytes()),before)
+        result = transaction.save(self.root,self.home,request,self.runner,check_live=False)
+        self.assertEqual(result["appearance"]["colors"]["text"],"#000000")
+        self.assertEqual(resolve_appearance(self.root)["colors"]["background"],"#000000")
+        self.assertEqual(json.loads(desktop_file.read_text())["workspaceCount"],5)
+        with self.assertRaises(ValueError):
+            transaction.save(self.root,self.home,request,self.runner,check_live=False)
+
+    def test_live_preview_adapter_commands(self):
+        from appearance.generate import resolve_appearance
+        from appearance.live_preview import apply, lua_config
+        from types import SimpleNamespace
+        import copy
+        original = resolve_appearance(self.root)
+        edited = copy.deepcopy(original)
+        # Use an explicit compositor component to ensure scope inheritance works.
+        edited["components"]["hyprland"] = {"style":dict(original["style"],gapInner=17,windowRadius=23),"colors":dict(original["colors"],accent="#000000")}
+        self.assertIn("gaps_in=17",lua_config(edited))
+        self.assertIn("rounding=23",lua_config(edited))
+        self.assertIn("rgba(000000ff)",lua_config(edited))
+        commands=[]
+        def runner(argv,**kwargs):
+            commands.append(argv)
+            return SimpleNamespace(stdout="ok")
+        self.assertEqual(apply(self.root,self.home,edited,original,runner),"")
+        self.assertEqual(len(commands),1)
+        self.assertEqual(commands[0][:2],["hyprctl","eval"])
+        commands.clear()
+        self.assertEqual(apply(self.root,self.home,original,edited,runner),"")
+        self.assertIn(lua_config(original),commands[0])
+        commands.clear()
+        self.assertEqual(apply(self.root,self.home,original,original,runner),"")
+        self.assertEqual(commands,[])

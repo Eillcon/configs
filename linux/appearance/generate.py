@@ -120,14 +120,6 @@ def validate_colors(colors, partial=False):
     return {key: value.lower() for key, value in colors.items()}
 
 
-def validate_contrast(colors):
-    for fg, bg in (("text","background"), ("text","surface"), ("text","surfaceHover"),
-                   ("textMuted","surface"), ("accent","surface"), ("accentText","accent"),
-                   ("accentText","accentHover"), ("textMuted","background"), ("accent","background"),
-                   *((key, "background") for key in ("red","green","yellow","blue"))):
-        require(contrast(colors[fg], colors[bg]) >= 4.5, f"Low palette contrast: {fg} on {bg}")
-
-
 def catalog(root, folder, ext):
     path = root / "linux/appearance" / folder
     require(path.is_dir() and not path.is_symlink() and not path.parent.is_symlink(), "Invalid appearance catalog")
@@ -274,7 +266,6 @@ def resolve_appearance(root, theme="f40", mode="fixed", wallpaper=None, assets=N
     require(wallpaper_id in assets, f"Unknown wallpaper: {wallpaper_id}")
     if mode == "wallpaper":
         colors = wallpaper_colors(assets[wallpaper_id], colors)
-    validate_contrast(colors)
     components = merge_components(preset_components, validate_components(palette.get("components", {})))
     require(isinstance(components, dict) and set(components) <= COMPONENTS, "Unknown appearance component")
     resolved = {}
@@ -285,7 +276,6 @@ def resolve_appearance(root, theme="f40", mode="fixed", wallpaper=None, assets=N
                 f"Unsupported adapter variant: {name}")
         component_style = {**style, **validate_style(profile.get("style", {}), partial=True)}
         component_colors = {**colors, **validate_colors(profile.get("colors", {}), partial=True)}
-        validate_contrast(component_colors)
         resolved[name] = {"variant": variant, "style": component_style, "colors": component_colors}
     return {"version": 1, "theme": theme, "name": palette["name"], "paletteMode": mode,
             "wallpaper": f".local/share/wallpapers/{wallpaper_id}.webp",

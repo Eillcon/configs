@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import "../core"
 import "SettingsSafety.js" as Safety
 import "../components" as UI
@@ -10,12 +11,67 @@ import "../components" as UI
 Rectangle {
     id: root
     signal dismissed()
+    signal accepted(var appearance)
+    signal discarded()
+    property bool confirming: false
+    property string applyError: ""
+    readonly property bool dirty: editor.dirty || desktopEditor.dirty
+    readonly property bool busy: editor.processing || desktopEditor.busy || transaction.running
+    readonly property var pendingRows: {
+        const rows = []
+        const show = v => v === null ? "Inherit" : v === undefined ? "Default" : String(v)
+        for (const e of Object.values(editor.changes)) {
+            const spec=Settings.settingsMetadata[e.group]?.find(f=>f.key===e.key)
+            rows.push({label:(e.component || "Whole theme") + " / " + (spec?.label ?? e.key),before:show(editor.before(e)),after:show(e.value)})
+        }
+        for (const key in desktopEditor.fields) {
+            const spec=Settings.desktopMetadata.find(f=>f.key===key)
+            const v=desktopEditor.fields[key]
+            rows.push({label:spec?.label ?? key,before:show(desktopEditor.snapshot?.values?.[key]),after:show(v===null ? spec?.default : v)})
+        }
+        for (const key in desktopEditor.bindings) {
+            const entry=desktopEditor.snapshot?.bindings?.find(e=>e.id===key)
+            rows.push({label:entry?.label ?? key,before:show(entry?.key),after:show(desktopEditor.bindings[key])})
+        }
+        if (desktopEditor.defaultLayout) rows.push({label:"Default layout",before:show(desktopEditor.snapshot?.layouts?.[0]),after:desktopEditor.defaultLayout})
+        return rows
+    }
+    function requestClose() {
+        if (dirty || busy) { confirming=true; return false }
+        return true
+    }
+    function review() { confirming=true; applyError="" }
+    function applyAll() {
+        if (busy || !dirty || !editor.validDraft || !desktopEditor.validDraft) return
+        const request={}
+        if (editor.dirty) request.appearance=editor.draftRequest()
+        if (desktopEditor.dirty) request.desktop=desktopEditor.draftRequest()
+        if (Quickshell.env("CONFIGS_SHELL_TEST")==="1") return
+        editor.pausePreview()
+        applyError=""
+        transaction.command=["python3",Quickshell.env("HOME")+"/configs/linux/settings/transaction.py",JSON.stringify(request)]
+        transaction.running=true
+    }
+    Process {
+        id: transaction
+        stdout: StdioCollector { id: transactionOutput }
+        stderr: StdioCollector { id: transactionError }
+        onExited: code => {
+            let result
+            try { result=JSON.parse(transactionOutput.text.trim().split("\n").pop()) }
+            catch(e) { root.applyError=transactionError.text || "Settings transaction failed"; return }
+            if (code!==0 || result.error) { root.applyError=result.error || "Settings transaction failed"; return }
+            root.editor.accept(result.appearance)
+            root.desktopEditor.clear()
+            root.accepted(result.appearance)
+        }
+    }
     signal themeRequested()
     required property var editor
     required property var desktopEditor
     required property int section
     signal sectionRequested(int index)
-    readonly property var categories: ["Appearance", "Display & workspaces", "Applications", "Shortcuts", "Input", "System information"]
+    readonly property var categories: ["Appearance", "Display & workspaces", "Applications", "Shortcuts", "Input", "System information", "Audio"]
     property string query: ""
     property bool advanced: false
     property bool searchResultsOpen: false
@@ -43,12 +99,13 @@ Rectangle {
             if (matches(role+" "+desktopEditor.snapshot.roles[role])) result.push({label:humanize(role),section:2})
         for (const key in desktopEditor.snapshot?.systemInfo ?? {})
             if (matches(key+" "+desktopEditor.snapshot.systemInfo[key])) result.push({label:key,section:5})
+        if (matches("Audio volume microphone output input mute application mixer")) result.push({label:"Audio devices and mixer",section:6})
         return result
     }
     property real availableWidth: 800
     property real availableHeight: 600
     readonly property var profile: Safety.safeProfile(Settings.appearance, editor.originalAppearance, availableWidth, availableHeight)
-    readonly property var recoveryStatus: ({padding:pad, fontSize:tokens.terminalFontSize, sidebar:sidebarWidth, footerFits:searchResultsOpen || (section===0 ? appearanceEditor.footerFits : behaviorEditor.footerFits)})
+    readonly property var recoveryStatus: ({padding:pad, fontSize:tokens.terminalFontSize, sidebar:sidebarWidth, footerFits:confirming || searchResultsOpen || section===6 || (section===0 ? appearanceEditor.footerFits : behaviorEditor.footerFits)})
     readonly property var tokens: profile.style
     readonly property var colors: profile.colors
     readonly property int pad: Math.max(1, tokens.padding)
@@ -70,6 +127,8 @@ Rectangle {
     }
 
     ColumnLayout {
+        visible: !root.confirming
+        enabled: !root.confirming
         anchors.fill: parent
         anchors.margins: root.pad
         spacing: root.gap
@@ -139,10 +198,12 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     editor: root.editor
+                    catalogBlocked: root.desktopEditor.dirty
                     profile: root.profile
                     query: root.query
                     advanced: root.advanced
                     onThemeRequested: root.themeRequested()
+                    onApplyRequested: root.review()
                 }
                 ListView {
                     visible: root.searchResultsOpen
@@ -175,7 +236,7 @@ Rectangle {
                 }
                 DesktopEditor {
                     id: behaviorEditor
-                    visible: root.section !== 0 && !root.searchResultsOpen
+                    visible: root.section !== 0 && root.section !== 6 && !root.searchResultsOpen
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.minimumHeight: 0
@@ -184,10 +245,61 @@ Rectangle {
                     section: root.section
                     query: root.query
                     advanced: root.advanced
+                    onApplyRequested: root.review()
+                }
+                AudioSettings {
+                    visible: root.section===6 && !root.searchResultsOpen
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.minimumHeight: 0
+                    profile: root.profile
                 }
 
             }
         }
     }
-    Shortcut { sequence: "Escape"; onActivated: root.dismissed() }
+    ColumnLayout {
+        visible: root.confirming
+        anchors.fill: parent
+        anchors.margins: root.pad
+        spacing: root.gap
+        UI.DesktopText {
+            Layout.fillWidth: true
+            text: root.dirty ? "Unsaved changes" : "Settings operation in progress"
+            color: root.colors.text; font.family: root.tokens.fontFamily
+            font.pixelSize: root.tokens.terminalFontSize*1.4; font.bold: true
+        }
+        ListView {
+            Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 0
+            model: root.pendingRows; clip: true; spacing: root.gap
+            delegate: UI.DesktopText {
+                required property var modelData
+                width: ListView.view.width
+                text: modelData.label + "\n" + modelData.before + " → " + modelData.after
+                font.family: root.tokens.fontFamily; font.pixelSize: root.tokens.terminalFontSize
+                color: root.colors.text; wrapMode: Text.Wrap; elide: Text.ElideNone
+            }
+        }
+        UI.DesktopText {
+            Layout.fillWidth: true
+            text: root.applyError || (root.busy ? "Waiting for current operation…" : !root.editor.validDraft || !root.desktopEditor.validDraft ? "Correct invalid values before applying." : "")
+            color: root.colors.red; font.family: root.tokens.fontFamily; font.pixelSize: root.tokens.terminalFontSize
+            wrapMode: Text.Wrap; elide: Text.ElideNone
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            UI.Button { Layout.fillWidth: true; appearance: root.profile; text:"Keep editing"; enabled: !transaction.running; onClicked: root.confirming=false }
+            UI.Button {
+                Layout.fillWidth: true; appearance: root.profile; text:"Discard"
+                enabled: !root.busy
+                onClicked: root.discarded()
+            }
+            UI.Button {
+                Layout.fillWidth: true; appearance: root.profile; text:"Apply"
+                enabled: root.dirty && !root.busy && root.editor.validDraft && root.desktopEditor.validDraft
+                onClicked: root.applyAll()
+            }
+        }
+    }
+    Shortcut { sequence: "Escape"; onActivated: { if (root.confirming && !transaction.running) root.confirming=false; else root.dismissed() } }
 }

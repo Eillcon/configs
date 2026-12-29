@@ -118,7 +118,7 @@ def save(root, home, request, runner=deploy.run_chezmoi):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("read", "preview", "save", "refresh", "manage"))
+    parser.add_argument("action", choices=("read", "preview", "live-preview", "restore-preview", "save", "refresh", "manage"))
     parser.add_argument("request", nargs="?")
     args = parser.parse_args()
     try:
@@ -135,6 +135,11 @@ def main():
             deploy.state_file(deploy.state_path(home) / "appearance-refresh-error.txt").unlink(missing_ok=True)
             return 0
         request = json.loads(args.request, object_pairs_hook=unique_pairs) if args.request else None
+        previous = None
+        if args.action == "live-preview":
+            deploy.require(isinstance(request, dict) and set(request) == {"draft","previous"}, "Invalid live preview request")
+            previous = request["previous"]
+            request = request["draft"]
         if args.action == "manage":
             deploy.require(request is not None, "Missing catalog request")
             manage(ROOT, home, request)
@@ -144,9 +149,12 @@ def main():
             deploy.require(request is not None, "Missing edit request")
             result = save(ROOT, home, request)
         else:
-            deploy.require(args.action == "read" or request is not None, "Missing preview request")
+            deploy.require(args.action in ("read", "restore-preview") or request is not None, "Missing preview request")
             state, _, source, sha, edited, resolved = prepare(ROOT, home, request)
             result = response(ROOT, state, edited if request is not None else source, sha, resolved)
+        if args.action in ("live-preview", "restore-preview"):
+            from appearance.live_preview import apply
+            result["previewWarning"] = apply(ROOT, home, resolved, previous)
         result["options"] = installed_options(home)
         print(json.dumps(result, separators=(",", ":")))
     except (ValueError, OSError, TypeError, KeyError, subprocess.SubprocessError) as exc:

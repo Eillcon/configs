@@ -43,22 +43,23 @@ Item {
         diffRows = null; error = ""
     }
     function setLayout(value) { defaultLayout = value; diffRows = null; error = "" }
+    function draftRequest() {
+        const values = {}
+        for (const key in fields) {
+            const spec = Settings.desktopMetadata.find(f => f.key === key)
+            values[key] = fields[key] !== null && ["integer","decimal"].includes(spec.kind) ? Number(fields[key]) : fields[key]
+        }
+        const changes = {desktop:values,bindings:bindings}
+        if (defaultLayout) changes.defaultLayout = defaultLayout
+        return {sha:snapshot.sha, changes:changes}
+    }
     function request(which) {
         if (busy || (which !== "read" && (!snapshot || !validDraft))) return
         if (Quickshell.env("CONFIGS_SHELL_TEST") === "1") return
         error = ""
         action = which
         const args = ["python3", Quickshell.env("HOME") + "/configs/linux/settings/editor.py", which]
-        if (which !== "read") {
-            const values = {}
-            for (const key in fields) {
-                const spec = Settings.desktopMetadata.find(f => f.key === key)
-                values[key] = fields[key] !== null && ["integer","decimal"].includes(spec.kind) ? Number(fields[key]) : fields[key]
-            }
-            const changes = {desktop:values,bindings:bindings}
-            if (defaultLayout) changes.defaultLayout = defaultLayout
-            args.push(JSON.stringify({sha:snapshot.sha, changes:changes}))
-        }
+        if (which !== "read") args.push(JSON.stringify(draftRequest()))
         worker.command = args; worker.running = true
     }
     Process {

@@ -13,11 +13,17 @@ import "settings" as ConfigUI
 ShellRoot {
     id: desktop
     property int settingsSection: 0
-    function closeSettings(): void {
+    function finishSettingsClose(): void {
         if (!settingsWindow.active) return
         appearanceEditor.close()
         behaviorService.close()
         settingsWindow.active = false
+    }
+    function closeSettings(): bool {
+        if (!settingsWindow.active) return true
+        if (!settingsWindow.item || !settingsWindow.item.requestClose()) return false
+        finishSettingsClose()
+        return true
     }
     function toggleSettings(): void {
         if (settingsWindow.active) { closeSettings(); return }
@@ -55,7 +61,7 @@ ShellRoot {
     IpcHandler {
         target: "overview"
         function toggle(): void {
-            desktop.closeSettings()
+            if (!desktop.closeSettings()) return
             if (themePicker.active) themePicker.item.cancel()
             captureService.cancel()
             const panel = panels.instances.find(p => p.monitor?.focused) ?? panels.instances[0]
@@ -65,7 +71,7 @@ ShellRoot {
     IpcHandler {
         target: "notifications"
         function toggle(): void {
-            desktop.closeSettings()
+            if (!desktop.closeSettings()) return
             if (themePicker.active) themePicker.item.cancel()
             captureService.cancel()
             const panel = panels.instances.find(p => p.monitor?.focused) ?? panels.instances[0]
@@ -75,7 +81,7 @@ ShellRoot {
     IpcHandler {
         target: "keys"
         function toggle(): void {
-            desktop.closeSettings()
+            if (!desktop.closeSettings()) return
             if (themePicker.active) themePicker.item.cancel()
             captureService.cancel()
             const panel = panels.instances.find(p => p.monitor?.focused) ?? panels.instances[0]
@@ -85,7 +91,7 @@ ShellRoot {
     IpcHandler {
         target: "session"
         function toggle(): void {
-            desktop.closeSettings()
+            if (!desktop.closeSettings()) return
             if (themePicker.active) themePicker.item.cancel()
             captureService.cancel()
             const panel = panels.instances.find(p => p.monitor?.focused) ?? panels.instances[0]
@@ -95,7 +101,7 @@ ShellRoot {
     IpcHandler {
         target: "clipboard"
         function toggle(): void {
-            desktop.closeSettings()
+            if (!desktop.closeSettings()) return
             if (themePicker.active) themePicker.item.cancel()
             captureService.cancel()
             const panel = panels.instances.find(p => p.monitor?.focused) ?? panels.instances[0]
@@ -105,7 +111,7 @@ ShellRoot {
     IpcHandler {
         target: "launcher"
         function toggle(): void {
-            desktop.closeSettings()
+            if (!desktop.closeSettings()) return
             if (themePicker.active) themePicker.item.cancel()
             captureService.cancel()
             const panel = panels.instances.find(p => p.monitor?.focused) ?? panels.instances[0]
@@ -114,13 +120,13 @@ ShellRoot {
     }
     IpcHandler {
         target: "capture"
-        function record(): void { desktop.closeSettings(); for (const p of panels.instances) p.launcherOpen = false; if (themePicker.active) themePicker.item.cancel(); captureService.toggleRecording() }
-        function open(): void { desktop.closeSettings(); for (const p of panels.instances) p.launcherOpen = false; if (themePicker.active) themePicker.item.cancel(); captureService.open("", "photo", "", 1) }
+        function record(): void { if (!desktop.closeSettings()) return; for (const p of panels.instances) p.launcherOpen = false; if (themePicker.active) themePicker.item.cancel(); captureService.toggleRecording() }
+        function open(): void { if (!desktop.closeSettings()) return; for (const p of panels.instances) p.launcherOpen = false; if (themePicker.active) themePicker.item.cancel(); captureService.open("", "photo", "", 1) }
     }
     IpcHandler {
         target: "appearance"
         function toggle(): void {
-            desktop.closeSettings()
+            if (!desktop.closeSettings()) return
             if (themePicker.active) { themePicker.item.cancel(); return }
             for (const p of panels.instances) p.closeOperations("")
             captureService.cancel()
@@ -131,6 +137,14 @@ ShellRoot {
         target: "settings"
         function toggle(): void { desktop.toggleSettings() }
         function close(): void { desktop.closeSettings() }
+        function testDrafts(): void {
+            if (Quickshell.env("CONFIGS_SHELL_TEST") !== "1" || !settingsWindow.active) return
+            appearanceEditor.change("style","padding","",8,"integer")
+            behaviorService.fieldEdit("workspaceCount",5)
+        }
+        function testDiscard(): void {
+            if (Quickshell.env("CONFIGS_SHELL_TEST") === "1" && settingsWindow.active && settingsWindow.item) settingsWindow.item.discardDrafts()
+        }
         function stressPreview(): void {
             if (Quickshell.env("CONFIGS_SHELL_TEST") !== "1" || !settingsWindow.active) return
             const extreme = JSON.parse(JSON.stringify(Settings.appearance))
@@ -148,6 +162,11 @@ ShellRoot {
         UI.LayerSurface {
             id: settingsSurface
             readonly property var recoveryStatus: settingsContent.recoveryStatus
+            readonly property bool confirming: settingsContent.confirming
+            readonly property int pendingCount: settingsContent.pendingRows.length
+            function discardDrafts() { settingsContent.discarded() }
+            function requestClose(): bool { return settingsContent.requestClose() }
+            regrabAfterDismiss: settingsContent.confirming
             dismissOnOutside: Quickshell.env("CONFIGS_SHELL_TEST") !== "1"
             onOutsideDismissed: desktop.closeSettings()
             screen: (panels.instances.find(p => p.monitor?.focused) ?? panels.instances[0])?.screen ?? null
@@ -164,8 +183,13 @@ ShellRoot {
                 section: desktop.settingsSection
                 onSectionRequested: index => desktop.settingsSection = index
                 onDismissed: desktop.closeSettings()
+                onDiscarded: desktop.finishSettingsClose()
+                onAccepted: appearance => {
+                    desktop.finishSettingsClose()
+                    Quickshell.execDetached(["python3", appearanceEditor.script, "refresh"])
+                }
                 onThemeRequested: {
-                    desktop.closeSettings()
+                    if (!desktop.closeSettings()) return
                     themePicker.active = true
                 }
             }
@@ -280,6 +304,7 @@ ShellRoot {
             clock: wallClock.date
             notices: notificationService
             capture: captureService
+            allowOperation: ()=>desktop.closeSettings()
             onOperationOpened: desktop.closeSettings()
             testMode: Quickshell.env("CONFIGS_SHELL_TEST") === "1"
         }
@@ -294,11 +319,13 @@ ShellRoot {
                 notificationHistory: notificationService.historyOpen,
                 appearancePadding: Settings.appearance.style.padding,
                 settingsGeometry: settingsWindow.active && settingsWindow.item ? settingsWindow.item.recoveryStatus : null,
+                settingsConfirming: settingsWindow.active && settingsWindow.item ? settingsWindow.item.confirming : false,
+                settingsPendingCount: settingsWindow.active && settingsWindow.item ? settingsWindow.item.pendingCount : 0,
                 settings: settingsWindow.active, settingsReady: settingsWindow.active && settingsWindow.item !== null,
                 preview: preview.active,
                 previewReady: preview.active && preview.item !== null})
         }
-        function togglePreview(): void { desktop.closeSettings(); preview.active = !preview.active }
+        function togglePreview(): void { if (!desktop.closeSettings()) return; preview.active = !preview.active }
         function closePreview(): void { preview.active = false }
     }
     LazyLoader {

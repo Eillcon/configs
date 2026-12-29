@@ -14,81 +14,120 @@ Item {
     property string error: ""
     property string message: ""
     property string action: ""
-    property bool busy: worker.running
+    property bool busy: worker.running && action !== "live-preview"
+    readonly property bool processing: worker.running
+    property bool livePreviewed: false
+    property bool catalogBlocked: false
+    function pausePreview() { previewTimer.stop() }
     readonly property bool dirty: Object.keys(changes).length > 0
     readonly property bool validDraft: Object.values(changes).every(e => {
         const spec = Settings.settingsMetadata[e.group]?.find(s => s.key === e.key)
         return !!spec && Safety.validValue(spec, e.value)
     })
     property var originalAppearance: null
+    property var resolvedPreview: null
+    property bool previewFailed: false
     signal saved(var appearance)
     readonly property string script: Quickshell.env("HOME") + "/configs/linux/appearance/editor.py"
+    readonly property bool testMode: Quickshell.env("CONFIGS_SHELL_TEST") === "1"
 
+    function draftRequest() {
+        return {theme:snapshot.theme, sha:snapshot.sha, changes:Object.values(changes).map(e => {
+            const v = e.value !== null && ["integer","decimal","number"].includes(e.kind) ? Number(e.value) : e.value
+            return {group:e.group, key:e.key, component:e.component, value:v}
+        })}
+    }
+    function before(e) {
+        const a = originalAppearance
+        if (!a) return ""
+        if (e.group === "wallpaper") return a.wallpaperId
+        if (e.group === "preset") return snapshot?.source?.preset ?? "minimal"
+        return (e.component ? a.components[e.component] ?? a : a)[e.group]?.[e.key]
+    }
     function open() {
         opened = true
-        if (busy) { reopenPending = true; return }
+        if (processing) { reopenPending = true; return }
         reopenPending = false
         changes = ({})
         snapshot = null
         originalAppearance = Settings.appearance
-        error = ""
-        message = ""
-        if (Quickshell.env("CONFIGS_SHELL_TEST") === "1") {
-            // Isolated runtime smoke must not read or modify the user's repository.
+        resolvedPreview = null
+        error = ""; message = ""; livePreviewed = false; previewFailed = false
+        if (testMode) {
             snapshot = {theme: Settings.appearance.theme, sha:"test", source:{},
                 appearance: Settings.appearance, presets:["minimal"], components:["settings","hover"]}
             return
         }
         request("read")
     }
+    function restore() {
+        previewTimer.stop()
+        if (originalAppearance !== null) Settings.previewAppearance = originalAppearance
+        resolvedPreview = null
+        if (livePreviewed && !testMode) {
+            livePreviewed = false
+            request("restore-preview")
+        }
+    }
     function close() {
         opened = false
         reopenPending = false
-        if (action !== "save" && originalAppearance !== null)
-            Settings.previewAppearance = originalAppearance
         changes = ({})
+        restore()
+    }
+    function accept(appearance) {
+        previewTimer.stop()
+        if (appearance) {
+            originalAppearance = appearance
+            Settings.previewAppearance = appearance
+            saved(appearance)
+        }
+        changes = ({})
+        livePreviewed = false
     }
     function change(group, key, component, value, kind) {
         const id = component + "/" + group + "/" + key
         const next = Object.assign({}, changes)
         next[id] = {group:group, key:key, component:component, value:value, kind:kind || ""}
         changes = next
-        error = ""
-        message = ""
+        error = ""; message = ""
+        previewTimer.restart()
     }
-    function pending(group, key, component) {
-        return changes[component + "/" + group + "/" + key]
-    }
+    function pending(group, key, component) { return changes[component + "/" + group + "/" + key] }
     function request(which) {
-        if (busy || (!snapshot && which !== "read")) return
-        if (which !== "read" && !validDraft) { error = "Correct invalid values first"; return }
-        error = ""
-        message = ""
-        action = which
+        if (processing || (!snapshot && which !== "read" && which !== "restore-preview")) return
+        if (!["read","restore-preview"].includes(which) && !validDraft) { error = "Correct invalid values first"; return }
+        if (which === "preview") which = "live-preview"
+        error = ""; message = ""; action = which
         const args = ["python3", script, which]
-        if (which !== "read")
-            args.push(JSON.stringify({theme:snapshot.theme, sha:snapshot.sha, changes:Object.values(changes).map(e => {
-                const v = e.value !== null && (e.kind === "integer" || e.kind === "decimal" || e.kind === "number") ? Number(e.value) : e.value
-                return {group:e.group, key:e.key, component:e.component, value:v}
-            })}))
+        if (which === "live-preview") {
+            if (testMode) return
+            args.push(JSON.stringify({draft:draftRequest(),previous:previewFailed ? null : resolvedPreview ?? originalAppearance}))
+            livePreviewed = true
+        }
         worker.command = args
         worker.running = true
     }
     function manage(group, operation, id, name) {
-        if (busy || dirty || !snapshot?.catalog) return
-        action = "manage"
-        error = ""
-        message = ""
+        if (processing || dirty || catalogBlocked || !snapshot?.catalog) return
+        action = "manage"; error = ""; message = ""
         worker.command = ["python3",script,"manage",JSON.stringify({sha:snapshot.catalog.sha,group:group,operation:operation,id:id,name:name})]
-        if (Quickshell.env("CONFIGS_SHELL_TEST") !== "1") worker.running = true
+        if (!testMode) worker.running = true
     }
     function cancel() {
-        if (busy) return
+        if (processing) return
         changes = ({})
-        if (originalAppearance !== null) Settings.previewAppearance = originalAppearance
-        snapshot = null
-        if (Quickshell.env("CONFIGS_SHELL_TEST") === "1") { open(); return }
-        request("read")
+        restore()
+        error = ""; message = ""
+    }
+    Timer {
+        id: previewTimer
+        interval: 300
+        onTriggered: {
+            if (!root.opened || !root.dirty || !root.validDraft) return
+            if (root.processing) restart()
+            else root.request("live-preview")
+        }
     }
     Process {
         id: worker
@@ -97,37 +136,31 @@ Item {
         onExited: (code, status) => {
             const completed = root.action
             root.action = ""
-            if (root.reopenPending && completed !== "save") {
+            if (root.reopenPending) {
                 root.reopenPending = false
                 Qt.callLater(() => { if (root.opened) root.open() })
                 return
             }
             let result
-            try {
-                // Existing deploy prints some command output before the JSON result.
-                result = JSON.parse(output.text.trim().split("\n").pop())
-            } catch (e) {
-                root.error = errors.text.trim().slice(-600) || "Appearance editor did not return a result"
-                return
-            }
-            if (code !== 0 || result.error) {
-                root.error = result.error || "Appearance operation failed"
-                if (!root.opened && root.originalAppearance !== null) Settings.previewAppearance = root.originalAppearance
-                return
-            }
-            if (completed === "save" || completed === "manage") {
+            try { result = JSON.parse(output.text.trim().split("\n").pop()) }
+            catch (e) { root.error = errors.text.trim().slice(-600) || "Appearance editor did not return a result"; return }
+            if (code !== 0 || result.error) { root.error = result.error || "Appearance operation failed"; if (completed === "live-preview") root.previewFailed=true; return }
+            if (completed === "manage") {
                 root.originalAppearance = result.appearance
                 root.changes = ({})
                 root.snapshot = result
                 Settings.previewAppearance = result.appearance
                 root.saved(result.appearance)
                 Quickshell.execDetached(["python3", root.script, "refresh"])
-            } else if (root.opened) {
+            } else if (completed === "live-preview" && root.opened) {
+                root.previewFailed = !!result.previewWarning
+                root.resolvedPreview = result.appearance
+                Settings.previewAppearance = result.appearance
+                root.message = result.previewWarning ? "Preview limited: " + result.previewWarning : "Live preview · Apply to save"
+            } else if (completed === "read" && root.opened) {
                 root.snapshot = result
-                if (completed === "preview") {
-                    Settings.previewAppearance = result.appearance
-                    root.message = "Preview only · Apply to save"
-                }
+            } else if (completed === "restore-preview" && result.previewWarning) {
+                Quickshell.execDetached(["notify-send","-a","Settings","Preview restoration incomplete",result.previewWarning])
             }
         }
     }

@@ -1,4 +1,5 @@
 [files]
+"settings/AudioSettings.qml" = ".config/quickshell/personal/settings/AudioSettings.qml"
 "settings/ThemeManager.qml" = ".config/quickshell/personal/settings/ThemeManager.qml"
 "settings/DesktopEditor.qml" = ".config/quickshell/personal/settings/DesktopEditor.qml"
 "settings/DesktopService.qml" = ".config/quickshell/personal/settings/DesktopService.qml"

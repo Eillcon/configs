@@ -16,6 +16,7 @@ Rectangle {
     property var swatches: ({})
     property bool wallpaperPreview: false
     property bool expanded: false
+    readonly property bool pickerHovered: !!choiceLoader.item && choiceLoader.item.pointerInside
     signal valueEdited(var value, string kind)
     signal resetRequested()
     readonly property var tokens: profile.style
@@ -70,11 +71,14 @@ Rectangle {
             UI.Button {
                 visible: root.control === "color"
                 appearance: root.profile
-                text: " "
-                Layout.preferredWidth: root.tokens.terminalFontSize * 3
+                text: "     Pick"
+                Layout.preferredWidth: root.tokens.terminalFontSize * 6
                 Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: 3
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.leftMargin: 3
+                    width: Math.min(parent.width/3, parent.height-6)
+                    height: parent.height-6
                     radius: root.tokens.radius
                     color: root.valid && root.effective ? root.effective : root.colors.surface
                     border.color: root.colors.border
@@ -164,6 +168,7 @@ Rectangle {
             onMoved: root.valueEdited(root.spec.kind === "integer" ? Math.round(value) : Number(value.toFixed(4)), root.spec.kind)
         }
         Loader {
+            id: choiceLoader
             active: root.expanded && root.control === "select"
             visible: active
             Layout.fillWidth: true

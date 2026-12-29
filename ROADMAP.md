@@ -12,7 +12,7 @@ Approved by Callum on 2026-12-29. This is the forward implementation plan for th
 | 11B | Active-theme editor; 108/108 VM tests and preview/navigation observed. Apply/persistence, other-theme rendering and full appearance management outstanding. |
 | 11C–11J | Batch implementation of selected 11C.0/11C.1, 11D.2/11D.3, 11E, 11F and 11H/I/J prerequisites; host tests passed, VM/runtime gate pending. See PROGRESS.md for exact implemented and outstanding items. |
 
-**Current checkpoint: Stage 11 batch (VM acceptance pending).** Callum requested combined implementation of as much Stage 11 as possible. The batch adds typed controls, workspace/input settings, shortcut capture/review, search, appearance catalog/wallpaper management and selected system integrations. The next step is VM acceptance and regression fixes; then the remaining display trial adapter and unimplemented roadmap requirements. No feature is accepted merely because its UI exists. Retain the existing Stage 11A–E identifiers; F–J extend Stage 11 rather than rewriting previous checkpoints. Complete each slice and its VM gate before advancing. Do not infer completion from a menu being present.
+**Current checkpoint: Stage 11 corrections (VM acceptance pending).** Callum requested combined implementation of as much Stage 11 as possible. The batch adds typed controls, workspace/input settings, shortcut capture/review, search, appearance catalog/wallpaper management and selected system integrations. The next step is VM acceptance and regression fixes; then the remaining display trial adapter and unimplemented roadmap requirements. No feature is accepted merely because its UI exists. Retain the existing Stage 11A–E identifiers; F–J extend Stage 11 rather than rewriting previous checkpoints. Complete each slice and its VM gate before advancing. Do not infer completion from a menu being present.
 
 ## Architecture and non-negotiable constraints
 
@@ -85,7 +85,7 @@ Complete the cross-domain foundation begun in 11C.0 before adding the larger rem
 - Universal settings search across categories and individual properties, with direct navigation to matching controls and keyword aliases.
 - Basic and advanced modes; common controls first, advanced details available without clutter; do not hide critical recovery functionality.
 - Contextual explanations using shared ThemeTooltip, including unavailable hardware, effect scope and reset behaviour.
-- Live visual previews with clear distinction between previewable shell changes and settings requiring a compositor/app reload; cancel/close returns to prior state.
+- Live visual previews with clear distinction between previewable shell/compositor changes and settings requiring a compositor/app reload; cancel/discard returns to the prior state. Dirty settings must intercept every normal dismissal path and list pending edits across source categories before apply/discard.
 - Sliders and exact numerical inputs, shared validation and units/ranges; consistent keyboard access.
 - Reset and inheritance controls for individual properties or whole categories. Removing a theme override restores inheritance; system reset uses declared defaults, not arbitrary hardcoded values.
 - Safe display confirmation/automatic rollback as implemented in 11C.2, with regression and interrupted-operation recovery.
@@ -99,7 +99,7 @@ Complete the cross-domain foundation begun in 11C.0 before adding the larger rem
 Build on Stage 11B, finishing previously approved functionality and the expanded appearance selection.
 
 - Full theme and preset manager: create, duplicate, rename, delete; edit reusable presets and independent theme overrides; choose inheritance, reset, preview/cancel, validate and apply. Protect referenced presets/active themes from destructive operations; preserve existing themes and portable assets.
-- Visual colour picker: swatches, hex inputs, colour selection, palette extraction from wallpaper, semantic contrast validation.
+- Visual colour picker: swatches, hex inputs, colour selection, palette extraction from wallpaper, unrestricted valid #RRGGBB colours; isolated recovery-only readable controls.
 - Visual effects editor: blur, refraction, shadows, opacity, animation; separate window, workspace, popup and island animation controls. Expose only genuinely supported effects; do not claim Hyprglass working before physical hardware test.
 - Wallpaper profiles: independent wallpapers per theme and monitor, keep wallpaper and palette overrides independent where intended.
 - Typography, icons, cursors: theme-wide and component-level styling, selected-app adapters with native limitations documented.

@@ -6,6 +6,7 @@ import "../components" as UI
 
 ColumnLayout {
     id: root
+    signal applyRequested()
     required property var service
     required property var profile
     required property int section
@@ -30,6 +31,8 @@ ColumnLayout {
     }
     ListView {
         id: list
+        property var lockedPicker: null
+        interactive: !lockedPicker
         visible: !!service.snapshot && !service.diffRows
         Layout.fillWidth: true
         Layout.fillHeight: true
@@ -60,6 +63,9 @@ ColumnLayout {
             Component {
                 id: fieldComponent
                 SettingField {
+                    id: fieldDelegate
+                    onPickerHoveredChanged: { if (pickerHovered) list.lockedPicker=fieldDelegate; else if (list.lockedPicker===fieldDelegate) list.lockedPicker=null }
+                    Component.onDestruction: if (list.lockedPicker===fieldDelegate) list.lockedPicker=null
                     width: delegateLoader.width
                     profile: root.profile
                     spec: delegateLoader.modelData.spec
@@ -76,6 +82,9 @@ ColumnLayout {
             Component {
                 id: layoutComponent
                 SettingField {
+                    id: layoutDelegate
+                    onPickerHoveredChanged: { if (pickerHovered) list.lockedPicker=layoutDelegate; else if (list.lockedPicker===layoutDelegate) list.lockedPicker=null }
+                    Component.onDestruction: if (list.lockedPicker===layoutDelegate) list.lockedPicker=null
                     width: delegateLoader.width
                     profile: root.profile
                     spec: ({key:"defaultLayout",label:"Default layout",kind:"choice",control:"select",description:"First layout in the configured workspace layout cycle"})
@@ -151,6 +160,6 @@ ColumnLayout {
         Layout.fillWidth: true
         UI.Button { Layout.fillWidth: true; appearance: root.profile; text:"Cancel edits"; enabled: service.dirty && !service.busy; onClicked: service.clear() }
         UI.Button { Layout.fillWidth: true; appearance: root.profile; text:service.diffRows?"Back to edits":"Review changes"; enabled: service.dirty && service.validDraft && !service.busy; onClicked: { if(service.diffRows) service.diffRows=null; else service.request("diff") } }
-        UI.Button { Layout.fillWidth: true; appearance: root.profile; text:"Apply"; enabled: service.dirty && service.validDraft && !service.busy && !!service.diffRows; onClicked: service.request("save") }
+        UI.Button { Layout.fillWidth: true; appearance: root.profile; text:"Apply"; enabled: service.dirty && service.validDraft && !service.busy ; onClicked: root.applyRequested() }
     }
 }

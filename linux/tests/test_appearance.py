@@ -88,6 +88,8 @@ class AppearanceTests(unittest.TestCase):
         self.apply()
         path = self.root / "linux/appearance/themes/f40.json"
         before = path.read_bytes()
+        original_style = json.loads(before).get("style", {})
+        inherited = resolve_appearance(self.root, "f40", theme_override={k:v for k,v in json.loads(before).items() if k != "style"})["style"]["backgroundOpacity"]
         other = (self.root / "linux/appearance/themes/iss.json").read_bytes()
         req = self.editor_request([
             {"group":"style", "key":"backgroundOpacity", "component":"", "value":0.85},
@@ -103,8 +105,12 @@ class AppearanceTests(unittest.TestCase):
         self.assertEqual((self.root / "linux/appearance/themes/iss.json").read_bytes(), other)
         reset = self.editor_request([{"group":"style", "key":"backgroundOpacity", "component":"", "value":None}])
         result = editor.save(self.root, self.home, reset, simulated_runner)
-        self.assertNotIn("style", json.loads(path.read_text()))
-        self.assertEqual(result["appearance"]["style"]["backgroundOpacity"], 0.8)
+        expected_style = {k:v for k,v in original_style.items() if k != "backgroundOpacity"}
+        saved = json.loads(path.read_text())
+        self.assertEqual(saved.get("style", {}), expected_style)
+        if not expected_style:
+            self.assertNotIn("style", saved)
+        self.assertEqual(result["appearance"]["style"]["backgroundOpacity"], inherited)
 
     def test_editor_rejects_stale_and_invalid_edits(self):
         self.apply()

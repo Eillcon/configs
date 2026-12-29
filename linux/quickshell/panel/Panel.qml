@@ -21,6 +21,12 @@ PanelWindow {
     property var capture: null
     readonly property bool showingNotices: notices.output === panel.screen && (notices.historyOpen || notices.current !== null)
     property bool launcherOpen: false
+    function closeLauncher() {
+        launcherFocusDelay.stop()
+        launcherOpen = false
+        clipboardMode = false
+        launcherSearch.focus = false
+    }
     property bool clipboardMode: false
     property var clipboardEntries: []
     function toggleClipboard() {
@@ -789,7 +795,7 @@ PanelWindow {
     HyprlandFocusGrab {
         active: (panel.notices.historyOpen && panel.notices.output === panel.screen || panel.launcherOpen || island.mediaOpen || trayPopup.visible || systemPopup.visible) && !panel.testMode
         windows: [panel]
-        onCleared: { if (launcherFocusDelay.running && panel.launcherOpen) return; panel.launcherOpen = false; panel.mediaRequested = false; panel.notices.minimize(); panel.trayMenuStack = []; panel.systemMenu = "" }
+        onCleared: { panel.launcherOpen = false; panel.mediaRequested = false; panel.notices.minimize(); panel.trayMenuStack = []; panel.systemMenu = "" }
     }
     TapHandler {
         parent: panel.contentItem
@@ -982,17 +988,17 @@ PanelWindow {
                 selectByMouse: true
                 Text { anchors.verticalCenter: parent.verticalCenter; visible: !launcherSearch.text; text: panel.clipboardMode ? "Search clipboard…" : "Search applications…"; color: island.colors.textMuted; font: launcherSearch.font }
                 onTextChanged: { launcherList.currentIndex = 0; launcherList.positionViewAtBeginning(); launcherBody.scheduleCalculation() }
-                Shortcut {
-                    sequence: "Escape"
-                    context: Qt.WindowShortcut
-                    enabled: panel.launcherOpen
-                    onActivated: panel.launcherOpen = false
+                Keys.onReleased: event => {
+                    if (event.key === Qt.Key_Escape) {
+                        event.accepted = true
+                        panel.closeLauncher()
+                    }
                 }
                 Keys.priority: Keys.BeforeItem
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_Escape) {
                         event.accepted = true
-                        panel.launcherOpen = false
+                        panel.closeLauncher()
                     } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                         event.accepted = true
                         const entry = launcherBody.results[Math.max(0, launcherList.currentIndex)]

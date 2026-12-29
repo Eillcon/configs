@@ -31,6 +31,7 @@ PanelWindow {
         powerConfirm = ""
         launcherSearch.focus = false
     }
+    Timer { id: overviewOpening; interval: 250 }
     property bool overviewMode: false
     property bool overviewPreviewReady: false
     Timer {
@@ -59,6 +60,7 @@ PanelWindow {
         if (launcherOpen && overviewMode) { closeLauncher(); return }
         closeLauncher()
         closeOperations("launcher")
+        overviewOpening.restart()
         overviewMode = true
         overviewIndex = Math.max(0, workspaceIds.indexOf(activeWorkspace))
         launcherSearch.text = ""
@@ -898,13 +900,13 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "personal-panel"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: launcherOpen && overviewMode ? WlrKeyboardFocus.Exclusive : (showingNotices || launcherOpen || island.mediaOpen || trayPopup.visible || systemPopup.visible) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: (showingNotices || launcherOpen || island.mediaOpen || trayPopup.visible || systemPopup.visible) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     // Grab only explicitly opened history, never unsolicited notification toasts.
     HyprlandFocusGrab {
         active: (panel.notices.historyOpen && panel.notices.output === panel.screen || panel.launcherOpen || island.mediaOpen || trayPopup.visible || systemPopup.visible) && !panel.testMode
         windows: [panel]
-        onCleared: { panel.launcherOpen = false; panel.mediaRequested = false; panel.notices.minimize(); panel.trayMenuStack = []; panel.systemMenu = "" }
+        onCleared: { if (panel.overviewMode && panel.launcherOpen && overviewOpening.running) return; panel.closeLauncher(); panel.mediaRequested = false; panel.notices.minimize(); panel.trayMenuStack = []; panel.systemMenu = "" }
     }
     TapHandler {
         parent: panel.contentItem

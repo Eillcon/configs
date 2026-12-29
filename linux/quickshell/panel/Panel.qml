@@ -42,6 +42,7 @@ PanelWindow {
         overviewIndex = Math.max(0, workspaceIds.indexOf(activeWorkspace))
         launcherSearch.text = ""
         launcherOpen = true
+        Hyprland.refreshToplevels()
         overviewClients.running = true
         launcherFocusDelay.restart()
     }
@@ -1222,12 +1223,31 @@ PanelWindow {
                                     color: Qt.alpha(island.colors.accent, 0.18)
                                     border.color: island.colors.border
                                     clip: true
-                                    Row {
+                                    ScreencopyView {
+                                        id: windowPreview
                                         anchors.fill: parent
-                                        anchors.margins: 3
-                                        spacing: 3
-                                        Image { width: 12; height: 12; source: Quickshell.iconPath(modelData.class || "", true); fillMode: Image.PreserveAspectFit }
-                                        Text { width: Math.max(0,parent.width-15); text: modelData.title || modelData.class; elide: Text.ElideRight; color: island.colors.text; font.pixelSize: Math.max(8,island.tokens.terminalFontSize-2); font.family: island.tokens.fontFamily }
+                                        captureSource: panel.overviewMode ? (Hyprland.toplevels.values.find(t => String(t.address).replace(/^0x/, "") === String(modelData.address).replace(/^0x/, ""))?.wayland ?? null) : null
+                                        live: false
+                                        paintCursor: false
+                                    }
+                                    Rectangle {
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.top: parent.top
+                                        height: titleText.implicitHeight + 4
+                                        color: Qt.alpha(island.colors.background, 0.85)
+                                        Text {
+                                            id: titleText
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 2
+                                            verticalAlignment: Text.AlignVCenter
+                                            horizontalAlignment: Text.AlignLeft
+                                            text: modelData.title || modelData.class
+                                            elide: Text.ElideRight
+                                            color: island.colors.text
+                                            font.pixelSize: Math.max(8,island.tokens.terminalFontSize-2)
+                                            font.family: island.tokens.fontFamily
+                                        }
                                     }
                                 }
                             }

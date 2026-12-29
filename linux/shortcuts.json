@@ -80,7 +80,7 @@
     },
     {
       "action": "keys",
-      "key": "SUPER + H"
+      "key": "SUPER + slash"
     },
     {
       "action": "cheatsheetWindow",

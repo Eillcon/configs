@@ -183,6 +183,60 @@ class DesktopEditorTests(unittest.TestCase):
         source=editor.candidate({},[{"group":"wallpaper","key":"wallpaper","component":"","value":"iss"}])
         self.assertEqual(source,{"wallpaper":"iss"})
 
+    def test_create_and_configure_profiles(self):
+        import json
+        from appearance.manager import inventory, manage
+        from appearance.generate import resolve_appearance, DEFAULT_COLORS
+        from appearance import editor
+        folder=self.root/"linux/appearance"
+        before={p: p.read_bytes() for p in folder.glob("*/*.json")}
+        def request(operation,group,item="",name="",**fields):
+            return {"sha":inventory(self.root)["sha"],"group":group,"operation":operation,
+                    "id":item,"name":name,**fields}
+        def run(operation,group,item="",name="",**fields):
+            return manage(self.root,self.home,request(operation,group,item,name,**fields),self.runner)
+        self.assertEqual(run("create","presets",name="Fresh preset")["id"],"fresh-preset")
+        new_preset=folder/"presets/fresh-preset.json"
+        self.assertEqual(json.loads(new_preset.read_text()),{"name":"Fresh preset"})
+        self.assertEqual(run("create","themes",name="New theme",preset="fresh-preset",wallpaper="iss")["id"],"new-theme")
+        source=folder/"themes/new-theme.json"
+        self.assertEqual(json.loads(source.read_text()),{"name":"New theme","preset":"fresh-preset","wallpaper":"iss"})
+        self.assertEqual(resolve_appearance(self.root,"new-theme")["colors"],DEFAULT_COLORS)
+        self.assertEqual(inventory(self.root)["themeDetails"]["new-theme"],{"preset":"fresh-preset","wallpaper":"iss"})
+        state=editor.session(self.root,self.home)[0]
+        self.assertEqual(state["theme"],"f40")
+        for path,raw in before.items():
+            self.assertEqual(path.read_bytes(),raw)
+        # Existing and newly created themes can change only their own wallpaper/preset.
+        run("configure","themes","new-theme",wallpaper="pantheon")
+        run("configure","themes","new-theme",preset="minimal")
+        self.assertEqual(inventory(self.root)["themeDetails"]["new-theme"],{"preset":"minimal","wallpaper":"pantheon"})
+        self.assertEqual(resolve_appearance(self.root,"new-theme")["wallpaperId"],"pantheon")
+        for path,raw in before.items():
+            self.assertEqual(path.read_bytes(),raw)
+        baseline=source.read_bytes()
+        for bad in (request("configure","themes","new-theme",preset="missing"),request("configure","themes","new-theme",wallpaper="../bad"),
+                    request("create","themes",name="New theme",preset="minimal",wallpaper="iss"),
+                    request("create","themes",name="Invalid",preset="minimal"),dict(request("configure","themes","new-theme",wallpaper="iss"),sha="stale")):
+            with self.assertRaises(ValueError):
+                manage(self.root,self.home,bad,self.runner)
+            self.assertEqual(source.read_bytes(),baseline)
+        def fail(home,targets,action,executable):
+            self.runner(home,targets,action,executable)
+            raise RuntimeError("injected failure")
+        with self.assertRaises(RuntimeError):
+            manage(self.root,self.home,request("configure","themes","new-theme",wallpaper="iss"),fail)
+        self.assertEqual(source.read_bytes(),baseline)
+        with self.assertRaises(RuntimeError):
+            manage(self.root,self.home,request("create","presets",name="Rollback preset"),fail)
+        self.assertFalse((folder/"presets/rollback-preset.json").exists())
+        # Configure the active theme and verify actual generated deployment changes.
+        run("configure","themes","f40",preset="fresh-preset",wallpaper="iss")
+        active=json.loads((self.home/".config/personal-desktop/appearance/active.json").read_text())
+        self.assertEqual(active["wallpaperId"],"iss")
+        self.assertEqual(editor.session(self.root,self.home)[0]["theme"],"f40")
+        self.assertEqual(inventory(self.root)["themeDetails"]["f40"]["preset"],"fresh-preset")
+
     def test_combined_apply_and_rollback(self):
         from appearance import editor
         from settings import transaction

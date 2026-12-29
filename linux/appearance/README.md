@@ -36,8 +36,9 @@ optional component entries are visual-only, not QML/scripts/commands:
 }
 ```
 
-This excerpt must also contain the full 13-key colors object from an existing
-theme (edit a copy of f40.json). The optional per-component colors table
+Themes without colour overrides inherit preset colours and the independent
+neutral default palette for unspecified tokens. Existing complete palettes
+remain unchanged. The optional per-component colors table
 overrides semantic colours. Only the default variant of an existing app
 adapter is supported; future shell variant identifiers are recorded as data
 and do not yet render. Hyprland and Foot consume their supported style tokens;
@@ -64,7 +65,7 @@ not direct edits of deployed appearance.json or app files.
 
 ## Presets
 
-Named JSON profiles in presets/ may supply style, components, colors, wallpaper and panel. Themes select a preset (minimal by default) and override individual keys. The combined palette must contain all 13 semantic colors. Panel keys inherit linux/quickshell/panel.json; theme panel keys override preset panel keys. Removing an override restores inheritance. Explicit wallpaper selection takes precedence. The existing panel baseline is unchanged. GUI editing remains deferred.
+Named JSON profiles in presets/ may supply style, components, colors, wallpaper and panel. Themes select a preset (minimal by default) and override individual keys. The default palette, preset and theme resolve all 13 semantic colors in that order. Panel keys inherit linux/quickshell/panel.json; theme panel keys override preset panel keys. Removing an override restores inheritance. Explicit wallpaper selection takes precedence. The existing panel baseline is unchanged.
 
 ## Independent interaction profiles
 
@@ -77,7 +78,7 @@ preset controls. Select Whole theme or an individual component for style
 and colour overrides. Edit a value, Preview to resolve and temporarily apply
 it to Quickshell, or Apply to write the active theme's JSON source and deploy
 through the existing Chezmoi transaction. Reset removes the individual
-override (a required colour can only be removed if supplied by the preset).
+override (and restores its preset or default colour).
 Cancel edits or choose Discard from the unsaved-changes dialogue to restore the previous shell and supported live adapter appearance.
 
 The editor uses the source checkout at ~/configs, as the existing theme
@@ -106,8 +107,14 @@ the hot data path. If refresh fails, the source and deployed files remain
 committed and the error is retained in
 ~/.configs-rework-state/appearance-refresh-error.txt.
 Wallpaper-derived palettes override fixed base colours while in wallpaper
-mode. Theme/preset creation, duplication, renaming/deletion, preset source
-editing and specialized terminal/Fastfetch controls remain separate work.
+mode. Appearance → Manage offers separate New theme and New preset actions.
+A new preset begins with shared defaults; a new theme has only its name,
+chosen preset and wallpaper, with no copied overrides. Select any existing
+theme to change its inherited preset or wallpaper; choosing an option saves
+that specific theme immediately via the transaction, without activating an
+inactive theme. A separately selected session wallpaper override is preserved
+and indicated in the manager. Duplication, rename and protected deletion
+remain available. Specialized terminal/Fastfetch controls remain separate work.
 
 Default hover no longer forces radius 100. Shared controls retain their
 normal component radius unless a theme explicitly defines a hover profile.

@@ -13,6 +13,13 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[2]
 MODES = ("fixed", "wallpaper")
 COLORS = set("background surface surfaceHover border text textMuted accent accentHover accentText red green yellow blue".split())
+# Independent baseline for empty presets/themes; existing complete palettes override it.
+DEFAULT_COLORS = {
+    "background": "#1c1e22", "surface": "#282b30", "surfaceHover": "#353941",
+    "border": "#494e58", "text": "#e7e9ed", "textMuted": "#aab0bb",
+    "accent": "#9bb8df", "accentHover": "#b1c9e9", "accentText": "#1c1e22",
+    "red": "#e58b8b", "green": "#a6c795", "yellow": "#e1c484", "blue": "#9bb8df",
+}
 HEX = re.compile(r"#[0-9a-fA-F]{6}")
 STYLE = {
     "fontFamily": str, "fontMono": str, "terminalFontSize": int, "padding": int,
@@ -260,7 +267,7 @@ def resolve_appearance(root, theme="f40", mode="fixed", wallpaper=None, assets=N
     preset_style, preset_components, preset = resolve_preset(root, palette.get("preset", "minimal"), preset_overrides)
     theme_style = validate_style(palette.get("style", {}), partial=True)
     style = {**style, **preset_style, **theme_style}
-    colors = validate_colors({**validate_colors(preset.get("colors", {}), partial=True),
+    colors = validate_colors({**DEFAULT_COLORS, **validate_colors(preset.get("colors", {}), partial=True),
                               **validate_colors(palette.get("colors", {}), partial=True)})
     # Preserve old user-selected shared defaults; new edits belong to the theme.
     base_panel = read_json(root, "linux/quickshell/panel.json")

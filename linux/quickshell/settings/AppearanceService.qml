@@ -32,6 +32,7 @@ Item {
     signal saved(var appearance)
     signal liveApplied(var appearance)
     signal refreshRequested()
+    signal catalogManaged(var change)
     readonly property string script: Quickshell.env("HOME") + "/configs/linux/appearance/editor.py"
     readonly property bool testMode: Quickshell.env("CONFIGS_SHELL_TEST") === "1"
 
@@ -137,11 +138,11 @@ Item {
         worker.command = args
         worker.running = true
     }
-    function manage(group, operation, id, name) {
+    function manage(group, operation, id, name, fields) {
         if (processing || dirty || catalogBlocked || !snapshot?.catalog) return
         action = "manage"; error = ""; message = ""
         lastResponse = null
-        worker.command = ["python3",script,"manage",JSON.stringify({sha:snapshot.catalog.sha,group:group,operation:operation,id:id,name:name})]
+        worker.command = ["python3",script,"manage",JSON.stringify(Object.assign({sha:snapshot.catalog.sha,group:group,operation:operation,id:id,name:name}, fields ?? {}))]
         if (!testMode) worker.running = true
     }
     function switched(result) {
@@ -201,6 +202,7 @@ Item {
                 root.snapshot = result
                 Settings.previewAppearance = result.appearance
                 root.saved(result.appearance)
+                root.catalogManaged(result.catalogChange)
                 root.refreshRequested()
             } else if (completed === "live-preview" && root.opened) {
                 root.previewFailed = !!result.previewWarning

@@ -202,9 +202,10 @@ def main():
             result = select(ROOT, home, request)
         elif args.action == "manage":
             deploy.require(request is not None, "Missing catalog request")
-            manage(ROOT, home, request)
+            change = manage(ROOT, home, request)
             state, _, source, sha, _, resolved = prepare(ROOT, home)
             result = response(ROOT, state, source, sha, resolved)
+            result["catalogChange"] = change
         elif args.action == "save":
             deploy.require(request is not None, "Missing edit request")
             result = save(ROOT, home, request)

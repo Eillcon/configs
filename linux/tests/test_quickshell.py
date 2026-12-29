@@ -275,6 +275,11 @@ class LiveShellTests(unittest.TestCase):
                 wait_for(lambda x: x["appearancePadding"] == before["appearancePadding"] and x["settingsGeometry"]["footerFits"])
                 ipc("testDrafts", target="settings")
                 wait_for(lambda x: x["settingsPendingCount"] == 3)
+                ipc("testApply",target="settings")
+                applied=wait_for(lambda x: x["settingsReady"] and not x["settingsConfirming"] and x["settingsPendingCount"]==0)
+                self.assertEqual(applied["shellInstance"],before["shellInstance"])
+                ipc("testDrafts", target="settings")
+                wait_for(lambda x: x["settingsPendingCount"] == 3)
                 self.assertEqual(ipc("closeForShortcut", target="settings").stdout.strip(),"true")
                 # The IPC state changes immediately; layer-shell configure/resize is asynchronous.
                 confirmed = wait_for(lambda x: x["settingsConfirming"] and x["settingsPendingCount"] == 3

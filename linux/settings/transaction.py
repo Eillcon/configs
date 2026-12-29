@@ -28,7 +28,7 @@ def save(root, home, request, runner=deploy.run_chezmoi, check_live=True):
     output = {}
     deploy.execute(home, None, "apply", root=root, runner=runner,
                    source_edit=edits(root, home, request, output, check_live))
-    return {"appearance": output.get("appearance")}
+    return {"appearance": output.get("appearance"),"appearanceSnapshot": output or None}
 
 
 def main():

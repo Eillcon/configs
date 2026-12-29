@@ -18,6 +18,7 @@ ShellRoot {
     property bool selectingTheme: themeSelection.running
     function settingsNavigation() { return settingsWindow.active && settingsWindow.item ? settingsWindow.item.navigation() : null }
     function refreshSettings(savedNavigation) {
+        if (Quickshell.env("CONFIGS_SHELL_TEST")==="1") return
         const nav=savedNavigation ?? settingsNavigation()
         const args=["python3",appearanceEditor.script,"refresh"]
         if (nav!==null) args.push(JSON.stringify(nav))
@@ -212,6 +213,9 @@ ShellRoot {
             behaviorService.fieldEdit("workspaceCount",5)
             appearanceEditor.change("style","padding","",9,"integer","preset")
         }
+        function testApply(): void {
+            if (Quickshell.env("CONFIGS_SHELL_TEST")==="1" && settingsWindow.active && settingsWindow.item) settingsWindow.item.applyDrafts()
+        }
         function testDiscard(): void {
             if (Quickshell.env("CONFIGS_SHELL_TEST") === "1" && settingsWindow.active && settingsWindow.item) settingsWindow.item.discardDrafts()
         }
@@ -266,6 +270,7 @@ ShellRoot {
             readonly property int pendingCount: settingsContent.pendingRows.length
             readonly property var pendingLabels: settingsContent.pendingRows.map(row=>row.label)
             function discardDrafts() { settingsContent.discarded() }
+            function applyDrafts() { settingsContent.applyAll(false) }
             function requestClose(): bool { return settingsContent.requestClose() }
             function navigation() { return settingsContent.navigation() }
             function restoreNavigation(n) { settingsContent.restoreNavigation(n) }
@@ -293,15 +298,9 @@ ShellRoot {
                         desktop.refreshSettings()
                     } else {
                         const nav=settingsContent.navigation()
-                        appearanceEditor.open()
                         behaviorService.open()
-                        settingsContent.restoreNavigation(nav)
                         desktop.refreshSettings(nav)
                     }
-                }
-                onThemeRequested: {
-                    if (settingsContent.dirty || settingsContent.busy) { settingsContent.review(); return }
-                    themePicker.active = true
                 }
                 onSelectTheme: id => desktop.switchTheme(id)
             }

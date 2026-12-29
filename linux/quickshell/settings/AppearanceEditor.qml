@@ -7,14 +7,13 @@ ColumnLayout {
     id: root
     required property var editor
     required property var profile
-    signal themeRequested()
     signal applyRequested()
     signal selectTheme(string id)
     property string editTarget: "theme"
     property real restoreScroll: -1
-    function navigation() { return {category:category,scope:selectedScope,target:editTarget,managing:managing,manager:manager.navigation(),scroll:fields.contentY} }
+    function navigation() { return {category:category,scope:selectedScope,target:editTarget,manager:manager.navigation(),scroll:fields.contentY} }
     function restoreNavigation(n) {
-        category=n.category ?? 0; selectedScope=n.scope ?? ""; editTarget=n.target ?? "theme"; managing=!!n.managing; manager.restoreNavigation(n.manager ?? {}); restoreScroll=n.scroll ?? 0; restoreTimer.restart()
+        category=n.category ?? 0; selectedScope=n.scope ?? ""; editTarget=n.target ?? "theme"; manager.restoreNavigation(n.manager ?? {}); restoreScroll=n.scroll ?? 0; restoreTimer.restart()
     }
     Timer { id: restoreTimer; interval: 150; repeat: true; onTriggered: { if (!root.editor.snapshot) return; fields.contentY=Math.max(0,Math.min(root.restoreScroll,Math.max(0,fields.contentHeight-fields.height))); root.restoreScroll=-1; stop() } }
     property bool catalogBlocked: false
@@ -23,17 +22,17 @@ ColumnLayout {
     readonly property int gap: Math.max(2, Math.round(tokens.padding / 2))
     property string query: ""
     property bool advanced: false
-    property bool managing: false
     property bool reviewing: false
     property int category: 0
     property string selectedScope: ""
     readonly property var groups: ["style", "colors", "panel", "preset", "wallpaper"]
     readonly property string groupName: groups[category]
-    readonly property var editSource: editTarget==="preset" ? editor.snapshot?.preset?.source : editor.snapshot?.source
+    readonly property var editSource: editTarget==="preset" ? editor.selectedPreset?.source : editor.selectedTheme?.source
     function ownsTarget() { return editTarget==="preset" && groupName!=="preset" ? "preset" : "theme" }
     readonly property var componentOptions: [""].concat(editor.snapshot?.components ?? [])
-    readonly property var appearance: editor.snapshot?.appearance
-    readonly property var previewProfile: editor.resolvedPreview ?? appearance
+    readonly property var appearance: editTarget==="preset" ? editor.selectedPreset?.appearance ?? editor.snapshot?.appearance : editor.selectedTheme?.appearance
+    readonly property var previewProfile: (editTarget==="preset" ? editor.presetPreview : editor.themePreview) ?? appearance
+    onEditTargetChanged: if (editTarget==="preset" && category===3) category=0
     onCategoryChanged: if (scopeMenu) scopeMenu.visible = false
     function humanize(value) {
         const s = value.replace(/([a-z])([A-Z])/g, "$1 $2")
@@ -42,16 +41,16 @@ ColumnLayout {
     function scope() { return category === 0 || category === 1 ? selectedScope : "" }
     function resolved(key) {
         if (!appearance) return ""
-        if (groupName === "preset") return editor.snapshot.source.preset || "minimal"
+        if (groupName === "preset") return editor.selectedTheme?.source?.preset || "minimal"
         if (ownsTarget()==="preset" && raw(key)!==undefined) return raw(key)
-        if (groupName === "wallpaper") return appearance.wallpaperId
+        if (groupName === "wallpaper") return ownsTarget()==="preset" && !editSource?.wallpaper ? null : appearance.wallpaperId
         const scopeName = scope()
         const section = scopeName ? (appearance.components[scopeName] || appearance)[groupName] : appearance[groupName]
         return section?.[key]
     }
     function raw(key) {
         if (!editor.snapshot) return undefined
-        if (groupName === "preset") return editor.snapshot.source.preset
+        if (groupName === "preset") return editor.selectedTheme?.source?.preset
         if (groupName === "wallpaper") return editSource?.wallpaper
         const parent = scope() ? editSource?.components?.[scope()] : editSource
         return parent?.[groupName]?.[key]
@@ -66,40 +65,27 @@ ColumnLayout {
     readonly property bool footerFits: footer.y >= 0 && footer.y + footer.height <= height + 1 && footer.width <= width + 1
     spacing: gap
 
-    RowLayout {
-        Layout.fillWidth: true
-        UI.DesktopText {
-            Layout.fillWidth: true
-            text: editor.snapshot ? editor.snapshot.appearance.name + " · " + editor.snapshot.appearance.paletteMode : "Loading theme…"
-            color: root.colors.text
-            font.family: root.tokens.fontFamily
-            font.pointSize: root.tokens.terminalFontSize
+    ThemeManager {
+        id: manager
+        Layout.fillWidth:true
+        profile:root.profile
+        editor:root.editor
+        editTarget:root.editTarget
+        catalogBlocked:root.catalogBlocked
+        onEditProfile: (kind,id) => {
+            if (kind==="theme" ? root.editor.chooseTheme(id) : root.editor.choosePreset(id)) root.editTarget=kind
         }
-        UI.Button { appearance: root.profile; text: root.managing ? "Back" : "Manage"; enabled: !editor.processing && (!root.catalogBlocked || root.managing); onClicked: root.managing = !root.managing }
-        UI.Button {
-            appearance: root.profile
-            text: "Themes"
-            enabled: !editor.processing && !editor.dirty && !root.catalogBlocked
-            onClicked: root.themeRequested()
-        }
-    }
-    RowLayout {
-        Layout.fillWidth: true
-        visible: !root.managing && root.category!==3
-        UI.Button { Layout.fillWidth:true; appearance:root.profile; text:root.editor.targetLabel("theme"); checked:root.editTarget==="theme"; onClicked:root.editTarget="theme" }
-        UI.Button { Layout.fillWidth:true; appearance:root.profile; text:root.editor.targetLabel("preset"); checked:root.editTarget==="preset"; enabled:!!root.editor.snapshot?.preset; onClicked:root.editTarget="preset" }
+        onSelectTheme:id=>root.selectTheme(id)
     }
     UI.DesktopText {
         Layout.fillWidth:true
-        visible: !root.managing && root.ownsTarget()==="preset"
-        text:"Shared by themes using this preset. Theme overrides take precedence."
-        color:root.colors.textMuted; font.family:root.tokens.fontFamily; font.pixelSize:root.tokens.terminalFontSize
-        wrapMode:Text.Wrap; elide:Text.ElideNone
+        text:root.editor.targetLabel(root.editTarget)+(root.editTarget==="theme" && root.editor.selectedTheme?.id!==root.editor.snapshot?.theme ? " · Inactive" : "")
+        color:root.colors.text; font.family:root.tokens.fontFamily; font.pixelSize:root.tokens.terminalFontSize; font.bold:true
+        elide:Text.ElideRight
     }
     RowLayout {
         Layout.fillWidth: true
         spacing: root.gap
-        visible: !root.managing
         Repeater {
             model: ["Style", "Colours", "Panel", "Preset", "Wallpaper"]
             UI.Button {
@@ -109,6 +95,7 @@ ColumnLayout {
                 Layout.minimumWidth: 0
                 appearance: root.profile
                 text: modelData
+                visible: index!==3 || root.editTarget==="theme"
                 checked: root.category === index
                 checkable: true
                 autoExclusive: true
@@ -119,12 +106,12 @@ ColumnLayout {
     }
     RowLayout {
         Layout.fillWidth: true
-        visible: !root.managing && root.category <= 1
+        visible: root.category <= 1
         UI.DesktopText { text: "Scope"; color: root.colors.textMuted; font.family: root.tokens.fontFamily; font.pixelSize: root.tokens.terminalFontSize }
         UI.Button {
             Layout.fillWidth: true
             appearance: root.profile
-            text: root.selectedScope ? root.humanize(root.selectedScope) : "Whole theme"
+            text: root.selectedScope ? root.humanize(root.selectedScope) : root.editTarget==="preset" ? "Whole preset" : "Whole theme"
             enabled: !editor.busy
             onClicked: scopeMenu.visible = !scopeMenu.visible
         }
@@ -144,12 +131,12 @@ ColumnLayout {
             required property string modelData
             width: ListView.view.width
             appearance: root.profile
-            text: modelData ? root.humanize(modelData) : "Whole theme"
+            text: modelData ? root.humanize(modelData) : root.editTarget==="preset" ? "Whole preset" : "Whole theme"
             onClicked: { root.selectedScope = modelData; scopeMenu.visible = false }
         }
     }
     UI.DesktopText {
-        visible: !root.managing && root.category === 1 && root.appearance?.paletteMode === "wallpaper"
+        visible: root.category === 1 && root.appearance?.paletteMode === "wallpaper"
         Layout.fillWidth: true
         font.family: root.tokens.fontFamily
         font.pixelSize: root.tokens.terminalFontSize
@@ -162,7 +149,7 @@ ColumnLayout {
         id: fields
         property var lockedPicker: null
         interactive: !lockedPicker
-        visible: !root.managing && !root.reviewing
+        visible: !root.reviewing
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.minimumHeight: 0
@@ -178,11 +165,12 @@ ColumnLayout {
             Component.onDestruction: if (fields.lockedPicker===fieldDelegate) fields.lockedPicker=null
             spec: modelData
             profile: root.profile
-            original: root.value(spec.key) === null && root.previewProfile ? (root.groupName==="wallpaper" ? root.previewProfile.wallpaperId : root.groupName==="preset" ? "minimal" : (root.scope() ? root.previewProfile.components[root.scope()] ?? root.previewProfile : root.previewProfile)[root.groupName]?.[spec.key]) : root.resolved(spec.key)
+            original: root.value(spec.key) === null && root.previewProfile ? (root.groupName==="wallpaper" ? (root.ownsTarget()==="preset" ? null : root.previewProfile.wallpaperId) : root.groupName==="preset" ? "minimal" : (root.scope() ? root.previewProfile.components[root.scope()] ?? root.previewProfile : root.previewProfile)[root.groupName]?.[spec.key]) : root.resolved(spec.key)
             current: root.value(spec.key)
             overridden: root.raw(spec.key) !== undefined
             edited: !!root.editor.pending(root.groupName, spec.key, root.scope(), root.ownsTarget())
             availableChoices: spec.key === "preset" ? root.editor.snapshot?.presets ?? [] : spec.key === "wallpaper" ? root.editor.snapshot?.wallpapers ?? [] : root.editor.snapshot?.options?.[spec.key] ?? spec.choices ?? []
+            choiceLabels: spec.key==="preset" ? root.editor.snapshot?.catalog?.presets ?? ({}) : ({})
             wallpaperPreview: spec.key === "wallpaper"
             swatches: root.appearance?.colors ?? root.colors
             enabled: !root.editor.busy
@@ -192,7 +180,7 @@ ColumnLayout {
         onModelChanged: { if (root.restoreScroll>=0) restoreTimer.restart(); else positionViewAtBeginning() }
     }
     ListView {
-        visible: root.reviewing && !root.managing
+        visible: root.reviewing
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.minimumHeight: 0
@@ -210,7 +198,6 @@ ColumnLayout {
             elide: Text.ElideNone
         }
     }
-    ThemeManager { id: manager; onSelectTheme: id => root.selectTheme(id); Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 0; visible: root.managing; enabled: !root.catalogBlocked; profile: root.profile; editor: root.editor }
     UI.DesktopText {
         visible: !editor.validDraft || editor.error !== "" || editor.message !== "" || editor.busy
         Layout.fillWidth: true
@@ -226,8 +213,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: root.gap
         UI.Button { Layout.fillWidth: true; appearance: root.profile; text: "Cancel edits"; enabled: editor.dirty && !editor.processing; onClicked: { root.reviewing=false; editor.cancel() } }
-        UI.Button { Layout.fillWidth: true; appearance: root.profile; text: root.reviewing ? "Back" : "Review"; enabled: editor.dirty && !editor.busy && !root.managing; onClicked: root.reviewing=!root.reviewing }
-        UI.Button { Layout.fillWidth: true; appearance: root.profile; text: "Refresh preview"; enabled: editor.dirty && editor.validDraft && !editor.processing; onClicked: editor.request("preview") }
+        UI.Button { Layout.fillWidth: true; appearance: root.profile; text: root.reviewing ? "Back" : "Review"; enabled: editor.dirty && !editor.busy; onClicked: root.reviewing=!root.reviewing }
         UI.Button { Layout.fillWidth: true; appearance: root.profile; text: "Apply"; enabled: editor.dirty && editor.validDraft && !editor.busy; onClicked: root.applyRequested() }
     }
 }

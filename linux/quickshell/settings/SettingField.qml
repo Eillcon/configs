@@ -13,6 +13,7 @@ Rectangle {
     property bool overridden: false
     property bool edited: false
     property var availableChoices: []
+    property var choiceLabels: ({})
     property var swatches: ({})
     property bool wallpaperPreview: false
     property bool expanded: false
@@ -131,7 +132,7 @@ Rectangle {
                 appearance: root.profile
                 Layout.preferredWidth: root.width * 0.43
                 Layout.minimumWidth: 0
-                text: String(root.effective ?? "Select") + "  ▾"
+                text: String(root.choiceLabels[root.effective] ?? root.effective ?? "Select") + "  ▾"
                 onClicked: root.expanded = !root.expanded
             }
             UI.Button {
@@ -152,9 +153,11 @@ Rectangle {
         Image {
             visible: root.wallpaperPreview && !!root.effective
             Layout.fillWidth: true
-            Layout.preferredHeight: visible ? root.tokens.terminalFontSize*12 : 0
+            Layout.preferredHeight: visible ? Math.min(root.width*9/16, root.tokens.terminalFontSize*24) : 0
             source: visible ? "file://"+Quickshell.env("HOME")+"/.local/share/wallpapers/"+root.effective+".webp" : ""
-            fillMode: Image.PreserveAspectCrop
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+            sourceSize.width: Math.ceil(root.width*2)
             clip: true
         }
         UI.Slider {
@@ -175,8 +178,10 @@ Rectangle {
             sourceComponent: ChoicePicker {
                 profile: root.profile
                 options: root.availableChoices
+                optionLabels: root.choiceLabels
                 selected: root.effective
                 fontPreview: root.spec.previewFont === true
+                wallpaperPreview: root.wallpaperPreview
                 onChosen: value => { root.valueEdited(value, root.spec.kind); root.expanded = false }
             }
         }

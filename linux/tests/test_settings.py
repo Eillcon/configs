@@ -237,6 +237,36 @@ class DesktopEditorTests(unittest.TestCase):
         self.assertEqual(editor.session(self.root,self.home)[0]["theme"],"f40")
         self.assertEqual(inventory(self.root)["themeDetails"]["f40"]["preset"],"fresh-preset")
 
+    def test_inactive_profile_edits_do_not_switch_desktop(self):
+        import json
+        from appearance import editor
+        from appearance.manager import manage, inventory
+        from appearance.generate import resolve_appearance
+        from settings import transaction
+        folder=self.root/"linux/appearance"
+        active=(folder/"themes/f40.json").read_bytes()
+        baseline=resolve_appearance(self.root,"f40")
+        manage(self.root,self.home,{"sha":inventory(self.root)["sha"],"group":"presets","operation":"create","id":"","name":"Unused"},self.runner)
+        state,_,source,sha,_,resolved=editor.prepare(self.root,self.home)
+        snapshot=editor.response(self.root,state,source,sha,resolved)
+        self.assertIn("iss",snapshot["themeProfiles"])
+        self.assertIn("unused",snapshot["presetProfiles"])
+        selected=snapshot["themeProfiles"]["iss"]
+        preset=snapshot["presetProfiles"]["unused"]
+        req={"activeTheme":"f40","theme":"iss","sha":selected["sha"],
+             "changes":[{"group":"style","key":"padding","component":"","value":7}],
+             "preset":{"id":"unused","sha":preset["sha"],"changes":[{"group":"colors","key":"accent","component":"","value":"#123456"}]}}
+        self.assertEqual(editor.prepare(self.root,self.home,req)[-1],baseline)
+        result=transaction.save(self.root,self.home,{"appearance":req},self.runner,check_live=False)
+        self.assertEqual(result["appearance"],baseline)
+        self.assertEqual(result["appearanceSnapshot"]["themeProfiles"]["iss"]["appearance"]["style"]["padding"],7)
+        self.assertEqual(result["appearanceSnapshot"]["presetProfiles"]["unused"]["appearance"]["colors"]["accent"],"#123456")
+        self.assertEqual(editor.session(self.root,self.home)[0]["theme"],"f40")
+        self.assertEqual((folder/"themes/f40.json").read_bytes(),active)
+        with self.assertRaises(ValueError):
+            transaction.save(self.root,self.home,{"appearance":req},self.runner,check_live=False)
+        self.assertEqual(json.loads((folder/"presets/unused.json").read_text())["colors"]["accent"],"#123456")
+
     def test_combined_apply_and_rollback(self):
         from appearance import editor
         from settings import transaction

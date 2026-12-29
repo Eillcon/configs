@@ -67,29 +67,41 @@ def candidate(source, changes):
     return result
 
 
-def preset_session(root, source):
-    preset_id = identifier(source.get("preset", "minimal"))
-    path = catalog(root, "presets", ".json")[preset_id]
+def preset_session(root, source, selected=None):
+    preset_id = identifier(selected if selected is not None else source.get("preset", "minimal"))
+    presets=catalog(root,"presets",".json")
+    deploy.require(preset_id in presets,"Selected preset no longer exists")
+    path=presets[preset_id]
     raw = path.read_bytes()
     return preset_id, path, json.loads(raw, object_pairs_hook=unique_pairs), deploy.digest(raw)
 
 
 def prepare_profiles(root, home, request=None):
     state, path, source, sha = session(root, home)
-    preset_id, preset_path, preset_source, preset_sha = preset_session(root, source)
+    if isinstance(request, dict) and "activeTheme" in request:
+        deploy.require(request["activeTheme"]==state["theme"],"Active theme changed; reopen settings")
+        selected_theme=identifier(request.get("theme"))
+        theme_paths=catalog(root,"themes",".json")
+        deploy.require(selected_theme in theme_paths,"Selected theme no longer exists")
+        path=theme_paths[selected_theme]
+        raw=path.read_bytes()
+        source=json.loads(raw,object_pairs_hook=unique_pairs)
+        sha=deploy.digest(raw)
+    selected = request.get("preset", {}).get("id") if isinstance(request, dict) and isinstance(request.get("preset"), dict) else None
+    preset_id, preset_path, preset_source, preset_sha = preset_session(root, source, selected)
     preset_edited = preset_source
     changes = []
     if request is not None:
-        deploy.require(isinstance(request, dict) and set(request) in ({"theme", "sha", "changes"}, {"theme", "sha", "changes", "preset"}),
+        deploy.require(isinstance(request, dict) and {"theme","sha","changes"}<=set(request)<={"theme","sha","changes","preset","activeTheme"},
                        "Invalid editor request")
-        deploy.require(request["theme"] == state["theme"] and request["sha"] == sha,
+        deploy.require(request["theme"] == path.stem and request["sha"] == sha,
                        "Active theme or source changed; reopen settings")
         changes = request["changes"]
         if "preset" in request:
             req = request["preset"]
             deploy.require(isinstance(req, dict) and set(req) == {"id", "sha", "changes"} and
                            req["id"] == preset_id and req["sha"] == preset_sha,
-                           "Active preset or source changed; reopen settings")
+                           "Selected preset or source changed; reopen settings")
             deploy.require(isinstance(req["changes"], list) and all(isinstance(e, dict) and e.get("group") != "preset" for e in req["changes"]),
                            "A preset cannot inherit another preset")
             preset_edited = candidate(preset_source, req["changes"])
@@ -97,14 +109,14 @@ def prepare_profiles(root, home, request=None):
     overrides = {preset_id: preset_edited}
     # Validate the edited preset even when the theme simultaneously changes its inheritance.
     if preset_edited != preset_source:
-        resolve_appearance(root, state["theme"], theme_override=source, preset_overrides=overrides)
+        preset_profile(root, preset_id, preset_edited, overrides)
     # All themes sharing the preset must still resolve, not just the current theme.
     for theme in catalog(root, "themes", ".json"):
-        if theme == state["theme"] or preset_edited != preset_source:
-            resolve_appearance(root, theme, theme_override=edited if theme == state["theme"] else None,
+        if theme == path.stem or preset_edited != preset_source:
+            resolve_appearance(root, theme, theme_override=edited if theme == path.stem else None,
                                preset_overrides=overrides)
     resolved = resolve_appearance(root, state["theme"], state.get("palette", "fixed"), state.get("wallpaper"),
-                                  theme_override=edited, preset_overrides=overrides)
+                                  theme_override=edited if path.stem==state["theme"] else None, preset_overrides=overrides)
     return (state, path, source, sha, edited, resolved), (preset_path, preset_source, preset_sha, preset_edited)
 
 
@@ -112,10 +124,31 @@ def prepare(root, home, request=None):
     return prepare_profiles(root, home, request)[0]
 
 
-def response(root, state, source, sha, appearance):
+def preset_profile(root, preset_id, source, overrides=None):
+    # Resolve the preset without any theme-specific overrides. A preset need not
+    # be referenced by a theme; f40 is only the fallback wallpaper, not its palette.
+    stub={"name":source["name"],"preset":preset_id}
+    if "wallpaper" not in source:
+        stub["wallpaper"]="f40"
+    return resolve_appearance(root,"f40",theme_override=stub,preset_overrides=overrides)
+
+
+def response(root, state, source, sha, appearance, preset_overrides=None, theme_overrides=None):
     preset_id, _, preset_source, preset_sha = preset_session(root, source)
-    return {"theme": state["theme"], "sha": sha, "source": source, "appearance": appearance,
-            "preset": {"id":preset_id, "source":preset_source, "sha":preset_sha},
+    profiles={}
+    for key in catalog(root,"presets",".json"):
+        _, _, stored, digest=preset_session(root,source,key)
+        candidate_source=(preset_overrides or {}).get(key,stored)
+        profiles[key]={"id":key,"source":candidate_source,"sha":digest,
+                       "appearance":preset_profile(root,key,candidate_source,preset_overrides)}
+    themes={}
+    for key,path in catalog(root,"themes",".json").items():
+        raw=path.read_bytes()
+        candidate_source=(theme_overrides or {}).get(key,json.loads(raw,object_pairs_hook=unique_pairs))
+        themes[key]={"id":key,"source":candidate_source,"sha":deploy.digest(raw),
+                     "appearance":resolve_appearance(root,key,theme_override=candidate_source,preset_overrides=preset_overrides)}
+    return {"theme": state["theme"], "sha": sha, "source": source, "appearance": appearance,"themeProfiles":themes,
+            "preset": profiles[preset_id], "presetProfiles":profiles,
             "presets": list(catalog(root, "presets", ".json")), "components": sorted(COMPONENTS),
             "wallpapers": list(catalog(root, "wallpapers", ".webp")), "catalog": inventory(root)}
 
@@ -137,7 +170,8 @@ def edit_source(root, home, request, output):
         for target, raw, mode in reversed(modified):
             deploy.atomic_bytes(target, raw, mode)
         raise
-    output.update(response(root, state, edited, deploy.digest(path.read_bytes()), resolved))
+    state, _, active_source, active_sha=session(root,home)
+    output.update(response(root,state,active_source,active_sha,resolved))
 
 
 def save(root, home, request, runner=deploy.run_chezmoi):
@@ -211,11 +245,18 @@ def main():
             result = save(ROOT, home, request)
         else:
             deploy.require(args.action in ("read", "restore-preview") or request is not None, "Missing preview request")
-            state, _, source, sha, edited, resolved = prepare(ROOT, home, request)
-            result = response(ROOT, state, edited if request is not None else source, sha, resolved)
-        if args.action == "live-preview":
-            # Publish the validated shell state before slower external adapters.
-            print(json.dumps({"phase":"resolved","appearance":resolved}, separators=(",", ":")), flush=True)
+            (state, theme_path, source, sha, edited, resolved), (preset_path, _, _, preset_edited) = prepare_profiles(ROOT, home, request)
+            _, _, active_source, active_sha=session(ROOT,home)
+            if args.action=="live-preview":
+                # Publish the actual active appearance before preparing the editor-only cards.
+                print(json.dumps({"phase":"resolved","appearance":resolved},separators=(",",":")),flush=True)
+                overrides={preset_path.stem:preset_edited}
+                result={"appearance":resolved,
+                        "themeProfiles":{theme_path.stem:{"appearance":resolve_appearance(ROOT,theme_path.stem,theme_override=edited,preset_overrides=overrides)}},
+                        "presetProfiles":{preset_path.stem:{"appearance":preset_profile(ROOT,preset_path.stem,preset_edited,overrides)}}}
+            else:
+                result = response(ROOT,state,edited if theme_path.stem==state["theme"] else active_source,active_sha,resolved,
+                                  {preset_path.stem:preset_edited},{theme_path.stem:edited})
         if args.action in ("live-preview", "restore-preview"):
             from appearance.live_preview import apply
             result["previewWarning"] = apply(ROOT, home, resolved, previous,

@@ -73,11 +73,11 @@ Each theme can override its inherited preset's `style`, `colors`, `panel` and `c
 
 ## Stage 11B: active theme editor
 
-Super+I → Appearance opens the active theme's style, colours, panel and
-preset controls. Select Whole theme or an individual component for style
+Super+I → Appearance opens the theme and preset card browser, with wallpaper,
+colour swatches and font previews and the selected profile controls underneath. Select Whole theme or an individual component for style
 and colour overrides. Edit a value, Preview to resolve and temporarily apply
 it to Quickshell, or Apply to write the active theme's JSON source and deploy
-through the existing Chezmoi transaction. Reset removes the individual
+through the existing Chezmoi transaction. Explicit Apply saves directly and keeps the settings open; only closing dirty settings prompts for confirmation. Reset removes the individual
 override (and restores its preset or default colour).
 Cancel edits or choose Discard from the unsaved-changes dialogue to restore the previous shell and supported live adapter appearance.
 
@@ -107,13 +107,9 @@ the hot data path. If refresh fails, the source and deployed files remain
 committed and the error is retained in
 ~/.configs-rework-state/appearance-refresh-error.txt.
 Wallpaper-derived palettes override fixed base colours while in wallpaper
-mode. Appearance → Manage offers separate New theme and New preset actions.
+mode. Appearance offers separate New theme and New preset actions in the profile browser.
 A new preset begins with shared defaults; a new theme has only its name,
-chosen preset and wallpaper, with no copied overrides. Select any existing
-theme to change its inherited preset or wallpaper; choosing an option saves
-that specific theme immediately via the transaction, without activating an
-inactive theme. A separately selected session wallpaper override is preserved
-and indicated in the manager. Duplication, rename and protected deletion
+chosen preset and wallpaper, with no copied overrides. Select any existing theme or preset to edit its own fields, then Apply. A single click does not activate a theme; double-click or Use theme activates it. Changes to inactive themes and unused presets do not alter the active desktop. A separately selected session wallpaper override is preserved. Duplication, rename and protected deletion
 remain available. Specialized terminal/Fastfetch controls remain separate work.
 
 Default hover no longer forces radius 100. Shared controls retain their

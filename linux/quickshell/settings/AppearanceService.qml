@@ -11,6 +11,28 @@ Item {
     property bool reopenPending: false
     property var snapshot: null
     property var changes: ({})
+    property string selectedThemeId: ""
+    readonly property var selectedTheme: snapshot?.themeProfiles?.[selectedThemeId] ?? (snapshot ? {id:snapshot.theme,source:snapshot.source,sha:snapshot.sha,appearance:snapshot.appearance} : null)
+    property var themePreview: null
+    function chooseTheme(id) {
+        if (!id || selectedTheme?.id===id) return true
+        if (Object.values(changes).some(e=>e.target!=="preset")) { error="Apply or cancel the current theme edits first."; return false }
+        if (!snapshot?.themeProfiles?.[id] && snapshot?.theme!==id) return false
+        selectedThemeId=id
+        themePreview=null
+        return true
+    }
+    property string selectedPresetId: ""
+    readonly property var selectedPreset: snapshot?.presetProfiles?.[selectedPresetId] ?? snapshot?.preset
+    property var presetPreview: null
+    function choosePreset(id) {
+        if (!id || selectedPreset?.id===id) return true
+        if (Object.values(changes).some(e=>e.target==="preset")) { error="Apply or cancel the current preset edits first."; return false }
+        if (!snapshot?.presetProfiles?.[id] && snapshot?.preset?.id!==id) return false
+        selectedPresetId=id
+        presetPreview=null
+        return true
+    }
     property string error: ""
     property string message: ""
     property string action: ""
@@ -42,24 +64,25 @@ Item {
             return {group:e.group, key:e.key, component:e.component, value:v}
         }
         const entries = Object.values(changes)
-        const request = {theme:snapshot.theme, sha:snapshot.sha, changes:entries.filter(e=>e.target!=="preset").map(pack)}
+        const request = {activeTheme:snapshot.theme,theme:selectedTheme.id, sha:selectedTheme.sha, changes:entries.filter(e=>e.target!=="preset").map(pack)}
         const presetChanges = entries.filter(e=>e.target==="preset")
-        if (presetChanges.length) request.preset={id:snapshot.preset.id,sha:snapshot.preset.sha,changes:presetChanges.map(pack)}
+        if (presetChanges.length) request.preset={id:selectedPreset.id,sha:selectedPreset.sha,changes:presetChanges.map(pack)}
         return request
     }
     function targetLabel(target) {
-        return target==="preset" ? "Preset: "+(snapshot?.preset?.source?.name ?? snapshot?.preset?.id ?? "") :
-            "Theme: "+(snapshot?.appearance?.name ?? "Active theme")
+        return target==="preset" ? "Preset: "+(selectedPreset?.source?.name ?? selectedPreset?.id ?? "") :
+            "Theme: "+(selectedTheme?.appearance?.name ?? "Active theme")
     }
     function before(e) {
         if (e.target==="preset") {
-            const source=snapshot?.preset?.source
-            return (e.component ? source?.components?.[e.component] : source)?.[e.group]?.[e.key] ?? (e.group==="wallpaper" ? source?.wallpaper : undefined)
+            const source=selectedPreset?.source
+            const resolved=selectedPreset?.appearance
+            return e.group==="wallpaper" ? source?.wallpaper : (e.component ? resolved?.components?.[e.component] ?? resolved : resolved)?.[e.group]?.[e.key]
         }
-        const a = originalAppearance
+        const a = selectedTheme?.appearance ?? originalAppearance
         if (!a) return ""
         if (e.group === "wallpaper") return a.wallpaperId
-        if (e.group === "preset") return snapshot?.source?.preset ?? "minimal"
+        if (e.group === "preset") return selectedTheme?.source?.preset ?? "minimal"
         return (e.component ? a.components[e.component] ?? a : a)[e.group]?.[e.key]
     }
     function open() {
@@ -68,8 +91,12 @@ Item {
         reopenPending = false
         changes = ({})
         snapshot = null
+        selectedThemeId=""
+        selectedPresetId=""
         originalAppearance = Settings.appearance
         resolvedPreview = null
+        themePreview = null
+        presetPreview = null
         error = ""; message = ""; livePreviewed = false; previewFailed = false
         if (testMode) {
             snapshot = {theme: Settings.appearance.theme, sha:"test", source:{},
@@ -83,6 +110,8 @@ Item {
         if (originalAppearance !== null) Settings.previewAppearance = originalAppearance
         const previous=previewFailed ? null : resolvedPreview ?? originalAppearance
         resolvedPreview = null
+        themePreview = null
+        presetPreview = null
         if (livePreviewed && !testMode) {
             livePreviewed = false
             request("restore-preview",previous)
@@ -94,14 +123,18 @@ Item {
         changes = ({})
         restore()
     }
-    function accept(appearance) {
+    function accept(appearance, updatedSnapshot) {
         previewTimer.stop()
+        if (updatedSnapshot) snapshot=Object.assign({},updatedSnapshot,{options:snapshot?.options ?? {}})
+        error=""; message=""
         if (appearance) {
             originalAppearance = appearance
             Settings.previewAppearance = appearance
             saved(appearance)
         }
         changes = ({})
+        themePreview = null
+        presetPreview = null
         livePreviewed = false
     }
     function change(group, key, component, value, kind, target) {
@@ -148,6 +181,10 @@ Item {
     function switched(result) {
         previewTimer.stop()
         snapshot = result
+        selectedThemeId=result.theme
+        selectedPresetId=result.preset?.id ?? ""
+        themePreview=null
+        presetPreview=null
         originalAppearance = result.appearance
         resolvedPreview = null
         livePreviewed = false
@@ -208,6 +245,8 @@ Item {
                 root.previewFailed = !!result.previewWarning
                 root.liveApplied(result.previewWarning ? null : result.appearance)
                 root.resolvedPreview = result.appearance
+                root.themePreview = result.themeProfiles?.[root.selectedTheme?.id]?.appearance ?? null
+                root.presetPreview = result.presetProfiles?.[root.selectedPreset?.id]?.appearance ?? null
                 Settings.previewAppearance = result.appearance
                 root.message = result.previewWarning ? "Preview limited: " + result.previewWarning : "Desktop preview · Apply to save"
             } else if (completed === "read" && root.opened) {

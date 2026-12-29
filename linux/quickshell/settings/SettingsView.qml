@@ -20,7 +20,11 @@ Rectangle {
     property bool confirming: false
     property string applyError: ""
     readonly property bool dirty: editor.dirty || desktopEditor.dirty
-    readonly property bool busy: editor.processing || desktopEditor.busy || transaction.running
+    readonly property bool operationsBusy: editor.processing || desktopEditor.busy
+    property bool applyQueued: false
+    readonly property bool applying: applyQueued || transaction.running
+    readonly property bool busy: operationsBusy || applying
+    onOperationsBusyChanged: if (!operationsBusy && applyQueued) Qt.callLater(startApply)
     readonly property var pendingRows: {
         const rows = []
         const show = v => v === null ? "Inherit" : v === undefined ? "Default" : String(v)
@@ -41,20 +45,35 @@ Rectangle {
         return rows
     }
     function requestClose() {
-        if (dirty || busy) { closeAfterConfirm=true; confirming=true; return false }
-        return true
+        if (applying) return false
+        if (dirty) { closeAfterConfirm=true; confirming=true; return false }
+        return !busy
     }
-    function review() { closeAfterConfirm=false; confirming=true; applyError="" }
-    function applyAll() {
-        if (busy || !dirty || !editor.validDraft || !desktopEditor.validDraft) return
+    function applyAll(closeAfter) {
+        if (applying || !dirty || !editor.validDraft || !desktopEditor.validDraft) return
+        closeAfterConfirm=!!closeAfter
+        editor.pausePreview()
+        applyError=""
+        applyQueued=true
+        if (!operationsBusy) startApply()
+    }
+    function startApply() {
+        if (!applyQueued || operationsBusy) return
+        if (!dirty || !editor.validDraft || !desktopEditor.validDraft) { applyQueued=false; return }
         const request={}
         if (editor.dirty) request.appearance=editor.draftRequest()
         if (desktopEditor.dirty) request.desktop=desktopEditor.draftRequest()
-        if (Quickshell.env("CONFIGS_SHELL_TEST")==="1") return
-        editor.pausePreview()
-        applyError=""
+        if (Quickshell.env("CONFIGS_SHELL_TEST")==="1") {
+            applyQueued=false
+            editor.accept(Settings.appearance)
+            desktopEditor.clear()
+            confirming=false
+            accepted(Settings.appearance,closeAfterConfirm)
+            return
+        }
         transaction.command=["python3",Quickshell.env("HOME")+"/configs/linux/settings/transaction.py",JSON.stringify(request)]
         transaction.running=true
+        applyQueued=false
     }
     Process {
         id: transaction
@@ -65,14 +84,15 @@ Rectangle {
             try { result=JSON.parse(transactionOutput.text.trim().split("\n").pop()) }
             catch(e) { root.applyError=transactionError.text || "Settings transaction failed"; root.editor.resumePreview(); return }
             if (code!==0 || result.error) { root.applyError=result.error || "Settings transaction failed"; root.editor.resumePreview(); return }
-            root.editor.accept(result.appearance)
+            const nav=root.navigation()
+            root.editor.accept(result.appearance,result.appearanceSnapshot)
             root.desktopEditor.clear()
             const closeAfter=root.closeAfterConfirm
             root.confirming=false
+            if (!closeAfter) root.restoreNavigation(nav)
             root.accepted(result.appearance,closeAfter)
         }
     }
-    signal themeRequested()
     required property var editor
     required property var desktopEditor
     required property int section
@@ -204,14 +224,14 @@ Rectangle {
                     visible: root.section === 0 && !root.searchResultsOpen
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    enabled: !root.applying
                     editor: root.editor
                     catalogBlocked: root.desktopEditor.dirty
                     profile: root.profile
                     query: root.query
                     advanced: root.advanced
-                    onThemeRequested: root.themeRequested()
                     onSelectTheme: id => root.selectTheme(id)
-                    onApplyRequested: root.review()
+                    onApplyRequested: root.applyAll(false)
                 }
                 ListView {
                     visible: root.searchResultsOpen
@@ -229,7 +249,7 @@ Rectangle {
                         alignment: Qt.AlignLeft
                         onClicked: {
                             root.sectionRequested(modelData.section)
-                            if (modelData.section===0) { appearanceEditor.managing=false; appearanceEditor.category=modelData.group }
+                            if (modelData.section===0) { appearanceEditor.category=modelData.group; if (modelData.group===3) appearanceEditor.editTarget="theme" }
                             root.searchResultsOpen=false
                         }
                     }
@@ -248,13 +268,22 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.minimumHeight: 0
+                    enabled: !root.applying
                     profile: root.profile
                     service: root.desktopEditor
                     themeEditor: root.editor
                     section: root.section
                     query: root.query
                     advanced: root.advanced
-                    onApplyRequested: root.review()
+                    onApplyRequested: root.applyAll(false)
+                }
+                UI.DesktopText {
+                    Layout.fillWidth:true
+                    visible:root.applying || !!root.applyError
+                    text:root.applying ? "Applying changes…" : root.applyError
+                    color:root.applyError ? root.colors.red : root.colors.textMuted
+                    font.family:root.tokens.fontFamily; font.pixelSize:root.tokens.terminalFontSize
+                    wrapMode:Text.Wrap; elide:Text.ElideNone
                 }
                 Loader {
                     visible: root.section===6 && !root.searchResultsOpen
@@ -308,13 +337,13 @@ Rectangle {
         UI.DesktopText {
             Layout.fillWidth: true
             visible: text.length > 0
-            text: root.applyError || (root.busy ? "Waiting for current operation…" : !root.editor.validDraft || !root.desktopEditor.validDraft ? "Correct invalid values before applying." : "")
+            text: root.applyError || (root.applying ? "Applying changes…" : root.operationsBusy ? "Preview in progress" : !root.editor.validDraft || !root.desktopEditor.validDraft ? "Correct invalid values before applying." : "")
             color: root.colors.red; font.family: root.tokens.fontFamily; font.pixelSize: root.tokens.terminalFontSize
             wrapMode: Text.Wrap; elide: Text.ElideNone
         }
         RowLayout {
             Layout.fillWidth: true
-            UI.Button { Layout.fillWidth: true; appearance: root.profile; text:"Keep editing"; enabled: !transaction.running; onClicked: { root.confirming=false; root.closeAfterConfirm=false } }
+            UI.Button { Layout.fillWidth: true; appearance: root.profile; text:"Keep editing"; enabled: !root.applying; onClicked: { root.confirming=false; root.closeAfterConfirm=false } }
             UI.Button {
                 Layout.fillWidth: true; appearance: root.profile; text:"Discard"
                 enabled: !root.busy
@@ -322,8 +351,8 @@ Rectangle {
             }
             UI.Button {
                 Layout.fillWidth: true; appearance: root.profile; text:"Apply"
-                enabled: root.dirty && !root.busy && root.editor.validDraft && root.desktopEditor.validDraft
-                onClicked: root.applyAll()
+                enabled: root.dirty && !root.applying && root.editor.validDraft && root.desktopEditor.validDraft
+                onClicked: root.applyAll(true)
             }
         }
     }

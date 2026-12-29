@@ -54,14 +54,15 @@ ColumnLayout {
             text: root.optionLabels[modelData] ?? modelData
             alignment: Qt.AlignLeft
             checked: modelData === root.selected
-            implicitHeight: root.wallpaperPreview ? root.profile.style.terminalFontSize * 4 + 2 * padding : Math.round(root.profile.style.terminalFontSize * 1.5 + padding * 2)
+            implicitHeight: root.wallpaperPreview ? Math.min(option.width*0.44,root.profile.style.terminalFontSize*20)*9/16 + 2 * padding : Math.round(root.profile.style.terminalFontSize * 1.5 + padding * 2)
             contentItem: RowLayout {
                 spacing:root.spacing
                 Image {
                     visible:root.wallpaperPreview
-                    Layout.preferredWidth:root.profile.style.terminalFontSize * 7
+                    Layout.preferredWidth:Math.min(option.width*0.44,root.profile.style.terminalFontSize*20)
                     Layout.fillHeight:true
-                    fillMode:Image.PreserveAspectCrop
+                    fillMode:Image.PreserveAspectFit
+                    sourceSize.width:Math.ceil(2*width)
                     asynchronous:true
                     source:visible ? "file://"+Quickshell.env("HOME")+"/.local/share/wallpapers/"+option.modelData+".webp" : ""
                 }

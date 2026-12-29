@@ -193,7 +193,24 @@ Rectangle {
                 font.pixelSize: Math.round(root.tokens.terminalFontSize * 1.4)
                 font.bold: true
             }
-            UI.Button { appearance: root.profile; text: root.pinned ? "Unpin" : "Pin"; accented: root.pinned; onClicked: root.pinned=!root.pinned }
+            UI.Button {
+                id: pinButton
+                appearance: root.profile
+                text: root.pinned ? "󰐃" : "󰐄"
+                accented: root.pinned
+                Accessible.name: root.pinned ? "Unpin settings" : "Pin settings"
+                Accessible.description: "Keep settings open when clicking outside"
+                Layout.preferredWidth: implicitHeight
+                contentItem: UI.DesktopText {
+                    text: pinButton.text
+                    font.family: root.tokens.fontMono
+                    font.pixelSize: Math.round(root.tokens.terminalFontSize * 1.3)
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    color: pinButton.labelColor
+                }
+                onClicked: root.pinned = !root.pinned
+            }
         }
         RowLayout {
             Layout.fillWidth: true

@@ -310,7 +310,15 @@ class LiveShellTests(unittest.TestCase):
                                       and abs(p["geometry"]["opacity"]-0.72)<0.01 for p in x["panels"]))
                 self.assertEqual(live["settingsGeometry"]["fontSize"],9)
                 ipc("cancelPreview", target="settings")
-                wait_for(lambda x: x["appearancePadding"]==before["appearancePadding"] and x["settingsGeometry"]["padding"]==before["settingsGeometry"]["padding"] and x["settingsSize"]==before["settingsSize"])
+                restored_style = wait_for(lambda x: x["appearancePadding"] == before["appearancePadding"]
+                                          and settled_settings(x)
+                                          and x["settingsColors"] == before["settingsColors"]
+                                          and abs(x["settingsOpacity"] - before["settingsOpacity"]) < 0.01)
+                # The compositor may negotiate a different surface size after a
+                # preview. Verify the restored requested geometry against the
+                # actual surface, rather than an earlier configure event.
+                self.assertAlmostEqual(restored_style["settingsExpansion"]["width"], restored_style["settingsSize"][0], delta=1)
+                self.assertAlmostEqual(restored_style["settingsExpansion"]["height"], restored_style["settingsSize"][1], delta=1)
                 ipc("stressPreview", target="settings")
                 wait_for(lambda x: x["appearancePadding"] == 100 and x["settingsGeometry"]["footerFits"])
                 after = json.loads(ipc("status").stdout)

@@ -92,7 +92,8 @@ class ShellTests(unittest.TestCase):
         content = targets[SETTINGS][1]
         self.assertIn(b"readonly property var panel: appearance.panel", content)
         data = property_data(content, "baseAppearance")["panel"]
-        self.assertEqual(data, json.loads((ROOT / "linux/quickshell/panel.json").read_text()))
+        from appearance.generate import resolve_appearance
+        self.assertEqual(data, resolve_appearance(ROOT)["panel"])
         self.assertEqual((data["height"], data["sideMargin"], data["islandWidth"], data["opacity"]), (24, 3, 240, 0.6))
         self.assertEqual((data["spacing"], data["sideTopInset"], data["workspaceDot"], data["workspaceActiveWidth"],
                           data["workspaceSpacing"], data["workspacePadding"], data["trayPadding"]), (8, 3, 6, 22, 8, 20, 3))
@@ -267,7 +268,9 @@ class LiveShellTests(unittest.TestCase):
                 ipc("testDrafts", target="settings")
                 wait_for(lambda x: x["settingsPendingCount"] == 2)
                 ipc("toggle", target="settings")
-                wait_for(lambda x: x["settingsConfirming"] and x["settingsPendingCount"] == 2)
+                confirmed = wait_for(lambda x: x["settingsConfirming"] and x["settingsPendingCount"] == 2)
+                self.assertLess(confirmed["settingsSize"][0], before["settingsSize"][0])
+                self.assertLess(confirmed["settingsSize"][1], before["settingsSize"][1] / 2)
                 ipc("testDiscard", target="settings")
                 wait_for(lambda x: not x["settings"] and not x["settingsReady"])
                 ipc("toggle", target="settings")

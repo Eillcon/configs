@@ -176,7 +176,7 @@ ColumnLayout {
             current: root.value(spec.key)
             overridden: root.raw(spec.key) !== undefined
             edited: !!root.editor.pending(root.groupName, spec.key, root.scope())
-            availableChoices: spec.key === "preset" ? root.editor.snapshot?.presets ?? [] : spec.key === "wallpaper" ? root.editor.snapshot?.wallpapers ?? [] : root.editor.snapshot?.options?.[spec.key] ?? []
+            availableChoices: spec.key === "preset" ? root.editor.snapshot?.presets ?? [] : spec.key === "wallpaper" ? root.editor.snapshot?.wallpapers ?? [] : root.editor.snapshot?.options?.[spec.key] ?? spec.choices ?? []
             wallpaperPreview: spec.key === "wallpaper"
             swatches: root.appearance?.colors ?? root.colors
             enabled: !root.editor.busy

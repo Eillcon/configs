@@ -820,10 +820,10 @@ PanelWindow {
     }
     readonly property var workspaceIds: Array.from({length: Settings.desktop.workspaceCount}, (_, i) => i+1)
     function workspaceLabel(i) { return Settings.desktop["name" + i] || String(i) }
-    function workspaceIndicator(i) { return Settings.desktop.workspaceAppearance === "labels" ? workspaceLabel(i) : String(i) }
+    function workspaceIndicator(i) { return Settings.panel.workspaceAppearance === "labels" ? workspaceLabel(i) : String(i) }
     function workspaceMark(i) {
         const base = i === activeWorkspace ? Settings.panel.workspaceActiveWidth : Settings.panel.workspaceDot
-        return Settings.desktop.workspaceAppearance === "dots" ? base :
+        return Settings.panel.workspaceAppearance === "dots" ? base :
             Math.max(base, Math.min(8, workspaceIndicator(i).length) * Settings.panel.dateFontPixels * 0.65 + 4)
     }
     readonly property var sink: Pipewire.defaultAudioSink
@@ -1457,7 +1457,7 @@ PanelWindow {
                         width: (mark + Settings.panel.workspaceSpacing) * workspaceStrip.fit
                         height: panel.sideHeight
                         Rectangle {
-                            visible: Settings.desktop.workspaceAppearance === "dots"
+                            visible: Settings.panel.workspaceAppearance === "dots"
                             anchors.centerIn: parent
                             width: slot.mark * workspaceStrip.fit
                             height: Math.min(width, Settings.panel.workspaceDot * workspaceStrip.fit)
@@ -1467,7 +1467,7 @@ PanelWindow {
                             opacity: slot.active || mouse.containsMouse ? 1 : slot.occupied ? 0.55 : 1
                         }
                         Text {
-                            visible: Settings.desktop.workspaceAppearance !== "dots"
+                            visible: Settings.panel.workspaceAppearance !== "dots"
                             anchors.centerIn: parent
                             width: slot.mark * workspaceStrip.fit
                             text: panel.workspaceIndicator(slot.modelData)

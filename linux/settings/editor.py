@@ -85,7 +85,7 @@ def prepare(root, request):
     fields=changes.get("desktop",{})
     require(isinstance(fields,dict), "Invalid desktop edits")
     for key,value in fields.items():
-        require(key in {item["key"] for item in FIELDS},"Unknown desktop setting")
+        require(key in {item["key"] for item in FIELDS} - {"workspaceAppearance"},"Unknown or theme-owned desktop setting")
         if value is None: source.pop(key,None)
         else: source[key]=value
     values=validate(source)

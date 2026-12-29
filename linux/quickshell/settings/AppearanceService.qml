@@ -93,6 +93,14 @@ Item {
         error = ""; message = ""
         previewTimer.restart()
     }
+    function removeChange(group, key, component) {
+        if (processing || !pending(group,key,component)) return
+        const next = Object.assign({}, changes)
+        delete next[component + "/" + group + "/" + key]
+        changes = next
+        if (dirty) previewTimer.restart()
+        else restore()
+    }
     function pending(group, key, component) { return changes[component + "/" + group + "/" + key] }
     function request(which) {
         if (processing || (!snapshot && which !== "read" && which !== "restore-preview")) return

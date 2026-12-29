@@ -9,6 +9,7 @@
   "dateFormat": "ddd d MMM",
   "clockFontPixels": 13,
   "dateFontPixels": 11,
+  "workspaceAppearance": "dots",
   "workspaceDot": 6,
   "sideTopInset": 3,
   "workspaceActiveWidth": 22,

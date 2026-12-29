@@ -241,3 +241,41 @@ class DesktopEditorTests(unittest.TestCase):
         commands.clear()
         self.assertEqual(apply(self.root,self.home,original,original,runner),"")
         self.assertEqual(commands,[])
+
+    def test_workspace_indicator_is_theme_scoped(self):
+        from appearance import editor
+        from appearance.generate import resolve_appearance
+        from appearance.manager import inventory, manage
+        from settings import transaction
+        from targets import collect
+        from resolve import resolve
+        import json
+        # Existing global settings from older installations remain an inherited default.
+        desktop_file = self.root / "linux/desktop.json"
+        desktop_file.write_text(json.dumps({"workspaceAppearance":"labels"}))
+        manage(self.root,self.home,{"sha":inventory(self.root)["sha"],"group":"themes",
+                "operation":"duplicate","id":"f40","name":"Test Theme"},self.runner)
+        import deploy
+        deploy.execute(self.home,None,"apply",root=self.root,runner=self.runner,theme="test-theme")
+        original_global = desktop_file.read_bytes()
+        original_f40 = (self.root/"linux/appearance/themes/f40.json").read_bytes()
+        state, _, _, sha = editor.session(self.root,self.home)
+        change={"group":"panel","key":"workspaceAppearance","component":"","value":"numbers"}
+        req={"theme":state["theme"],"sha":sha,"changes":[change]}
+        self.assertEqual(editor.prepare(self.root,self.home,req)[-1]["panel"]["workspaceAppearance"],"numbers")
+        result=transaction.save(self.root,self.home,{"appearance":req},self.runner,check_live=False)
+        self.assertEqual(result["appearance"]["panel"]["workspaceAppearance"],"numbers")
+        self.assertEqual(desktop_file.read_bytes(),original_global)
+        self.assertEqual((self.root/"linux/appearance/themes/f40.json").read_bytes(),original_f40)
+        self.assertEqual(resolve_appearance(self.root,"f40")["panel"]["workspaceAppearance"],"labels")
+        self.assertEqual(resolve_appearance(self.root,"test-theme")["panel"]["workspaceAppearance"],"numbers")
+        targets,_=collect(self.root,resolve(self.root,"vm"),"test-theme")
+        from test_quickshell import property_data, SETTINGS
+        self.assertEqual(property_data(targets[SETTINGS][1],"themeCatalog")["f40"]["panel"]["workspaceAppearance"],"labels")
+        self.assertNotIn("workspaceAppearance",{f["key"] for f in property_data(targets[SETTINGS][1],"desktopMetadata")})
+        _, _, _, sha=editor.session(self.root,self.home)
+        reset=dict(req,sha=sha,changes=[dict(change,value=None)])
+        self.assertEqual(editor.save(self.root,self.home,reset,self.runner)["appearance"]["panel"]["workspaceAppearance"],"labels")
+        from settings.editor import diff
+        with self.assertRaisesRegex(ValueError,"theme-owned"):
+            diff(self.root,self.request({"desktop":{"workspaceAppearance":"dots"}}))

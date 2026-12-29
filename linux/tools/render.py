@@ -87,7 +87,7 @@ def generate(root, owner, target, kind, plan):
                 "shortcuts": validate(regular_source(root, "linux/shortcuts.json").read_bytes()),
                 "applications": plan["applications"], "roles": plan["roles"],
                 "launchArgv": plan["launch_argv"], "profile": plan["profile"], "panel": panel,
-                "settingsMetadata": appearance_metadata(), "desktop": desktop_settings(root), "desktopMetadata": FIELDS}
+                "settingsMetadata": appearance_metadata(), "desktop": desktop_settings(root), "desktopMetadata": [field for field in FIELDS if field["key"] != "workspaceAppearance"]}
         serialized = json.dumps(data, sort_keys=True, ensure_ascii=True)
         revision = hashlib.sha256(serialized.encode())
         folder = root / "linux/quickshell"

@@ -212,13 +212,14 @@ PANEL_RANGES = {"height": (18, 64), "sideMargin": (0, 24), "spacing": (0, 24),
               "workspacePadding": (0, 40), "trayPadding": (0, 16)}
 
 def validate_panel(panel):
-    require(isinstance(panel, dict) and set(panel) == set(PANEL_RANGES) | {"opacity", "clockFormat", "dateFormat"},
+    require(isinstance(panel, dict) and set(panel) == set(PANEL_RANGES) | {"opacity", "clockFormat", "dateFormat", "workspaceAppearance"},
             "Invalid panel profile keys")
     for key, (low, high) in PANEL_RANGES.items():
         require(type(panel[key]) is int and low <= panel[key] <= high, f"Invalid panel {key}")
     require(panel["sideTopInset"] < panel["height"], "Invalid panel side height")
     require(panel["workspaceActiveWidth"] >= panel["workspaceDot"], "Invalid workspace active width")
     require(type(panel["opacity"]) in (int, float) and 0 < panel["opacity"] <= 1, "Invalid panel opacity")
+    require(panel["workspaceAppearance"] in ("dots", "numbers", "labels"), "Invalid workspace indicator style")
     for key in ("clockFormat", "dateFormat"):
         require(isinstance(panel[key], str) and 0 < len(panel[key]) <= 32 and
                 all(32 <= ord(c) < 127 for c in panel[key]), f"Invalid panel {key}")
@@ -258,7 +259,12 @@ def resolve_appearance(root, theme="f40", mode="fixed", wallpaper=None, assets=N
     style = {**style, **preset_style, **validate_style(palette.get("style", {}), partial=True)}
     colors = validate_colors({**validate_colors(preset.get("colors", {}), partial=True),
                               **validate_colors(palette.get("colors", {}), partial=True)})
-    panel = validate_panel({**read_json(root, "linux/quickshell/panel.json"),
+    # Preserve old user-selected shared defaults; new edits belong to the theme.
+    base_panel = read_json(root, "linux/quickshell/panel.json")
+    legacy = read_json(root, "linux/desktop.json").get("workspaceAppearance")
+    if legacy is not None:
+        base_panel["workspaceAppearance"] = legacy
+    panel = validate_panel({**base_panel,
                             **panel_overrides(preset.get("panel", {})),
                             **panel_overrides(palette.get("panel", {}))})
     assets = wallpapers(root) if assets is None else assets

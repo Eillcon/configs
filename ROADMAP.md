@@ -37,7 +37,7 @@ Approved by Callum on 2026-12-29. This is the forward implementation plan for th
 
 #### 11C.1 — Workspace and compositor foundation
 - Workspace count, retaining the existing ten-workspace default and existing key semantics initially; consistently drive persistent compositor workspaces, panel labels/dots, overview, keyboard navigation and bounds from the same setting. Preserve windows when reducing count; do not close or silently move them.
-- Workspace names and icons; editable workspace layout presets (dwindle, master, scrolling); default layout and cycle; workspace-to-monitor assignment; workspace appearance (dots, numbers, labels, active indicators) via theme/component settings.
+- Workspace names and icons; editable workspace layout presets (dwindle, master, scrolling); default layout and cycle; workspace-to-monitor assignment; workspace appearance (dots, numbers, labels, active indicators) via theme/component settings. Indicator selection now uses the active theme/preset panel profile, including preview and reset; functional workspace count, labels, layouts and mappings remain global. Confirm unsaved changes in a compact, scrollable dialog (VM visual gate pending).
 - Focus behaviour (focus follows mouse, click to focus, focus cycling); window snapping and resizing (movement, edge behaviour and increments).
 - Window rules editor: app matching, workspace assignment, floating/tiled state, sizing and validation of conflicts. Preserve current rule behaviour, avoid applying unverified arbitrary code, distinguish new-window from live-window rule effects.
 

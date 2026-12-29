@@ -10,7 +10,7 @@ STYLE_ORDER = (
 COLOR_ORDER = ("accent", "accentHover", "accentText", "background", "surface",
                "surfaceHover", "border", "text", "textMuted", "red", "green", "yellow", "blue")
 PANEL_ORDER = ("opacity", "height", "spacing", "sideMargin", "islandWidth",
-               "notchRadius", "clockFontPixels", "dateFontPixels", "workspaceDot",
+               "notchRadius", "clockFontPixels", "dateFontPixels", "workspaceAppearance", "workspaceDot",
                "sideTopInset", "workspaceActiveWidth", "workspaceSpacing", "workspacePadding",
                "trayPadding", "clockFormat", "dateFormat")
 DESCRIPTIONS = {
@@ -43,6 +43,7 @@ DESCRIPTIONS = {
     "notchRadius": "Radius of the outward island join.",
     "clockFontPixels": "Clock text size in pixels.",
     "dateFontPixels": "Date text size in pixels.",
+    "workspaceAppearance": "Workspace indicators for the active theme only. Choose dots, numbers or custom labels.",
     "workspaceDot": "Diameter of an inactive workspace indicator.",
     "sideTopInset": "Inset of side capsules; must be smaller than panel height.",
     "workspaceActiveWidth": "Width of the active workspace indicator; must fit the workspace dot.",
@@ -54,7 +55,7 @@ DESCRIPTIONS = {
     "preset": "Choose the source preset which the current theme inherits.",
     "wallpaper": "Choose an independent wallpaper asset saved in this theme.",
 }
-LABELS = {"fontFamily":"Interface font", "fontMono":"Monospace font", "terminalFontSize":"Text size", "backgroundOpacity":"Surface opacity", "radius":"Corner radius", "blurEnabled":"Blur", "shadowEnabled":"Window shadows", "animationMs":"Animation duration", "cursorTheme":"Cursor theme", "iconTheme":"Icon theme", "gapInner":"Window spacing", "gapOuter":"Screen edge spacing", "preset":"Appearance preset"}
+LABELS = {"workspaceAppearance":"Workspace indicators", "fontFamily":"Interface font", "fontMono":"Monospace font", "terminalFontSize":"Text size", "backgroundOpacity":"Surface opacity", "radius":"Corner radius", "blurEnabled":"Blur", "shadowEnabled":"Window shadows", "animationMs":"Animation duration", "cursorTheme":"Cursor theme", "iconTheme":"Icon theme", "gapInner":"Window spacing", "gapOuter":"Screen edge spacing", "preset":"Appearance preset"}
 PICKERS = {"fontFamily", "fontMono", "cursorTheme", "iconTheme"}
 ADVANCED = {"blurSize", "blurPasses", "borderWidth", "sideTopInset", "workspaceActiveWidth",
             "workspacePadding", "trayPadding", "accentText", "accentHover", "surfaceHover"}
@@ -95,6 +96,9 @@ def field(key, group):
         result["kind"] = "color"
     if group in ("preset", "wallpaper"):
         result["kind"] = "choice"
+    if key == "workspaceAppearance":
+        result.update(kind="choice", control="select", choices=["dots","numbers","labels"])
+        result.pop("pattern", None)
     if bounds:
         result.update(minimum=bounds[0], maximum=bounds[1], step=1,
                       unit="ms" if key == "animationMs" else "pt" if key == "terminalFontSize" else

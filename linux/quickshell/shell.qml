@@ -139,7 +139,7 @@ ShellRoot {
         function close(): void { desktop.closeSettings() }
         function testDrafts(): void {
             if (Quickshell.env("CONFIGS_SHELL_TEST") !== "1" || !settingsWindow.active) return
-            appearanceEditor.change("style","padding","",8,"integer")
+            appearanceEditor.change("panel","workspaceAppearance","","numbers","choice")
             behaviorService.fieldEdit("workspaceCount",5)
         }
         function testDiscard(): void {
@@ -320,6 +320,7 @@ ShellRoot {
                 appearancePadding: Settings.appearance.style.padding,
                 settingsGeometry: settingsWindow.active && settingsWindow.item ? settingsWindow.item.recoveryStatus : null,
                 settingsConfirming: settingsWindow.active && settingsWindow.item ? settingsWindow.item.confirming : false,
+                settingsSize: settingsWindow.active && settingsWindow.item ? [settingsWindow.item.width,settingsWindow.item.height] : null,
                 settingsPendingCount: settingsWindow.active && settingsWindow.item ? settingsWindow.item.pendingCount : 0,
                 settings: settingsWindow.active, settingsReady: settingsWindow.active && settingsWindow.item !== null,
                 preview: preview.active,

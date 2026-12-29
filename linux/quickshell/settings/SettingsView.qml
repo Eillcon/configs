@@ -22,18 +22,18 @@ Rectangle {
         const show = v => v === null ? "Inherit" : v === undefined ? "Default" : String(v)
         for (const e of Object.values(editor.changes)) {
             const spec=Settings.settingsMetadata[e.group]?.find(f=>f.key===e.key)
-            rows.push({label:(e.component || "Whole theme") + " / " + (spec?.label ?? e.key),before:show(editor.before(e)),after:show(e.value)})
+            rows.push({label:(editor.snapshot?.appearance?.name ?? "Active theme") + (e.component ? " / " + e.component : "") + " / " + (spec?.label ?? e.key),before:show(editor.before(e)),after:show(e.value)})
         }
         for (const key in desktopEditor.fields) {
             const spec=Settings.desktopMetadata.find(f=>f.key===key)
             const v=desktopEditor.fields[key]
-            rows.push({label:spec?.label ?? key,before:show(desktopEditor.snapshot?.values?.[key]),after:show(v===null ? spec?.default : v)})
+            rows.push({label:"Global / " + (spec?.label ?? key),before:show(desktopEditor.snapshot?.values?.[key]),after:show(v===null ? spec?.default : v)})
         }
         for (const key in desktopEditor.bindings) {
             const entry=desktopEditor.snapshot?.bindings?.find(e=>e.id===key)
-            rows.push({label:entry?.label ?? key,before:show(entry?.key),after:show(desktopEditor.bindings[key])})
+            rows.push({label:"Global / " + (entry?.label ?? key),before:show(entry?.key),after:show(desktopEditor.bindings[key])})
         }
-        if (desktopEditor.defaultLayout) rows.push({label:"Default layout",before:show(desktopEditor.snapshot?.layouts?.[0]),after:desktopEditor.defaultLayout})
+        if (desktopEditor.defaultLayout) rows.push({label:"Global / Default layout",before:show(desktopEditor.snapshot?.layouts?.[0]),after:desktopEditor.defaultLayout})
         return rows
     }
     function requestClose() {
@@ -112,8 +112,9 @@ Rectangle {
     readonly property int gap: Math.max(2, Math.round(pad / 2))
     readonly property real sidebarWidth: Math.min(width * 0.32, tokens.terminalFontSize * 17)
     readonly property int controlHeight: Math.round(tokens.terminalFontSize * 1.5 + pad * 2)
-    implicitWidth: Math.round(tokens.terminalFontSize * 78)
-    implicitHeight: Math.round(tokens.terminalFontSize * 55)
+    // Shrink the actual layer surface, not just its contents, on confirmation.
+    implicitWidth: Math.round(tokens.terminalFontSize * (confirming ? 36 : 78))
+    implicitHeight: confirming ? confirmationLayout.implicitHeight + 2*pad : Math.round(tokens.terminalFontSize * 55)
     readonly property real opacityValue: Math.max(0.60, Settings.appearance.components.settings || Settings.appearance.components.island ? tokens.backgroundOpacity : Settings.panel.opacity)
     color: Qt.alpha(colors.background, opacityValue)
     radius: tokens.radius
@@ -242,6 +243,7 @@ Rectangle {
                     Layout.minimumHeight: 0
                     profile: root.profile
                     service: root.desktopEditor
+                    themeEditor: root.editor
                     section: root.section
                     query: root.query
                     advanced: root.advanced
@@ -259,6 +261,7 @@ Rectangle {
         }
     }
     ColumnLayout {
+        id: confirmationLayout
         visible: root.confirming
         anchors.fill: parent
         anchors.margins: root.pad
@@ -270,7 +273,11 @@ Rectangle {
             font.pixelSize: root.tokens.terminalFontSize*1.4; font.bold: true
         }
         ListView {
+            id: pendingList
             Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 0
+            Layout.preferredHeight: Math.min(root.availableHeight * 0.32,
+                Math.max(root.tokens.terminalFontSize * 2, contentHeight))
+            boundsBehavior: Flickable.StopAtBounds
             model: root.pendingRows; clip: true; spacing: root.gap
             delegate: UI.DesktopText {
                 required property var modelData
@@ -279,9 +286,20 @@ Rectangle {
                 font.family: root.tokens.fontFamily; font.pixelSize: root.tokens.terminalFontSize
                 color: root.colors.text; wrapMode: Text.Wrap; elide: Text.ElideNone
             }
+            Rectangle {
+                parent: pendingList
+                visible: pendingList.contentHeight > pendingList.height
+                anchors.right: parent.right
+                width: Math.max(2, root.tokens.borderWidth)
+                height: Math.max(8, pendingList.height * pendingList.visibleArea.heightRatio)
+                y: pendingList.height * pendingList.visibleArea.yPosition
+                radius: width / 2
+                color: root.colors.textMuted
+            }
         }
         UI.DesktopText {
             Layout.fillWidth: true
+            visible: text.length > 0
             text: root.applyError || (root.busy ? "Waiting for current operation…" : !root.editor.validDraft || !root.desktopEditor.validDraft ? "Correct invalid values before applying." : "")
             color: root.colors.red; font.family: root.tokens.fontFamily; font.pixelSize: root.tokens.terminalFontSize
             wrapMode: Text.Wrap; elide: Text.ElideNone

@@ -82,12 +82,6 @@ ColumnLayout {
                                 anchors.margins: root.tokens.padding
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    Image {
-                                        visible: group.modelData?.kind==="stream"
-                                        Layout.preferredWidth: root.tokens.terminalFontSize * 1.5
-                                        Layout.preferredHeight: Layout.preferredWidth
-                                        source: visible ? Quickshell.iconPath(device.metadata["application.icon-name"] || device.metadata["application.process.binary"] || "audio-x-generic", "audio-x-generic") : ""
-                                    }
                                     UI.DesktopText {
                                         Layout.fillWidth: true
                                         Layout.minimumWidth: 0

@@ -11,7 +11,6 @@ ColumnLayout {
     required property var profile
     required property int section
     property string query: ""
-    property bool advanced: false
     readonly property var tokens: profile.style
     readonly property var colors: profile.colors
     readonly property int gap: Math.max(2, Math.round(tokens.padding/2))
@@ -44,7 +43,7 @@ ColumnLayout {
             if (!service.snapshot) return []
             if (root.section===1 || root.section===4) {
                 const specs = root.section===1 ? root.workspaceSpecs : root.inputSpecs
-                let fields = specs.filter(s => (root.advanced || !s.advanced || root.query.length) && root.matches(s.label+" "+s.description)).map(s=>({type:"field",spec:s}))
+                let fields = specs.filter(s => root.matches(s.label+" "+s.description)).map(s=>({type:"field",spec:s}))
                 if(root.section===1) {
                     if (root.themeEditor.snapshot && root.matches(root.indicatorSpec.label+" "+root.indicatorSpec.description)) fields.unshift({type:"themeIndicator"})
                     if(root.matches("Default layout")) fields.unshift({type:"layout"})

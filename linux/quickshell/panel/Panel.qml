@@ -743,6 +743,78 @@ PanelWindow {
                 }
             }
             Text {
+                visible: systemPopup.displayedMenu === "volume"
+                text: "Applications"
+                color: systemPopup.colors.textMuted
+                font.family: systemPopup.tokens.fontFamily
+                font.pixelSize: systemPopup.tokens.terminalFontSize
+            }
+            Text {
+                visible: systemPopup.displayedMenu === "volume" && panel.audioStreams.length === 0
+                text: "No active audio streams"
+                color: systemPopup.colors.textMuted
+                font.family: systemPopup.tokens.fontFamily
+                font.pixelSize: systemPopup.tokens.terminalFontSize
+            }
+            ListView {
+                visible: systemPopup.displayedMenu === "volume"
+                width: systemColumn.width
+                height: visible ? Math.min(contentHeight, systemPopup.tokens.terminalFontSize * 10) : 0
+                clip: true
+                spacing: systemPopup.tokens.padding / 2
+                model: visible ? panel.audioStreams : []
+                delegate: Column {
+                    id: streamRow
+                    required property var modelData
+                    readonly property var audio: modelData?.ready ? modelData.audio : null
+                    width: ListView.view.width
+                    spacing: 2
+                    Text {
+                        width: parent.width
+                        elide: Text.ElideRight
+                        text: (streamRow.modelData?.properties?.["application.name"] || streamRow.modelData?.description || streamRow.modelData?.name || "Application") + " · " + Math.round((streamRow.audio?.volume ?? 0)*100) + "%"
+                        color: systemPopup.colors.text
+                        font.family: systemPopup.tokens.fontFamily
+                        font.pixelSize: systemPopup.tokens.terminalFontSize
+                    }
+                    Row {
+                        width: parent.width
+                        spacing: systemPopup.tokens.padding / 2
+                        Text {
+                            width: systemPopup.tokens.terminalFontSize * 3
+                            height: streamSlider.height
+                            verticalAlignment: Text.AlignVCenter
+                            horizontalAlignment: Text.AlignHCenter
+                            text: streamRow.audio?.muted ? "󰝟" : "󰕾"
+                            color: systemPopup.colors.accent
+                            font.family: systemPopup.tokens.fontMono
+                            MouseArea { anchors.fill: parent; enabled: !!streamRow.audio; onClicked: streamRow.audio.muted = !streamRow.audio.muted }
+                        }
+                        C.Slider {
+                            id: streamSlider
+                            width: parent.width - systemPopup.tokens.terminalFontSize * 3 - parent.spacing
+                            height: systemPopup.tokens.terminalFontSize * 2
+                            enabled: !!streamRow.audio
+                            from: 0; to: 1
+                            value: Math.min(1, streamRow.audio?.volume ?? 0)
+                            onMoved: if (streamRow.audio) streamRow.audio.volume = value
+                            background: Rectangle {
+                                x: streamSlider.leftPadding; y: streamSlider.height / 2 - height / 2
+                                width: streamSlider.availableWidth; height: systemPopup.tokens.terminalFontSize / 2
+                                radius: height / 2; color: systemPopup.colors.surface
+                                Rectangle { width: parent.width * streamSlider.visualPosition; height: parent.height; radius: parent.radius; color: systemPopup.colors.accent }
+                            }
+                            handle: Rectangle {
+                                width: systemPopup.tokens.terminalFontSize; height: width; radius: width / 2
+                                x: streamSlider.leftPadding + streamSlider.visualPosition * (streamSlider.availableWidth - width)
+                                y: streamSlider.height / 2 - height / 2
+                                color: systemPopup.colors.accent
+                            }
+                        }
+                    }
+                }
+            }
+            Text {
                 visible: systemPopup.displayedMenu === "battery"
                 text: panel.batteryCharging ? "Connected to power" : "On battery"
                 font.family: systemPopup.tokens.fontFamily; font.pixelSize: systemPopup.tokens.terminalFontSize; color: systemPopup.colors.text
@@ -954,11 +1026,12 @@ PanelWindow {
 
     readonly property var audioSource: Pipewire.defaultAudioSource
     readonly property var microphone: audioSource && audioSource.ready ? audioSource.audio : null
+    readonly property var audioStreams: Pipewire.nodes.values.filter(n => n && n.isStream && n.audio && n.properties?.["media.class"] === "Stream/Output/Audio")
     readonly property var audioOutputs: Pipewire.nodes.values.filter(n => n && n.isSink && !n.isStream && n.audio)
     readonly property var audioInputCandidates: Pipewire.nodes.values.filter(n => n && !n.isSink && !n.isStream && n.audio)
     readonly property var audioInputs: audioInputCandidates.filter(n => (n.properties?.["media.class"] ?? "") === "Audio/Source")
     PwObjectTracker {
-        objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource].filter(n => !!n).concat(panel.systemMenu === "volume" ? panel.audioOutputs.concat(panel.audioInputCandidates) : [])
+        objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource].filter(n => !!n).concat(panel.systemMenu === "volume" ? panel.audioOutputs.concat(panel.audioInputCandidates, panel.audioStreams) : [])
     }
 
     // Absolute centring: left and right content may change independently.

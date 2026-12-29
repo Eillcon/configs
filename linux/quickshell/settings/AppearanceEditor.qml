@@ -20,7 +20,6 @@ ColumnLayout {
     readonly property var colors: profile.colors
     readonly property int gap: Math.max(2, Math.round(tokens.padding / 2))
     property string query: ""
-    property bool advanced: false
     property int category: 0
     property string selectedScope: ""
     readonly property var groups: ["style", "colors", "panel", "preset", "wallpaper"]
@@ -210,7 +209,7 @@ ColumnLayout {
         clip: true
         spacing: root.gap
         boundsBehavior: Flickable.StopAtBounds
-        model: editor.snapshot ? Settings.settingsMetadata[root.groupName].filter(s => (!root.scope() || s.scopes?.includes(root.scope()) || root.raw(s.key)!==undefined) && (root.advanced || !s.advanced || root.query.length) && (s.label+" "+s.description+" "+s.key).toLowerCase().includes(root.query.toLowerCase().trim())) : []
+        model: editor.snapshot ? Settings.settingsMetadata[root.groupName].filter(s => (!root.scope() || s.scopes?.includes(root.scope()) || root.raw(s.key)!==undefined) && (s.label+" "+s.description+" "+s.key).toLowerCase().includes(root.query.toLowerCase().trim())) : []
         delegate: SettingField {
             id: fieldDelegate
             required property var modelData

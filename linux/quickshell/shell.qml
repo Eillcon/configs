@@ -322,7 +322,9 @@ ShellRoot {
             function navigation() { return settingsContent.navigation() }
             function restoreNavigation(n) { settingsContent.restoreNavigation(n) }
             visible: !themePicker.active
-            dismissOnOutside: false
+            dismissOnOutside: !settingsContent.pinned && !desktop.selectingTheme
+            regrabAfterDismiss: true
+            onOutsideDismissed: desktop.closeSettings()
             screen: Quickshell.screens.includes(desktop.settingsOutput) ? desktop.settingsOutput : (panels.instances.find(p=>p.monitor?.focused) ?? panels.instances[0])?.screen ?? null
             implicitWidth: Math.min(settingsContent.implicitWidth+2*notchMargin, Math.max(1, (screen ? screen.width : 800) - 2 * settingsContent.pad))
             implicitHeight: Math.min(settingsContent.implicitHeight, Math.max(1, (screen ? screen.height : 600) - 2 * settingsContent.pad))

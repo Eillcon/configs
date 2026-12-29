@@ -16,8 +16,8 @@ Rectangle {
     property bool closeAfterConfirm: false
     signal discarded()
     signal selectTheme(string id)
-    function navigation() { return {section:section,query:query,advanced:advanced,search:searchResultsOpen,appearance:appearanceEditor.navigation()} }
-    function restoreNavigation(n) { sectionRequested(n.section ?? 0); query=n.query ?? ""; advanced=!!n.advanced; searchResultsOpen=!!n.search; appearanceEditor.restoreNavigation(n.appearance ?? {}) }
+    function navigation() { return {section:section,query:query,pinned:pinned,search:searchResultsOpen,appearance:appearanceEditor.navigation()} }
+    function restoreNavigation(n) { sectionRequested(n.section ?? 0); query=n.query ?? ""; pinned=!!n.pinned; searchResultsOpen=!!n.search; appearanceEditor.restoreNavigation(n.appearance ?? {}) }
     function testEditTarget(kind) { appearanceEditor.selectEditTarget(kind) }
     property bool confirming: false
     property bool reviewing: false
@@ -120,7 +120,7 @@ Rectangle {
     signal sectionRequested(int index)
     readonly property var categories: ["Appearance", "Display & workspaces", "Applications", "Shortcuts", "Input", "System information", "Audio"]
     property string query: ""
-    property bool advanced: false
+    property bool pinned: false
     property bool searchResultsOpen: false
     readonly property var searchResults: {
         if (!query.trim()) return []
@@ -193,11 +193,11 @@ Rectangle {
                 font.pixelSize: Math.round(root.tokens.terminalFontSize * 1.4)
                 font.bold: true
             }
+            UI.Button { appearance: root.profile; text: root.pinned ? "Unpin" : "Pin"; accented: root.pinned; onClicked: root.pinned=!root.pinned }
         }
         RowLayout {
             Layout.fillWidth: true
             UI.Input { Layout.fillWidth: true; appearance: root.profile; placeholderText: "Search settings"; text: root.query; onTextEdited: { root.query=text; root.reviewing=false; root.searchResultsOpen=!!text.trim() } }
-            UI.Button { appearance: root.profile; text: root.advanced ? "Advanced" : "Basic"; onClicked: root.advanced=!root.advanced }
         }
         Rectangle {
             Layout.fillWidth: true
@@ -247,7 +247,6 @@ Rectangle {
                     catalogBlocked: root.desktopEditor.dirty
                     profile: root.profile
                     query: root.query
-                    advanced: root.advanced
                     onSelectTheme: id => root.selectTheme(id)
                 }
                 ListView {
@@ -291,7 +290,6 @@ Rectangle {
                     themeEditor: root.editor
                     section: root.section
                     query: root.query
-                    advanced: root.advanced
                 }
                 Loader {
                     visible: root.section===6 && !root.searchResultsOpen && !root.reviewing

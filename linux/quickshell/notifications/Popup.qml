@@ -90,11 +90,12 @@ Item {
                 ColumnLayout {
                     visible: root.displayHistory && root.displayEntries.length === 0
                     Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignHCenter
                     Layout.topMargin: root.tokens.padding
                     Layout.bottomMargin: root.tokens.padding
                     spacing: 4
-                    Text { Layout.alignment: Qt.AlignHCenter; font.family: root.tokens.fontMono; font.pixelSize: root.tokens.terminalFontSize * 2; text: "󰂚"; color: root.colors.textMuted }
-                    Text { Layout.alignment: Qt.AlignHCenter; font.family: root.tokens.fontFamily; font.pixelSize: Settings.panel.dateFontPixels; text: "No notifications"; color: root.colors.textMuted }
+                    Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; font.family: root.tokens.fontMono; font.pixelSize: root.tokens.terminalFontSize * 2; text: "󰂚"; color: root.colors.textMuted }
+                    Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; font.family: root.tokens.fontFamily; font.pixelSize: Settings.panel.dateFontPixels; text: "No notifications"; color: root.colors.textMuted }
                 }
                 Repeater {
                     model: root.displayEntries

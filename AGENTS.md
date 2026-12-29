@@ -50,4 +50,8 @@ User-opened notification history, launchers, connectivity menus and other transi
 ## Deferred rendering verification
 
 - Re-test Hyprglass and Hyprland animations on physical hardware before finalising defaults. VM testing showed glitches with both enabled, some glitches with native blur and animations, and much better rendering with both disabled. The VM-specific animation workaround was reverted after worsening rendering. Do not treat the underlying issue as resolved.
-- Stage 8J: finish Wi-Fi network selection/connect/disconnect, Bluetooth discovery/pairing/connection, audio input/output selection, shared popup styling and animations, mutual exclusion and outside dismissal. Use original Impasto as reference. Next: Wi-Fi.
+- Stage 8J: finish Wi-Fi network selection/connect/disconnect, Bluetooth discovery/pairing/connection, audio input/output selection, shared popup styling and animations, mutual exclusion and outside dismissal. Use original Impasto as reference. This is retained as an outstanding requirement within Stage 11H; see ROADMAP.md for the current next slice.
+
+## Approved settings roadmap
+
+[ROADMAP.md](ROADMAP.md) is the authoritative forward implementation sequence and complete approved settings scope as of 2026-12-29. Preserve all earlier approved requirements, decisions and outstanding gates; do not remove features simply because they are not repeated in the settings selection. PROGRESS.md records the actual state and evidence. Stage 11A/B checkpoints remain historical; follow the expanded Stage 11C–J slices and dependency gates. Current next slice: 11C.0 safety and shared editor controls, then 11C.1 workspace/compositor foundation. Never enable unsafe display changes before independent rollback/confirmation works. Maintain settings recovery controls despite extreme theme values. No fake controls or unnecessary dependencies; all sections share canonical validated configuration sources and deployment.

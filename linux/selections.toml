@@ -10,7 +10,7 @@ shell = "zsh"
 file_manager = "yazi"
 
 [selection]
-additional = ["starship", "steam", "lutris", "gamemode", "mise"]
+additional = ["starship", "steam", "lutris", "gamemode", "mise", "btop"]
 
 [system]
 kernels = ["linux-cachyos", "linux-cachyos-lts"]

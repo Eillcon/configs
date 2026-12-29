@@ -14,6 +14,7 @@
 "shell.lua" = ".config/hypr/shell.lua"
 
 [generated]
+".config/hypr/desktop.lua" = "hypr_desktop"
 ".config/hypr/monitors.lua" = "hypr_monitors"
 ".config/hypr/appearance.lua" = "hypr_appearance"
 ".config/hypr/programs.lua" = "hypr_programs"

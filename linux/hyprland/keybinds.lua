@@ -116,11 +116,12 @@ local function focus_direction(direction)
     end
 end
 
+local increment = require("desktop").resizeIncrement
 local directions = {
-    { key = "left", direction = "l", dx = -40, dy = 0 },
-    { key = "right", direction = "r", dx = 40, dy = 0 },
-    { key = "up", direction = "u", dx = 0, dy = -40 },
-    { key = "down", direction = "d", dx = 0, dy = 40 },
+    { key = "left", direction = "l", dx = -increment, dy = 0 },
+    { key = "right", direction = "r", dx = increment, dy = 0 },
+    { key = "up", direction = "u", dx = 0, dy = -increment },
+    { key = "down", direction = "d", dx = 0, dy = increment },
 }
 for _, item in ipairs(directions) do
     local key, direction = item.key, item.direction

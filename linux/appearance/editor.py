@@ -15,6 +15,8 @@ sys.path.insert(0, str(ROOT / "linux"))
 from appearance.generate import (COLORS, COMPONENTS, STYLE, catalog, identifier,
                                  read_json, resolve_appearance, unique_pairs)
 import deploy
+from settings.catalog import installed_options
+from appearance.manager import inventory, manage
 
 
 def session(root, home):
@@ -34,12 +36,12 @@ def candidate(source, changes):
                        "Invalid edit")
         group, key, component, value = (edit[k] for k in ("group", "key", "component", "value"))
         deploy.require(isinstance(group, str) and isinstance(key, str) and isinstance(component, str), "Invalid edit key")
-        if group == "preset":
-            deploy.require(key == "preset" and not component, "Invalid preset edit")
+        if group in ("preset", "wallpaper"):
+            deploy.require(key == group and not component, "Invalid profile selection")
             if value is None:
-                result.pop("preset", None)
+                result.pop(group, None)
             else:
-                result["preset"] = identifier(value)
+                result[group] = identifier(value)
             continue
         deploy.require(group in ("style", "colors", "panel"), "Invalid setting group")
         if group == "style":
@@ -85,7 +87,7 @@ def prepare(root, home, request=None):
 
 def response(root, state, source, sha, appearance):
     return {"theme": state["theme"], "sha": sha, "source": source, "appearance": appearance,
-            "presets": list(catalog(root, "presets", ".json")), "components": sorted(COMPONENTS)}
+            "presets": list(catalog(root, "presets", ".json")), "components": sorted(COMPONENTS), "wallpapers": list(catalog(root, "wallpapers", ".webp")), "catalog": inventory(root)}
 
 
 @contextmanager
@@ -116,7 +118,7 @@ def save(root, home, request, runner=deploy.run_chezmoi):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("read", "preview", "save", "refresh"))
+    parser.add_argument("action", choices=("read", "preview", "save", "refresh", "manage"))
     parser.add_argument("request", nargs="?")
     args = parser.parse_args()
     try:
@@ -133,13 +135,19 @@ def main():
             deploy.state_file(deploy.state_path(home) / "appearance-refresh-error.txt").unlink(missing_ok=True)
             return 0
         request = json.loads(args.request, object_pairs_hook=unique_pairs) if args.request else None
-        if args.action == "save":
+        if args.action == "manage":
+            deploy.require(request is not None, "Missing catalog request")
+            manage(ROOT, home, request)
+            state, _, source, sha, _, resolved = prepare(ROOT, home)
+            result = response(ROOT, state, source, sha, resolved)
+        elif args.action == "save":
             deploy.require(request is not None, "Missing edit request")
             result = save(ROOT, home, request)
         else:
             deploy.require(args.action == "read" or request is not None, "Missing preview request")
             state, _, source, sha, edited, resolved = prepare(ROOT, home, request)
             result = response(ROOT, state, edited if request is not None else source, sha, resolved)
+        result["options"] = installed_options(home)
         print(json.dumps(result, separators=(",", ":")))
     except (ValueError, OSError, TypeError, KeyError, subprocess.SubprocessError) as exc:
         print(json.dumps({"error": str(exc)}))

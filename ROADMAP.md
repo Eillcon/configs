@@ -10,9 +10,9 @@ Approved by Callum on 2026-12-29. This is the forward implementation plan for th
 | 8–10 | Core desktop and widgets implemented incrementally; not every feature is fully functional or physically verified. |
 | 11A | Central settings shell; VM navigation verified. |
 | 11B | Active-theme editor; 108/108 VM tests and preview/navigation observed. Apply/persistence, other-theme rendering and full appearance management outstanding. |
-| 11C onward | Planned below, not implemented or accepted by this roadmap. |
+| 11C–11J | Batch implementation of selected 11C.0/11C.1, 11D.2/11D.3, 11E, 11F and 11H/I/J prerequisites; host tests passed, VM/runtime gate pending. See PROGRESS.md for exact implemented and outstanding items. |
 
-**Current checkpoint: 11C.0 (implementation committed; VM acceptance pending)**, protective settings controls and a validated settings-editing contract, then 11C.1 display and workspace foundation. Retain the existing Stage 11A–E identifiers; F–J extend Stage 11 rather than rewriting previous checkpoints. Complete each slice and its VM gate before advancing. Do not infer completion from a menu being present.
+**Current checkpoint: Stage 11 batch (VM acceptance pending).** Callum requested combined implementation of as much Stage 11 as possible. The batch adds typed controls, workspace/input settings, shortcut capture/review, search, appearance catalog/wallpaper management and selected system integrations. The next step is VM acceptance and regression fixes; then the remaining display trial adapter and unimplemented roadmap requirements. No feature is accepted merely because its UI exists. Retain the existing Stage 11A–E identifiers; F–J extend Stage 11 rather than rewriting previous checkpoints. Complete each slice and its VM gate before advancing. Do not infer completion from a menu being present.
 
 ## Architecture and non-negotiable constraints
 

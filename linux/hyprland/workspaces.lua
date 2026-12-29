@@ -1,6 +1,9 @@
--- Ten shared persistent workspaces, including 10 (bound to the 0 key).
-local count = 10
+local desktop = require("desktop")
+local count = desktop.workspaceCount
 for i = 1, count do
-    hl.workspace_rule({ workspace = tostring(i), persistent = true })
+    local rule = { workspace = tostring(i), persistent = true }
+    local layout = desktop["layout" .. i]
+    if layout ~= "default" then rule.layout = layout end
+    hl.workspace_rule(rule)
 end
 return count

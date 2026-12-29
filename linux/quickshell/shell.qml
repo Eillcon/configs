@@ -16,6 +16,7 @@ ShellRoot {
     function closeSettings(): void {
         if (!settingsWindow.active) return
         appearanceEditor.close()
+        behaviorService.close()
         settingsWindow.active = false
     }
     function toggleSettings(): void {
@@ -25,6 +26,7 @@ ShellRoot {
         for (const p of panels.instances) p.closeOperations("")
         captureService.cancel()
         appearanceEditor.open()
+        behaviorService.open()
         settingsWindow.active = true
     }
     // Deploy the complete configuration transaction first, then restart on
@@ -35,6 +37,7 @@ ShellRoot {
         id: appearanceEditor
         onSaved: appearance => desktop.committedAppearance = appearance
     }
+    ConfigUI.DesktopService { id: behaviorService }
     SystemClock { id: wallClock; precision: SystemClock.Minutes }
     Capture.Service { id: captureService }
     Process {
@@ -57,6 +60,16 @@ ShellRoot {
             captureService.cancel()
             const panel = panels.instances.find(p => p.monitor?.focused) ?? panels.instances[0]
             if (panel) panel.toggleOverview()
+        }
+    }
+    IpcHandler {
+        target: "notifications"
+        function toggle(): void {
+            desktop.closeSettings()
+            if (themePicker.active) themePicker.item.cancel()
+            captureService.cancel()
+            const panel = panels.instances.find(p => p.monitor?.focused) ?? panels.instances[0]
+            if (panel) { panel.closeOperations("notifications"); notificationService.toggleHistory(panel.screen) }
         }
     }
     IpcHandler {
@@ -147,6 +160,7 @@ ShellRoot {
                 availableHeight: settingsSurface.screen?.height ?? 600
                 anchors.fill: parent
                 editor: appearanceEditor
+                desktopEditor: behaviorService
                 section: desktop.settingsSection
                 onSectionRequested: index => desktop.settingsSection = index
                 onDismissed: desktop.closeSettings()
@@ -170,7 +184,7 @@ ShellRoot {
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             property var themes: Object.keys(Settings.themeCatalog).map(id => ({id:id, name:Settings.themeCatalog[id].name, accent:Settings.themeCatalog[id].colors.accent}))
             property bool ready: false
-            function path(id) { return Quickshell.env("HOME") + "/.local/share/wallpapers/" + id + ".webp" }
+            function path(id) { return Quickshell.env("HOME") + "/" + Settings.themeCatalog[id].wallpaper }
             function updateTerminalColors() {
                 const a = Settings.componentStyle("foot").colors
                 Quickshell.execDetached(["python3", Quickshell.env("HOME") + "/configs/linux/appearance/foot-live.py", JSON.stringify(a)])
@@ -193,9 +207,13 @@ ShellRoot {
             }
             function confirm() {
                 previewDelay.stop()
+                const previousIconTheme = committedAppearance.style.iconTheme
                 applyPreview(themes[carousel.currentIndex].id)
                 committedAppearance = Settings.previewAppearance
-                Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/configs/linux/sync.sh", "--home", "--apply", "--no-live-refresh", "--theme", themes[carousel.currentIndex].id, "--palette", "fixed", "--wallpaper", "default"])
+                const args = ["bash", Quickshell.env("HOME") + "/configs/linux/sync.sh", "--home", "--apply"]
+                if (previousIconTheme === committedAppearance.style.iconTheme) args.push("--no-live-refresh")
+                args.push("--theme", themes[carousel.currentIndex].id, "--palette", "fixed", "--wallpaper", "default")
+                Quickshell.execDetached(args)
                 themePicker.active = false
             }
             Timer {
@@ -273,6 +291,7 @@ ShellRoot {
                 layout: Commands.keys("layout"), terminal: Commands.argv("terminal"),
                 revision: Settings.revision, panelCount: panels.instances.length,
                 panels: panels.instances.map(p => ({screen: p.screen ? p.screen.name : "", height: p.barHeight, visible: p.visible, workspace: p.activeWorkspace, geometry: p.geometryStatus, connectivity: p.connectivityIds, networkKind: p.networkKind})),
+                notificationHistory: notificationService.historyOpen,
                 appearancePadding: Settings.appearance.style.padding,
                 settingsGeometry: settingsWindow.active && settingsWindow.item ? settingsWindow.item.recoveryStatus : null,
                 settings: settingsWindow.active, settingsReady: settingsWindow.active && settingsWindow.item !== null,

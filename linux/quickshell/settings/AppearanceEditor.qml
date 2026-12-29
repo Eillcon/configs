@@ -11,9 +11,13 @@ ColumnLayout {
     readonly property var tokens: profile.style
     readonly property var colors: profile.colors
     readonly property int gap: Math.max(2, Math.round(tokens.padding / 2))
+    property string query: ""
+    property bool advanced: false
+    property bool managing: false
+    property bool reviewing: false
     property int category: 0
     property string selectedScope: ""
-    readonly property var groups: ["style", "colors", "panel", "preset"]
+    readonly property var groups: ["style", "colors", "panel", "preset", "wallpaper"]
     readonly property string groupName: groups[category]
     readonly property var componentOptions: [""].concat(editor.snapshot?.components ?? [])
     readonly property var appearance: editor.snapshot?.appearance
@@ -26,6 +30,7 @@ ColumnLayout {
     function resolved(key) {
         if (!appearance) return ""
         if (groupName === "preset") return editor.snapshot.source.preset || "minimal"
+        if (groupName === "wallpaper") return appearance.wallpaperId
         const scopeName = scope()
         const section = scopeName ? (appearance.components[scopeName] || appearance)[groupName] : appearance[groupName]
         return section?.[key]
@@ -33,6 +38,7 @@ ColumnLayout {
     function raw(key) {
         if (!editor.snapshot) return undefined
         if (groupName === "preset") return editor.snapshot.source.preset
+        if (groupName === "wallpaper") return editor.snapshot.source.wallpaper
         const parent = scope() ? editor.snapshot.source.components?.[scope()] : editor.snapshot.source
         return parent?.[groupName]?.[key]
     }
@@ -55,6 +61,7 @@ ColumnLayout {
             font.family: root.tokens.fontFamily
             font.pointSize: root.tokens.terminalFontSize
         }
+        UI.Button { appearance: root.profile; text: root.managing ? "Back" : "Manage"; enabled: !editor.busy; onClicked: root.managing = !root.managing }
         UI.Button {
             appearance: root.profile
             text: "Themes"
@@ -65,8 +72,9 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: root.gap
+        visible: !root.managing
         Repeater {
-            model: ["Style", "Colours", "Panel", "Preset"]
+            model: ["Style", "Colours", "Panel", "Preset", "Wallpaper"]
             UI.Button {
                 required property int index
                 required property string modelData
@@ -84,7 +92,7 @@ ColumnLayout {
     }
     RowLayout {
         Layout.fillWidth: true
-        visible: root.category <= 1
+        visible: !root.managing && root.category <= 1
         UI.DesktopText { text: "Scope"; color: root.colors.textMuted; font.family: root.tokens.fontFamily; font.pixelSize: root.tokens.terminalFontSize }
         UI.Button {
             Layout.fillWidth: true
@@ -112,7 +120,7 @@ ColumnLayout {
         }
     }
     UI.DesktopText {
-        visible: root.category === 1 && root.appearance?.paletteMode === "wallpaper"
+        visible: !root.managing && root.category === 1 && root.appearance?.paletteMode === "wallpaper"
         Layout.fillWidth: true
         font.family: root.tokens.fontFamily
         font.pixelSize: root.tokens.terminalFontSize
@@ -123,13 +131,14 @@ ColumnLayout {
     }
     ListView {
         id: fields
+        visible: !root.managing && !root.reviewing
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.minimumHeight: 0
         clip: true
         spacing: root.gap
         boundsBehavior: Flickable.StopAtBounds
-        model: editor.snapshot ? Settings.settingsMetadata[root.groupName] : []
+        model: editor.snapshot ? Settings.settingsMetadata[root.groupName].filter(s => (root.advanced || !s.advanced || root.query.length) && (s.label+" "+s.description+" "+s.key).toLowerCase().includes(root.query.toLowerCase().trim())) : []
         delegate: SettingField {
             required property var modelData
             width: ListView.view.width
@@ -139,13 +148,35 @@ ColumnLayout {
             current: root.value(spec.key)
             overridden: root.raw(spec.key) !== undefined
             edited: !!root.editor.pending(root.groupName, spec.key, root.scope())
-            availableChoices: root.editor.snapshot?.presets ?? []
+            availableChoices: spec.key === "preset" ? root.editor.snapshot?.presets ?? [] : spec.key === "wallpaper" ? root.editor.snapshot?.wallpapers ?? [] : root.editor.snapshot?.options?.[spec.key] ?? []
+            wallpaperPreview: spec.key === "wallpaper"
+            swatches: root.appearance?.colors ?? root.colors
             enabled: !root.editor.busy
             onValueEdited: (value, kind) => root.change(spec.key, value, kind)
             onResetRequested: root.editor.change(root.groupName, spec.key, root.scope(), null)
         }
         onModelChanged: positionViewAtBeginning()
     }
+    ListView {
+        visible: root.reviewing && !root.managing
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        Layout.minimumHeight: 0
+        clip: true
+        model: Object.values(editor.changes)
+        spacing: root.gap
+        delegate: UI.DesktopText {
+            required property var modelData
+            width: ListView.view.width
+            text: (modelData.component || "Whole theme") + " / " + modelData.key + " → " + (modelData.value === null ? "inherit" : String(modelData.value))
+            font.family: root.tokens.fontFamily
+            font.pixelSize: root.tokens.terminalFontSize
+            color: root.colors.text
+            wrapMode: Text.Wrap
+            elide: Text.ElideNone
+        }
+    }
+    ThemeManager { Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 0; visible: root.managing; profile: root.profile; editor: root.editor }
     UI.DesktopText {
         visible: !editor.validDraft || editor.error !== "" || editor.message !== "" || editor.busy
         Layout.fillWidth: true
@@ -160,7 +191,8 @@ ColumnLayout {
         id: footer
         Layout.fillWidth: true
         spacing: root.gap
-        UI.Button { Layout.fillWidth: true; appearance: root.profile; text: "Cancel edits"; enabled: editor.dirty && !editor.busy; onClicked: editor.cancel() }
+        UI.Button { Layout.fillWidth: true; appearance: root.profile; text: "Cancel edits"; enabled: editor.dirty && !editor.busy; onClicked: { root.reviewing=false; editor.cancel() } }
+        UI.Button { Layout.fillWidth: true; appearance: root.profile; text: root.reviewing ? "Back" : "Review"; enabled: editor.dirty && !editor.busy && !root.managing; onClicked: root.reviewing=!root.reviewing }
         UI.Button { Layout.fillWidth: true; appearance: root.profile; text: "Preview"; enabled: editor.dirty && editor.validDraft && !editor.busy; onClicked: editor.request("preview") }
         UI.Button { Layout.fillWidth: true; appearance: root.profile; text: "Apply"; enabled: editor.dirty && editor.validDraft && !editor.busy; onClicked: editor.request("save") }
     }

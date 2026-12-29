@@ -1,4 +1,10 @@
 [files]
+"settings/ThemeManager.qml" = ".config/quickshell/personal/settings/ThemeManager.qml"
+"settings/DesktopEditor.qml" = ".config/quickshell/personal/settings/DesktopEditor.qml"
+"settings/DesktopService.qml" = ".config/quickshell/personal/settings/DesktopService.qml"
+"settings/ShortcutField.qml" = ".config/quickshell/personal/settings/ShortcutField.qml"
+"settings/ChoicePicker.qml" = ".config/quickshell/personal/settings/ChoicePicker.qml"
+"settings/ColourPicker.qml" = ".config/quickshell/personal/settings/ColourPicker.qml"
 "settings/AppearanceEditor.qml" = ".config/quickshell/personal/settings/AppearanceEditor.qml"
 "settings/AppearanceService.qml" = ".config/quickshell/personal/settings/AppearanceService.qml"
 "settings/SettingsSafety.js" = ".config/quickshell/personal/settings/SettingsSafety.js"
@@ -53,6 +59,9 @@
 "capture/CaptureBar.qml" = ".config/quickshell/personal/capture/CaptureBar.qml"
 "capture/CaptureOverlay.qml" = ".config/quickshell/personal/capture/CaptureOverlay.qml"
 "scripts/capture.py" = ".config/quickshell/personal/scripts/capture.py"
+
+[render]
+"shell.qml" = "quickshell_shell"
 
 [generated]
 ".config/quickshell/personal/core/Settings.qml" = "quickshell_settings"

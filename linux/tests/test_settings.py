@@ -92,3 +92,93 @@ class DisplayTrialTests(unittest.TestCase):
         self.trial.watch(token, self.apply, sleep=lambda _: setattr(self, "now", 25))
         self.assertEqual(self.live, {"mode": "old"})
         self.assertFalse(self.trial.path.exists())
+
+
+class DesktopEditorTests(unittest.TestCase):
+    def setUp(self):
+        import shutil, deploy
+        from test_deploy import simulated_runner
+        temp=tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root=Path(temp.name)/"repo"
+        self.home=Path(temp.name)/"home"
+        self.home.mkdir()
+        for folder in ("linux","apps","hardware"):
+            shutil.copytree(ROOT/folder,self.root/folder)
+        deploy.execute(self.home,"vm","apply",root=self.root,runner=simulated_runner)
+        self.runner=simulated_runner
+    def request(self, changes):
+        from settings.editor import snapshot
+        return {"sha":snapshot(self.root,self.home)["sha"],"changes":changes}
+    def test_desktop_diff_and_apply(self):
+        from settings.editor import diff, save
+        from targets import collect
+        from resolve import resolve
+        request=self.request({"desktop":{"workspaceCount":5,"repeatRate":60,"name1":"Work","layout1":"master","resizeIncrement":50},"defaultLayout":"scrolling"})
+        original=(self.root/"linux/desktop.json").read_bytes()
+        self.assertEqual(len(diff(self.root,request)),6)
+        self.assertEqual((self.root/"linux/desktop.json").read_bytes(),original)
+        result=save(self.root,self.home,request,self.runner,check_live=False)
+        self.assertEqual(result["values"]["workspaceCount"],5)
+        self.assertEqual(result["layouts"][0],"scrolling")
+        generated,_=collect(self.root,resolve(self.root,"vm"))
+        self.assertIn(b'["workspaceCount"] = 5',generated[".config/hypr/desktop.lua"][1])
+        self.assertIn(b'["repeatRate"] = 60',generated[".config/hypr/desktop.lua"][1])
+        self.assertIn(b'"name1": "Work"',generated[".config/quickshell/personal/core/Settings.qml"][1])
+        with self.assertRaisesRegex(ValueError,"Configuration changed"): save(self.root,self.home,request,self.runner,check_live=False)
+    def test_source_rollback_and_conflicts(self):
+        from settings.editor import save,diff
+        desktop=self.root/"linux/desktop.json"; shortcuts=self.root/"linux/shortcuts.json"
+        old=(desktop.read_bytes(),shortcuts.read_bytes())
+        req=self.request({"desktop":{"workspaceCount":7},"bindings":{"native:close":"CTRL+F12"}})
+        def fail(home,targets,action,executable):
+            self.runner(home,targets,action,executable)
+            raise RuntimeError("injected failure")
+        with self.assertRaises(RuntimeError): save(self.root,self.home,req,fail,check_live=False)
+        self.assertEqual((desktop.read_bytes(),shortcuts.read_bytes()),old)
+        for edits in ({"desktop":{"workspaceCount":0}},{"bindings":{"native:close":"SUPER+I"}},{"bindings":{"native:terminal":"CTRL+F12"}}):
+            with self.assertRaises(ValueError): diff(self.root,self.request(edits))
+    def test_workspace_reduction_guards(self):
+        from settings.editor import guard_workspace_count
+        with self.assertRaisesRegex(ValueError,"Move windows"):
+            guard_workspace_count(10,5,lambda _: [{"id":8,"windows":1}])
+        with self.assertRaisesRegex(ValueError,"Switch monitors"):
+            guard_workspace_count(10,5,lambda k: [] if k=="workspaces" else [{"activeWorkspace":{"id":7}}])
+        guard_workspace_count(10,5,lambda k: [{"id":8,"windows":0}] if k=="workspaces" else [{"activeWorkspace":{"id":2}}])
+    def test_catalog_and_power(self):
+        from settings.catalog import theme_options
+        from settings.power import run
+        from types import SimpleNamespace
+        icons=self.home/".icons"
+        (icons/"TestCursor"/"cursors").mkdir(parents=True)
+        (icons/"TestIcon"/"24x24").mkdir(parents=True)
+        (icons/"TestIcon"/"index.theme").touch()
+        (icons/"TestCursor"/"index.theme").touch()
+        self.assertEqual(theme_options(self.home,{"XDG_DATA_DIRS":str(self.home/"empty")}),{"cursorTheme":["TestCursor"],"iconTheme":["TestIcon"]})
+        commands=[]
+        def fake(argv,**kwargs):
+            commands.append(argv)
+            return SimpleNamespace(returncode=0)
+        run("logout",fake)
+        self.assertEqual(commands,[["hyprctl","dispatch","hl.dsp.exit()"]])
+        with self.assertRaises(ValueError): run("other",fake)
+    def test_theme_catalog_and_wallpaper(self):
+        from appearance.manager import inventory,manage
+        from appearance import editor
+        from appearance.generate import resolve_appearance
+        def action(operation,group,item,name=""):
+            return {"sha":inventory(self.root)["sha"],"group":group,"operation":operation,"id":item,"name":name}
+        manage(self.root,self.home,action("duplicate","themes","f40","Test Theme"),self.runner)
+        result=resolve_appearance(self.root,"test-theme")
+        self.assertEqual(result["wallpaperId"],"f40")
+        manage(self.root,self.home,action("rename","themes","test-theme","Renamed"),self.runner)
+        self.assertEqual(inventory(self.root)["themes"]["test-theme"],"Renamed")
+        with self.assertRaises(ValueError):
+            manage(self.root,self.home,action("delete","themes","f40"),self.runner)
+        manage(self.root,self.home,action("delete","themes","test-theme"),self.runner)
+        self.assertNotIn("test-theme",inventory(self.root)["themes"])
+        manage(self.root,self.home,action("duplicate","presets","minimal","Test Preset"),self.runner)
+        manage(self.root,self.home,action("delete","presets","test-preset"),self.runner)
+        self.assertNotIn("test-preset",inventory(self.root)["presets"])
+        source=editor.candidate({},[{"group":"wallpaper","key":"wallpaper","component":"","value":"iss"}])
+        self.assertEqual(source,{"wallpaper":"iss"})

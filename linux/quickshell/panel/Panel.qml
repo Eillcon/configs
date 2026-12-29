@@ -814,7 +814,14 @@ PanelWindow {
         layoutFlashTimer.stop()
         if (!testMode && !layoutQuery.running) layoutQuery.running = true
     }
-    readonly property var workspaceIds: Object.keys(Settings.shortcuts.native).filter(k => /^workspace_[0-9]+$/.test(k)).map(k => Number(k.split("_")[1])).sort((a,b) => a-b)
+    readonly property var workspaceIds: Array.from({length: Settings.desktop.workspaceCount}, (_, i) => i+1)
+    function workspaceLabel(i) { return Settings.desktop["name" + i] || String(i) }
+    function workspaceIndicator(i) { return Settings.desktop.workspaceAppearance === "labels" ? workspaceLabel(i) : String(i) }
+    function workspaceMark(i) {
+        const base = i === activeWorkspace ? Settings.panel.workspaceActiveWidth : Settings.panel.workspaceDot
+        return Settings.desktop.workspaceAppearance === "dots" ? base :
+            Math.max(base, Math.min(8, workspaceIndicator(i).length) * Settings.panel.dateFontPixels * 0.65 + 4)
+    }
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var audio: sink && sink.ready ? sink.audio : null
     readonly property bool audioAvailable: !!audio && Number.isFinite(audio.volume)
@@ -1044,7 +1051,7 @@ PanelWindow {
                         genericName:registry.native[k].key,
                         group:groups[k] || (/workspace|send_|monitor/.test(k) ? "Workspaces" : /volume|mute|brightness|display_power|Track|playPause/.test(k) ? "System" : "Windows")
                     }))
-                    const labels = {launcher:"Application launcher",clipboard:"Clipboard history",capture:"Screenshot",record:"Screen recording",appearance:"Theme selector",session:"Power menu",keys:"Shortcut reference",overview:"Workspace overview",settings:"Settings"}
+                    const labels = {launcher:"Application launcher",clipboard:"Clipboard history",capture:"Screenshot",record:"Screen recording",appearance:"Theme selector",session:"Power menu",keys:"Shortcut reference",overview:"Workspace overview",settings:"Settings",notifications:"Notification history"}
                     for (const e of registry.shortcuts) {
                         if (labels[e.action] && e.key) entries.push({kind:"key",action:e.action,chord:e.key,name:labels[e.action],genericName:e.key,group:"Widgets"})
                     }
@@ -1080,7 +1087,7 @@ PanelWindow {
             function launch(entry) {
                 if (!entry) return
                 if (entry.kind === "key") {
-                    const actions = {overview:["overview","toggle"],launcher:["launcher","toggle"],clipboard:["clipboard","toggle"],capture:["capture","open"],record:["capture","record"],appearance:["appearance","toggle"],session:["session","toggle"],settings:["settings","toggle"]}
+                    const actions = {overview:["overview","toggle"],launcher:["launcher","toggle"],clipboard:["clipboard","toggle"],capture:["capture","open"],record:["capture","record"],appearance:["appearance","toggle"],session:["session","toggle"],settings:["settings","toggle"],notifications:["notifications","toggle"]}
                     panel.closeLauncher()
                     if (entry.action === "keys") return
                     if (actions[entry.action]) {
@@ -1111,8 +1118,8 @@ PanelWindow {
                         return
                     }
                     panel.closeLauncher()
-                    if (entry.payload === "logout") Quickshell.execDetached(["hyprctl","dispatch","exit"])
-                    else if (["suspend","reboot","poweroff"].includes(entry.payload)) Quickshell.execDetached(["systemctl",entry.payload])
+                    if (!panel.testMode && ["logout","suspend","reboot","poweroff"].includes(entry.payload))
+                        Quickshell.execDetached(["python3",Quickshell.env("HOME")+"/configs/linux/settings/power.py",entry.payload])
                     return
                 }
                 if (entry.kind === "clipboard") {
@@ -1241,7 +1248,9 @@ PanelWindow {
                             anchors.top: parent.top
                             anchors.left: parent.left
                             anchors.margins: 5
-                            text: overviewCard.modelData
+                            text: panel.workspaceLabel(overviewCard.modelData)
+                            width: parent.width - 10
+                            elide: Text.ElideRight
                             color: island.colors.text
                             font.family: island.tokens.fontFamily
                             font.pixelSize: island.tokens.terminalFontSize
@@ -1422,8 +1431,7 @@ PanelWindow {
         Rectangle {
             id: workspaceStrip
             readonly property int count: panel.workspaceIds.length
-            readonly property real naturalWidth: Math.max(0, count * Settings.panel.workspaceDot +
-                (panel.workspaceIds.includes(panel.activeWorkspace) ? Settings.panel.workspaceActiveWidth - Settings.panel.workspaceDot : 0) +
+            readonly property real naturalWidth: Math.max(0, panel.workspaceIds.reduce((total, i) => total + panel.workspaceMark(i), 0) +
                 Math.max(0, count - 1) * Settings.panel.workspaceSpacing + Settings.panel.workspacePadding)
             readonly property real fit: Math.min(1, width / Math.max(1, naturalWidth))
             height: panel.sideHeight
@@ -1441,10 +1449,11 @@ PanelWindow {
                         readonly property bool active: panel.activeWorkspace === modelData
                         readonly property var workspace: Hyprland.workspaces.values.find(w => w.id === modelData)
                         readonly property bool occupied: !!workspace && workspace.toplevels.values.length > 0
-                        readonly property real mark: active ? Settings.panel.workspaceActiveWidth : Settings.panel.workspaceDot
+                        readonly property real mark: panel.workspaceMark(modelData)
                         width: (mark + Settings.panel.workspaceSpacing) * workspaceStrip.fit
                         height: panel.sideHeight
                         Rectangle {
+                            visible: Settings.desktop.workspaceAppearance === "dots"
                             anchors.centerIn: parent
                             width: slot.mark * workspaceStrip.fit
                             height: Math.min(width, Settings.panel.workspaceDot * workspaceStrip.fit)
@@ -1452,6 +1461,18 @@ PanelWindow {
                             color: slot.active || slot.occupied || mouse.containsMouse ? panel.colors.accent
                                 : panel.custom ? panel.colors.textMuted : "#4d4d4d"
                             opacity: slot.active || mouse.containsMouse ? 1 : slot.occupied ? 0.55 : 1
+                        }
+                        Text {
+                            visible: Settings.desktop.workspaceAppearance !== "dots"
+                            anchors.centerIn: parent
+                            width: slot.mark * workspaceStrip.fit
+                            text: panel.workspaceIndicator(slot.modelData)
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
+                            font.family: panel.tokens.fontFamily
+                            font.pixelSize: Math.min(panel.sideHeight - 2, Settings.panel.dateFontPixels)
+                            font.bold: slot.active
+                            color: slot.active || slot.occupied || mouse.containsMouse ? panel.colors.accent : panel.colors.textMuted
                         }
                         MouseArea {
                             id: mouse

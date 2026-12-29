@@ -32,8 +32,8 @@ DESCRIPTIONS = {
     "animationMs": "Shared animation duration. Zero disables applicable animations.",
     "shadowEnabled": "Enable supported window shadows.",
     "cursorSize": "Cursor size used by compatible adapters.",
-    "cursorTheme": "Installed cursor theme name.",
-    "iconTheme": "Installed icon theme name.",
+    "cursorTheme": "Installed XCursor theme. New clients and compositor configuration use it on Apply; some clients need restart.",
+    "iconTheme": "Installed icon theme. Quickshell applies it on refresh; other applications may use their own system settings.",
     "opacity": "Opacity of the base panel and island surfaces; 1 is opaque.",
     "height": "Reserved height of the resting panel.",
     "spacing": "Gap between the grouped panel capsules.",
@@ -51,7 +51,10 @@ DESCRIPTIONS = {
     "clockFormat": "Qt date/time format for the clock.",
     "dateFormat": "Qt date/time format for the date.",
     "preset": "Choose the source preset which the current theme inherits.",
+    "wallpaper": "Choose an independent wallpaper asset saved in this theme.",
 }
+LABELS = {"fontFamily":"Interface font", "fontMono":"Monospace font", "terminalFontSize":"Text size", "backgroundOpacity":"Surface opacity", "radius":"Corner radius", "blurEnabled":"Blur", "shadowEnabled":"Window shadows", "animationMs":"Animation duration", "cursorTheme":"Cursor theme", "iconTheme":"Icon theme", "gapInner":"Window spacing", "gapOuter":"Screen edge spacing", "preset":"Appearance preset"}
+PICKERS = {"fontFamily", "fontMono", "cursorTheme", "iconTheme"}
 ADVANCED = {"blurSize", "blurPasses", "borderWidth", "sideTopInset", "workspaceActiveWidth",
             "workspacePadding", "trayPadding", "accentText", "accentHover", "surfaceHover"}
 
@@ -71,13 +74,25 @@ def field(key, group):
     result = {"key": key, "kind": {int:"integer", float:"decimal", bool:"boolean", str:"string"}[kind],
               "description": DESCRIPTIONS.get(key, "Semantic theme colour: " + key + "."),
               "advanced": key in ADVANCED}
+    result["label"] = LABELS.get(key, __import__("re").sub(r"(?<=[a-z])(?=[A-Z])", " ", key).capitalize())
+    if key in PICKERS:
+        result["control"] = "select"
+        result["previewFont"] = key.startswith("font")
+    elif kind is bool:
+        result["control"] = "switch"
+    elif kind in (int, float):
+        result["control"] = "stepper" if key == "blurPasses" else "slider"
+    elif group == "colors":
+        result["control"] = "color"
+    else:
+        result["control"] = "select" if group in ("preset", "wallpaper") else "text"
     if group == "style" and kind is str:
         result["pattern"] = r"^[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,127}$"
     if group == "panel" and kind is str:
         result["pattern"] = r"^[ -~]{1,32}$"
     if group == "colors":
         result["kind"] = "color"
-    if group == "preset":
+    if group in ("preset", "wallpaper"):
         result["kind"] = "choice"
     if bounds:
         result.update(minimum=bounds[0], maximum=bounds[1], step=1,
@@ -85,10 +100,10 @@ def field(key, group):
                       "" if key == "blurPasses" else "px")
     elif kind is float:
         # Resolver accepts 0 < value <= 1; exact input need not be on slider increments.
-        result.update(minimum=0, maximum=1, exclusiveMinimum=True, step=0.01, unit="")
+        result.update(minimum=0, maximum=1, exclusiveMinimum=True, step=0.01, unit="%", displayScale=100)
     return result
 
 
 def appearance_metadata():
     return {group: [field(key, group) for key in keys] for group, keys in
-            (("style", STYLE_ORDER), ("colors", COLOR_ORDER), ("panel", PANEL_ORDER), ("preset", ("preset",)))}
+            (("style", STYLE_ORDER), ("colors", COLOR_ORDER), ("panel", PANEL_ORDER), ("preset", ("preset",)), ("wallpaper", ("wallpaper",)))}

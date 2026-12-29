@@ -12,13 +12,43 @@ Rectangle {
     signal dismissed()
     signal themeRequested()
     required property var editor
+    required property var desktopEditor
     required property int section
     signal sectionRequested(int index)
-    readonly property var categories: ["Appearance", "Display & workspaces", "Applications", "Shortcuts"]
+    readonly property var categories: ["Appearance", "Display & workspaces", "Applications", "Shortcuts", "Input", "System information"]
+    property string query: ""
+    property bool advanced: false
+    property bool searchResultsOpen: false
+    readonly property var searchResults: {
+        if (!query.trim()) return []
+        const q = query.toLowerCase().trim()
+        const matches = text => String(text).toLowerCase().includes(q)
+        const result = []
+        const groups = ["style","colors","panel","preset","wallpaper"]
+        for (let i=0; i<groups.length; i++) {
+            for (const field of Settings.settingsMetadata[groups[i]])
+                if (matches(field.label+" "+field.description+" "+field.key))
+                    result.push({label:field.label, section:0, group:i})
+        }
+        for (const field of Settings.desktopMetadata) {
+            const input = ["keyboardLayout","repeatDelay","repeatRate","pointerSensitivity","accelProfile","naturalScroll"].includes(field.key)
+            if (matches(field.label+" "+field.description))
+                result.push({label:field.label, section:input?4:1})
+        }
+        if (matches("Default layout")) result.push({label:"Default layout", section:1})
+        for (const entry of desktopEditor.snapshot?.bindings ?? [])
+            if (matches(entry.label+" "+entry.key+" "+entry.category))
+                result.push({label:entry.label, section:3})
+        for (const role in desktopEditor.snapshot?.roles ?? {})
+            if (matches(role+" "+desktopEditor.snapshot.roles[role])) result.push({label:humanize(role),section:2})
+        for (const key in desktopEditor.snapshot?.systemInfo ?? {})
+            if (matches(key+" "+desktopEditor.snapshot.systemInfo[key])) result.push({label:key,section:5})
+        return result
+    }
     property real availableWidth: 800
     property real availableHeight: 600
     readonly property var profile: Safety.safeProfile(Settings.appearance, editor.originalAppearance, availableWidth, availableHeight)
-    readonly property var recoveryStatus: ({padding:pad, fontSize:tokens.terminalFontSize, sidebar:sidebarWidth, footerFits:appearanceEditor.footerFits})
+    readonly property var recoveryStatus: ({padding:pad, fontSize:tokens.terminalFontSize, sidebar:sidebarWidth, footerFits:searchResultsOpen || (section===0 ? appearanceEditor.footerFits : behaviorEditor.footerFits)})
     readonly property var tokens: profile.style
     readonly property var colors: profile.colors
     readonly property int pad: Math.max(1, tokens.padding)
@@ -37,20 +67,6 @@ Rectangle {
 
     function humanize(value) {
         return value.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, c => c.toUpperCase())
-    }
-
-    readonly property var rows: {
-        if (section === 0) return []
-        if (section === 1) {
-            const outputRows = Array.from(Quickshell.screens).map(s => [s.name, s.width + " × " + s.height])
-            return [["Machine profile", Settings.profile],
-                ["Workspaces", String(Object.keys(Settings.shortcuts.native).filter(k => /^workspace_[0-9]+$/.test(k)).length)]].concat(outputRows)
-        }
-        if (section === 2) return Object.keys(Settings.roles).map(role =>
-            [humanize(role), String(Settings.roles[role])])
-        return Object.keys(Settings.shortcuts.native).filter(k => Settings.shortcuts.native[k].key).map(k =>
-            [humanize(k), Settings.shortcuts.native[k].key]).concat(
-            Settings.shortcuts.shortcuts.filter(e => e.key).map(e => [humanize(e.action), e.key]))
     }
 
     ColumnLayout {
@@ -73,6 +89,11 @@ Rectangle {
                 text: "Close"
                 onClicked: root.dismissed()
             }
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            UI.Input { Layout.fillWidth: true; appearance: root.profile; placeholderText: "Search settings"; text: root.query; onTextEdited: { root.query=text; root.searchResultsOpen=!!text.trim() } }
+            UI.Button { appearance: root.profile; text: root.advanced ? "Advanced" : "Basic"; onClicked: root.advanced=!root.advanced }
         }
         Rectangle {
             Layout.fillWidth: true
@@ -102,7 +123,7 @@ Rectangle {
                         checkable: true
                         autoExclusive: true
                         checked: root.section === index
-                        onClicked: root.sectionRequested(index)
+                        onClicked: { root.searchResultsOpen=false; root.query=""; root.sectionRequested(index) }
                     }
                 }
                 Item { Layout.fillHeight: true }
@@ -114,72 +135,55 @@ Rectangle {
                 AppearanceEditor {
                     id: appearanceEditor
                     Layout.minimumHeight: 0
-                    visible: root.section === 0
+                    visible: root.section === 0 && !root.searchResultsOpen
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     editor: root.editor
                     profile: root.profile
+                    query: root.query
+                    advanced: root.advanced
                     onThemeRequested: root.themeRequested()
                 }
-                UI.DesktopText {
-                    visible: root.section !== 0
-                    Layout.fillWidth: true
-                    text: root.categories[root.section]
-                    color: root.colors.text
-                    font.family: root.tokens.fontFamily
-                    font.pointSize: root.tokens.terminalFontSize
-                    font.bold: true
-                }
-                UI.DesktopText {
-                    Layout.fillWidth: true
-                    visible: root.section !== 0
-                    text: root.section === 3 ? "Configured bindings · reserved shortcuts are included" : "Current resolved configuration"
-                    color: root.colors.textMuted
-                    font.family: root.tokens.fontFamily
-                    font.pointSize: root.tokens.terminalFontSize
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
-                }
                 ListView {
-                    visible: root.section !== 0
+                    visible: root.searchResultsOpen
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    Layout.minimumHeight: 0
                     clip: true
                     spacing: root.gap
-                    boundsBehavior: Flickable.StopAtBounds
-                    model: root.rows
-                    delegate: Rectangle {
+                    model: root.searchResults
+                    delegate: UI.Button {
                         required property var modelData
                         width: ListView.view.width
-                        height: Math.max(root.controlHeight, row.implicitHeight + root.pad * 2)
-                        radius: root.tokens.radius
-                        color: root.colors.surface
-                        RowLayout {
-                            id: row
-                            anchors.fill: parent
-                            anchors.margins: root.pad
-                            spacing: root.gap
-                            UI.DesktopText {
-                                Layout.preferredWidth: row.width * 0.43
-                                text: modelData[0]
-                                color: root.colors.textMuted
-                                font.family: root.tokens.fontFamily
-                                font.pointSize: root.tokens.terminalFontSize
-                                wrapMode: Text.Wrap
-                                elide: Text.ElideNone
-                            }
-                            UI.DesktopText {
-                                Layout.fillWidth: true
-                                text: String(modelData[1])
-                                color: root.colors.text
-                                font.family: root.tokens.fontFamily
-                                font.pointSize: root.tokens.terminalFontSize
-                                horizontalAlignment: Text.AlignRight
-                                wrapMode: Text.WrapAnywhere
-                                elide: Text.ElideNone
-                            }
+                        appearance: root.profile
+                        text: modelData.label + " · " + root.categories[modelData.section]
+                        alignment: Qt.AlignLeft
+                        onClicked: {
+                            root.sectionRequested(modelData.section)
+                            if (modelData.section===0) { appearanceEditor.managing=false; appearanceEditor.category=modelData.group }
+                            root.searchResultsOpen=false
                         }
                     }
+                    UI.DesktopText {
+                        anchors.centerIn: parent
+                        visible: parent.count===0
+                        color: root.colors.textMuted
+                        font.family: root.tokens.fontFamily
+                        font.pixelSize: root.tokens.terminalFontSize
+                        text: "No matching settings"
+                    }
+                }
+                DesktopEditor {
+                    id: behaviorEditor
+                    visible: root.section !== 0 && !root.searchResultsOpen
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.minimumHeight: 0
+                    profile: root.profile
+                    service: root.desktopEditor
+                    section: root.section
+                    query: root.query
+                    advanced: root.advanced
                 }
 
             }

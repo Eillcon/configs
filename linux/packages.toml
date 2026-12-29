@@ -55,6 +55,7 @@ native = [
     "python-matplotlib",
     "git",
     "playerctl",
+    "fontconfig",
     "ttf-jetbrains-mono-nerd",
     "inter-font",
     "noto-fonts",

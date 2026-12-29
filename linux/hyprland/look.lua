@@ -6,7 +6,7 @@ hl.config({
     general = {
         gaps_in = a.gapInner, gaps_out = a.gapOuter, border_size = a.borderWidth,
         col = { active_border = rgba(a.accent), inactive_border = rgba(a.border) },
-        layout = require("shortcuts").layouts[1], resize_on_border = true, allow_tearing = false,
+        layout = require("shortcuts").layouts[1], resize_on_border = require("desktop").resizeOnBorder, allow_tearing = false,
     },
     decoration = {
         rounding = a.windowRadius, active_opacity = a.windowOpacity, inactive_opacity = a.inactiveWindowOpacity,

@@ -29,7 +29,7 @@ function validValue(spec, value) {
     if (value === null) return true // explicit inheritance/reset; resolver validates resulting profile
     if (spec.kind === "boolean") return typeof value === "boolean"
     if (spec.kind === "color") return /^#[0-9a-fA-F]{6}$/.test(String(value))
-    if (spec.kind === "choice") return typeof value === "string" && value.length > 0
+    if (spec.kind === "choice") return typeof value === "string" && value.length > 0 && (!spec.choices || spec.choices.includes(value))
     if (spec.kind === "integer" || spec.kind === "decimal") {
         if (typeof value !== "number" && (typeof value !== "string" || !/^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/.test(value.trim()))) return false
         const n = Number(value)

@@ -74,6 +74,14 @@ Item {
         worker.command = args
         worker.running = true
     }
+    function manage(group, operation, id, name) {
+        if (busy || dirty || !snapshot?.catalog) return
+        action = "manage"
+        error = ""
+        message = ""
+        worker.command = ["python3",script,"manage",JSON.stringify({sha:snapshot.catalog.sha,group:group,operation:operation,id:id,name:name})]
+        if (Quickshell.env("CONFIGS_SHELL_TEST") !== "1") worker.running = true
+    }
     function cancel() {
         if (busy) return
         changes = ({})
@@ -107,7 +115,7 @@ Item {
                 if (!root.opened && root.originalAppearance !== null) Settings.previewAppearance = root.originalAppearance
                 return
             }
-            if (completed === "save") {
+            if (completed === "save" || completed === "manage") {
                 root.originalAppearance = result.appearance
                 root.changes = ({})
                 root.snapshot = result

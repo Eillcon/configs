@@ -13,6 +13,8 @@ for _, entry in ipairs(shortcuts.shortcuts or {}) do
         hl.bind(entry.key, hl.dsp.exec_cmd("qs ipc -c personal call launcher toggle"), { description = "Application launcher", release = true })
     elseif entry.action == "overview" and entry.key ~= "" then
         hl.bind(entry.key, hl.dsp.exec_cmd("qs ipc -c personal call overview toggle"), { description = "Workspace overview" })
+    elseif entry.action == "notifications" and entry.key ~= "" then
+        hl.bind(entry.key, hl.dsp.exec_cmd("qs ipc -c personal call notifications toggle"), { description = "Notification history" })
     elseif entry.action == "keys" and entry.key ~= "" then
         hl.bind(entry.key, hl.dsp.exec_cmd("qs ipc -c personal call keys toggle"), { description = "Shortcut reference" })
     elseif entry.action == "session" and entry.key ~= "" then

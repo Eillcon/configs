@@ -11,11 +11,15 @@ from resolve import require
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from appearance.generate import component, values, resolve_appearance, wallpapers
+from appearance.generate import component, values, resolve_appearance, wallpapers, catalog
 
 
 def render(root, owner, source, target, kind, content, plan):
     text = content.decode("utf-8")
+    if kind == "quickshell_shell":
+        require(owner == "quickshell" and target == ".config/quickshell/personal/shell.qml", "Unexpected shell renderer target")
+        icon_theme = component(plan["appearance"], "quickshell")["style"]["iconTheme"] if "quickshell" in plan["appearance"]["components"] else plan["appearance"]["style"]["iconTheme"]
+        return (f"//@ pragma IconTheme {icon_theme}\n" + text).encode()
     if kind == "zsh_roles":
         require(owner == plan["roles"]["shell"] and target == ".zshrc",
                 "Role environment may only be rendered by the selected shell")
@@ -76,13 +80,14 @@ def generate(root, owner, target, kind, plan):
         from resolve import read
         import hashlib
         from settings.metadata import appearance_metadata
+        from settings.desktop import load as desktop_settings, FIELDS
         panel = plan["appearance"]["panel"]
-        theme_catalog = {name: resolve_appearance(root, name) for name in ("f40", "iss", "pantheon")}
+        theme_catalog = {name: resolve_appearance(root, name) for name in catalog(root, "themes", ".json")}
         data = {"appearance": plan["appearance"],
                 "shortcuts": validate(regular_source(root, "linux/shortcuts.json").read_bytes()),
                 "applications": plan["applications"], "roles": plan["roles"],
                 "launchArgv": plan["launch_argv"], "profile": plan["profile"], "panel": panel,
-                "settingsMetadata": appearance_metadata()}
+                "settingsMetadata": appearance_metadata(), "desktop": desktop_settings(root), "desktopMetadata": FIELDS}
         serialized = json.dumps(data, sort_keys=True, ensure_ascii=True)
         revision = hashlib.sha256(serialized.encode())
         folder = root / "linux/quickshell"
@@ -110,10 +115,13 @@ def generate(root, owner, target, kind, plan):
         require(owner == "appearance" and target == ".config/personal-desktop/appearance/active.json",
                 "Unexpected active appearance target")
         return (json.dumps(plan["appearance"], indent=2, sort_keys=True) + "\n").encode()
-    allowed = {f"hypr_{n}": f".config/hypr/{n}.lua" for n in ("monitors","appearance","programs","shortcuts")}
+    allowed = {f"hypr_{n}": f".config/hypr/{n}.lua" for n in ("monitors","appearance","programs","shortcuts","desktop")}
     allowed["hypr_registry"] = ".config/personal-desktop/shortcuts.json"
     require(owner == plan["system"]["compositor"] == "hyprland" and allowed.get(kind) == target,
             "Unexpected compositor renderer")
+    if kind == "hypr_desktop":
+        from settings.desktop import load as desktop_settings
+        return ("-- Generated from desktop settings.\nreturn " + lua(desktop_settings(root)) + "\n").encode()
     if kind == "hypr_monitors":
         return regular_source(root, plan["monitors"]).read_bytes()
     if kind in ("hypr_registry", "hypr_shortcuts"):
@@ -121,7 +129,7 @@ def generate(root, owner, target, kind, plan):
         data = validate(raw)
         if kind == "hypr_registry":
             return raw
-        value = {"native": {k: v["key"] for k,v in data["native"].items()}, "layouts": data["layouts"], "shortcuts": [entry for entry in data["shortcuts"] if entry["action"] in ("capture", "appearance", "record", "launcher", "clipboard", "session", "keys", "overview", "settings")]}
+        value = {"native": {k: v["key"] for k,v in data["native"].items()}, "layouts": data["layouts"], "shortcuts": [entry for entry in data["shortcuts"] if entry["action"] in ("capture", "appearance", "record", "launcher", "clipboard", "session", "keys", "overview", "settings", "notifications")]}
     elif kind == "hypr_programs":
         value = {k: shlex.join(v) for k,v in plan["launch_argv"].items()}
         for role in ("terminal", "editor", "browser", "file_manager", "shell"):

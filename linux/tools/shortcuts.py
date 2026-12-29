@@ -5,7 +5,7 @@ from resolve import require, table
 
 MODS = {"SUPER", "ALT", "SHIFT", "CTRL"}
 ALIASES = {"CONTROL": "CTRL", "MOD1": "ALT", "MOD4": "SUPER", "META": "SUPER"}
-SPECIAL = set("RETURN TAB SPACE LEFT RIGHT UP DOWN PERIOD PRINT DELETE CAPS_LOCK SUPER_L SUPER_R ALT_L ALT_R ESCAPE BACKSPACE HOME END PAGE_UP PAGE_DOWN INSERT MOUSE_UP MOUSE_DOWN XF86AUDIORAISEVOLUME XF86AUDIOLOWERVOLUME XF86AUDIOMUTE XF86AUDIOMICMUTE XF86LAUNCH6 XF86MONBRIGHTNESSUP XF86MONBRIGHTNESSDOWN XF86AUDIOPLAY XF86AUDIOPAUSE XF86AUDIONEXT XF86AUDIOPREV XF86POWEROFF".split())
+SPECIAL = set("RETURN TAB SPACE LEFT RIGHT UP DOWN PERIOD SLASH PRINT DELETE CAPS_LOCK SUPER_L SUPER_R ALT_L ALT_R ESCAPE BACKSPACE HOME END PAGE_UP PAGE_DOWN INSERT MOUSE_UP MOUSE_DOWN XF86AUDIORAISEVOLUME XF86AUDIOLOWERVOLUME XF86AUDIOMUTE XF86AUDIOMICMUTE XF86LAUNCH6 XF86MONBRIGHTNESSUP XF86MONBRIGHTNESSDOWN XF86AUDIOPLAY XF86AUDIOPAUSE XF86AUDIONEXT XF86AUDIOPREV XF86POWEROFF".split())
 NATIVE = set("""terminal file_manager browser close close_alt force_close fullscreen maximize floating flip_split drag drag_resize previous_workspace next_workspace previous_workspace_wheel next_workspace_wheel scratchpad scratchpad_send volume_up volume_down mute mute_mic mute_mic_acer brightness_up brightness_down display_power exit minimizeWindow restoreWindow layout playPause playPause_alt nextTrack previousTrack""".split())
 NATIVE |= {f"{action}_{direction}" for action in ("focus", "move", "resize") for direction in ("left", "right", "up", "down")}
 NATIVE |= {f"{action}_{direction}" for action in ("monitor_focus", "monitor_move", "monitor_swap") for direction in ("left", "right")}

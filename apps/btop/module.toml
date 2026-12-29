@@ -1,0 +1,4 @@
+[application]
+command = "btop"
+terminal = true
+roles = []

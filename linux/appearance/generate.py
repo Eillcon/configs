@@ -250,12 +250,12 @@ def resolve_preset(root, preset_id):
             validate_components(preset.get("components", {})), preset)
 
 
-def resolve_appearance(root, theme="f40", mode="fixed", wallpaper=None, assets=None):
+def resolve_appearance(root, theme="f40", mode="fixed", wallpaper=None, assets=None, *, theme_override=None):
     identifier(theme)
     require(mode in MODES, "Unknown palette mode")
     themes = catalog(root, "themes", ".json")
     require(theme in themes, f"Unknown theme: {theme}")
-    palette = read_json(root, themes[theme].relative_to(root))
+    palette = read_json(root, themes[theme].relative_to(root)) if theme_override is None else theme_override
     require(isinstance(palette, dict) and {"name"} <= set(palette)
             and set(palette) <= {"name","colors","style","wallpaper","components","preset","panel"}, "Invalid theme profile")
     require(isinstance(palette["name"], str) and 0 < len(palette["name"]) <= 128

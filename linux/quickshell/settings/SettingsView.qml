@@ -10,6 +10,7 @@ Rectangle {
     id: root
     signal dismissed()
     signal themeRequested()
+    required property var editor
     required property int section
     signal sectionRequested(int index)
     readonly property var categories: ["Appearance", "Display & workspaces", "Applications", "Shortcuts"]
@@ -18,9 +19,10 @@ Rectangle {
     readonly property var colors: profile.colors
     readonly property int pad: Math.max(1, tokens.padding)
     readonly property int gap: Math.max(2, Math.round(pad / 2))
+    readonly property real sidebarWidth: Math.min(width * 0.32, tokens.terminalFontSize * 17)
     readonly property int controlHeight: Math.round(tokens.terminalFontSize * 1.5 + pad * 2)
-    implicitWidth: Math.round(tokens.terminalFontSize * 64)
-    implicitHeight: Math.round(tokens.terminalFontSize * 44)
+    implicitWidth: Math.round(tokens.terminalFontSize * 78)
+    implicitHeight: Math.round(tokens.terminalFontSize * 55)
     readonly property real opacityValue: Settings.appearance.components.settings || Settings.appearance.components.island ? tokens.backgroundOpacity : Settings.panel.opacity
     color: Qt.alpha(colors.background, opacityValue)
     radius: tokens.radius
@@ -34,15 +36,7 @@ Rectangle {
     }
 
     readonly property var rows: {
-        const a = Settings.appearance
-        if (section === 0) return [
-            ["Active theme", a.name], ["Palette mode", a.paletteMode],
-            ["Wallpaper", a.wallpaperId], ["Accent", a.colors.accent],
-            ["Font", a.style.fontFamily],
-            ["Settings opacity", Math.round(opacityValue * 100) + "%"],
-            ["Window rounding", a.style.windowRadius + " px"],
-            ["Inner / outer gaps", a.style.gapInner + " / " + a.style.gapOuter + " px"]
-        ]
+        if (section === 0) return []
         if (section === 1) {
             const outputRows = Array.from(Quickshell.screens).map(s => [s.name, s.width + " × " + s.height])
             return [["Machine profile", Settings.profile],
@@ -86,7 +80,9 @@ Rectangle {
             Layout.fillHeight: true
             spacing: root.pad
             ColumnLayout {
-                Layout.preferredWidth: Math.min(root.width * 0.34, root.tokens.terminalFontSize * 17)
+                Layout.minimumWidth: root.sidebarWidth
+                Layout.preferredWidth: root.sidebarWidth
+                Layout.maximumWidth: root.sidebarWidth
                 Layout.alignment: Qt.AlignTop
                 spacing: root.gap
                 Repeater {
@@ -110,7 +106,16 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 spacing: root.gap
+                AppearanceEditor {
+                    visible: root.section === 0
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    editor: root.editor
+                    profile: root.profile
+                    onThemeRequested: root.themeRequested()
+                }
                 UI.DesktopText {
+                    visible: root.section !== 0
                     Layout.fillWidth: true
                     text: root.categories[root.section]
                     color: root.colors.text
@@ -120,6 +125,7 @@ Rectangle {
                 }
                 UI.DesktopText {
                     Layout.fillWidth: true
+                    visible: root.section !== 0
                     text: root.section === 3 ? "Configured bindings · reserved shortcuts are included" : "Current resolved configuration"
                     color: root.colors.textMuted
                     font.family: root.tokens.fontFamily
@@ -128,6 +134,7 @@ Rectangle {
                     elide: Text.ElideNone
                 }
                 ListView {
+                    visible: root.section !== 0
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
@@ -167,13 +174,7 @@ Rectangle {
                         }
                     }
                 }
-                UI.Button {
-                    visible: root.section === 0
-                    Layout.fillWidth: true
-                    appearance: root.profile
-                    text: "Open theme selector"
-                    onClicked: root.themeRequested()
-                }
+
             }
         }
     }

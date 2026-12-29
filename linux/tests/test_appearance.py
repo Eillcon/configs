@@ -15,6 +15,7 @@ from test_deploy import ROOT, simulated_runner
 from targets import collect
 from resolve import resolve
 import deploy
+from appearance import editor
 from appearance.generate import resolve_appearance, wallpapers, contrast, decode_image, MODES
 
 ACTIVE = ".config/personal-desktop/appearance/active.json"
@@ -78,6 +79,69 @@ class AppearanceTests(unittest.TestCase):
         self.assertEqual(resolved["components"]["settings"]["style"]["padding"], 18)
         self.assertEqual(resolved["components"]["settings"]["style"]["backgroundOpacity"], 0.9)
         self.assertNotIn("settings", resolve_appearance(self.root, "iss")["components"])
+
+    def editor_request(self, changes):
+        state, _, _, sha = editor.session(self.root, self.home)
+        return {"theme": state["theme"], "sha": sha, "changes": changes}
+
+    def test_editor_preview_and_apply_preserve_inheritance(self):
+        self.apply()
+        path = self.root / "linux/appearance/themes/f40.json"
+        before = path.read_bytes()
+        other = (self.root / "linux/appearance/themes/iss.json").read_bytes()
+        req = self.editor_request([
+            {"group":"style", "key":"backgroundOpacity", "component":"", "value":0.85},
+            {"group":"style", "key":"radius", "component":"settings", "value":8},
+            {"group":"panel", "key":"spacing", "component":"", "value":12},
+        ])
+        _, _, _, _, candidate, appearance = editor.prepare(self.root, self.home, req)
+        self.assertEqual(appearance["panel"]["spacing"], 12)
+        self.assertEqual(path.read_bytes(), before)
+        result = editor.save(self.root, self.home, req, simulated_runner)
+        self.assertEqual(result["appearance"]["style"]["backgroundOpacity"], 0.85)
+        self.assertEqual(json.loads((self.home / ACTIVE).read_text())["components"]["settings"]["style"]["radius"], 8)
+        self.assertEqual((self.root / "linux/appearance/themes/iss.json").read_bytes(), other)
+        reset = self.editor_request([{"group":"style", "key":"backgroundOpacity", "component":"", "value":None}])
+        result = editor.save(self.root, self.home, reset, simulated_runner)
+        self.assertNotIn("style", json.loads(path.read_text()))
+        self.assertEqual(result["appearance"]["style"]["backgroundOpacity"], 0.8)
+
+    def test_editor_rejects_stale_and_invalid_edits(self):
+        self.apply()
+        path = self.root / "linux/appearance/themes/f40.json"
+        before = path.read_bytes()
+        for change in (
+            {"group":"style", "key":"backgroundOpacity", "component":"", "value":"bad"},
+            {"group":"colors", "key":"text", "component":"", "value":"#171714"},
+            {"group":"panel", "key":"spacing", "component":"", "value":999},
+            {"group":"preset", "key":"preset", "component":"", "value":"../bad"},
+        ):
+            with self.assertRaises(ValueError):
+                editor.save(self.root, self.home, self.editor_request([change]), simulated_runner)
+            self.assertEqual(path.read_bytes(), before)
+        req = self.editor_request([])
+        req["sha"] = "bad"
+        with self.assertRaises(ValueError):
+            editor.save(self.root, self.home, req, simulated_runner)
+
+    def test_editor_rolls_back_source_if_deployment_fails(self):
+        self.apply()
+        path = self.root / "linux/appearance/themes/f40.json"
+        before = path.read_bytes()
+        deployed = (self.home / ACTIVE).read_bytes()
+        req = self.editor_request([{"group":"style", "key":"padding", "component":"", "value":9}])
+        def fail(home, selected, action, executable):
+            simulated_runner(home, selected, action, executable)
+            raise ValueError("injected failure")
+        with self.assertRaises(ValueError):
+            editor.save(self.root, self.home, req, fail)
+        self.assertEqual(path.read_bytes(), before)
+        self.assertEqual((self.home / ACTIVE).read_bytes(), deployed)
+
+    def test_default_hover_does_not_force_pill(self):
+        for theme in ("f40", "iss", "pantheon"):
+            resolved = resolve_appearance(self.root, theme)
+            self.assertNotIn("hover", resolved["components"])
 
     def test_preset_palette_wallpaper_and_panel(self):
         folder = self.root / "linux/appearance"

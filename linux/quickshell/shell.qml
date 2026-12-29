@@ -13,19 +13,28 @@ import "settings" as ConfigUI
 ShellRoot {
     id: desktop
     property int settingsSection: 0
-    function closeSettings(): void { settingsWindow.active = false }
+    function closeSettings(): void {
+        if (!settingsWindow.active) return
+        appearanceEditor.close()
+        settingsWindow.active = false
+    }
     function toggleSettings(): void {
         if (settingsWindow.active) { closeSettings(); return }
         if (themePicker.active) themePicker.item.cancel()
         preview.active = false
         for (const p of panels.instances) p.closeOperations("")
         captureService.cancel()
+        appearanceEditor.open()
         settingsWindow.active = true
     }
     // Deploy the complete configuration transaction first, then restart on
     // a changed revision. Avoid watching individual files mid-transaction.
     Component.onCompleted: Quickshell.watchFiles = false
     property var committedAppearance: Settings.baseAppearance
+    ConfigUI.AppearanceService {
+        id: appearanceEditor
+        onSaved: appearance => desktop.committedAppearance = appearance
+    }
     SystemClock { id: wallClock; precision: SystemClock.Minutes }
     Capture.Service { id: captureService }
     Process {
@@ -124,6 +133,7 @@ ShellRoot {
             ConfigUI.SettingsView {
                 id: settingsContent
                 anchors.fill: parent
+                editor: appearanceEditor
                 section: desktop.settingsSection
                 onSectionRequested: index => desktop.settingsSection = index
                 onDismissed: desktop.closeSettings()

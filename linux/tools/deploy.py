@@ -1,7 +1,7 @@
 """Chezmoi deployment with explicit Stage 4 real-home VM opt-in."""
 import argparse
 import base64
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import fcntl
 import hashlib
 import json
@@ -250,7 +250,8 @@ def run_chezmoi(home, targets, action, executable):
                         f"Deployed bytes differ: {target}")
 
 
-def execute(home, profile, action, replace=False, root=ROOT, runner=run_chezmoi, *, theme=None, palette=None, wallpaper=None, live=False):
+def execute(home, profile, action, replace=False, root=ROOT, runner=run_chezmoi, *, theme=None, palette=None, wallpaper=None, live=False, source_edit=None):
+    require(source_edit is None or (action == "apply" and not live), "Source edits require a non-live apply")
     executable = shutil.which("chezmoi")
     require(action == "recover" or executable is not None or runner is not run_chezmoi,
             "Chezmoi is required; no deployment performed")
@@ -305,7 +306,8 @@ def execute(home, profile, action, replace=False, root=ROOT, runner=run_chezmoi,
             refresh_live(home)
     if action == "apply":
         with lock(directory):
-            work()
+            with source_edit if source_edit is not None else nullcontext():
+                work()
     else:
         work()
 

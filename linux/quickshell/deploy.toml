@@ -1,4 +1,6 @@
 [files]
+"settings/AppearanceEditor.qml" = ".config/quickshell/personal/settings/AppearanceEditor.qml"
+"settings/AppearanceService.qml" = ".config/quickshell/personal/settings/AppearanceService.qml"
 "settings/SettingsView.qml" = ".config/quickshell/personal/settings/SettingsView.qml"
 "calculator/Plot.qml" = ".config/quickshell/personal/calculator/Plot.qml"
 "calculator/calculate.py" = ".config/quickshell/personal/calculator/calculate.py"

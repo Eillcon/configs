@@ -71,3 +71,34 @@ Named JSON profiles in presets/ may supply style, components, colors, wallpaper 
 ## Independent interaction profiles
 
 Each theme can override its inherited preset's `style`, `colors`, `panel` and `components`. The `hover`, `tooltip`, `capture` and `notifications` component profiles accept partial style and color overrides. For example, set `"components": {"hover": {"style": {"radius": 0}}, "tooltip": {"style": {"radius": 0, "backgroundOpacity": 1.0}}}` in one theme JSON to give only that theme square interactions. The live panel reads the active appearance's panel data. Shared controls must consume these profiles rather than hardcode appearance.
+
+## Stage 11B: active theme editor
+
+Super+I → Appearance opens the active theme's style, colours, panel and
+preset controls. Select Whole theme or an individual component for style
+and colour overrides. Edit a value, Preview to resolve and temporarily apply
+it to Quickshell, or Apply to write the active theme's JSON source and deploy
+through the existing Chezmoi transaction. Reset removes the individual
+override (a required colour can only be removed if supplied by the preset).
+Cancel edits or close the window to restore the previous shell appearance.
+
+The editor uses the source checkout at ~/configs, as the existing theme
+selector does. It validates candidate values and contrast with the existing
+resolver, preserves other themes and checks the source digest and active
+theme before a write. Source file edits are atomic and restored if the
+file-deployment transaction fails; an abrupt process/system crash across
+both source and home transactions requires manual source review and the
+existing deployment recovery. No automatic Git commit/push. Review local
+theme source changes before pulling future revisions.
+
+Preview is Quickshell-only; Apply refreshes the compositor and shell using
+the existing revision-checked workflow. The current workflow can restart
+Quickshell after a changed revision; seamless updates are Stage 11E. If
+refresh fails, the source and deployed files remain committed and the error
+is retained in ~/.configs-rework-state/appearance-refresh-error.txt.
+Wallpaper-derived palettes override fixed base colours while in wallpaper
+mode. Theme/preset creation, duplication, renaming/deletion, preset source
+editing and specialized terminal/Fastfetch controls remain separate work.
+
+Default hover no longer forces radius 100. Shared controls retain their
+normal component radius unless a theme explicitly defines a hover profile.

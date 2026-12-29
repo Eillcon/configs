@@ -4,12 +4,20 @@ import "../core"
 
 C.TextField {
     id: control
-    padding: Style.padding
-    font.family: Style.family
-    font.pointSize: Style.size
-    color: Theme.ink
-    placeholderTextColor: Theme.muted
-    selectionColor: Theme.accent
-    selectedTextColor: Theme.colors.accentText
-    background: Surface { border.color: control.activeFocus ? Theme.accent : Theme.border }
+    property var appearance: Settings.appearance
+    readonly property var tokens: appearance.style
+    readonly property var colors: appearance.colors
+    padding: tokens.padding
+    font.family: tokens.fontFamily
+    font.pointSize: tokens.terminalFontSize
+    color: colors.text
+    placeholderTextColor: colors.textMuted
+    selectionColor: colors.accent
+    selectedTextColor: colors.accentText
+    background: Surface {
+        radius: control.tokens.radius
+        border.width: control.tokens.borderWidth
+        color: Qt.alpha(control.colors.surface, control.tokens.backgroundOpacity)
+        border.color: control.activeFocus ? control.colors.accent : control.colors.border
+    }
 }

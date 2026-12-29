@@ -1,0 +1,119 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "../core"
+
+Item {
+    id: root
+    visible: false
+    property bool opened: false
+    property bool reopenPending: false
+    property var snapshot: null
+    property var changes: ({})
+    property string error: ""
+    property string message: ""
+    property string action: ""
+    property bool busy: worker.running
+    readonly property bool dirty: Object.keys(changes).length > 0
+    property var baseline: null
+    signal saved(var appearance)
+    readonly property string script: Quickshell.env("HOME") + "/configs/linux/appearance/editor.py"
+
+    function open() {
+        opened = true
+        if (busy) { reopenPending = true; return }
+        reopenPending = false
+        changes = ({})
+        snapshot = null
+        baseline = Settings.appearance
+        error = ""
+        message = ""
+        if (Quickshell.env("CONFIGS_SHELL_TEST") === "1") {
+            // Isolated runtime smoke must not read or modify the user's repository.
+            snapshot = {theme: Settings.appearance.theme, sha:"test", source:{},
+                appearance: Settings.appearance, presets:["minimal"], components:["settings","hover"]}
+            return
+        }
+        request("read")
+    }
+    function close() {
+        opened = false
+        reopenPending = false
+        if (action !== "save" && baseline !== null)
+            Settings.previewAppearance = baseline
+        changes = ({})
+    }
+    function change(group, key, component, value, kind) {
+        const id = component + "/" + group + "/" + key
+        const next = Object.assign({}, changes)
+        next[id] = {group:group, key:key, component:component, value:value, kind:kind || ""}
+        changes = next
+        error = ""
+        message = ""
+    }
+    function pending(group, key, component) {
+        return changes[component + "/" + group + "/" + key]
+    }
+    function request(which) {
+        if (busy || (!snapshot && which !== "read")) return
+        error = ""
+        message = ""
+        action = which
+        const args = ["python3", script, which]
+        if (which !== "read")
+            args.push(JSON.stringify({theme:snapshot.theme, sha:snapshot.sha, changes:Object.values(changes).map(e => {
+                const v = e.kind === "number" && String(e.value).trim() !== "" && isFinite(Number(e.value)) ? Number(e.value) : e.value
+                return {group:e.group, key:e.key, component:e.component, value:v}
+            })}))
+        worker.command = args
+        worker.running = true
+    }
+    function cancel() {
+        if (busy) return
+        changes = ({})
+        if (baseline !== null) Settings.previewAppearance = baseline
+        snapshot = null
+        request("read")
+    }
+    Process {
+        id: worker
+        stdout: StdioCollector { id: output }
+        stderr: StdioCollector { id: errors }
+        onExited: (code, status) => {
+            const completed = root.action
+            root.action = ""
+            if (root.reopenPending && completed !== "save") {
+                root.reopenPending = false
+                Qt.callLater(() => { if (root.opened) root.open() })
+                return
+            }
+            let result
+            try {
+                // Existing deploy prints some command output before the JSON result.
+                result = JSON.parse(output.text.trim().split("\n").pop())
+            } catch (e) {
+                root.error = errors.text.trim().slice(-600) || "Appearance editor did not return a result"
+                return
+            }
+            if (code !== 0 || result.error) {
+                root.error = result.error || "Appearance operation failed"
+                if (!root.opened && root.baseline !== null) Settings.previewAppearance = root.baseline
+                return
+            }
+            if (completed === "save") {
+                root.baseline = result.appearance
+                root.changes = ({})
+                root.snapshot = result
+                Settings.previewAppearance = result.appearance
+                root.saved(result.appearance)
+                Quickshell.execDetached(["python3", root.script, "refresh"])
+            } else if (root.opened) {
+                root.snapshot = result
+                if (completed === "preview") {
+                    Settings.previewAppearance = result.appearance
+                    root.message = "Preview only · Apply to save"
+                }
+            }
+        }
+    }
+}

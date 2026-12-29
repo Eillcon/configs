@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.Pipewire
-import Quickshell.Services.Mpris
 import "../components" as UI
 
 ColumnLayout {
@@ -70,22 +69,7 @@ ColumnLayout {
                             readonly property var node: modelData
                             readonly property var metadata: node?.properties ?? ({})
                             readonly property string appName: metadata["application.name"] || node?.description || node?.name || "Application"
-                            readonly property string mediaTitle: {
-                                const generic = /^(playback|audio|audio stream|application)$/i
-                                const direct = [metadata["media.title"], metadata["media.name"]].find(t => t && !generic.test(t))
-                                if (direct) return direct
-                                const identity = value => String(value || "").toLowerCase().replace(/^org\\.mpris\\.mediaplayer2\\./, "").replace(/[^a-z0-9]/g, "")
-                                const keys = [metadata["application.name"], metadata["application.process.binary"], metadata["application.id"]].map(identity).filter(Boolean)
-                                const matches = value => keys.some(k => k === identity(value))
-                                const peers = root.streams.filter(n => {
-                                    const p = n.properties ?? ({})
-                                    return [p["application.name"], p["application.process.binary"], p["application.id"]].some(matches)
-                                })
-                                const players = Mpris.players.values.filter(p => p.isPlaying && p.trackTitle && [p.identity, p.desktopEntry].some(matches))
-                                if (peers.length === 1 && players.length === 1) return players[0].trackTitle
-                                if (peers.length > 1) return "Playback " + (peers.indexOf(node) + 1) + " · title not matched"
-                                return "Media title unavailable"
-                            }
+                            readonly property string mediaTitle: metadata["media.title"] || metadata["media.name"] || node?.description || node?.name || ""
                             readonly property var audio: node?.ready ? node.audio : null
                             readonly property bool isDefault: !!node && (group.modelData?.kind==="output" ? node===Pipewire.defaultAudioSink : node===Pipewire.defaultAudioSource)
                             Layout.fillWidth: true

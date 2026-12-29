@@ -290,3 +290,7 @@ Host verification: 104 tests discovered, 100 passed and four genuine installed-p
 - Correct notification island spacing, alignment and padding using Recording-20261229-010449-901.mp4; verify theme inheritance.
 - Verify runtime Super+N notification history shortcut (registry already reserves it).
 - Revisit advanced calculator/graphing only after core desktop work: editable functions, add/remove/visibility, domains, 3D, engineering functions, history/export and live theme styling.
+
+### Stage 11A VM verification — 2026-12-29
+
+Callum supplied Recording-20261229-011234-000.mp4. Terminal visibly reports Ran 104 tests, OK without skips, successful compositor configuration parsing and personal shell restart/configuration loaded. Recording shows settings rendering on F40, scrollable appearance values and navigation through Display & workspaces (vm, 10 workspaces, Virtual-1 1920×1080), Applications (Brave, Zed, Foot, Zsh, Yazi), and scrolling Shortcuts. Stage 11A functional VM checkpoint accepted for observed navigation. Sidebar shrinks when Shortcuts is selected; keep sidebar width fixed across pages and refine readability using theme tokens in 11B. Screenshot evidence does not establish other-theme appearance, outside dismissal, multi-output routing or exact keyboard close interactions. Terminal still shows Hyprland socket bind and Mesa EGL/BlueZ warnings despite successful configuration; do not declare these resolved. Next: Stage 11B editable appearance settings, with existing validated source-profile resolver and deployment integration.

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Services.Pipewire
 import "../components" as UI
 
@@ -11,10 +12,10 @@ ColumnLayout {
     readonly property var nodes: Pipewire.nodes.values.filter(n=>!!n)
     readonly property var outputs: nodes.filter(n=>n.isSink && !n.isStream && n.audio)
     readonly property var inputs: nodes.filter(n=>!n.isSink && !n.isStream && n.audio && n.properties?.["media.class"]==="Audio/Source")
-    readonly property var streams: nodes.filter(n=>n.isStream && n.audio)
+    readonly property var streams: nodes.filter(n=>n.isStream && n.ready && n.audio && n.properties?.["media.class"]==="Stream/Output/Audio")
     spacing: Math.max(2,tokens.padding)
     PwObjectTracker {
-        objects: root.visible ? root.nodes.filter(n=>!!n.audio) : []
+        objects: root.visible ? root.nodes : []
     }
     UI.DesktopText {
         Layout.fillWidth: true
@@ -66,6 +67,9 @@ ColumnLayout {
                             id: device
                             required property var modelData
                             readonly property var node: modelData
+                            readonly property var metadata: node?.properties ?? ({})
+                            readonly property string appName: metadata["application.name"] || node?.description || node?.name || "Application"
+                            readonly property string mediaTitle: metadata["media.title"] || metadata["media.name"] || node?.description || node?.name || ""
                             readonly property var audio: node?.ready ? node.audio : null
                             readonly property bool isDefault: !!node && (group.modelData?.kind==="output" ? node===Pipewire.defaultAudioSink : node===Pipewire.defaultAudioSource)
                             Layout.fillWidth: true
@@ -78,10 +82,16 @@ ColumnLayout {
                                 anchors.margins: root.tokens.padding
                                 RowLayout {
                                     Layout.fillWidth: true
+                                    Image {
+                                        visible: group.modelData?.kind==="stream"
+                                        Layout.preferredWidth: root.tokens.terminalFontSize * 1.5
+                                        Layout.preferredHeight: Layout.preferredWidth
+                                        source: visible ? Quickshell.iconPath(device.metadata["application.icon-name"] || device.metadata["application.process.binary"] || "audio-x-generic", "audio-x-generic") : ""
+                                    }
                                     UI.DesktopText {
                                         Layout.fillWidth: true
                                         Layout.minimumWidth: 0
-                                        text: device.node?.description || device.node?.name || "Audio stream"
+                                        text: group.modelData?.kind==="stream" ? device.appName : (device.node?.description || device.node?.name || "Audio device")
                                         color: root.colors.text
                                         font.family: root.tokens.fontFamily
                                         font.pixelSize: root.tokens.terminalFontSize
@@ -104,6 +114,15 @@ ColumnLayout {
                                         enabled: !!device.audio
                                         onClicked: if (device.audio) device.audio.muted=!device.audio.muted
                                     }
+                                }
+                                UI.DesktopText {
+                                    visible: group.modelData?.kind==="stream"
+                                    Layout.fillWidth: true
+                                    text: device.mediaTitle && device.mediaTitle !== device.appName ? device.mediaTitle : "Media title unavailable"
+                                    color: root.colors.textMuted
+                                    font.family: root.tokens.fontFamily
+                                    font.pixelSize: root.tokens.terminalFontSize
+                                    wrapMode: Text.Wrap
                                 }
                                 RowLayout {
                                     Layout.fillWidth: true

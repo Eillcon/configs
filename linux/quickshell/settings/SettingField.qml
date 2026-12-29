@@ -16,6 +16,7 @@ Rectangle {
     property var choiceLabels: ({})
     property var swatches: ({})
     property bool wallpaperPreview: false
+    property string liveHint: ""
     property bool expanded: false
     readonly property bool pickerHovered: !!choiceLoader.item && choiceLoader.item.pointerInside
     signal valueEdited(var value, string kind)
@@ -141,6 +142,13 @@ Rectangle {
                 enabled: root.enabled && (root.overridden || root.edited)
                 onClicked: root.resetRequested()
             }
+        }
+        UI.DesktopText {
+            visible: !!root.liveHint
+            Layout.fillWidth:true
+            text:root.liveHint
+            font.family:root.tokens.fontFamily; font.pixelSize:root.tokens.terminalFontSize
+            color:root.colors.textMuted; wrapMode:Text.Wrap; elide:Text.ElideNone
         }
         UI.DesktopText {
             visible: root.spec.previewFont === true && root.control === "select"

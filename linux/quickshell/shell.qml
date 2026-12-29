@@ -213,6 +213,9 @@ ShellRoot {
             behaviorService.fieldEdit("workspaceCount",5)
             appearanceEditor.change("style","padding","",9,"integer","preset")
         }
+        function testEditTarget(kind: string): void {
+            if (Quickshell.env("CONFIGS_SHELL_TEST")==="1" && settingsWindow.active && settingsWindow.item) settingsWindow.item.testEditTarget(kind)
+        }
         function testApply(): void {
             if (Quickshell.env("CONFIGS_SHELL_TEST")==="1" && settingsWindow.active && settingsWindow.item) settingsWindow.item.applyDrafts()
         }
@@ -224,11 +227,12 @@ ShellRoot {
             const draft=JSON.parse(JSON.stringify(Settings.appearance))
             draft.style.padding=6
             draft.style.radius=2
+            draft.style.borderWidth=2
             draft.style.backgroundOpacity=0.72
             draft.style.terminalFontSize=9
             draft.colors.accent="#123456"
             draft.panel.workspaceAppearance="numbers"
-            draft.overrides.style=["padding","radius","backgroundOpacity","terminalFontSize"]
+            draft.overrides.style=["padding","radius","borderWidth","backgroundOpacity","terminalFontSize"]
             draft.overrides.panel=[]
             delete draft.components.panel
             delete draft.components.settings
@@ -271,6 +275,7 @@ ShellRoot {
             readonly property var pendingLabels: settingsContent.pendingRows.map(row=>row.label)
             function discardDrafts() { settingsContent.discarded() }
             function applyDrafts() { settingsContent.applyAll(false) }
+            function testEditTarget(kind) { settingsContent.testEditTarget(kind) }
             function requestClose(): bool { return settingsContent.requestClose() }
             function navigation() { return settingsContent.navigation() }
             function restoreNavigation(n) { settingsContent.restoreNavigation(n) }

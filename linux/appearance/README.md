@@ -97,13 +97,12 @@ with a private recovery journal; Cancel restores them, Apply restores them
 before the normal deployment, and external edits are never overwritten.
 Existing clients respond only to their supported live reload mechanisms:
 Foot fonts/padding/opacity in existing windows, native GTK/Qt palettes and
-startup-only icon settings are not universally live.
+native application icon settings are not universally live. The shell resolves installed launcher and notification icons in place, including theme inheritance, without a restart. Compatible Hyprcursor themes update server-side cursors through the native setcursor command; legacy XCursor clients may need reopening.
 
 Theme/appearance-only Apply sends resolved runtime data to the existing
 Quickshell instance without restarting it or reloading Hyprland wholesale.
 Native settings are applied differentially. Actual shell code changes still
-require a scoped restart. Quickshell's startup icon theme is not changed by
-the hot data path. If refresh fails, the source and deployed files remain
+require a scoped restart. The shell icon resolver updates its named application icons without changing the startup pragma at runtime. If refresh fails, the source and deployed files remain
 committed and the error is retained in
 ~/.configs-rework-state/appearance-refresh-error.txt.
 Wallpaper-derived palettes override fixed base colours while in wallpaper

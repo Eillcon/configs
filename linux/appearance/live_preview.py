@@ -90,6 +90,16 @@ def apply(root, home, appearance, previous=None, runner=subprocess.run, *, overl
     config=lua_config(appearance,previous)
     if config:
         commands.append(["hyprctl", "eval", config])
+    # setcursor is compatible with installed Hyprcursor themes only. During
+    # preview both endpoints must support it so Cancel can restore the cursor.
+    from settings.catalog import is_hyprcursor
+    style=component(appearance,"hyprland")["style"]
+    prior=component(previous,"hyprland")["style"] if previous else {}
+    if any(style[k]!=prior.get(k) for k in ("cursorTheme","cursorSize")):
+        compatible=is_hyprcursor(home,style["cursorTheme"])
+        reversible=bool(prior) and is_hyprcursor(home,prior["cursorTheme"])
+        if compatible and (not overlay or reversible):
+            commands.append(["hyprctl","setcursor",style["cursorTheme"],str(style["cursorSize"])])
     colors = component(appearance, "foot")["colors"]
     if previous is None or component(previous, "foot")["colors"] != colors:
         commands.append([sys.executable, str(root / "linux/appearance/foot-live.py"), json.dumps(colors)])

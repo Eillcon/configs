@@ -29,11 +29,45 @@ ColumnLayout {
     readonly property string groupName: groups[category]
     readonly property var editSource: editTarget==="preset" ? editor.selectedPreset?.source : editor.selectedTheme?.source
     function ownsTarget() { return editTarget==="preset" && groupName!=="preset" ? "preset" : "theme" }
-    readonly property var componentOptions: [""].concat(editor.snapshot?.components ?? [])
+    readonly property string inheritedPresetId: editor.selectedTheme?.source?.preset ?? "minimal"
+    readonly property string inheritedPresetName: editor.snapshot?.catalog?.presets?.[inheritedPresetId] ?? inheritedPresetId
+    function selectProfile(kind,id) {
+        if (kind==="theme") {
+            if (!editor.chooseTheme(id)) return false
+            // Follow the newly selected theme's inheritance unless a separate
+            // preset has pending edits, whose source must remain pinned.
+            if (!Object.values(editor.changes).some(e=>e.target==="preset"))
+                editor.choosePreset(editor.selectedTheme?.source?.preset ?? "minimal")
+        } else if (!editor.choosePreset(id)) return false
+        editTarget=kind
+        return true
+    }
+    function selectEditTarget(kind) {
+        if (kind==="preset" && !editor.selectedPreset) return
+        editTarget=kind
+    }
+    readonly property bool editingLiveTheme: editor.selectedTheme?.id===editor.snapshot?.theme
+    readonly property bool editingLivePreset: editor.selectedPreset?.id===(editor.snapshot?.source?.preset ?? "minimal")
+    function liveHint(spec) {
+        if (editTarget==="theme" && !editingLiveTheme) return "Inactive theme · saved without changing the desktop"
+        if (editTarget==="preset") {
+            if (!editingLivePreset) return "Not inherited by the active theme"
+            const active=editor.snapshot?.source
+            const activeScope=scope() ? active?.components?.[scope()] : active
+            const explicit=editor.pending(groupName,spec.key,scope(),"theme")
+            const overridden=editor.selectedTheme?.id===editor.snapshot?.theme && explicit ? explicit.value!==null : activeScope?.[groupName]?.[spec.key]!==undefined
+            if (overridden) return "Active theme has its own override"
+        }
+        if (scope() && !spec.scopes?.includes(scope())) return "No active consumer for this legacy override"
+        if (scope()==="foot" && ["fontMono","terminalFontSize","padding","backgroundOpacity","blurEnabled"].includes(spec.key)) return "New Foot sessions use this setting; existing sessions may not update."
+        if (spec.liveHint && (!scope() || ["foot","hyprland","panel","island"].includes(scope()))) return spec.liveHint
+        return ""
+    }
+    readonly property var componentOptions: [""].concat((editor.snapshot?.components ?? []).filter(c=>Settings.settingsMetadata[groupName]?.some(s=>s.scopes?.includes(c)) || Object.keys(editSource?.components?.[c]?.[groupName] ?? {}).length>0))
     readonly property var appearance: editTarget==="preset" ? editor.selectedPreset?.appearance ?? editor.snapshot?.appearance : editor.selectedTheme?.appearance
     readonly property var previewProfile: (editTarget==="preset" ? editor.presetPreview : editor.themePreview) ?? appearance
     onEditTargetChanged: if (editTarget==="preset" && category===3) category=0
-    onCategoryChanged: if (scopeMenu) scopeMenu.visible = false
+    onCategoryChanged: { if (scopeMenu) scopeMenu.visible = false; if (category<=1 && !componentOptions.includes(selectedScope)) selectedScope="" }
     function humanize(value) {
         const s = value.replace(/([a-z])([A-Z])/g, "$1 $2")
         return s.charAt(0).toUpperCase() + s.slice(1)
@@ -72,22 +106,44 @@ ColumnLayout {
         editor:root.editor
         editTarget:root.editTarget
         catalogBlocked:root.catalogBlocked
-        onEditProfile: (kind,id) => {
-            if (kind==="theme" ? root.editor.chooseTheme(id) : root.editor.choosePreset(id)) root.editTarget=kind
-        }
+        onEditProfile: (kind,id) => root.selectProfile(kind,id)
         onSelectTheme:id=>root.selectTheme(id)
+    }
+    RowLayout {
+        Layout.fillWidth:true
+        spacing:root.gap
+        UI.DesktopText {
+            text:"Editing"
+            color:root.colors.textMuted; font.family:root.tokens.fontFamily; font.pixelSize:root.tokens.terminalFontSize
+        }
+        UI.Button {
+            Layout.fillWidth:true; Layout.minimumWidth:0
+            appearance:root.profile; text:root.editor.targetLabel("theme")
+            checked:root.editTarget==="theme"
+            enabled:!!root.editor.selectedTheme && !root.editor.busy
+            onClicked:root.selectEditTarget("theme")
+        }
+        UI.Button {
+            Layout.fillWidth:true; Layout.minimumWidth:0
+            appearance:root.profile; text:root.editor.targetLabel("preset")
+            checked:root.editTarget==="preset"
+            enabled:!!root.editor.selectedPreset && !root.editor.busy
+            onClicked:root.selectEditTarget("preset")
+        }
     }
     UI.DesktopText {
         Layout.fillWidth:true
-        text:root.editor.targetLabel(root.editTarget)+(root.editTarget==="theme" && root.editor.selectedTheme?.id!==root.editor.snapshot?.theme ? " · Inactive" : "")
-        color:root.colors.text; font.family:root.tokens.fontFamily; font.pixelSize:root.tokens.terminalFontSize; font.bold:true
+        text:root.editTarget==="theme"
+            ? (root.editingLiveTheme ? "Active theme" : "Inactive theme")+" · inherits "+root.inheritedPresetName+" · changes only this theme"
+            : (root.editor.selectedPreset?.id===root.inheritedPresetId ? "Inherited by selected theme" : "Independent shared preset")+" · theme overrides take precedence"
+        color:root.colors.textMuted; font.family:root.tokens.fontFamily; font.pixelSize:root.tokens.terminalFontSize
         elide:Text.ElideRight
     }
     RowLayout {
         Layout.fillWidth: true
         spacing: root.gap
         Repeater {
-            model: ["Style", "Colours", "Panel", "Preset", "Wallpaper"]
+            model: ["Style", "Colours", "Panel", "Inheritance", "Wallpaper"]
             UI.Button {
                 required property int index
                 required property string modelData
@@ -156,7 +212,7 @@ ColumnLayout {
         clip: true
         spacing: root.gap
         boundsBehavior: Flickable.StopAtBounds
-        model: editor.snapshot ? Settings.settingsMetadata[root.groupName].filter(s => (root.advanced || !s.advanced || root.query.length) && (s.label+" "+s.description+" "+s.key).toLowerCase().includes(root.query.toLowerCase().trim())) : []
+        model: editor.snapshot ? Settings.settingsMetadata[root.groupName].filter(s => (!root.scope() || s.scopes?.includes(root.scope()) || root.raw(s.key)!==undefined) && (root.advanced || !s.advanced || root.query.length) && (s.label+" "+s.description+" "+s.key).toLowerCase().includes(root.query.toLowerCase().trim())) : []
         delegate: SettingField {
             id: fieldDelegate
             required property var modelData
@@ -171,6 +227,7 @@ ColumnLayout {
             edited: !!root.editor.pending(root.groupName, spec.key, root.scope(), root.ownsTarget())
             availableChoices: spec.key === "preset" ? root.editor.snapshot?.presets ?? [] : spec.key === "wallpaper" ? root.editor.snapshot?.wallpapers ?? [] : root.editor.snapshot?.options?.[spec.key] ?? spec.choices ?? []
             choiceLabels: spec.key==="preset" ? root.editor.snapshot?.catalog?.presets ?? ({}) : ({})
+            liveHint: root.liveHint(spec)
             wallpaperPreview: spec.key === "wallpaper"
             swatches: root.appearance?.colors ?? root.colors
             enabled: !root.editor.busy

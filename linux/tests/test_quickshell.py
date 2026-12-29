@@ -258,10 +258,13 @@ class LiveShellTests(unittest.TestCase):
                 wait_for(lambda x: not x["notificationHistory"])
                 ipc("toggle", target="settings")
                 wait_for(lambda x: x["settings"] and x["settingsReady"] and x["settingsGeometry"]["footerFits"])
-                before = json.loads(ipc("status").stdout)
+                ipc("testEditTarget",target="settings",args=("preset",))
+                wait_for(lambda x:x["settingsNavigation"]["appearance"]["target"]=="preset")
+                ipc("testEditTarget",target="settings",args=("theme",))
+                before=wait_for(lambda x:x["settingsNavigation"]["appearance"]["target"]=="theme")
                 ipc("testLiveStyle", target="settings")
                 live=wait_for(lambda x: x["appearancePadding"]==6 and x["settingsGeometry"]["padding"]==6
-                              and all(p["geometry"]["radius"]==2 and p["geometry"]["indicator"]=="numbers"
+                              and all(p["geometry"]["radius"]==2 and p["geometry"]["workspacePadding"]==12 and p["geometry"]["border"]==2 and p["geometry"]["indicator"]=="numbers"
                                       and p["geometry"]["accent"]=="#123456"
                                       and abs(p["geometry"]["opacity"]-0.72)<0.01 for p in x["panels"]))
                 self.assertEqual(live["settingsGeometry"]["fontSize"],9)

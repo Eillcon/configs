@@ -57,6 +57,8 @@ Item {
         topLeftRadius: 0
         topRightRadius: 0
         color: Qt.alpha(root.colors.background, root.opacityValue)
+        border.width:Settings.styleOverride("island","borderWidth") ? Math.min(root.height/2,root.tokens.borderWidth) : 0
+        border.color:root.colors.border
     }
     // Small outward concave fillets join the attached island to the top edge.
     // Only redraw when geometry or theme changes, never per frame.
@@ -85,7 +87,7 @@ Item {
         anchors.centerIn: parent
         opacity: !root.expanded && !root.recording && !root.mediaCompact ? 1 : 0
         visible: opacity > 0 && !root.launcherOpen
-        Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
+        Behavior on opacity { NumberAnimation { duration: root.tokens.animationMs; easing.type: Motion.curve } }
         spacing: Settings.panel.spacing
         Text {
             id: layoutLabel
@@ -119,7 +121,7 @@ Item {
         opacity: root.recording && !root.expanded ? 1 : 0
         visible: opacity > 0 && !root.launcherOpen
         enabled: !root.expanded
-        Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
+        Behavior on opacity { NumberAnimation { duration: root.tokens.animationMs; easing.type: Motion.curve } }
         spacing: Settings.panel.spacing
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
@@ -158,7 +160,7 @@ Item {
         opacity: root.mediaCompact ? 1 : 0
         visible: opacity > 0 && !root.launcherOpen
         enabled: root.mediaCompact
-        Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
+        Behavior on opacity { NumberAnimation { duration: root.tokens.animationMs; easing.type: Motion.curve } }
         Row {
             id: mediaDateTime
             anchors.centerIn: parent
@@ -221,7 +223,7 @@ Item {
                         PauseAnimation { duration: 1200 }
                         NumberAnimation { from: 0; to: Math.min(0, titleViewport.width - trackText.implicitWidth); duration: Math.max(500, (trackText.implicitWidth - titleViewport.width) * 35) }
                         PauseAnimation { duration: 1200 }
-                        NumberAnimation { to: 0; duration: Motion.duration }
+                        NumberAnimation { to: 0; duration: root.tokens.animationMs }
                     }
                 }
             }
@@ -249,7 +251,7 @@ Item {
         visible: opacity > 0 && !root.launcherOpen
         opacity: root.mediaOpen ? 1 : 0
         enabled: root.mediaOpen
-        Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
+        Behavior on opacity { NumberAnimation { duration: root.tokens.animationMs; easing.type: Motion.curve } }
         Timer {
             interval: 250
             repeat: true

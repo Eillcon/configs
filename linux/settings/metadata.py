@@ -33,8 +33,8 @@ DESCRIPTIONS = {
     "animationMs": "Shared animation duration. Zero disables applicable animations.",
     "shadowEnabled": "Enable supported window shadows.",
     "cursorSize": "Cursor size updates compositor launch environment; existing native clients may need restart.",
-    "cursorTheme": "Installed XCursor theme. New clients use the updated environment; existing native clients may need restart.",
-    "iconTheme": "Installed icon theme. Used when the shell next starts; theme switches never restart it just for icons.",
+    "cursorTheme": "Installed cursor theme. Compatible Hyprcursor themes update server-side cursors; XCursor clients use the launch environment.",
+    "iconTheme": "Installed icon theme for themed application icons. Shell changes do not require a restart.",
     "opacity": "Opacity of the base panel and island surfaces; 1 is opaque.",
     "height": "Reserved height of the resting panel.",
     "spacing": "Gap between the grouped panel capsules.",
@@ -43,7 +43,7 @@ DESCRIPTIONS = {
     "notchRadius": "Radius of the outward island join.",
     "clockFontPixels": "Clock text size in pixels.",
     "dateFontPixels": "Date text size in pixels.",
-    "workspaceAppearance": "Workspace indicators for the active theme only. Choose dots, numbers or custom labels.",
+    "workspaceAppearance": "Workspace indicators for the selected theme or shared preset. Choose dots, numbers or custom labels.",
     "workspaceDot": "Diameter of an inactive workspace indicator.",
     "sideTopInset": "Inset of side capsules; must be smaller than panel height.",
     "workspaceActiveWidth": "Width of the active workspace indicator; must fit the workspace dot.",
@@ -61,6 +61,42 @@ ADVANCED = {"blurSize", "blurPasses", "borderWidth", "sideTopInset", "workspaceA
             "workspacePadding", "trayPadding", "accentText", "accentHover", "surfaceHover"}
 
 
+# Component overrides only expose tokens with a real consumer. Global tokens
+# still apply to all implementing components; existing legacy overrides remain resettable.
+CHROME = {"backgroundOpacity","radius","borderWidth","padding","fontFamily","fontMono","terminalFontSize","animationMs"}
+SCOPE_FIELDS = {
+    "style": {
+        "hyprland": {"windowOpacity","inactiveWindowOpacity","blurEnabled","blurSize","blurPasses","refractionEnabled","windowRadius","borderWidth","gapInner","gapOuter","shadowEnabled","cursorSize","cursorTheme"},
+        "panel": CHROME | {"blurEnabled","iconTheme"},
+        "island": CHROME | {"blurEnabled","iconTheme"},
+        "settings": CHROME - {"fontMono"},
+        "hover": {"radius"},
+        "tooltip": CHROME - {"fontMono","animationMs"},
+        "capture": CHROME,
+        "calculator": CHROME - {"fontMono"},
+        "foot": {"fontMono","terminalFontSize","padding","backgroundOpacity","blurEnabled"},
+    },
+    "colors": {
+        "hyprland": {"accent","border"},
+        "panel": {"background","border","accent","text","textMuted","red"},
+        "island": set(COLORS), "settings":set(COLORS), "capture":set(COLORS), "calculator":set(COLORS),
+        "hover": {"surfaceHover"},
+        "tooltip": {"background","border","text"},
+        "foot": {"background","text","accent","accentText","red","green","yellow","blue"},
+        "yazi": {"background","text","textMuted","accent","red","green","yellow","blue"},
+        "zed": {"background","surface","surfaceHover","border","text","textMuted","accent","red","green","yellow","blue"},
+    },
+}
+LIVE_HINTS = {
+    "fontMono":"Existing Foot sessions keep their font; new sessions use this value.",
+    "terminalFontSize":"Existing Foot sessions keep their font size; shell text updates live.",
+    "cursorTheme":"Live server-side preview requires compatible Hyprcursor themes at both ends; XCursor clients may need reopening.",
+    "cursorSize":"Server-side Hyprcursor updates live; legacy clients may need reopening.",
+    "refractionEnabled":"Requires the compatible Hyprglass plugin to be loaded.",
+    "iconTheme":"Launcher and notification icons update live; other native applications may not.",
+}
+
+
 def field(key, group):
     if group == "style":
         kind = STYLE[key]
@@ -76,6 +112,8 @@ def field(key, group):
     result = {"key": key, "kind": {int:"integer", float:"decimal", bool:"boolean", str:"string"}[kind],
               "description": DESCRIPTIONS.get(key, "Semantic theme colour: " + key + "."),
               "advanced": key in ADVANCED}
+    result["scopes"] = sorted(name for name, keys in SCOPE_FIELDS.get(group, {}).items() if key in keys)
+    if key in LIVE_HINTS: result["liveHint"]=LIVE_HINTS[key]
     result["label"] = LABELS.get(key, __import__("re").sub(r"(?<=[a-z])(?=[A-Z])", " ", key).capitalize())
     if key in PICKERS:
         result["control"] = "select"

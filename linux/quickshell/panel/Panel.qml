@@ -37,12 +37,12 @@ PanelWindow {
     property bool overviewPreviewReady: false
     Timer {
         id: overviewPreviewDelay
-        interval: Math.max(150, Motion.duration) + 50
+        interval: Math.max(150, island.tokens.animationMs) + 50
         onTriggered: if (panel.overviewMode && panel.launcherOpen) panel.overviewPreviewReady = true
     }
     Timer {
         id: overviewReleaseDelay
-        interval: Math.max(150, Motion.duration) + 50
+        interval: Math.max(150, island.tokens.animationMs) + 50
         onTriggered: if (!panel.overviewMode || !panel.launcherOpen) panel.overviewPreviewReady = false
     }
     onOverviewModeChanged: {
@@ -194,14 +194,14 @@ PanelWindow {
         z: 10
         visible: panel.trayMenuStack.length > 0
         opacity: visible ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
+        Behavior on opacity { NumberAnimation { duration: island.tokens.animationMs; easing.type: Motion.curve } }
         width: Math.max(trayPopup.tokens.terminalFontSize * 18, menuColumn.naturalWidth + 2 * trayPopup.tokens.padding)
         height: menuColumn.implicitHeight + 2 * trayPopup.tokens.padding
         Rectangle {
             anchors.fill: parent
             color: Qt.alpha(trayPopup.colors.background, island.opacityValue)
             radius: trayPopup.tokens.radius
-            border.width: 0
+            border.width: Settings.styleOverride("island","borderWidth") ? trayPopup.tokens.borderWidth : 0
             border.color: trayPopup.colors.border
             Column {
                 id: menuColumn
@@ -340,7 +340,7 @@ PanelWindow {
         opacity: opened ? 1 : 0
         visible: opened || opacity > 0
         enabled: opened
-        Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
+        Behavior on opacity { NumberAnimation { duration: island.tokens.animationMs; easing.type: Motion.curve } }
         clip: true
         x: Math.max(panel.edge, Math.min(panel.systemMenuX - width / 2, panel.layoutWidth - width - panel.edge))
         y: panel.barHeight + panel.gap
@@ -350,6 +350,8 @@ PanelWindow {
         Rectangle {
             anchors.fill: parent
             radius: systemPopup.tokens.radius
+            border.width:Settings.styleOverride("island","borderWidth") ? systemPopup.tokens.borderWidth : 0
+            border.color:systemPopup.colors.border
             color: Qt.alpha(systemPopup.colors.background, island.opacityValue)
         }
         Column {
@@ -780,10 +782,14 @@ PanelWindow {
     readonly property var geometryStatus: ({
         width: layoutWidth, islandX: island.x, islandWidth: island.width,
         leftX: leftZone.x, leftWidth: leftZone.width, rightX: connectivity.x,
-        rightWidth: connectivity.width, bellX: bell.x, bellWidth: bell.width, sideY: leftZone.y, sideHeight: workspaceStrip.height, radius: capsuleRadius, opacity: capsuleOpacity, indicator: Settings.panel.workspaceAppearance, accent: colors.accent
+        rightWidth: connectivity.width, bellX: bell.x, bellWidth: bell.width, sideY: leftZone.y, sideHeight: workspaceStrip.height, radius: capsuleRadius, border: capsuleBorder, workspacePadding: workspacePadding, opacity: capsuleOpacity, indicator: Settings.panel.workspaceAppearance, accent: colors.accent
     })
     readonly property color ground: Qt.alpha(colors.background, Settings.panelStyleOverride("panel","backgroundOpacity","opacity") ? tokens.backgroundOpacity : Settings.panel.opacity)
     readonly property real capsuleOpacity: ground.a
+    readonly property real capsuleBorder: Settings.styleOverride("panel","borderWidth") ? Math.min(sideHeight/2,tokens.borderWidth) : 0
+    readonly property real workspacePadding: Settings.panelStyleOverride("panel","padding","workspacePadding") ? 2*tokens.padding : Settings.panel.workspacePadding
+    readonly property real trayPadding: Settings.panelStyleOverride("panel","padding","trayPadding") ? tokens.padding : Settings.panel.trayPadding
+    readonly property bool explicitPadding:Settings.styleOverride("panel","padding")
     readonly property real capsuleRadius: Settings.styleOverride("panel","radius") ? Math.min(sideHeight / 2, tokens.radius) : sideHeight / 2
     readonly property var monitor: screen ? Hyprland.monitorFor(screen) : null
     readonly property int activeWorkspace: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : 0
@@ -970,8 +976,8 @@ PanelWindow {
         recording: panel.capture?.recording ?? false
         elapsedLabel: panel.capture?.elapsedLabel ?? "00:00"
         onStopRecording: if (panel.capture) panel.capture.stopRecording()
-        Behavior on width { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
-        Behavior on height { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
+        Behavior on width { NumberAnimation { duration: island.tokens.animationMs; easing.type: Motion.curve } }
+        Behavior on height { NumberAnimation { duration: island.tokens.animationMs; easing.type: Motion.curve } }
         Item {
             anchors.fill: parent
             clip: true
@@ -980,7 +986,7 @@ PanelWindow {
             id: launcherBody
             opacity: panel.launcherOpen ? 1 : 0
             enabled: panel.launcherOpen
-            Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
+            Behavior on opacity { NumberAnimation { duration: island.tokens.animationMs; easing.type: Motion.curve } }
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
             width: parent.width - 2 * island.tokens.padding
@@ -1286,7 +1292,7 @@ PanelWindow {
                                         anchors.fill: parent
                                         captureSource: panel.overviewPreviewReady ? (Hyprland.toplevels.values.find(t => String(t.address).replace(/^0x/, "") === String(modelData.address).replace(/^0x/, ""))?.wayland ?? null) : null
                                         opacity: panel.overviewPreviewReady ? 1 : 0
-                                        Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
+                                        Behavior on opacity { NumberAnimation { duration: island.tokens.animationMs; easing.type: Motion.curve } }
                                         live: false
                                         paintCursor: false
                                     }
@@ -1349,7 +1355,7 @@ PanelWindow {
                             Image {
                                 id: launcherIcon
                                 anchors.fill: parent
-                                source: appRow.modelData.kind ? "" : Quickshell.iconPath(appRow.modelData.icon || "", true)
+                                source: appRow.modelData.kind ? "" : Icons.path(appRow.modelData.icon || "", panel.tokens.iconTheme)
                                 visible: status === Image.Ready
                                 fillMode: Image.PreserveAspectFit
                             }
@@ -1438,13 +1444,15 @@ PanelWindow {
             id: workspaceStrip
             readonly property int count: panel.workspaceIds.length
             readonly property real naturalWidth: Math.max(0, panel.workspaceIds.reduce((total, i) => total + panel.workspaceMark(i), 0) +
-                Math.max(0, count - 1) * Settings.panel.workspaceSpacing + Settings.panel.workspacePadding)
+                Math.max(0, count - 1) * Settings.panel.workspaceSpacing + panel.workspacePadding)
             readonly property real fit: Math.min(1, width / Math.max(1, naturalWidth))
             height: panel.sideHeight
             width: Math.min(panel.sideRoom, naturalWidth)
             visible: width > 0
             radius: panel.capsuleRadius
+            border.width:panel.capsuleBorder; border.color:panel.colors.border
             color: panel.ground
+            Behavior on color { ColorAnimation { duration:panel.tokens.animationMs } }
             Row {
                 anchors.centerIn: parent
                 Repeater {
@@ -1456,7 +1464,7 @@ PanelWindow {
                         readonly property var workspace: Hyprland.workspaces.values.find(w => w.id === modelData)
                         readonly property bool occupied: !!workspace && workspace.toplevels.values.length > 0
                         readonly property real mark: panel.workspaceMark(modelData)
-                        width: (mark + Settings.panel.workspaceSpacing) * workspaceStrip.fit
+                        width: (mark + (modelData===panel.workspaceIds[panel.workspaceIds.length-1] ? 0 : Settings.panel.workspaceSpacing)) * workspaceStrip.fit
                         height: panel.sideHeight
                         Rectangle {
                             visible: Settings.panel.workspaceAppearance === "dots"
@@ -1496,17 +1504,19 @@ PanelWindow {
         Rectangle {
             id: tray
             height: panel.sideHeight
-            width: (trayRow.slot * (1 + (panel.trayOpen ? trayRow.visibleCount : 0))) + 2 * Settings.panel.trayPadding
+            width: (trayRow.slot * (1 + (panel.trayOpen ? trayRow.visibleCount : 0))) + 2 * panel.trayPadding
             visible: trayRepeater.count > 0
             radius: panel.capsuleRadius
+            border.width:panel.capsuleBorder; border.color:panel.colors.border
             color: panel.ground
+            Behavior on color { ColorAnimation { duration:panel.tokens.animationMs } }
             Row {
                 id: trayRow
                 anchors.centerIn: parent
                 spacing: 0
                 readonly property int slot: Math.max(1, panel.barHeight - 6)
                 readonly property int mark: Math.round(panel.barHeight * 0.44)
-                readonly property int visibleCount: Math.min(trayRepeater.count, Math.max(0, Math.floor((panel.sideRoom - workspaceStrip.width - panel.gap - 2 * Settings.panel.trayPadding - slot) / slot)))
+                readonly property int visibleCount: Math.min(trayRepeater.count, Math.max(0, Math.floor((panel.sideRoom - workspaceStrip.width - panel.gap - 2 * panel.trayPadding - slot) / slot)))
                 Item {
                     width: trayRow.slot
                     height: trayRow.slot
@@ -1563,9 +1573,11 @@ PanelWindow {
         x: island.x + island.width + panel.gap
         y: Settings.panel.sideTopInset
         height: panel.sideHeight
-        width: Math.min(panel.sideRoom, bellText.implicitWidth + 22)
+        width: Math.min(panel.sideRoom, bellText.implicitWidth + (panel.explicitPadding ? 2*panel.tokens.padding : 22))
         radius: panel.capsuleRadius
+        border.width:panel.capsuleBorder; border.color:panel.colors.border
         color: panel.ground
+        Behavior on color { ColorAnimation { duration:panel.tokens.animationMs } }
         Text {
             id: bellText
             anchors.centerIn: parent
@@ -1600,7 +1612,9 @@ PanelWindow {
         width: Math.min(Math.max(0, panel.sideRoom - bell.width - panel.gap), statusRow.implicitWidth + 2 * groupPad)
         visible: width > 0 && chipLimit >= 12
         color: panel.ground
+        Behavior on color { ColorAnimation { duration:panel.tokens.animationMs } }
         radius: panel.capsuleRadius
+        border.width:panel.capsuleBorder; border.color:panel.colors.border
         clip: true
         Row {
             id: statusRow
@@ -1611,7 +1625,7 @@ PanelWindow {
                 Item {
                     id: chip
                     required property var modelData
-                    readonly property int pad: panel.connectivityEntries.length > 1 ? 8 : 11
+                    readonly property int pad: panel.explicitPadding ? panel.tokens.padding : panel.connectivityEntries.length > 1 ? 8 : 11
                     readonly property real fitPad: Math.min(pad, Math.max(0, (connectivity.chipLimit - mark.implicitWidth) / 2))
                     readonly property real figureWidth: Math.max(0, Math.min(figure.implicitWidth,
                         connectivity.chipLimit - 2 * fitPad - mark.implicitWidth - 5))

@@ -17,6 +17,7 @@ Rectangle {
     signal selectTheme(string id)
     function navigation() { return {section:section,query:query,advanced:advanced,search:searchResultsOpen,appearance:appearanceEditor.navigation()} }
     function restoreNavigation(n) { sectionRequested(n.section ?? 0); query=n.query ?? ""; advanced=!!n.advanced; searchResultsOpen=!!n.search; appearanceEditor.restoreNavigation(n.appearance ?? {}) }
+    function testEditTarget(kind) { appearanceEditor.selectEditTarget(kind) }
     property bool confirming: false
     property string applyError: ""
     readonly property bool dirty: editor.dirty || desktopEditor.dirty

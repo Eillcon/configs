@@ -20,15 +20,21 @@ def font_list(pattern=""):
     except (OSError, subprocess.SubprocessError):
         return []
 
-def theme_options(home, env=os.environ):
+def icon_roots(home, env=os.environ):
     data = Path(env.get("XDG_DATA_HOME") or home / ".local/share")
-    roots = [home / ".icons", data / "icons", *(Path(p) / "icons" for p in
+    return [home / ".icons", data / "icons", *(Path(p) / "icons" for p in
              (env.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") if p)]
+
+def is_hyprcursor(home, name, env=os.environ):
+    return bool(NAME.fullmatch(name)) and any((root/name/manifest).is_file()
+        for root in icon_roots(home,env) for manifest in ("manifest.hl","manifest.toml"))
+
+def theme_options(home, env=os.environ):
     cursors, icons = [], []
-    for root in roots:
+    for root in icon_roots(home,env):
         try:
             for path in root.iterdir():
-                if (path / "cursors").is_dir():
+                if (path / "cursors").is_dir() or any((path/m).is_file() for m in ("manifest.hl","manifest.toml")):
                     cursors.append(path.name)
                 if (path / "index.theme").is_file():
                     # Cursor-only themes also carry index.theme, but lack icon directories.

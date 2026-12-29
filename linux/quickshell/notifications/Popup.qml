@@ -32,7 +32,7 @@ Item {
     visible: opacity > 0
     opacity: shown ? 1 : 0
     enabled: shown
-    Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
+    Behavior on opacity { NumberAnimation { duration: root.tokens.animationMs; easing.type: Motion.curve } }
     Shortcut { sequence: "Escape"; onActivated: { service.historyOpen = false; service.current = null } }
     component HistoryControl: Rectangle {
         id: control
@@ -125,7 +125,7 @@ Item {
                                     anchors.centerIn: parent
                                     width: parent.width * 0.65
                                     height: width
-                                    source: modelData.live && modelData.live.appIcon ? Quickshell.iconPath(modelData.live.appIcon, "") : ""
+                                    source: modelData.live && modelData.live.appIcon ? Icons.path(modelData.live.appIcon,root.tokens.iconTheme) : ""
                                     asynchronous: true
                                     visible: !notificationImage.visible && source.toString() !== "" && status === Image.Ready
                                 }

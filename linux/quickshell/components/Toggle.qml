@@ -11,6 +11,7 @@ C.Switch {
     padding: 0
     spacing: control.tokens.padding
     indicator: Surface {
+        animationDuration:control.tokens.animationMs
         implicitWidth: control.controlSize + control.tokens.padding
         implicitHeight: Math.round(control.controlSize * 0.63)
         y: (control.height - height) / 2

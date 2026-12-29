@@ -13,6 +13,7 @@ C.Button {
     implicitHeight: Math.round(tokens.terminalFontSize * 1.5 + padding * 2)
     opacity: enabled ? 1 : 0.5
     background: Surface {
+        animationDuration:control.tokens.animationMs
         radius: control.hovered && !control.appearance.recoveryChrome && Settings.appearance.components.hover ? Settings.componentStyle("hover").style.radius : control.tokens.radius
         border.width: control.tokens.borderWidth
         color: control.down || control.checked ? control.colors.accent : control.hovered ? (control.appearance.recoveryChrome ? control.colors.surfaceHover : Settings.componentStyle("hover").colors.surfaceHover) : control.colors.surface

@@ -16,6 +16,11 @@ class SettingsTests(unittest.TestCase):
                 self.assertEqual((fields[key]["minimum"], fields[key]["maximum"]), (low, high))
                 self.assertEqual(fields[key]["kind"], "integer")
         self.assertTrue(all(x["description"] for group in metadata.values() for x in group))
+        style={x["key"]:x for x in metadata["style"]}
+        self.assertIn("hyprland",style["windowRadius"]["scopes"])
+        self.assertNotIn("panel",style["windowRadius"]["scopes"])
+        self.assertIn("panel",style["padding"]["scopes"])
+        self.assertIn("island",style["iconTheme"]["scopes"])
 
 
 class DisplayTrialTests(unittest.TestCase):
@@ -327,6 +332,52 @@ class DesktopEditorTests(unittest.TestCase):
         commands.clear()
         self.assertEqual(apply(self.root,self.home,original,original,runner),"")
         self.assertEqual(commands,[])
+
+    def test_live_hyprcursor_and_icon_theme(self):
+        import copy
+        import importlib.util
+        from appearance.generate import resolve_appearance
+        from appearance.live_preview import apply
+        from settings.catalog import theme_options
+        from types import SimpleNamespace
+        iconroot=self.home/".icons"
+        for name in ("CursorA","CursorB"):
+            directory=iconroot/name
+            directory.mkdir(parents=True)
+            (directory/"manifest.hl").write_text("name = "+name+"\n")
+        self.assertTrue({"CursorA","CursorB"}<=set(theme_options(self.home,{"XDG_DATA_DIRS":str(self.home/"empty")})["cursorTheme"]))
+        original=resolve_appearance(self.root)
+        original["style"]["cursorTheme"]="CursorA"
+        changed=copy.deepcopy(original)
+        changed["style"].update(cursorTheme="CursorB",cursorSize=32)
+        calls=[]
+        def runner(argv,**kwargs):
+            calls.append(argv)
+            return SimpleNamespace(stdout="ok")
+        apply(self.root,self.home,changed,original,runner,overlay=True)
+        self.assertIn(["hyprctl","setcursor","CursorB","32"],calls)
+        calls.clear()
+        apply(self.root,self.home,original,changed,runner,restore=True)
+        self.assertIn(["hyprctl","setcursor","CursorA",str(original["style"]["cursorSize"])],calls)
+        # Legacy XCursor -> Hyprcursor is not previewed via setcursor because
+        # the previous server-side theme could not be restored.
+        calls.clear()
+        legacy=copy.deepcopy(original); legacy["style"]["cursorTheme"]="Legacy"
+        apply(self.root,self.home,changed,legacy,runner,overlay=True)
+        self.assertFalse(any(c[:2]==["hyprctl","setcursor"] for c in calls))
+        # Local themed icons win over inherited icons and size selection is deterministic.
+        spec=importlib.util.spec_from_file_location("icon_theme",ROOT/"linux/quickshell/scripts/icon-theme.py")
+        module=importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+        for theme,parent in (("Selected","Parent"),("Parent","")):
+            folder=iconroot/theme
+            for size in (16,32):
+                (folder/f"{size}x{size}").mkdir(parents=True)
+            (folder/"index.theme").write_text("[Icon Theme]\nDirectories=16x16,32x32\nInherits="+parent+"\n[16x16]\nSize=16\nType=Fixed\n[32x32]\nSize=32\nType=Fixed\n")
+        for theme,size,name in (("Selected",16,"app"),("Selected",32,"app"),("Parent",32,"app"),("Parent",32,"fallback")):
+            (iconroot/theme/f"{size}x{size}"/(name+".png")).touch()
+        icons=module.resolve_theme("Selected",[iconroot])
+        self.assertEqual(icons["app"],(iconroot/"Selected/32x32/app.png").as_uri())
+        self.assertEqual(icons["fallback"],(iconroot/"Parent/32x32/fallback.png").as_uri())
 
     def test_workspace_indicator_is_theme_scoped(self):
         from appearance import editor

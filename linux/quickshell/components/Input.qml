@@ -16,6 +16,7 @@ C.TextField {
     selectionColor: colors.accent
     selectedTextColor: colors.accentText
     background: Surface {
+        animationDuration:control.tokens.animationMs
         radius: control.tokens.radius
         border.width: control.tokens.borderWidth
         color: Qt.alpha(control.colors.surface, control.tokens.backgroundOpacity)

@@ -965,7 +965,7 @@ PanelWindow {
                     {kind:"power",name:"Log out",payload:"logout"},
                     {kind:"power",name:"Restart",payload:"reboot"},
                     {kind:"power",name:"Shut down",payload:"poweroff"}
-                ].filter(e => e.name.toLowerCase().includes(q)).map(e => ({...e,name:panel.powerConfirm === e.payload ? "Confirm: " + e.name : e.name}))
+                ].filter(e => e.name.toLowerCase().includes(q)).map(e => ({kind:e.kind,payload:e.payload,name:panel.powerConfirm === e.payload ? "Confirm: " + e.name : e.name}))
                 if (panel.clipboardMode) return panel.clipboardEntries.filter(e => e.name.toLowerCase().includes(q))
                 if (calculatorMode) {
                     const result = calculatorResult

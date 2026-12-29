@@ -75,12 +75,14 @@ def generate(root, owner, target, kind, plan):
                 "Unexpected Quickshell Settings renderer")
         from resolve import read
         import hashlib
+        from settings.metadata import appearance_metadata
         panel = plan["appearance"]["panel"]
         theme_catalog = {name: resolve_appearance(root, name) for name in ("f40", "iss", "pantheon")}
         data = {"appearance": plan["appearance"],
                 "shortcuts": validate(regular_source(root, "linux/shortcuts.json").read_bytes()),
                 "applications": plan["applications"], "roles": plan["roles"],
-                "launchArgv": plan["launch_argv"], "profile": plan["profile"], "panel": panel}
+                "launchArgv": plan["launch_argv"], "profile": plan["profile"], "panel": panel,
+                "settingsMetadata": appearance_metadata()}
         serialized = json.dumps(data, sort_keys=True, ensure_ascii=True)
         revision = hashlib.sha256(serialized.encode())
         folder = root / "linux/quickshell"

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import "../core"
+import "SettingsSafety.js" as Safety
 import "../components" as UI
 
 // Stage 11A: one settings shell, reading the same resolved configuration
@@ -14,7 +15,10 @@ Rectangle {
     required property int section
     signal sectionRequested(int index)
     readonly property var categories: ["Appearance", "Display & workspaces", "Applications", "Shortcuts"]
-    readonly property var profile: Settings.appearance.components.settings || Settings.componentStyle("island")
+    property real availableWidth: 800
+    property real availableHeight: 600
+    readonly property var profile: Safety.safeProfile(Settings.appearance, editor.originalAppearance, availableWidth, availableHeight)
+    readonly property var recoveryStatus: ({padding:pad, fontSize:tokens.terminalFontSize, sidebar:sidebarWidth, footerFits:appearanceEditor.footerFits})
     readonly property var tokens: profile.style
     readonly property var colors: profile.colors
     readonly property int pad: Math.max(1, tokens.padding)
@@ -23,7 +27,7 @@ Rectangle {
     readonly property int controlHeight: Math.round(tokens.terminalFontSize * 1.5 + pad * 2)
     implicitWidth: Math.round(tokens.terminalFontSize * 78)
     implicitHeight: Math.round(tokens.terminalFontSize * 55)
-    readonly property real opacityValue: Settings.appearance.components.settings || Settings.appearance.components.island ? tokens.backgroundOpacity : Settings.panel.opacity
+    readonly property real opacityValue: Math.max(0.60, Settings.appearance.components.settings || Settings.appearance.components.island ? tokens.backgroundOpacity : Settings.panel.opacity)
     color: Qt.alpha(colors.background, opacityValue)
     radius: tokens.radius
     border.width: tokens.borderWidth
@@ -78,6 +82,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.minimumHeight: 0
             spacing: root.pad
             ColumnLayout {
                 Layout.minimumWidth: root.sidebarWidth
@@ -107,6 +112,8 @@ Rectangle {
                 Layout.fillHeight: true
                 spacing: root.gap
                 AppearanceEditor {
+                    id: appearanceEditor
+                    Layout.minimumHeight: 0
                     visible: root.section === 0
                     Layout.fillWidth: true
                     Layout.fillHeight: true

@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "../core"
+import "SettingsSafety.js" as Safety
 
 Item {
     id: root
@@ -15,6 +16,10 @@ Item {
     property string action: ""
     property bool busy: worker.running
     readonly property bool dirty: Object.keys(changes).length > 0
+    readonly property bool validDraft: Object.values(changes).every(e => {
+        const spec = Settings.settingsMetadata[e.group]?.find(s => s.key === e.key)
+        return !!spec && Safety.validValue(spec, e.value)
+    })
     property var originalAppearance: null
     signal saved(var appearance)
     readonly property string script: Quickshell.env("HOME") + "/configs/linux/appearance/editor.py"
@@ -56,13 +61,14 @@ Item {
     }
     function request(which) {
         if (busy || (!snapshot && which !== "read")) return
+        if (which !== "read" && !validDraft) { error = "Correct invalid values first"; return }
         error = ""
         message = ""
         action = which
         const args = ["python3", script, which]
         if (which !== "read")
             args.push(JSON.stringify({theme:snapshot.theme, sha:snapshot.sha, changes:Object.values(changes).map(e => {
-                const v = e.kind === "number" && String(e.value).trim() !== "" && isFinite(Number(e.value)) ? Number(e.value) : e.value
+                const v = e.value !== null && (e.kind === "integer" || e.kind === "decimal" || e.kind === "number") ? Number(e.value) : e.value
                 return {group:e.group, key:e.key, component:e.component, value:v}
             })}))
         worker.command = args
@@ -73,6 +79,7 @@ Item {
         changes = ({})
         if (originalAppearance !== null) Settings.previewAppearance = originalAppearance
         snapshot = null
+        if (Quickshell.env("CONFIGS_SHELL_TEST") === "1") { open(); return }
         request("read")
     }
     Process {

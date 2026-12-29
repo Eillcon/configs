@@ -12,7 +12,7 @@ Approved by Callum on 2026-12-29. This is the forward implementation plan for th
 | 11B | Active-theme editor; 108/108 VM tests and preview/navigation observed. Apply/persistence, other-theme rendering and full appearance management outstanding. |
 | 11C onward | Planned below, not implemented or accepted by this roadmap. |
 
-**Next implementation: 11C.0**, protective settings controls and a validated settings-editing contract, then 11C.1 display and workspace foundation. Retain the existing Stage 11A–E identifiers; F–J extend Stage 11 rather than rewriting previous checkpoints. Complete each slice and its VM gate before advancing. Do not infer completion from a menu being present.
+**Current checkpoint: 11C.0 (implementation committed; VM acceptance pending)**, protective settings controls and a validated settings-editing contract, then 11C.1 display and workspace foundation. Retain the existing Stage 11A–E identifiers; F–J extend Stage 11 rather than rewriting previous checkpoints. Complete each slice and its VM gate before advancing. Do not infer completion from a menu being present.
 
 ## Architecture and non-negotiable constraints
 

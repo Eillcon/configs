@@ -13,6 +13,8 @@ C.ToolTip {
     font.pixelSize: tokens.terminalFontSize
     contentItem: Text {
         text: control.text
+        width: control.appearance.recoveryChrome ? Math.min(implicitWidth, 300) : implicitWidth
+        wrapMode: control.appearance.recoveryChrome ? Text.WordWrap : Text.NoWrap
         font: control.font
         color: control.colors.text
     }

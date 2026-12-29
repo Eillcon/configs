@@ -212,16 +212,17 @@ def merge_components(base, overrides):
     return result
 
 
-def validate_panel(panel):
-    ranges = {"height": (18, 64), "sideMargin": (0, 24), "spacing": (0, 24),
+PANEL_RANGES = {"height": (18, 64), "sideMargin": (0, 24), "spacing": (0, 24),
               "islandWidth": (120, 600), "notchRadius": (0, 20),
               "clockFontPixels": (8, 32), "dateFontPixels": (8, 32),
               "workspaceDot": (2, 12), "sideTopInset": (0, 12),
               "workspaceActiveWidth": (6, 48), "workspaceSpacing": (0, 24),
               "workspacePadding": (0, 40), "trayPadding": (0, 16)}
-    require(isinstance(panel, dict) and set(panel) == set(ranges) | {"opacity", "clockFormat", "dateFormat"},
+
+def validate_panel(panel):
+    require(isinstance(panel, dict) and set(panel) == set(PANEL_RANGES) | {"opacity", "clockFormat", "dateFormat"},
             "Invalid panel profile keys")
-    for key, (low, high) in ranges.items():
+    for key, (low, high) in PANEL_RANGES.items():
         require(type(panel[key]) is int and low <= panel[key] <= high, f"Invalid panel {key}")
     require(panel["sideTopInset"] < panel["height"], "Invalid panel side height")
     require(panel["workspaceActiveWidth"] >= panel["workspaceDot"], "Invalid workspace active width")

@@ -118,20 +118,33 @@ ShellRoot {
         target: "settings"
         function toggle(): void { desktop.toggleSettings() }
         function close(): void { desktop.closeSettings() }
+        function stressPreview(): void {
+            if (Quickshell.env("CONFIGS_SHELL_TEST") !== "1" || !settingsWindow.active) return
+            const extreme = JSON.parse(JSON.stringify(Settings.appearance))
+            extreme.style.padding = 100
+            extreme.components.settings = {style:Object.assign({}, extreme.style, {padding:100, terminalFontSize:72, backgroundOpacity:0.01}), colors:extreme.colors}
+            Settings.previewAppearance = extreme
+        }
+        function cancelPreview(): void {
+            if (Quickshell.env("CONFIGS_SHELL_TEST") === "1" && settingsWindow.active) appearanceEditor.cancel()
+        }
     }
     LazyLoader {
         id: settingsWindow
         active: false
         UI.LayerSurface {
             id: settingsSurface
+            readonly property var recoveryStatus: settingsContent.recoveryStatus
             dismissOnOutside: Quickshell.env("CONFIGS_SHELL_TEST") !== "1"
             onOutsideDismissed: desktop.closeSettings()
             screen: (panels.instances.find(p => p.monitor?.focused) ?? panels.instances[0])?.screen ?? null
-            implicitWidth: Math.min(settingsContent.implicitWidth, Math.max(1, (screen ? screen.width : 800) - 2 * Style.padding))
-            implicitHeight: Math.min(settingsContent.implicitHeight, Math.max(1, (screen ? screen.height : 600) - 2 * Style.padding))
+            implicitWidth: Math.min(settingsContent.implicitWidth, Math.max(1, (screen ? screen.width : 800) - 2 * settingsContent.pad))
+            implicitHeight: Math.min(settingsContent.implicitHeight, Math.max(1, (screen ? screen.height : 600) - 2 * settingsContent.pad))
             WlrLayershell.keyboardFocus: Quickshell.env("CONFIGS_SHELL_TEST") === "1" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
             ConfigUI.SettingsView {
                 id: settingsContent
+                availableWidth: settingsSurface.screen?.width ?? 800
+                availableHeight: settingsSurface.screen?.height ?? 600
                 anchors.fill: parent
                 editor: appearanceEditor
                 section: desktop.settingsSection
@@ -260,6 +273,8 @@ ShellRoot {
                 layout: Commands.keys("layout"), terminal: Commands.argv("terminal"),
                 revision: Settings.revision, panelCount: panels.instances.length,
                 panels: panels.instances.map(p => ({screen: p.screen ? p.screen.name : "", height: p.barHeight, visible: p.visible, workspace: p.activeWorkspace, geometry: p.geometryStatus, connectivity: p.connectivityIds, networkKind: p.networkKind})),
+                appearancePadding: Settings.appearance.style.padding,
+                settingsGeometry: settingsWindow.active && settingsWindow.item ? settingsWindow.item.recoveryStatus : null,
                 settings: settingsWindow.active, settingsReady: settingsWindow.active && settingsWindow.item !== null,
                 preview: preview.active,
                 previewReady: preview.active && preview.item !== null})

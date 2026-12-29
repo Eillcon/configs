@@ -36,6 +36,7 @@ native = [
     "cava",
     "wl-clipboard",
     "cliphist",
+    "wtype",
     "grim",
     "satty",
     "tesseract",

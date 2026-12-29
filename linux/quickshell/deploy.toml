@@ -28,6 +28,7 @@
 "components/Input.qml" = ".config/quickshell/personal/components/Input.qml"
 "components/LayerSurface.qml" = ".config/quickshell/personal/components/LayerSurface.qml"
 "components/ListRow.qml" = ".config/quickshell/personal/components/ListRow.qml"
+"components/IslandBackground.qml" = ".config/quickshell/personal/components/IslandBackground.qml"
 "components/NotchShape.qml" = ".config/quickshell/personal/components/NotchShape.qml"
 "components/Pill.qml" = ".config/quickshell/personal/components/Pill.qml"
 "components/Popup.qml" = ".config/quickshell/personal/components/Popup.qml"

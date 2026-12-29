@@ -73,7 +73,7 @@ Each theme can override its inherited preset's `style`, `colors`, `panel` and `c
 
 ## Stage 11B: active theme editor
 
-Super+I → Appearance opens the theme and preset card browser, with wallpaper,
+Super+I → Appearance opens separate horizontal theme and preset card browsers, with wallpaper,
 colour swatches and font previews and the selected profile controls underneath. Select Whole theme or an individual component for style
 and colour overrides. Edit a value, Preview to resolve and temporarily apply
 it to Quickshell, or Apply to write the active theme's JSON source and deploy
@@ -97,7 +97,7 @@ with a private recovery journal; Cancel restores them, Apply restores them
 before the normal deployment, and external edits are never overwritten.
 Existing clients respond only to their supported live reload mechanisms:
 Foot fonts/padding/opacity in existing windows, native GTK/Qt palettes and
-native application icon settings are not universally live. The shell resolves installed launcher and notification icons in place, including theme inheritance, without a restart. Compatible Hyprcursor themes update server-side cursors through the native setcursor command; legacy XCursor clients may need reopening.
+native application icon settings are not universally live. The shell resolves installed launcher and notification icons in place, including theme inheritance, without a restart. Installed Hyprcursor and XCursor themes (including Bibata) update through the native setcursor cursor-manager reload without restarting the shell. GTK cursor size and compatible XCursor theme changes use GSettings; clients that cache private cursors may still need reopening. Preview and Discard use the same differential adapter; startup and deployment refresh restore committed cursor values.
 
 Theme/appearance-only Apply sends resolved runtime data to the existing
 Quickshell instance without restarting it or reloading Hyprland wholesale.

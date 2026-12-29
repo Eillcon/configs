@@ -29,6 +29,11 @@ def is_hyprcursor(home, name, env=os.environ):
     return bool(NAME.fullmatch(name)) and any((root/name/manifest).is_file()
         for root in icon_roots(home,env) for manifest in ("manifest.hl","manifest.toml"))
 
+def is_xcursor(home, name, env=os.environ):
+    return bool(NAME.fullmatch(name)) and any((root/name/"cursors").is_dir()
+        for root in icon_roots(home,env))
+
+
 def theme_options(home, env=os.environ):
     cursors, icons = [], []
     for root in icon_roots(home,env):

@@ -160,7 +160,7 @@ Rectangle {
     readonly property real sidebarWidth: Math.min(width * 0.32, tokens.terminalFontSize * 17)
     readonly property int controlHeight: Math.round(tokens.terminalFontSize * 1.5 + pad * 2)
     // Shrink the actual layer surface, not just its contents, on confirmation.
-    implicitWidth: Math.round(tokens.terminalFontSize * (confirming ? 36 : 78))
+    implicitWidth: Math.round(tokens.terminalFontSize * (confirming ? 36 : 108))
     implicitHeight: confirming ? confirmationLayout.implicitHeight + 2*pad : Math.round(availableHeight*0.92)
     readonly property real opacityValue: Settings.panelStyleOverride("settings","backgroundOpacity","opacity") || Settings.panelStyleOverride("island","backgroundOpacity","opacity") ? tokens.backgroundOpacity : Settings.panel.opacity
     readonly property color surfaceColor: Qt.alpha(colors.background,opacityValue)
@@ -192,11 +192,6 @@ Rectangle {
                 font.family: root.tokens.fontFamily
                 font.pixelSize: Math.round(root.tokens.terminalFontSize * 1.4)
                 font.bold: true
-            }
-            UI.Button {
-                appearance: root.profile
-                text: "Close"
-                onClicked: root.dismissed()
             }
         }
         RowLayout {

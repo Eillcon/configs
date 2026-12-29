@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
@@ -51,36 +50,13 @@ Item {
     readonly property real clockPixels: Math.max(1, Math.min(height-2, Settings.panelStyleOverride("island","terminalFontSize","clockFontPixels") ? tokens.terminalFontSize*1.3 : Settings.panel.clockFontPixels))
     readonly property real datePixels: Math.max(1, Math.min(height-2, Settings.panelStyleOverride("island","terminalFontSize","dateFontPixels") ? tokens.terminalFontSize : Settings.panel.dateFontPixels))
 
-    Rectangle {
-        anchors.fill: parent
-        radius: root.corner
-        topLeftRadius: 0
-        topRightRadius: 0
-        color: Qt.alpha(root.colors.background, root.opacityValue)
-        border.width:Settings.styleOverride("island","borderWidth") ? Math.min(root.height/2,root.tokens.borderWidth) : 0
-        border.color:root.colors.border
-    }
-    // Small outward concave fillets join the attached island to the top edge.
-    // Only redraw when geometry or theme changes, never per frame.
-    Repeater {
-        model: [false, true]
-        Shape {
-            id: fillet
-            required property bool modelData
-            width: Math.min(Settings.panel.notchRadius, root.corner)
-            height: width
-            x: modelData ? root.width : -width
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                strokeWidth: -1
-                fillColor: Qt.alpha(root.colors.background, root.opacityValue)
-                startX: fillet.modelData ? 0 : fillet.width
-                startY: 0
-                PathLine { x: fillet.modelData ? fillet.width : 0; y: 0 }
-                PathArc { radiusX: fillet.width; radiusY: fillet.height; direction: fillet.modelData ? PathArc.Counterclockwise : PathArc.Clockwise; x: fillet.modelData ? 0 : fillet.width; y: fillet.height }
-                PathLine { x: fillet.modelData ? 0 : fillet.width; y: 0 }
-            }
-        }
+    UI.IslandBackground {
+        anchors.fill:parent
+        fill:Qt.alpha(root.colors.background,root.opacityValue)
+        corner:root.corner
+        notchRadius:Settings.panel.notchRadius
+        outlineWidth:Settings.styleOverride("island","borderWidth") ? root.tokens.borderWidth : 0
+        outlineColor:root.colors.border
     }
     Row {
         id: clockRow

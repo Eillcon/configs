@@ -102,8 +102,11 @@ Item {
             const themes={}
             for (const id of Object.keys(Settings.themeCatalog))
                 themes[id]={id:id,source:{name:Settings.themeCatalog[id].name,preset:"minimal"},sha:"test",appearance:Settings.themeCatalog[id]}
+            const minimal={id:"minimal",sha:"test",source:{name:"Minimal"},appearance:Object.assign({},Settings.appearance,{name:"Minimal"})}
+            const alternate={id:"test-preset",sha:"test",source:{name:"Test preset"},appearance:Object.assign({},Settings.appearance,{name:"Test preset"})}
             snapshot = {theme: Settings.appearance.theme, sha:"test", source:{},
-                appearance: Settings.appearance, themeProfiles:themes, presets:["minimal"], preset:{id:"minimal",sha:"test",source:{name:"Minimal"}}, components:["settings","hover"]}
+                appearance: Settings.appearance, themeProfiles:themes, presets:["minimal","test-preset"], preset:minimal,
+                presetProfiles:{"minimal":minimal,"test-preset":alternate}, components:["settings","hover"]}
             return
         }
         request("read")

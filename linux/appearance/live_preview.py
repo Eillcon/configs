@@ -1,5 +1,6 @@
 """Apply only reversible live appearance values; source files remain untouched."""
 import json
+import shutil
 import subprocess
 import sys
 from appearance.generate import component
@@ -67,10 +68,34 @@ def lua_config(appearance, previous=None):
             commands.append("if "+key+" then "+call+" end")
     style=component(appearance,"hyprland")["style"]
     prior=component(previous,"hyprland")["style"] if previous else {}
-    for key,env in (("cursorTheme","XCURSOR_THEME"),("cursorSize","XCURSOR_SIZE"),("cursorSize","HYPRCURSOR_SIZE")):
+    for key,env in (("cursorTheme","XCURSOR_THEME"),("cursorTheme","HYPRCURSOR_THEME"),("cursorSize","XCURSOR_SIZE"),("cursorSize","HYPRCURSOR_SIZE")):
         if prior.get(key)!=style[key]:
             commands.append("hl.env("+lua(env)+","+lua(str(style[key]))+")")
     return "; ".join(commands)
+
+
+def cursor_commands(home, appearance, previous=None, *, overlay=False):
+    """Hyprland 0.56+ reloads XCursor on setcursor fallback as well as Hyprcursor.
+    Only preview installed, reversible endpoints. GTK reads its own GSettings.
+    """
+    from settings.catalog import is_hyprcursor, is_xcursor
+    style=component(appearance,"hyprland")["style"]
+    prior=component(previous,"hyprland")["style"] if previous else {}
+    theme,size=style["cursorTheme"],style["cursorSize"]
+    theme_changed=theme!=prior.get("cursorTheme")
+    size_changed=size!=prior.get("cursorSize")
+    if not (theme_changed or size_changed):
+        return []
+    installed=lambda name: is_hyprcursor(home,name) or is_xcursor(home,name)
+    commands=[]
+    if installed(theme) and (not overlay or (prior and installed(prior["cursorTheme"]))):
+        commands.append(["hyprctl","setcursor",theme,str(size)])
+    if shutil.which("gsettings"):
+        if theme_changed and is_xcursor(home,theme) and (not overlay or (prior and is_xcursor(home,prior["cursorTheme"]))):
+            commands.append(["gsettings","set","org.gnome.desktop.interface","cursor-theme",theme])
+        if size_changed:
+            commands.append(["gsettings","set","org.gnome.desktop.interface","cursor-size",str(size)])
+    return commands
 
 
 def apply(root, home, appearance, previous=None, runner=subprocess.run, *, overlay=False, restore=False):
@@ -90,16 +115,7 @@ def apply(root, home, appearance, previous=None, runner=subprocess.run, *, overl
     config=lua_config(appearance,previous)
     if config:
         commands.append(["hyprctl", "eval", config])
-    # setcursor is compatible with installed Hyprcursor themes only. During
-    # preview both endpoints must support it so Cancel can restore the cursor.
-    from settings.catalog import is_hyprcursor
-    style=component(appearance,"hyprland")["style"]
-    prior=component(previous,"hyprland")["style"] if previous else {}
-    if any(style[k]!=prior.get(k) for k in ("cursorTheme","cursorSize")):
-        compatible=is_hyprcursor(home,style["cursorTheme"])
-        reversible=bool(prior) and is_hyprcursor(home,prior["cursorTheme"])
-        if compatible and (not overlay or reversible):
-            commands.append(["hyprctl","setcursor",style["cursorTheme"],str(style["cursorSize"])])
+    commands.extend(cursor_commands(home,appearance,previous,overlay=overlay))
     colors = component(appearance, "foot")["colors"]
     if previous is None or component(previous, "foot")["colors"] != colors:
         commands.append([sys.executable, str(root / "linux/appearance/foot-live.py"), json.dumps(colors)])

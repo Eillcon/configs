@@ -379,6 +379,38 @@ class DesktopEditorTests(unittest.TestCase):
         self.assertEqual(icons["app"],(iconroot/"Selected/32x32/app.png").as_uri())
         self.assertEqual(icons["fallback"],(iconroot/"Parent/32x32/fallback.png").as_uri())
 
+    def test_live_xcursor_size_and_restore(self):
+        import copy
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        from appearance.generate import resolve_appearance
+        from appearance.live_preview import apply, cursor_commands, lua_config
+        from settings.catalog import is_xcursor
+        original=resolve_appearance(self.root)
+        theme=original["style"]["cursorTheme"]
+        (self.home/".icons"/theme/"cursors").mkdir(parents=True)
+        self.assertTrue(is_xcursor(self.home,theme))
+        changed=copy.deepcopy(original)
+        changed["style"]["cursorSize"]=48
+        self.assertIn("XCURSOR_SIZE",lua_config(changed,original))
+        self.assertIn("HYPRCURSOR_SIZE",lua_config(changed,original))
+        calls=[]
+        def runner(argv,**kwargs):
+            calls.append(argv)
+            return SimpleNamespace(stdout="ok",stderr="")
+        with patch("appearance.live_preview.shutil.which",return_value="/usr/bin/gsettings"):
+            self.assertEqual(apply(self.root,self.home,changed,original,runner,overlay=True),"")
+            self.assertIn(["hyprctl","setcursor",theme,"48"],calls)
+            self.assertIn(["gsettings","set","org.gnome.desktop.interface","cursor-size","48"],calls)
+            self.assertFalse(any(c[:2]==["hyprctl","reload"] for c in calls))
+            calls.clear()
+            self.assertEqual(apply(self.root,self.home,original,changed,runner,restore=True),"")
+            size=str(original["style"]["cursorSize"])
+            self.assertIn(["hyprctl","setcursor",theme,size],calls)
+            self.assertIn(["gsettings","set","org.gnome.desktop.interface","cursor-size",size],calls)
+            self.assertEqual(cursor_commands(self.home,original,original),[])
+            self.assertIn(["hyprctl","setcursor",theme,size],cursor_commands(self.home,original))
+
     def test_workspace_indicator_is_theme_scoped(self):
         from appearance import editor
         from appearance.generate import resolve_appearance

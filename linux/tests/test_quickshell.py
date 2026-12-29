@@ -260,11 +260,23 @@ class LiveShellTests(unittest.TestCase):
                 expanded=wait_for(lambda x: x["settings"] and x["settingsReady"] and x["settingsGeometry"]["footerFits"]
                                   and x["settingsExpansion"]["ready"] and x["settingsExpansion"]["height"]>=0.85*x["settingsExpansion"]["screenHeight"])
                 self.assertTrue(expanded["settingsExpansion"]["attachedTop"])
+                self.assertGreater(expanded["settingsExpansion"]["filletSize"],0)
+                self.assertEqual(expanded["settingsExpansion"]["outlineWidth"],0)
+                rails=expanded["settingsNavigation"]["appearance"]["manager"]
+                self.assertGreaterEqual(rails["themeCount"],3)
+                self.assertEqual(rails["presetCount"],2)
+                self.assertIn("themeScroll",rails)
+                self.assertIn("presetScroll",rails)
                 self.assertAlmostEqual(expanded["settingsExpansion"]["width"],expanded["settingsSize"][0],delta=1)
                 anchor_panel=next(p for p in expanded["panels"] if p["screen"]==expanded["settingsExpansion"]["screen"])
                 self.assertAlmostEqual(anchor_panel["geometry"]["attachedWidth"],expanded["settingsExpansion"]["width"],delta=1)
                 ipc("testEditTarget",target="settings",args=("preset",))
                 wait_for(lambda x:x["settingsNavigation"]["appearance"]["target"]=="preset")
+                ipc("testStepProfile",target="settings",args=("1",))
+                alternate=wait_for(lambda x:x["settingsNavigation"]["appearance"]["manager"]["preset"]=="test-preset")
+                self.assertEqual(alternate["settingsNavigation"]["appearance"]["manager"]["theme"],rails["theme"])
+                ipc("testStepProfile",target="settings",args=("-1",))
+                wait_for(lambda x:x["settingsNavigation"]["appearance"]["manager"]["preset"]=="minimal")
                 ipc("testEditTarget",target="settings",args=("theme",))
                 before=wait_for(lambda x:x["settingsNavigation"]["appearance"]["target"]=="theme")
                 selected=before["settingsNavigation"]["appearance"]["manager"]["theme"]

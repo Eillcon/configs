@@ -32,7 +32,7 @@ class ResolverTests(unittest.TestCase):
         self.profile.write_text(f"[roles]\n{roles}\n[selection]\nadd = {add}\nexclude = {exclude}\n")
 
     def test_actual_historical_profile_packages(self):
-        for profile, count in (("desktop", 74), ("laptop", 72), ("vm", 70)):
+        for profile, count in (("desktop", 76), ("laptop", 74), ("vm", 72)):
             with self.subTest(profile=profile):
                 p = self.resolve(profile)
                 self.assertEqual(len(p["packages"]["native"]), count)
@@ -46,7 +46,11 @@ class ResolverTests(unittest.TestCase):
         for profile, plan in expected.items():
             with self.subTest(profile=profile):
                 actual = self.resolve(profile)
-                for field in ("packages", "roles", "selected"):
+                # Historical baseline plus explicit runtime dependencies for GTK cursor updates.
+                packages = dict(plan["packages"])
+                packages["native"] = sorted(set(packages["native"]) | {"glib2", "gsettings-desktop-schemas"})
+                self.assertEqual(actual["packages"], packages)
+                for field in ("roles", "selected"):
                     self.assertEqual(actual[field], plan[field])
 
     def test_vm_excludes_gaming(self):

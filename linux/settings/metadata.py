@@ -32,8 +32,8 @@ DESCRIPTIONS = {
     "terminalFontSize": "Shared shell text size previews live; terminal font changes affect new sessions.",
     "animationMs": "Shared animation duration. Zero disables applicable animations.",
     "shadowEnabled": "Enable supported window shadows.",
-    "cursorSize": "Cursor size updates compositor launch environment; existing native clients may need restart.",
-    "cursorTheme": "Installed cursor theme. Compatible Hyprcursor themes update server-side cursors; XCursor clients use the launch environment.",
+    "cursorSize": "Cursor size previews on the compositor and GTK; clients using private cursor caches may need reopening.",
+    "cursorTheme": "Installed cursor theme. Hyprland reloads both Hyprcursor and XCursor themes; GTK uses its own cursor settings.",
     "iconTheme": "Installed icon theme for themed application icons. Shell changes do not require a restart.",
     "opacity": "Opacity of the base panel and island surfaces; 1 is opaque.",
     "height": "Reserved height of the resting panel.",
@@ -90,8 +90,8 @@ SCOPE_FIELDS = {
 LIVE_HINTS = {
     "fontMono":"Existing Foot sessions keep their font; new sessions use this value.",
     "terminalFontSize":"Existing Foot sessions keep their font size; shell text updates live.",
-    "cursorTheme":"Live server-side preview requires compatible Hyprcursor themes at both ends; XCursor clients may need reopening.",
-    "cursorSize":"Server-side Hyprcursor updates live; legacy clients may need reopening.",
+    "cursorTheme":"Live preview requires installed cursor themes at both ends; GTK theme preview requires XCursor at both ends.",
+    "cursorSize":"Compositor and GTK cursor size update live; clients that cache cursors may need reopening.",
     "refractionEnabled":"Requires the compatible Hyprglass plugin to be loaded.",
     "iconTheme":"Launcher and notification icons update live; other native applications may not.",
 }

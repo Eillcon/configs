@@ -314,6 +314,24 @@ class AppearanceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"Files committed"):
                 deploy.refresh_live(self.home)
 
+    def test_full_refresh_reloads_committed_cursor(self):
+        from types import SimpleNamespace
+        self.apply()
+        appearance=deploy.runtime_payload(self.home)["appearance"]
+        style=appearance["style"]
+        theme=style["cursorTheme"]
+        (self.home/".icons"/theme/"cursors").mkdir(parents=True)
+        calls=[]
+        def run(argv,**kwargs):
+            calls.append(argv)
+            return SimpleNamespace(stdout="ok" if argv[:2]==["hyprctl","setcursor"] else "")
+        with patch.object(deploy.subprocess,"run",side_effect=run), patch("appearance.live_preview.shutil.which",return_value="/usr/bin/gsettings"):
+            self.assertFalse(deploy.refresh_live(self.home,self.root))
+        size=str(style["cursorSize"])
+        self.assertIn(["hyprctl","setcursor",theme,size],calls)
+        self.assertIn(["gsettings","set","org.gnome.desktop.interface","cursor-size",size],calls)
+        self.assertLess(calls.index(["hyprctl","reload"]),calls.index(["hyprctl","setcursor",theme,size]))
+
     def test_wallpaper_reuses_existing_daemon(self):
         self.apply()
         runtime = self.home / "runtime"

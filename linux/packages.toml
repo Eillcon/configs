@@ -11,6 +11,8 @@ native = [
     "xdg-desktop-portal",
     "xdg-desktop-portal-hyprland",
     "xdg-desktop-portal-gtk",
+    "glib2",
+    "gsettings-desktop-schemas",
     "xdg-utils",
     "xdg-user-dirs",
     "xdg-terminal-exec",

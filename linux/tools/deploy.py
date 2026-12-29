@@ -440,6 +440,15 @@ def refresh_live(home, root=ROOT):
         subprocess.run(["hyprctl", "reload"], check=True, timeout=15)
         result = subprocess.run(["hyprctl", "configerrors"], check=True, capture_output=True, text=True, timeout=15)
         require(not result.stdout.strip(), f"Hyprland reports config errors: {result.stdout}")
+        # Reloading the configuration alone does not reload the cursor manager.
+        # Apply the committed cursor after a code/native refresh as well.
+        payload = runtime_payload(home)
+        if payload is not None:
+            from appearance.live_preview import cursor_commands
+            for command in cursor_commands(home, payload["appearance"]):
+                cursor = subprocess.run(command, capture_output=True, text=True, check=True, timeout=10)
+                if command[0] == "hyprctl":
+                    require(cursor.stdout.strip().lower() in ("", "ok"), f"Cursor refresh failed: {cursor.stdout}")
         subprocess.run(["bash", str(home / ".config/personal-desktop/appearance/wallpaper.sh")],
                        check=True, stdin=subprocess.DEVNULL, timeout=100)
         subprocess.run(["bash", str(home / ".config/quickshell/personal/session.sh"), "start"],

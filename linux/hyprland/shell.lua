@@ -1,5 +1,7 @@
 -- Stage 7 foundation only: one lazy preview shell, no permanent panel.
 hl.on("hyprland.start", function()
+    local appearance = require("appearance")
+    hl.exec_cmd("hyprctl setcursor '" .. appearance.cursorTheme .. "' " .. tostring(appearance.cursorSize))
     hl.exec_cmd('bash "$HOME/.config/quickshell/personal/session.sh" start')
 end)
 hl.on("hyprland.shutdown", function()

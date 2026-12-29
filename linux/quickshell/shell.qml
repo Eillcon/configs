@@ -290,7 +290,10 @@ ShellRoot {
             id: settingsSurface
             readonly property var recoveryStatus: settingsContent.recoveryStatus
             readonly property var actionStatus: settingsContent.actionStatus
-            readonly property color actualBackground: reveal.color
+            readonly property color actualBackground: revealBackground.fill
+            readonly property real filletSize: revealBackground.filletSize
+            readonly property real outlineWidth: revealBackground.outlineWidth
+            readonly property real notchMargin: Math.max(0,Settings.panel.notchRadius)
             readonly property color actualText: settingsContent.colors.text
             readonly property real actualOpacity: settingsContent.opacityValue
             readonly property real expansionWidth: reveal.width
@@ -321,27 +324,32 @@ ShellRoot {
             visible: !themePicker.active
             dismissOnOutside: false
             screen: Quickshell.screens.includes(desktop.settingsOutput) ? desktop.settingsOutput : (panels.instances.find(p=>p.monitor?.focused) ?? panels.instances[0])?.screen ?? null
-            implicitWidth: Math.min(settingsContent.implicitWidth, Math.max(1, (screen ? screen.width : 800) - 2 * settingsContent.pad))
+            implicitWidth: Math.min(settingsContent.implicitWidth+2*notchMargin, Math.max(1, (screen ? screen.width : 800) - 2 * settingsContent.pad))
             implicitHeight: Math.min(settingsContent.implicitHeight, Math.max(1, (screen ? screen.height : 600) - 2 * settingsContent.pad))
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
-            Rectangle {
+            Item {
                 id:reveal
                 anchors.top:parent.top
                 anchors.horizontalCenter:parent.horizontalCenter
-                width: Math.min(settingsSurface.width,(settingsSurface.originPanel?.settingsAnchorWidth ?? Settings.panel.islandWidth)*(1-settingsSurface.revealProgress)+settingsSurface.width*settingsSurface.revealProgress)
+                width: Math.min(settingsSurface.width,((settingsSurface.originPanel?.settingsAnchorWidth ?? Settings.panel.islandWidth)+2*settingsSurface.notchMargin)*(1-settingsSurface.revealProgress)+settingsSurface.width*settingsSurface.revealProgress)
                 height: Math.min(settingsSurface.height,Settings.panel.height*(1-settingsSurface.revealProgress)+settingsSurface.height*settingsSurface.revealProgress)
-                radius:settingsContent.tokens.radius
-                topLeftRadius:0; topRightRadius:0
-                border.width:settingsContent.tokens.borderWidth
-                border.color:settingsContent.colors.border
-                color:settingsContent.surfaceColor
                 clip:true
-                Behavior on color { ColorAnimation { duration:settingsContent.tokens.animationMs } }
+                UI.IslandBackground {
+                    id:revealBackground
+                    anchors.fill:parent
+                    anchors.leftMargin:settingsSurface.notchMargin
+                    anchors.rightMargin:settingsSurface.notchMargin
+                    corner:Settings.styleOverride("settings","radius") ? settingsContent.tokens.radius : Settings.styleOverride("island","radius") ? Settings.componentStyle("island").style.radius : Settings.panel.height/2
+                    notchRadius:Settings.panel.notchRadius
+                    fill:settingsContent.surfaceColor
+                    outlineWidth:0
+                    Behavior on fill { ColorAnimation { duration:settingsContent.tokens.animationMs } }
+                }
             ConfigUI.SettingsView {
                 id: settingsContent
                 availableWidth: settingsSurface.screen?.width ?? 800
                 availableHeight: settingsSurface.screen?.height ?? 600
-                width:settingsSurface.width
+                width:Math.max(1,settingsSurface.width-2*settingsSurface.notchMargin)
                 height:settingsSurface.height
                 anchors.top:parent.top
                 anchors.horizontalCenter:parent.horizontalCenter
@@ -523,7 +531,7 @@ ShellRoot {
                 settingsActions:settingsWindow.active && settingsWindow.item ? settingsWindow.item.actionStatus : null,
                 settingsOpacity:settingsWindow.active && settingsWindow.item ? settingsWindow.item.actualOpacity : null,
                 settingsColors:settingsWindow.active && settingsWindow.item ? [settingsWindow.item.actualBackground.toString(),settingsWindow.item.actualText.toString()] : null,
-                settingsExpansion:settingsWindow.active && settingsWindow.item ? {ready:settingsWindow.item.opened,width:settingsWindow.item.expansionWidth,height:settingsWindow.item.expansionHeight,screenHeight:settingsWindow.item.screen?.height,screen:settingsWindow.item.screen?.name,attachedTop:settingsWindow.item.anchors.top} : null,
+                settingsExpansion:settingsWindow.active && settingsWindow.item ? {ready:settingsWindow.item.opened,width:settingsWindow.item.expansionWidth,height:settingsWindow.item.expansionHeight,screenHeight:settingsWindow.item.screen?.height,screen:settingsWindow.item.screen?.name,attachedTop:settingsWindow.item.anchors.top,filletSize:settingsWindow.item.filletSize,outlineWidth:settingsWindow.item.outlineWidth} : null,
                 settingsConfirming: settingsWindow.active && settingsWindow.item ? settingsWindow.item.confirming : false,
                 settingsSize: settingsWindow.active && settingsWindow.item ? [settingsWindow.item.width,settingsWindow.item.height] : null,
                 settingsNavigation: desktop.settingsNavigation(),

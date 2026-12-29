@@ -273,3 +273,20 @@ Stage 8D retest: 101/102 passed; live QML reported undefined notices. Fixed shad
 ### Capture migration checkpoint — 2026-12-28
 
 User requested capture before repairing notification actions (action invocation failed on VM). Restored original attributed Python capture backend and adapted frozen-screen overlay/service; central capture chords, deployment and annotation/OCR packages added. Toolbar uses existing themed buttons rather than exact original segmented glyphs. Photo region/window/screen, save/copy/annotation/OCR paths implemented but not runtime verified. Recording and audio controls, persistent capture settings, exact toolbar parity, cancellation/cleanup and multiscreen validation remain pending. Tests updated but not executed here. Do not mark complete.
+
+
+## Stage 10 acceptance and Stage 11 roadmap — 2026-12-29
+
+Callum confirmed all 102 tests passed at 728aa50 in the VM. Stage 11 agreed scope: 11A central settings (Super+I); 11B appearance editing (colours, opacity, blur, spacing, typography); 11C display/workspace/compositor; 11D app defaults/shortcuts; 11E persistence, live updates, regression. Keep central source files authoritative and update affected components without unnecessary Quickshell restarts.
+
+### Stage 11A — central settings foundation
+
+Implemented the themed, bounded, lazy settings window using the shared LayerSurface and themed controls; central registry and resolver provide Super+I, application roles and appearance settings. Sidebar contains real resolved appearance, display/workspace, applications and configured shortcuts (including reserved bindings) rather than dummy controls. Appearance can open existing theme selector. Screen follows focused panel at opening, and the selected category survives dismissal during the shell session. Settings participates in panel mutual exclusion, with Escape, toggle, Close and outside dismissal; unsolicited toast does not explicitly close settings. Optional settings component style is validated by the appearance resolver. No editor/persistence added yet: these are next slices, not completed functionality. Existing central deploy mapping includes the new QML; no new packages or services.
+
+Host verification: 104 tests discovered, 100 passed and four genuine installed-program/Wayland tests skipped, including new settings deployment and per-theme component tests and actual Lua binding mock. The live shell test now exercises settings IPC, readiness, toggle and replacement with preview. qmllint wrapper cannot execute missing Qt5 binary; real QML rendering, keyboard/focus, theme switching, and multi-output behavior require VM acceptance. See audit/stage11a-tests.log and linux/quickshell/README.md. Do not declare Stage 11 complete. Next: 11B appearance editors.
+
+### Deferred final refinements (Callum, 2026-12-29)
+
+- Correct notification island spacing, alignment and padding using Recording-20261229-010449-901.mp4; verify theme inheritance.
+- Verify runtime Super+N notification history shortcut (registry already reserves it).
+- Revisit advanced calculator/graphing only after core desktop work: editable functions, add/remove/visibility, domains, 3D, engineering functions, history/export and live theme styling.

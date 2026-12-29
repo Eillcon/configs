@@ -35,8 +35,15 @@ class ShellTests(unittest.TestCase):
         self.assertEqual({p for p in targets if p.startswith(PREFIX)}, (STAGE7 | STAGE8) - {".config/hypr/shell.lua"})
         self.assertTrue(all(targets[p][1].strip() for p in STAGE7 | STAGE8))
         self.assertIn(b"active: false", targets[PREFIX + "shell.qml"][1])
-        for name in ("dock", "launcher", "lock", "settings", "services"):
+        for name in ("dock", "launcher", "lock", "services"):
             self.assertFalse(any(p.startswith(PREFIX + name + "/") for p in targets))
+
+    def test_settings_binding_and_deployment(self):
+        targets, _ = collect(ROOT, resolve(ROOT, "vm"))
+        self.assertIn(PREFIX + "settings/SettingsView.qml", targets)
+        self.assertIn(b'["action"] = "settings"', targets[".config/hypr/shortcuts.lua"][1])
+        self.assertIn(b'qs ipc -c personal call settings toggle', targets[".config/hypr/shell.lua"][1])
+        self.assertIn(b'target: "settings"', targets[PREFIX + "shell.qml"][1])
 
     def test_generated_contract_and_revision(self):
         plan = resolve(ROOT, "vm")
@@ -158,8 +165,8 @@ class LiveShellTests(unittest.TestCase):
                        XDG_STATE_HOME=str(home / ".local/state"), XDG_DATA_HOME=str(home / ".local/share"),
                        XDG_CACHE_HOME=str(home / ".cache"), CONFIGS_SHELL_TEST="1")
             # Keep the live compositor runtime directory/display, isolate config and state.
-            def ipc(method, check=True):
-                return subprocess.run(["qs","ipc","-p",str(directory),"call","desktop",method],
+            def ipc(method, check=True, target="desktop"):
+                return subprocess.run(["qs","ipc","-p",str(directory),"call",target,method],
                                       check=check, capture_output=True, text=True, timeout=4, env=env)
             def logs():
                 try:
@@ -224,6 +231,15 @@ class LiveShellTests(unittest.TestCase):
                     wait_for(lambda x: x["preview"] and x["previewReady"])
                     ipc("closePreview")
                     wait_for(lambda x: not x["preview"] and not x["previewReady"])
+                ipc("toggle", target="settings")
+                wait_for(lambda x: x["settings"] and x["settingsReady"])
+                ipc("toggle", target="settings")
+                wait_for(lambda x: not x["settings"] and not x["settingsReady"])
+                ipc("toggle", target="settings")
+                wait_for(lambda x: x["settingsReady"])
+                ipc("togglePreview")
+                wait_for(lambda x: x["previewReady"] and not x["settingsReady"])
+                ipc("closePreview")
                 assert_no_qml_errors()
                 ipc("togglePreview")
                 wait_for(lambda x: x["previewReady"])

@@ -118,3 +118,34 @@ Quickshell 0.3.2 enum is DeviceType.Wired. The live test cross-checks a connecte
 link against nmcli when available without changing network state. Notification
 server ownership, history, presentation and expanded island controls remain
 deferred; no placeholder count or silent notification capture.
+
+## Stage 11A: central settings
+
+Super+I opens the settings window on the focused output (fallback first).
+The sidebar shows active appearance, output/workspace, role selections and
+the configured shortcut registry, including reserved bindings. Appearance
+links to the existing theme picker. This is the read-only navigation and
+integration foundation, not a configuration editor. It does not create
+another settings store or change configuration. Escape, Close, the global
+toggle, or clicking outside dismiss the window; its current category is retained
+for the running shell session. Editors and validated live persistence follow
+in Stage 11B–E.
+
+VM checkpoint, from the repository root:
+
+```sh
+git pull --ff-only
+./linux/check.sh --require-chezmoi
+./linux/sync.sh --home --apply
+./linux/sync.sh --home --verify
+qs ipc -c personal call settings toggle
+qs ipc -c personal call desktop status
+```
+
+Check that the settings window opens, the status reports settings and
+settingsReady, the four categories show real values, Super+I/Escape/close
+dismiss it and reopen on the last category, and opening the launcher, power
+menu, clipboard, capture, theme picker, or another interactive panel replaces
+it. Confirm the same layout on a second theme. No additional packages are
+required. Actual Wayland rendering, keyboard focus, and multi-output behavior
+remain VM verification gates.

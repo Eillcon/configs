@@ -61,7 +61,7 @@ RANGES = {"terminalFontSize": (6, 72), "padding": (0, 100), "radius": (0, 100), 
           "cursorSize": (1, 128)}
 ID = re.compile(r"[a-z][a-z0-9-]{0,63}")
 COMPONENTS = {"menu", "hyprland", "foot", "yazi", "zed", "panel", "dock", "island", "launcher",
-              "notifications", "controls", "overview", "lock", "login", "capture", "tooltip", "hover", "calculator"}
+              "notifications", "controls", "overview", "lock", "login", "capture", "tooltip", "hover", "calculator", "settings"}
 
 
 def require(ok, message):

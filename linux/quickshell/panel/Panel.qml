@@ -749,7 +749,9 @@ PanelWindow {
     Item { id: systemMenuMask; x: systemPopup.x; y: systemPopup.y; width: systemPopup.visible ? systemPopup.width : 0; height: systemPopup.visible ? systemPopup.height : 0 }
     Shortcut { sequence: "Escape"; enabled: systemPopup.visible; onActivated: panel.systemMenu = "" }
     // One transient operation at a time. Future connectivity menus use this entry point.
+    signal operationOpened()
     function closeOperations(except) {
+        if (except !== "notifications" || notices.historyOpen) operationOpened()
         if (except !== "launcher") launcherOpen = false
         if (except !== "system") systemMenu = ""
         if (except !== "tray") trayMenuStack = []
@@ -1042,7 +1044,7 @@ PanelWindow {
                         genericName:registry.native[k].key,
                         group:groups[k] || (/workspace|send_|monitor/.test(k) ? "Workspaces" : /volume|mute|brightness|display_power|Track|playPause/.test(k) ? "System" : "Windows")
                     }))
-                    const labels = {launcher:"Application launcher",clipboard:"Clipboard history",capture:"Screenshot",record:"Screen recording",appearance:"Theme selector",session:"Power menu",keys:"Shortcut reference",overview:"Workspace overview"}
+                    const labels = {launcher:"Application launcher",clipboard:"Clipboard history",capture:"Screenshot",record:"Screen recording",appearance:"Theme selector",session:"Power menu",keys:"Shortcut reference",overview:"Workspace overview",settings:"Settings"}
                     for (const e of registry.shortcuts) {
                         if (labels[e.action] && e.key) entries.push({kind:"key",action:e.action,chord:e.key,name:labels[e.action],genericName:e.key,group:"Widgets"})
                     }
@@ -1078,7 +1080,7 @@ PanelWindow {
             function launch(entry) {
                 if (!entry) return
                 if (entry.kind === "key") {
-                    const actions = {overview:["overview","toggle"],launcher:["launcher","toggle"],clipboard:["clipboard","toggle"],capture:["capture","open"],record:["capture","record"],appearance:["appearance","toggle"],session:["session","toggle"]}
+                    const actions = {overview:["overview","toggle"],launcher:["launcher","toggle"],clipboard:["clipboard","toggle"],capture:["capture","open"],record:["capture","record"],appearance:["appearance","toggle"],session:["session","toggle"],settings:["settings","toggle"]}
                     panel.closeLauncher()
                     if (entry.action === "keys") return
                     if (actions[entry.action]) {

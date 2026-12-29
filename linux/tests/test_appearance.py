@@ -69,6 +69,16 @@ class AppearanceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             resolve_appearance(self.root)
 
+    def test_settings_component_overrides_are_theme_local(self):
+        path = self.root / "linux/appearance/themes/f40.json"
+        original = json.loads(path.read_text())
+        original.setdefault("components", {})["settings"] = {"style": {"padding": 18, "backgroundOpacity": 0.9}}
+        path.write_text(json.dumps(original))
+        resolved = resolve_appearance(self.root, "f40")
+        self.assertEqual(resolved["components"]["settings"]["style"]["padding"], 18)
+        self.assertEqual(resolved["components"]["settings"]["style"]["backgroundOpacity"], 0.9)
+        self.assertNotIn("settings", resolve_appearance(self.root, "iss")["components"])
+
     def test_preset_palette_wallpaper_and_panel(self):
         folder = self.root / "linux/appearance"
         original = json.loads((folder / "themes/f40.json").read_text())

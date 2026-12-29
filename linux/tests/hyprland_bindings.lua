@@ -95,3 +95,9 @@ assert(press("ALT + SHIFT + N").args.window == "address:first")
 assert(dispatched[1].args.workspace == 5)
 assert(press("XF86AudioPlay").args == "playerctl play-pause")
 assert(press("XF86AudioNext").args == "playerctl next")
+
+-- Stage 11A: shell bindings must come from the same central registry.
+hl.on = function() end
+require("shell")
+assert(press("SUPER + I").name == ".exec_cmd")
+assert(press("SUPER + I").args == "qs ipc -c personal call settings toggle")

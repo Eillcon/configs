@@ -1,4 +1,5 @@
 [files]
+"settings/SettingsView.qml" = ".config/quickshell/personal/settings/SettingsView.qml"
 "calculator/Plot.qml" = ".config/quickshell/personal/calculator/Plot.qml"
 "calculator/calculate.py" = ".config/quickshell/personal/calculator/calculate.py"
 "scripts/cava.conf" = ".config/quickshell/personal/scripts/cava.conf"

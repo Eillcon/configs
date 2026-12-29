@@ -8,8 +8,20 @@ import "components" as UI
 import "panel" as Bar
 import "notifications" as Notices
 import "capture" as Capture
+import "settings" as ConfigUI
 
 ShellRoot {
+    id: desktop
+    property int settingsSection: 0
+    function closeSettings(): void { settingsWindow.active = false }
+    function toggleSettings(): void {
+        if (settingsWindow.active) { closeSettings(); return }
+        if (themePicker.active) themePicker.item.cancel()
+        preview.active = false
+        for (const p of panels.instances) p.closeOperations("")
+        captureService.cancel()
+        settingsWindow.active = true
+    }
     // Deploy the complete configuration transaction first, then restart on
     // a changed revision. Avoid watching individual files mid-transaction.
     Component.onCompleted: Quickshell.watchFiles = false
@@ -31,6 +43,7 @@ ShellRoot {
     IpcHandler {
         target: "overview"
         function toggle(): void {
+            desktop.closeSettings()
             if (themePicker.active) themePicker.item.cancel()
             captureService.cancel()
             const panel = panels.instances.find(p => p.monitor?.focused) ?? panels.instances[0]
@@ -40,6 +53,7 @@ ShellRoot {
     IpcHandler {
         target: "keys"
         function toggle(): void {
+            desktop.closeSettings()
             if (themePicker.active) themePicker.item.cancel()
             captureService.cancel()
             const panel = panels.instances.find(p => p.monitor?.focused) ?? panels.instances[0]
@@ -49,6 +63,7 @@ ShellRoot {
     IpcHandler {
         target: "session"
         function toggle(): void {
+            desktop.closeSettings()
             if (themePicker.active) themePicker.item.cancel()
             captureService.cancel()
             const panel = panels.instances.find(p => p.monitor?.focused) ?? panels.instances[0]
@@ -58,6 +73,7 @@ ShellRoot {
     IpcHandler {
         target: "clipboard"
         function toggle(): void {
+            desktop.closeSettings()
             if (themePicker.active) themePicker.item.cancel()
             captureService.cancel()
             const panel = panels.instances.find(p => p.monitor?.focused) ?? panels.instances[0]
@@ -67,6 +83,7 @@ ShellRoot {
     IpcHandler {
         target: "launcher"
         function toggle(): void {
+            desktop.closeSettings()
             if (themePicker.active) themePicker.item.cancel()
             captureService.cancel()
             const panel = panels.instances.find(p => p.monitor?.focused) ?? panels.instances[0]
@@ -75,16 +92,46 @@ ShellRoot {
     }
     IpcHandler {
         target: "capture"
-        function record(): void { for (const p of panels.instances) p.launcherOpen = false; if (themePicker.active) themePicker.item.cancel(); captureService.toggleRecording() }
-        function open(): void { for (const p of panels.instances) p.launcherOpen = false; if (themePicker.active) themePicker.item.cancel(); captureService.open("", "photo", "", 1) }
+        function record(): void { desktop.closeSettings(); for (const p of panels.instances) p.launcherOpen = false; if (themePicker.active) themePicker.item.cancel(); captureService.toggleRecording() }
+        function open(): void { desktop.closeSettings(); for (const p of panels.instances) p.launcherOpen = false; if (themePicker.active) themePicker.item.cancel(); captureService.open("", "photo", "", 1) }
     }
     IpcHandler {
         target: "appearance"
         function toggle(): void {
+            desktop.closeSettings()
             if (themePicker.active) { themePicker.item.cancel(); return }
             for (const p of panels.instances) p.closeOperations("")
             captureService.cancel()
             themePicker.active = true
+        }
+    }
+    IpcHandler {
+        target: "settings"
+        function toggle(): void { desktop.toggleSettings() }
+        function close(): void { desktop.closeSettings() }
+    }
+    LazyLoader {
+        id: settingsWindow
+        active: false
+        UI.LayerSurface {
+            id: settingsSurface
+            dismissOnOutside: Quickshell.env("CONFIGS_SHELL_TEST") !== "1"
+            onOutsideDismissed: desktop.closeSettings()
+            screen: (panels.instances.find(p => p.monitor?.focused) ?? panels.instances[0])?.screen ?? null
+            implicitWidth: Math.min(settingsContent.implicitWidth, Math.max(1, (screen ? screen.width : 800) - 2 * Style.padding))
+            implicitHeight: Math.min(settingsContent.implicitHeight, Math.max(1, (screen ? screen.height : 600) - 2 * Style.padding))
+            WlrLayershell.keyboardFocus: Quickshell.env("CONFIGS_SHELL_TEST") === "1" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+            ConfigUI.SettingsView {
+                id: settingsContent
+                anchors.fill: parent
+                section: desktop.settingsSection
+                onSectionRequested: index => desktop.settingsSection = index
+                onDismissed: desktop.closeSettings()
+                onThemeRequested: {
+                    desktop.closeSettings()
+                    themePicker.active = true
+                }
+            }
         }
     }
     LazyLoader {
@@ -192,6 +239,7 @@ ShellRoot {
             clock: wallClock.date
             notices: notificationService
             capture: captureService
+            onOperationOpened: desktop.closeSettings()
             testMode: Quickshell.env("CONFIGS_SHELL_TEST") === "1"
         }
     }
@@ -202,10 +250,11 @@ ShellRoot {
                 layout: Commands.keys("layout"), terminal: Commands.argv("terminal"),
                 revision: Settings.revision, panelCount: panels.instances.length,
                 panels: panels.instances.map(p => ({screen: p.screen ? p.screen.name : "", height: p.barHeight, visible: p.visible, workspace: p.activeWorkspace, geometry: p.geometryStatus, connectivity: p.connectivityIds, networkKind: p.networkKind})),
+                settings: settingsWindow.active, settingsReady: settingsWindow.active && settingsWindow.item !== null,
                 preview: preview.active,
                 previewReady: preview.active && preview.item !== null})
         }
-        function togglePreview(): void { preview.active = !preview.active }
+        function togglePreview(): void { desktop.closeSettings(); preview.active = !preview.active }
         function closePreview(): void { preview.active = false }
     }
     LazyLoader {

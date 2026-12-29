@@ -1,4 +1,4 @@
-"""Stage 3 Arch package installer; explicit apply only, no live desktop deployment."""
+"""Arch package and graphical login installer; explicit apply only, no live session restart."""
 import argparse
 import json
 import os
@@ -206,6 +206,7 @@ def main():
         plan["kernel_source_ready"] = kernel_source_ready(plan, repos)
         plan["repository_setup"] = ("configured; package availability not verified until transaction"
                                     if plan["kernel_source_ready"] else "CachyOS repository required; --enable-cachyos authorizes generic repository")
+        plan["graphical_login"] = "sddm" if "sddm" in plan["native"] else None
         print(json.dumps(plan, indent=2), flush=True)
         if "linux-cachyos-rt-bore-lto" not in plan["kernels"] or plan["kernel_source_ready"]:
             print("Full native transaction:", shlex.join(["sudo", "pacman", "-Syu", "--needed", "--", *native_targets(plan, repos)]))
@@ -247,7 +248,9 @@ def main():
         install_aur(plan["aur"])
         verify_packages(plan["native"], plan["aur"])
         verify_kernels(plan)
-        print("Package verification passed. No services, dotfiles or bootloader were configured.")
+        if plan["graphical_login"] == "sddm":
+            run(sys.executable, str(Path(__file__).with_name("session_setup.py")), "--apply")
+        print("Package verification passed. Selected graphical login provisioned; no live session restart, dotfiles or bootloader changes.")
         return 0
     except (ValueError, OSError, KeyError, TypeError, EOFError, subprocess.SubprocessError) as exc:
         print(f"Installation error: {exc}", file=sys.stderr)

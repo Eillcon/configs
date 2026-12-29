@@ -253,12 +253,13 @@ Rectangle {
                     advanced: root.advanced
                     onApplyRequested: root.review()
                 }
-                AudioSettings {
+                Loader {
                     visible: root.section===6 && !root.searchResultsOpen
+                    active: visible
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.minimumHeight: 0
-                    profile: root.profile
+                    sourceComponent: AudioSettings { profile: root.profile }
                 }
 
             }

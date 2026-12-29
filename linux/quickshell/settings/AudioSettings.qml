@@ -8,7 +8,7 @@ ColumnLayout {
     required property var profile
     readonly property var tokens: profile.style
     readonly property var colors: profile.colors
-    readonly property var nodes: Pipewire.nodes.values
+    readonly property var nodes: Pipewire.nodes.values.filter(n=>!!n)
     readonly property var outputs: nodes.filter(n=>n.isSink && !n.isStream && n.audio)
     readonly property var inputs: nodes.filter(n=>!n.isSink && !n.isStream && n.audio && n.properties?.["media.class"]==="Audio/Source")
     readonly property var streams: nodes.filter(n=>n.isStream && n.audio)
@@ -46,14 +46,14 @@ ColumnLayout {
                     spacing: root.spacing
                     UI.DesktopText {
                         Layout.fillWidth: true
-                        text: group.modelData.title
+                        text: group.modelData?.title ?? ""
                         font.bold: true
                         font.family: root.tokens.fontFamily
                         font.pixelSize: root.tokens.terminalFontSize
                         color: root.colors.text
                     }
                     UI.DesktopText {
-                        visible: group.modelData.nodes.length===0
+                        visible: (group.modelData?.nodes?.length ?? 0)===0
                         Layout.fillWidth: true
                         text: "None available"
                         color: root.colors.textMuted
@@ -61,13 +61,13 @@ ColumnLayout {
                         font.pixelSize: root.tokens.terminalFontSize
                     }
                     Repeater {
-                        model: group.modelData.nodes
+                        model: group.modelData?.nodes ?? []
                         Rectangle {
                             id: device
                             required property var modelData
                             readonly property var node: modelData
-                            readonly property var audio: node.ready ? node.audio : null
-                            readonly property bool isDefault: group.modelData.kind==="output" ? node===Pipewire.defaultAudioSink : node===Pipewire.defaultAudioSource
+                            readonly property var audio: node?.ready ? node.audio : null
+                            readonly property bool isDefault: !!node && (group.modelData?.kind==="output" ? node===Pipewire.defaultAudioSink : node===Pipewire.defaultAudioSource)
                             Layout.fillWidth: true
                             implicitHeight: controls.implicitHeight + 2*root.tokens.padding
                             color: root.colors.surface
@@ -81,20 +81,21 @@ ColumnLayout {
                                     UI.DesktopText {
                                         Layout.fillWidth: true
                                         Layout.minimumWidth: 0
-                                        text: device.node.description || device.node.name || "Audio stream"
+                                        text: device.node?.description || device.node?.name || "Audio stream"
                                         color: root.colors.text
                                         font.family: root.tokens.fontFamily
                                         font.pixelSize: root.tokens.terminalFontSize
                                         wrapMode: Text.Wrap
                                     }
                                     UI.Button {
-                                        visible: group.modelData.kind!=="stream"
+                                        visible: group.modelData?.kind!=="stream"
                                         appearance: root.profile
                                         text: device.isDefault ? "Default" : "Set default"
                                         enabled: !!device.audio && !device.isDefault
                                         onClicked: {
-                                            if (group.modelData.kind==="output") Pipewire.preferredDefaultAudioSink=device.node
-                                            else Pipewire.preferredDefaultAudioSource=device.node
+                                            if (!device.node || !device.audio) return
+                                            if (group.modelData?.kind==="output") Pipewire.preferredDefaultAudioSink=device.node
+                                            else if (group.modelData?.kind==="input") Pipewire.preferredDefaultAudioSource=device.node
                                         }
                                     }
                                     UI.Button {

@@ -277,13 +277,15 @@ class LiveShellTests(unittest.TestCase):
                 wait_for(lambda x: not x["settings"] and not x["settingsReady"])
                 ipc("toggle", target="settings")
                 wait_for(lambda x: x["settingsReady"])
+                ipc("reopen",target="settings",args=(json.dumps({"section":6}),))
+                wait_for(lambda x: x["settingsNavigation"]["section"]==6)
                 nav={"section":0,"query":"", "advanced":True,"search":False,"appearance":{"category":2,"scope":"hover","target":"preset","managing":False,"scroll":0}}
                 ipc("reopen",target="settings",args=(json.dumps(nav),))
                 saved_nav=wait_for(lambda x: x["settingsNavigation"]["appearance"]["category"]==2 and x["settingsNavigation"]["appearance"]["target"]=="preset")["settingsNavigation"]
                 ipc("testThemePicker",target="settings")
                 wait_for(lambda x: x["themePicker"] and x["settingsReady"])
                 ipc("testSelectTheme",target="settings",args=("iss",))
-                switched=wait_for(lambda x: not x["themePicker"] and x["theme"]=="ISS")
+                switched=wait_for(lambda x: not x["themePicker"] and x["theme"]=="iss")
                 self.assertEqual(switched["settingsNavigation"]["appearance"]["category"],saved_nav["appearance"]["category"])
                 self.assertEqual(switched["settingsNavigation"]["appearance"]["target"],saved_nav["appearance"]["target"])
                 self.assertTrue(switched["settingsNavigation"]["advanced"])
@@ -301,6 +303,12 @@ class LiveShellTests(unittest.TestCase):
                 # Exercise the SAME explicit revision-checked restart used after real sync.
                 shell_command("start")
                 wait_for(lambda x: x["theme"] == "iss" and x["revision"] == revision(new[SETTINGS][1]))
+                # Exercise the same IPC used by the detached refresh helper after restart.
+                ipc("reopen",target="settings",args=(json.dumps(saved_nav),))
+                restored=wait_for(lambda x: x["settingsReady"] and x["settingsNavigation"]["appearance"]["category"]==2 and x["settingsNavigation"]["appearance"]["target"]=="preset")
+                self.assertEqual(restored["settingsNavigation"]["advanced"],saved_nav["advanced"])
+                self.assertEqual(ipc("closeForShortcut",target="settings").stdout.strip(),"true")
+                wait_for(lambda x: not x["settingsReady"])
                 ipc("closePreview")
                 wait_for(lambda x: not x["previewReady"])
                 ipc("togglePreview")

@@ -652,7 +652,7 @@ PanelWindow {
                     anchors.margins: systemPopup.tokens.padding / 2
                     verticalAlignment: Text.AlignVCenter
                     elide: Text.ElideRight
-                    text: (parent.selected ? "✓  " : "") + (parent.node.description || parent.node.nickname || parent.node.name)
+                    text: (parent.selected ? "✓  " : "") + (parent.node?.description || parent.node?.nickname || parent.node?.name || "Audio device")
                     color: parent.selected ? systemPopup.colors.accent : systemPopup.colors.text
                     font.family: systemPopup.tokens.fontFamily
                     font.pixelSize: systemPopup.tokens.terminalFontSize
@@ -670,7 +670,7 @@ PanelWindow {
                     required property var modelData
                     node: modelData
                     selected: modelData === Pipewire.defaultAudioSink
-                    onChosen: Pipewire.preferredDefaultAudioSink = modelData
+                    onChosen: if (modelData) Pipewire.preferredDefaultAudioSink = modelData
                 }
             }
             Text {
@@ -737,7 +737,7 @@ PanelWindow {
                     required property var modelData
                     node: modelData
                     selected: modelData === Pipewire.defaultAudioSource
-                    onChosen: Pipewire.preferredDefaultAudioSource = modelData
+                    onChosen: if (modelData) Pipewire.preferredDefaultAudioSource = modelData
                 }
             }
             Text {
@@ -943,8 +943,8 @@ PanelWindow {
 
     readonly property var audioSource: Pipewire.defaultAudioSource
     readonly property var microphone: audioSource && audioSource.ready ? audioSource.audio : null
-    readonly property var audioOutputs: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
-    readonly property var audioInputCandidates: Pipewire.nodes.values.filter(n => !n.isSink && !n.isStream && n.audio)
+    readonly property var audioOutputs: Pipewire.nodes.values.filter(n => n && n.isSink && !n.isStream && n.audio)
+    readonly property var audioInputCandidates: Pipewire.nodes.values.filter(n => n && !n.isSink && !n.isStream && n.audio)
     readonly property var audioInputs: audioInputCandidates.filter(n => (n.properties?.["media.class"] ?? "") === "Audio/Source")
     PwObjectTracker {
         objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource].filter(n => !!n).concat(panel.systemMenu === "volume" ? panel.audioOutputs.concat(panel.audioInputCandidates) : [])

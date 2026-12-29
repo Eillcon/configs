@@ -1,4 +1,6 @@
 [files]
+"hyprlock.conf" = ".config/hypr/hyprlock.conf"
+"hypridle.conf" = ".config/hypr/hypridle.conf"
 "animations.lua" = ".config/hypr/animations.lua"
 "env.lua" = ".config/hypr/env.lua"
 "hyprland.lua" = ".config/hypr/hyprland.lua"

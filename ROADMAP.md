@@ -14,6 +14,10 @@ Approved by Callum on 2026-12-29. This is the forward implementation plan for th
 
 **Current checkpoint: Stage 11 corrections (VM acceptance pending).** Callum requested combined implementation of as much Stage 11 as possible. The batch adds typed controls, workspace/input settings, shortcut capture/review, search, appearance catalog/wallpaper management and selected system integrations. The next step is VM acceptance and regression fixes; then the remaining display trial adapter and unimplemented roadmap requirements. No feature is accepted merely because its UI exists. Retain the existing Stage 11A–E identifiers; F–J extend Stage 11 rather than rewriting previous checkpoints. Complete each slice and its VM gate before advancing. Do not infer completion from a menu being present.
 
+## Session lifecycle priority (11S)
+
+Before further display work, complete SDDM graphical login, UWSM session selection and cleanup, lock/idle integration, Plymouth boot splash with retained recovery UKI, theme adapters and power lifecycle acceptance. Initial package and session provisioning is not runtime acceptance. Verify logout returns to login and repeated login does not duplicate services. Keep TTY recovery available. Full mouse/keyboard parity and final system acceptance remain required.
+
 ## Architecture and non-negotiable constraints
 
 - `linux/` owns system/desktop configuration, package mappings and orchestration; `apps/` owns app configuration modules and alternatives; `hardware/` owns reusable machine and device profiles. Use the existing central selection, appearance resolver, shortcut registry, Chezmoi deployment and Mise workflow. Do not introduce another configuration database, desktop shell or parallel theme engine.

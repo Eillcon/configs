@@ -1,4 +1,5 @@
 """Run a confirmed session action and report failures, never use a shell."""
+import os
 import subprocess
 import sys
 
@@ -12,7 +13,10 @@ ACTIONS = {
 def run(action, runner=subprocess.run):
     if action not in ACTIONS:
         raise ValueError("Unknown session action")
-    result = runner(ACTIONS[action], capture_output=True, text=True, timeout=20)
+    command = ACTIONS[action]
+    if action == "logout" and os.environ.get("XDG_CURRENT_DESKTOP", "").lower().find("hyprland") >= 0 and os.environ.get("UWSM_ID"):
+        command = ["uwsm", "stop"]
+    result = runner(command, capture_output=True, text=True, timeout=20)
     if result.returncode:
         raise RuntimeError(result.stderr.strip() or result.stdout.strip() or f"Exit status {result.returncode}")
 

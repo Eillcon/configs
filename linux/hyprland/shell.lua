@@ -3,6 +3,7 @@ hl.on("hyprland.start", function()
     local appearance = require("appearance")
     hl.exec_cmd("hyprctl setcursor '" .. appearance.cursorTheme .. "' " .. tostring(appearance.cursorSize))
     hl.exec_cmd('bash "$HOME/.config/quickshell/personal/session.sh" start')
+    hl.exec_cmd("hypridle")
 end)
 hl.on("hyprland.shutdown", function()
     hl.exec_cmd('bash "$HOME/.config/quickshell/personal/session.sh" stop')
@@ -19,6 +20,8 @@ for _, entry in ipairs(shortcuts.shortcuts or {}) do
         hl.bind(entry.key, hl.dsp.exec_cmd("qs ipc -c personal call notifications toggle"), { description = "Notification history" })
     elseif entry.action == "keys" and entry.key ~= "" then
         hl.bind(entry.key, hl.dsp.exec_cmd("qs ipc -c personal call keys toggle"), { description = "Shortcut reference" })
+    elseif entry.action == "lock" and entry.key ~= "" then
+        hl.bind(entry.key, hl.dsp.exec_cmd("loginctl lock-session"), { description = "Lock session" })
     elseif entry.action == "session" and entry.key ~= "" then
         hl.bind(entry.key, hl.dsp.exec_cmd("qs ipc -c personal call session toggle"), { description = "Power menu" })
     elseif entry.action == "clipboard" and entry.key ~= "" then

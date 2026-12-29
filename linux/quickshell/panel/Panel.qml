@@ -939,7 +939,7 @@ PanelWindow {
             function launch(entry) {
                 if (!entry) return
                 if (entry.kind === "clipboard") {
-                    Quickshell.execDetached(["sh","-c",'printf "%s\n" "$1" | cliphist decode | wl-copy',"clipboard",entry.payload])
+                    Quickshell.execDetached(["sh","-c",'cliphist decode "$1" | wl-copy',"clipboard",entry.payload])
                     panel.launcherOpen=false
                     return
                 }
@@ -982,18 +982,29 @@ PanelWindow {
                 selectByMouse: true
                 Text { anchors.verticalCenter: parent.verticalCenter; visible: !launcherSearch.text; text: panel.clipboardMode ? "Search clipboard…" : "Search applications…"; color: island.colors.textMuted; font: launcherSearch.font }
                 onTextChanged: { launcherList.currentIndex = 0; launcherList.positionViewAtBeginning(); launcherBody.scheduleCalculation() }
-                Keys.onDeletePressed: event => { if (panel.clipboardMode && (event.modifiers & Qt.ControlModifier)) { clipboardClear.running=true; event.accepted=true } }
-                Keys.onEscapePressed: panel.launcherOpen = false
-                Keys.onDownPressed: if (launcherList.count) { launcherList.currentIndex = (launcherList.currentIndex + 1) % launcherList.count; launcherList.positionViewAtIndex(launcherList.currentIndex, ListView.Contain) }
-                Keys.onUpPressed: if (launcherList.count) { launcherList.currentIndex = (launcherList.currentIndex + launcherList.count - 1) % launcherList.count; launcherList.positionViewAtIndex(launcherList.currentIndex, ListView.Contain) }
-                Keys.onReturnPressed: event => {
-                    const entry = launcherBody.results[launcherList.currentIndex]
-                    if ((event.modifiers & Qt.ShiftModifier) && entry?.kind === "calc") {
-                        Quickshell.execDetached(["wl-copy", entry.latex])
+                Keys.priority: Keys.BeforeItem
+                Keys.onPressed: event => {
+                    if (event.key === Qt.Key_Escape) {
+                        event.accepted = true
                         panel.launcherOpen = false
-                    } else launcherBody.launch(entry)
+                    } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                        event.accepted = true
+                        const entry = launcherBody.results[Math.max(0, launcherList.currentIndex)]
+                        if ((event.modifiers & Qt.ShiftModifier) && entry?.kind === "calc") {
+                            Quickshell.execDetached(["wl-copy", entry.latex])
+                            panel.launcherOpen = false
+                        } else launcherBody.launch(entry)
+                    } else if (event.key === Qt.Key_Delete && panel.clipboardMode && (event.modifiers & Qt.ControlModifier)) {
+                        event.accepted = true
+                        clipboardClear.running = true
+                    } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
+                        event.accepted = true
+                        if (launcherList.count) {
+                            launcherList.currentIndex = (launcherList.currentIndex + (event.key === Qt.Key_Down ? 1 : -1) + launcherList.count) % launcherList.count
+                            launcherList.positionViewAtIndex(launcherList.currentIndex, ListView.Contain)
+                        }
+                    }
                 }
-                Keys.onEnterPressed: launcherBody.launch(launcherBody.results[launcherList.currentIndex])
             }
             Rectangle { width: parent.width; height: island.tokens.borderWidth; color: island.colors.border }
             ListView {

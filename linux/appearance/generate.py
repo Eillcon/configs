@@ -231,11 +231,13 @@ def panel_overrides(value):
     return value
 
 
-def resolve_preset(root, preset_id):
+def resolve_preset(root, preset_id, overrides=None):
     identifier(preset_id)
     presets = catalog(root, "presets", ".json")
     require(preset_id in presets, f"Unknown preset: {preset_id}")
-    preset = read_json(root, presets[preset_id].relative_to(root))
+    preset = (overrides or {}).get(preset_id)
+    if preset is None:
+        preset = read_json(root, presets[preset_id].relative_to(root))
     require(isinstance(preset, dict) and set(preset) <= {"name", "style", "components", "colors", "wallpaper", "panel"},
             "Invalid preset profile")
     require(isinstance(preset.get("name"), str) and 0 < len(preset["name"]) <= 128
@@ -244,7 +246,7 @@ def resolve_preset(root, preset_id):
             validate_components(preset.get("components", {})), preset)
 
 
-def resolve_appearance(root, theme="f40", mode="fixed", wallpaper=None, assets=None, *, theme_override=None):
+def resolve_appearance(root, theme="f40", mode="fixed", wallpaper=None, assets=None, *, theme_override=None, preset_overrides=None):
     identifier(theme)
     require(mode in MODES, "Unknown palette mode")
     themes = catalog(root, "themes", ".json")
@@ -255,7 +257,7 @@ def resolve_appearance(root, theme="f40", mode="fixed", wallpaper=None, assets=N
     require(isinstance(palette["name"], str) and 0 < len(palette["name"]) <= 128
             and all(ord(c) >= 32 for c in palette["name"]), "Invalid theme name")
     style = validate_style(read_json(root, "linux/appearance/style.json"))
-    preset_style, preset_components, preset = resolve_preset(root, palette.get("preset", "minimal"))
+    preset_style, preset_components, preset = resolve_preset(root, palette.get("preset", "minimal"), preset_overrides)
     style = {**style, **preset_style, **validate_style(palette.get("style", {}), partial=True)}
     colors = validate_colors({**validate_colors(preset.get("colors", {}), partial=True),
                               **validate_colors(palette.get("colors", {}), partial=True)})
@@ -264,8 +266,8 @@ def resolve_appearance(root, theme="f40", mode="fixed", wallpaper=None, assets=N
     legacy = read_json(root, "linux/desktop.json").get("workspaceAppearance")
     if legacy is not None:
         base_panel["workspaceAppearance"] = legacy
-    panel = validate_panel({**base_panel,
-                            **panel_overrides(preset.get("panel", {})),
+    preset_panel = validate_panel({**base_panel, **panel_overrides(preset.get("panel", {}))})
+    panel = validate_panel({**preset_panel,
                             **panel_overrides(palette.get("panel", {}))})
     assets = wallpapers(root) if assets is None else assets
     wallpaper_id = identifier(wallpaper if wallpaper is not None else palette.get("wallpaper", preset.get("wallpaper", theme)))

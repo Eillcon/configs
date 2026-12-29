@@ -75,8 +75,12 @@ assert(press("SUPER + right").args.workspace == 2)
 active_id = 10
 assert(not press("SUPER + right"))
 assert(press("SUPER + left").args.workspace == 9)
-assert(press("ALT + Q").name == ".window.close")
-assert(press("SUPER + Q").name == ".window.close")
+for _, key in ipairs({"ALT + Q", "SUPER + Q"}) do
+    local close = press(key)
+    assert(close.name == ".exec_cmd")
+    assert(close.args:find("settings closeForShortcut", 1, true))
+    assert(close.args:find("hl.dsp.window.close()", 1, true))
+end
 assert(press("ALT + SHIFT + Q").name == ".window.kill")
 assert(registered["ALT + mouse:272"].options.mouse)
 assert(registered["ALT + mouse:273"].options.mouse)

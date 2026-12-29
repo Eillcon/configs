@@ -13,6 +13,50 @@ import "settings" as ConfigUI
 ShellRoot {
     id: desktop
     property int settingsSection: 0
+    property var resumeNavigation: null
+    property bool selectingTheme: themeSelection.running
+    function settingsNavigation() { return settingsWindow.active && settingsWindow.item ? settingsWindow.item.navigation() : null }
+    function refreshSettings(savedNavigation) {
+        const nav=savedNavigation ?? settingsNavigation()
+        const args=["python3",appearanceEditor.script,"refresh"]
+        if (nav!==null) args.push(JSON.stringify(nav))
+        Quickshell.execDetached(args)
+    }
+    function switchTheme(id) {
+        if (selectingTheme || appearanceEditor.processing || appearanceEditor.dirty || behaviorService.dirty) return
+        resumeNavigation=settingsNavigation()
+        if (themePicker.active) themePicker.active=false
+        if (Quickshell.env("CONFIGS_SHELL_TEST")==="1") {
+            if (Settings.themeCatalog[id]) {
+                committedAppearance=Settings.themeCatalog[id]
+                appearanceEditor.switched({theme:id,appearance:committedAppearance,source:{},sha:"test",preset:{id:"minimal",sha:"test",source:{name:"Minimal"}},presets:["minimal"],components:["settings","hover"]})
+                if (resumeNavigation && settingsWindow.item) settingsWindow.item.restoreNavigation(resumeNavigation)
+                resumeNavigation=null
+            }
+            return
+        }
+        themeSelection.command=["python3",appearanceEditor.script,"select",JSON.stringify(id)]
+        themeSelection.running=true
+    }
+    Process {
+        id: themeSelection
+        stdout: StdioCollector { id: selectionOutput }
+        stderr: StdioCollector { id: selectionError }
+        onExited: code => {
+            let result
+            try { result=JSON.parse(selectionOutput.text.trim().split("\n").pop()) } catch(e) { result={error:selectionError.text || "Theme switch failed"} }
+            if (code!==0 || result.error) {
+                Settings.previewAppearance=desktop.committedAppearance
+                appearanceEditor.request("restore-preview")
+                Quickshell.execDetached(["notify-send","-a","Settings","Theme switch failed",result.error || "Deployment failed"])
+                return
+            }
+            appearanceEditor.switched(result)
+            // Refresh restores the exact navigation after the new revision restarts.
+            desktop.refreshSettings(desktop.resumeNavigation)
+            desktop.resumeNavigation=null
+        }
+    }
     function finishSettingsClose(): void {
         if (!settingsWindow.active) return
         appearanceEditor.close()
@@ -21,12 +65,13 @@ ShellRoot {
     }
     function closeSettings(): bool {
         if (!settingsWindow.active) return true
+        if (selectingTheme) return false
         if (!settingsWindow.item || !settingsWindow.item.requestClose()) return false
         finishSettingsClose()
         return true
     }
     function toggleSettings(): void {
-        if (settingsWindow.active) { closeSettings(); return }
+        if (settingsWindow.active) { if (themePicker.active) themePicker.item.cancel(); closeSettings(); return }
         if (themePicker.active) themePicker.item.cancel()
         preview.active = false
         for (const p of panels.instances) p.closeOperations("")
@@ -42,6 +87,7 @@ ShellRoot {
     ConfigUI.AppearanceService {
         id: appearanceEditor
         onSaved: appearance => desktop.committedAppearance = appearance
+        onRefreshRequested: desktop.refreshSettings()
     }
     ConfigUI.DesktopService { id: behaviorService }
     SystemClock { id: wallClock; precision: SystemClock.Minutes }
@@ -137,10 +183,30 @@ ShellRoot {
         target: "settings"
         function toggle(): void { desktop.toggleSettings() }
         function close(): void { desktop.closeSettings() }
+        function closeForShortcut(): bool {
+            if (!settingsWindow.active) return false
+            if (themePicker.active) themePicker.item.cancel()
+            desktop.closeSettings()
+            return true
+        }
+        function reopen(navigation: string): void {
+            let nav
+            try { nav=JSON.parse(navigation) } catch(e) { return }
+            if (!settingsWindow.active) desktop.toggleSettings()
+            desktop.resumeNavigation=nav
+            reopenTimer.restart()
+        }
+        function testThemePicker(): void {
+            if (Quickshell.env("CONFIGS_SHELL_TEST")==="1" && settingsWindow.active) themePicker.active=true
+        }
+        function testSelectTheme(id: string): void {
+            if (Quickshell.env("CONFIGS_SHELL_TEST")==="1") desktop.switchTheme(id)
+        }
         function testDrafts(): void {
             if (Quickshell.env("CONFIGS_SHELL_TEST") !== "1" || !settingsWindow.active) return
             appearanceEditor.change("panel","workspaceAppearance","","numbers","choice")
             behaviorService.fieldEdit("workspaceCount",5)
+            appearanceEditor.change("style","padding","",9,"integer","preset")
         }
         function testDiscard(): void {
             if (Quickshell.env("CONFIGS_SHELL_TEST") === "1" && settingsWindow.active && settingsWindow.item) settingsWindow.item.discardDrafts()
@@ -156,6 +222,17 @@ ShellRoot {
             if (Quickshell.env("CONFIGS_SHELL_TEST") === "1" && settingsWindow.active) appearanceEditor.cancel()
         }
     }
+    Timer {
+        id: reopenTimer
+        interval: 100
+        repeat: true
+        onTriggered: {
+            if (!settingsWindow.active || !settingsWindow.item) return
+            settingsWindow.item.restoreNavigation(desktop.resumeNavigation)
+            desktop.resumeNavigation=null
+            stop()
+        }
+    }
     LazyLoader {
         id: settingsWindow
         active: false
@@ -164,20 +241,23 @@ ShellRoot {
             readonly property var recoveryStatus: settingsContent.recoveryStatus
             readonly property bool confirming: settingsContent.confirming
             readonly property int pendingCount: settingsContent.pendingRows.length
+            readonly property var pendingLabels: settingsContent.pendingRows.map(row=>row.label)
             function discardDrafts() { settingsContent.discarded() }
             function requestClose(): bool { return settingsContent.requestClose() }
-            regrabAfterDismiss: settingsContent.confirming
-            dismissOnOutside: Quickshell.env("CONFIGS_SHELL_TEST") !== "1"
-            onOutsideDismissed: desktop.closeSettings()
+            function navigation() { return settingsContent.navigation() }
+            function restoreNavigation(n) { settingsContent.restoreNavigation(n) }
+            visible: !themePicker.active
+            dismissOnOutside: false
             screen: (panels.instances.find(p => p.monitor?.focused) ?? panels.instances[0])?.screen ?? null
             implicitWidth: Math.min(settingsContent.implicitWidth, Math.max(1, (screen ? screen.width : 800) - 2 * settingsContent.pad))
             implicitHeight: Math.min(settingsContent.implicitHeight, Math.max(1, (screen ? screen.height : 600) - 2 * settingsContent.pad))
-            WlrLayershell.keyboardFocus: Quickshell.env("CONFIGS_SHELL_TEST") === "1" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
             ConfigUI.SettingsView {
                 id: settingsContent
                 availableWidth: settingsSurface.screen?.width ?? 800
                 availableHeight: settingsSurface.screen?.height ?? 600
                 anchors.fill: parent
+                enabled: !desktop.selectingTheme
                 editor: appearanceEditor
                 desktopEditor: behaviorService
                 section: desktop.settingsSection
@@ -189,9 +269,10 @@ ShellRoot {
                     Quickshell.execDetached(["python3", appearanceEditor.script, "refresh"])
                 }
                 onThemeRequested: {
-                    if (!desktop.closeSettings()) return
+                    if (settingsContent.dirty || settingsContent.busy) { settingsContent.review(); return }
                     themePicker.active = true
                 }
+                onSelectTheme: id => desktop.switchTheme(id)
             }
         }
     }
@@ -231,14 +312,7 @@ ShellRoot {
             }
             function confirm() {
                 previewDelay.stop()
-                const previousIconTheme = committedAppearance.style.iconTheme
-                applyPreview(themes[carousel.currentIndex].id)
-                committedAppearance = Settings.previewAppearance
-                const args = ["bash", Quickshell.env("HOME") + "/configs/linux/sync.sh", "--home", "--apply"]
-                if (previousIconTheme === committedAppearance.style.iconTheme) args.push("--no-live-refresh")
-                args.push("--theme", themes[carousel.currentIndex].id, "--palette", "fixed", "--wallpaper", "default")
-                Quickshell.execDetached(args)
-                themePicker.active = false
+                desktop.switchTheme(themes[carousel.currentIndex].id)
             }
             Timer {
                 id: previewDelay
@@ -304,8 +378,7 @@ ShellRoot {
             clock: wallClock.date
             notices: notificationService
             capture: captureService
-            allowOperation: ()=>desktop.closeSettings()
-            onOperationOpened: desktop.closeSettings()
+            allowOperation: ()=>!desktop.selectingTheme
             testMode: Quickshell.env("CONFIGS_SHELL_TEST") === "1"
         }
     }
@@ -321,6 +394,9 @@ ShellRoot {
                 settingsGeometry: settingsWindow.active && settingsWindow.item ? settingsWindow.item.recoveryStatus : null,
                 settingsConfirming: settingsWindow.active && settingsWindow.item ? settingsWindow.item.confirming : false,
                 settingsSize: settingsWindow.active && settingsWindow.item ? [settingsWindow.item.width,settingsWindow.item.height] : null,
+                settingsNavigation: desktop.settingsNavigation(),
+                themePicker: themePicker.active,
+                settingsPendingLabels: settingsWindow.active && settingsWindow.item ? settingsWindow.item.pendingLabels : [],
                 settingsPendingCount: settingsWindow.active && settingsWindow.item ? settingsWindow.item.pendingCount : 0,
                 settings: settingsWindow.active, settingsReady: settingsWindow.active && settingsWindow.item !== null,
                 preview: preview.active,

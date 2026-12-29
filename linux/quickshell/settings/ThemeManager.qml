@@ -6,6 +6,11 @@ ColumnLayout {
     id: root
     required property var profile
     required property var editor
+    signal selectTheme(string id)
+    function navigation() { return {group:group,selected:selected,scroll:profiles.contentY,name:name.text} }
+    property var restoreState: null
+    function restoreNavigation(n) { group=n.group ?? "themes"; restoreState=n; restoreTimer.restart() }
+    Timer { id: restoreTimer; interval: 150; repeat:true; onTriggered: { if (!root.editor.snapshot) return; root.selected=root.restoreState.selected ?? ""; name.text=root.restoreState.name ?? root.names[root.selected] ?? ""; profiles.contentY=Math.max(0,Math.min(root.restoreState.scroll ?? 0, Math.max(0,profiles.contentHeight-profiles.height))); root.restoreState=null; stop() } }
     property string group: "themes"
     property string selected: ""
     property bool deleteConfirm: false
@@ -21,6 +26,7 @@ ColumnLayout {
         UI.Button { Layout.fillWidth: true; appearance:root.profile; text:"Presets"; checked:root.group==="presets"; onClicked:root.group="presets" }
     }
     ListView {
+        id: profiles
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.minimumHeight: 0
@@ -31,12 +37,14 @@ ColumnLayout {
             required property string modelData
             width: ListView.view.width
             appearance:root.profile
-            text:root.names[modelData]
+            text:root.names[modelData]+(root.group==="themes" && root.editor.snapshot?.theme===modelData ? " · Active" : "")
             checked:root.selected===modelData
             alignment: Qt.AlignLeft
             onClicked: { root.selected=modelData; name.text=root.names[modelData]; root.deleteConfirm=false }
+            onDoubleClicked: { if (root.group==="themes" && !root.editor.processing && !root.editor.dirty) root.selectTheme(modelData) }
         }
     }
+    UI.Button { Layout.fillWidth:true; visible:root.group==="themes"; appearance:root.profile; text:"Select theme"; enabled:!!root.selected && !root.editor.processing && !root.editor.dirty; onClicked:root.selectTheme(root.selected) }
     UI.Input {
         id: name
         Layout.fillWidth: true

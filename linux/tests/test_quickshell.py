@@ -186,8 +186,8 @@ class LiveShellTests(unittest.TestCase):
                        XDG_STATE_HOME=str(home / ".local/state"), XDG_DATA_HOME=str(home / ".local/share"),
                        XDG_CACHE_HOME=str(home / ".cache"), CONFIGS_SHELL_TEST="1")
             # Keep the live compositor runtime directory/display, isolate config and state.
-            def ipc(method, check=True, target="desktop"):
-                return subprocess.run(["qs","ipc","-p",str(directory),"call",target,method],
+            def ipc(method, check=True, target="desktop", args=()):
+                return subprocess.run(["qs","ipc","-p",str(directory),"call",target,method,*args],
                                       check=check, capture_output=True, text=True, timeout=4, env=env)
             def logs():
                 try:
@@ -266,15 +266,27 @@ class LiveShellTests(unittest.TestCase):
                 ipc("cancelPreview", target="settings")
                 wait_for(lambda x: x["appearancePadding"] == before["appearancePadding"] and x["settingsGeometry"]["footerFits"])
                 ipc("testDrafts", target="settings")
-                wait_for(lambda x: x["settingsPendingCount"] == 2)
-                ipc("toggle", target="settings")
-                confirmed = wait_for(lambda x: x["settingsConfirming"] and x["settingsPendingCount"] == 2)
+                wait_for(lambda x: x["settingsPendingCount"] == 3)
+                self.assertEqual(ipc("closeForShortcut", target="settings").stdout.strip(),"true")
+                confirmed = wait_for(lambda x: x["settingsConfirming"] and x["settingsPendingCount"] == 3)
+                self.assertTrue(any(label.startswith("Preset: Minimal") for label in confirmed["settingsPendingLabels"]))
+                self.assertTrue(any(label.startswith("Theme: ") for label in confirmed["settingsPendingLabels"]))
                 self.assertLess(confirmed["settingsSize"][0], before["settingsSize"][0])
                 self.assertLess(confirmed["settingsSize"][1], before["settingsSize"][1] / 2)
                 ipc("testDiscard", target="settings")
                 wait_for(lambda x: not x["settings"] and not x["settingsReady"])
                 ipc("toggle", target="settings")
                 wait_for(lambda x: x["settingsReady"])
+                nav={"section":0,"query":"", "advanced":True,"search":False,"appearance":{"category":2,"scope":"hover","target":"preset","managing":False,"scroll":0}}
+                ipc("reopen",target="settings",args=(json.dumps(nav),))
+                saved_nav=wait_for(lambda x: x["settingsNavigation"]["appearance"]["category"]==2 and x["settingsNavigation"]["appearance"]["target"]=="preset")["settingsNavigation"]
+                ipc("testThemePicker",target="settings")
+                wait_for(lambda x: x["themePicker"] and x["settingsReady"])
+                ipc("testSelectTheme",target="settings",args=("iss",))
+                switched=wait_for(lambda x: not x["themePicker"] and x["theme"]=="ISS")
+                self.assertEqual(switched["settingsNavigation"]["appearance"]["category"],saved_nav["appearance"]["category"])
+                self.assertEqual(switched["settingsNavigation"]["appearance"]["target"],saved_nav["appearance"]["target"])
+                self.assertTrue(switched["settingsNavigation"]["advanced"])
                 ipc("togglePreview")
                 wait_for(lambda x: x["previewReady"] and not x["settingsReady"])
                 ipc("closePreview")

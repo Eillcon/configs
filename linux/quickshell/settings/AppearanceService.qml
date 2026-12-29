@@ -28,16 +28,30 @@ Item {
     property var resolvedPreview: null
     property bool previewFailed: false
     signal saved(var appearance)
+    signal refreshRequested()
     readonly property string script: Quickshell.env("HOME") + "/configs/linux/appearance/editor.py"
     readonly property bool testMode: Quickshell.env("CONFIGS_SHELL_TEST") === "1"
 
     function draftRequest() {
-        return {theme:snapshot.theme, sha:snapshot.sha, changes:Object.values(changes).map(e => {
+        const pack = e => {
             const v = e.value !== null && ["integer","decimal","number"].includes(e.kind) ? Number(e.value) : e.value
             return {group:e.group, key:e.key, component:e.component, value:v}
-        })}
+        }
+        const entries = Object.values(changes)
+        const request = {theme:snapshot.theme, sha:snapshot.sha, changes:entries.filter(e=>e.target!=="preset").map(pack)}
+        const presetChanges = entries.filter(e=>e.target==="preset")
+        if (presetChanges.length) request.preset={id:snapshot.preset.id,sha:snapshot.preset.sha,changes:presetChanges.map(pack)}
+        return request
+    }
+    function targetLabel(target) {
+        return target==="preset" ? "Preset: "+(snapshot?.preset?.source?.name ?? snapshot?.preset?.id ?? "") :
+            "Theme: "+(snapshot?.appearance?.name ?? "Active theme")
     }
     function before(e) {
+        if (e.target==="preset") {
+            const source=snapshot?.preset?.source
+            return (e.component ? source?.components?.[e.component] : source)?.[e.group]?.[e.key] ?? (e.group==="wallpaper" ? source?.wallpaper : undefined)
+        }
         const a = originalAppearance
         if (!a) return ""
         if (e.group === "wallpaper") return a.wallpaperId
@@ -55,7 +69,7 @@ Item {
         error = ""; message = ""; livePreviewed = false; previewFailed = false
         if (testMode) {
             snapshot = {theme: Settings.appearance.theme, sha:"test", source:{},
-                appearance: Settings.appearance, presets:["minimal"], components:["settings","hover"]}
+                appearance: Settings.appearance, presets:["minimal"], preset:{id:"minimal",sha:"test",source:{name:"Minimal"}}, components:["settings","hover"]}
             return
         }
         request("read")
@@ -85,10 +99,11 @@ Item {
         changes = ({})
         livePreviewed = false
     }
-    function change(group, key, component, value, kind) {
-        const id = component + "/" + group + "/" + key
+    function change(group, key, component, value, kind, target) {
+        target = target || "theme"
+        const id = target + "/" + component + "/" + group + "/" + key
         const next = Object.assign({}, changes)
-        next[id] = {group:group, key:key, component:component, value:value, kind:kind || ""}
+        next[id] = {target:target, group:group, key:key, component:component, value:value, kind:kind || ""}
         changes = next
         error = ""; message = ""
         previewTimer.restart()
@@ -96,12 +111,12 @@ Item {
     function removeChange(group, key, component) {
         if (processing || !pending(group,key,component)) return
         const next = Object.assign({}, changes)
-        delete next[component + "/" + group + "/" + key]
+        delete next["theme/" + component + "/" + group + "/" + key]
         changes = next
         if (dirty) previewTimer.restart()
         else restore()
     }
-    function pending(group, key, component) { return changes[component + "/" + group + "/" + key] }
+    function pending(group, key, component, target) { return changes[(target || "theme") + "/" + component + "/" + group + "/" + key] }
     function request(which) {
         if (processing || (!snapshot && which !== "read" && which !== "restore-preview")) return
         if (!["read","restore-preview"].includes(which) && !validDraft) { error = "Correct invalid values first"; return }
@@ -121,6 +136,16 @@ Item {
         action = "manage"; error = ""; message = ""
         worker.command = ["python3",script,"manage",JSON.stringify({sha:snapshot.catalog.sha,group:group,operation:operation,id:id,name:name})]
         if (!testMode) worker.running = true
+    }
+    function switched(result) {
+        previewTimer.stop()
+        snapshot = result
+        originalAppearance = result.appearance
+        resolvedPreview = null
+        livePreviewed = false
+        changes = ({})
+        Settings.previewAppearance = result.appearance
+        saved(result.appearance)
     }
     function cancel() {
         if (processing) return
@@ -159,7 +184,7 @@ Item {
                 root.snapshot = result
                 Settings.previewAppearance = result.appearance
                 root.saved(result.appearance)
-                Quickshell.execDetached(["python3", root.script, "refresh"])
+                root.refreshRequested()
             } else if (completed === "live-preview" && root.opened) {
                 root.previewFailed = !!result.previewWarning
                 root.resolvedPreview = result.appearance

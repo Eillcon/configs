@@ -67,44 +67,75 @@ def candidate(source, changes):
     return result
 
 
-def prepare(root, home, request=None):
+def preset_session(root, source):
+    preset_id = identifier(source.get("preset", "minimal"))
+    path = catalog(root, "presets", ".json")[preset_id]
+    raw = path.read_bytes()
+    return preset_id, path, json.loads(raw, object_pairs_hook=unique_pairs), deploy.digest(raw)
+
+
+def prepare_profiles(root, home, request=None):
     state, path, source, sha = session(root, home)
-    if request is None:
-        changes = []
-    else:
-        deploy.require(isinstance(request, dict) and set(request) == {"theme", "sha", "changes"},
+    preset_id, preset_path, preset_source, preset_sha = preset_session(root, source)
+    preset_edited = preset_source
+    changes = []
+    if request is not None:
+        deploy.require(isinstance(request, dict) and set(request) in ({"theme", "sha", "changes"}, {"theme", "sha", "changes", "preset"}),
                        "Invalid editor request")
         deploy.require(request["theme"] == state["theme"] and request["sha"] == sha,
                        "Active theme or source changed; reopen settings")
         changes = request["changes"]
+        if "preset" in request:
+            req = request["preset"]
+            deploy.require(isinstance(req, dict) and set(req) == {"id", "sha", "changes"} and
+                           req["id"] == preset_id and req["sha"] == preset_sha,
+                           "Active preset or source changed; reopen settings")
+            deploy.require(isinstance(req["changes"], list) and all(isinstance(e, dict) and e.get("group") != "preset" for e in req["changes"]),
+                           "A preset cannot inherit another preset")
+            preset_edited = candidate(preset_source, req["changes"])
     edited = candidate(source, changes)
-    # Validate fixed colours even when the active palette is wallpaper-derived.
-    fixed = resolve_appearance(root, state["theme"], theme_override=edited)
-    resolved = fixed if state.get("palette", "fixed") == "fixed" and not state.get("wallpaper") else resolve_appearance(
-        root, state["theme"], state.get("palette", "fixed"), state.get("wallpaper"), theme_override=edited)
-    return state, path, source, sha, edited, resolved
+    overrides = {preset_id: preset_edited}
+    # Validate the edited preset even when the theme simultaneously changes its inheritance.
+    if preset_edited != preset_source:
+        resolve_appearance(root, state["theme"], theme_override=source, preset_overrides=overrides)
+    # All themes sharing the preset must still resolve, not just the current theme.
+    for theme in catalog(root, "themes", ".json"):
+        if theme == state["theme"] or preset_edited != preset_source:
+            resolve_appearance(root, theme, theme_override=edited if theme == state["theme"] else None,
+                               preset_overrides=overrides)
+    resolved = resolve_appearance(root, state["theme"], state.get("palette", "fixed"), state.get("wallpaper"),
+                                  theme_override=edited, preset_overrides=overrides)
+    return (state, path, source, sha, edited, resolved), (preset_path, preset_source, preset_sha, preset_edited)
+
+
+def prepare(root, home, request=None):
+    return prepare_profiles(root, home, request)[0]
 
 
 def response(root, state, source, sha, appearance):
+    preset_id, _, preset_source, preset_sha = preset_session(root, source)
     return {"theme": state["theme"], "sha": sha, "source": source, "appearance": appearance,
-            "presets": list(catalog(root, "presets", ".json")), "components": sorted(COMPONENTS), "wallpapers": list(catalog(root, "wallpapers", ".webp")), "catalog": inventory(root)}
+            "preset": {"id":preset_id, "source":preset_source, "sha":preset_sha},
+            "presets": list(catalog(root, "presets", ".json")), "components": sorted(COMPONENTS),
+            "wallpapers": list(catalog(root, "wallpapers", ".webp")), "catalog": inventory(root)}
 
 
 @contextmanager
 def edit_source(root, home, request, output):
-    # Invoked inside the same deployment lock as file preflight/apply/rollback.
-    state, path, source, sha, edited, resolved = prepare(root, home, request)
-    raw = path.read_bytes()
-    deploy.require(deploy.digest(raw) == sha, "Theme source changed during validation")
-    mode = stat.S_IMODE(path.stat().st_mode)
-    changed = edited != source
-    if changed:
-        deploy.atomic_bytes(path, (json.dumps(edited, indent=2, ensure_ascii=False) + "\n").encode(), mode)
+    (state, path, source, sha, edited, resolved), (preset_path, preset_source, preset_sha, preset_edited) = prepare_profiles(root, home, request)
+    modified = []
     try:
+        for target, before, expected, after in ((path, source, sha, edited), (preset_path, preset_source, preset_sha, preset_edited)):
+            raw = target.read_bytes()
+            deploy.require(deploy.digest(raw) == expected, "Appearance source changed during validation")
+            if before != after:
+                mode = stat.S_IMODE(target.stat().st_mode)
+                deploy.atomic_bytes(target, (json.dumps(after, indent=2, ensure_ascii=False) + "\n").encode(), mode)
+                modified.append((target, raw, mode))
         yield
     except BaseException:
-        if changed:
-            deploy.atomic_bytes(path, raw, mode)
+        for target, raw, mode in reversed(modified):
+            deploy.atomic_bytes(target, raw, mode)
         raise
     output.update(response(root, state, edited, deploy.digest(path.read_bytes()), resolved))
 
@@ -116,9 +147,16 @@ def save(root, home, request, runner=deploy.run_chezmoi):
     return output
 
 
+def select(root, home, theme, runner=deploy.run_chezmoi):
+    theme = identifier(theme)
+    deploy.execute(home, None, "apply", root=root, runner=runner, theme=theme, palette="fixed", wallpaper="default")
+    state, _, source, sha, _, resolved = prepare(root, home)
+    return response(root, state, source, sha, resolved)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("read", "preview", "live-preview", "restore-preview", "save", "refresh", "manage"))
+    parser.add_argument("action", choices=("read", "preview", "live-preview", "restore-preview", "save", "refresh", "manage", "select"))
     parser.add_argument("request", nargs="?")
     args = parser.parse_args()
     try:
@@ -133,6 +171,10 @@ def main():
                     subprocess.run(["notify-send", "-a", "Settings", "Appearance saved; live refresh failed", str(exc)], check=False)
                 raise
             deploy.state_file(deploy.state_path(home) / "appearance-refresh-error.txt").unlink(missing_ok=True)
+            if args.request:
+                navigation = json.loads(args.request)
+                deploy.require(isinstance(navigation, dict), "Invalid settings navigation")
+                subprocess.run(["qs", "ipc", "-c", "personal", "call", "settings", "reopen", json.dumps(navigation)], check=True, timeout=10)
             return 0
         request = json.loads(args.request, object_pairs_hook=unique_pairs) if args.request else None
         previous = None
@@ -140,7 +182,10 @@ def main():
             deploy.require(isinstance(request, dict) and set(request) == {"draft","previous"}, "Invalid live preview request")
             previous = request["previous"]
             request = request["draft"]
-        if args.action == "manage":
+        if args.action == "select":
+            deploy.require(isinstance(request, str), "Missing theme ID")
+            result = select(ROOT, home, request)
+        elif args.action == "manage":
             deploy.require(request is not None, "Missing catalog request")
             manage(ROOT, home, request)
             state, _, source, sha, _, resolved = prepare(ROOT, home)

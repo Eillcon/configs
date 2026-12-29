@@ -9,6 +9,14 @@ ColumnLayout {
     required property var profile
     signal themeRequested()
     signal applyRequested()
+    signal selectTheme(string id)
+    property string editTarget: "theme"
+    property real restoreScroll: -1
+    function navigation() { return {category:category,scope:selectedScope,target:editTarget,managing:managing,manager:manager.navigation(),scroll:fields.contentY} }
+    function restoreNavigation(n) {
+        category=n.category ?? 0; selectedScope=n.scope ?? ""; editTarget=n.target ?? "theme"; managing=!!n.managing; manager.restoreNavigation(n.manager ?? {}); restoreScroll=n.scroll ?? 0; restoreTimer.restart()
+    }
+    Timer { id: restoreTimer; interval: 150; repeat: true; onTriggered: { if (!root.editor.snapshot) return; fields.contentY=Math.max(0,Math.min(root.restoreScroll,Math.max(0,fields.contentHeight-fields.height))); root.restoreScroll=-1; stop() } }
     property bool catalogBlocked: false
     readonly property var tokens: profile.style
     readonly property var colors: profile.colors
@@ -21,6 +29,8 @@ ColumnLayout {
     property string selectedScope: ""
     readonly property var groups: ["style", "colors", "panel", "preset", "wallpaper"]
     readonly property string groupName: groups[category]
+    readonly property var editSource: editTarget==="preset" ? editor.snapshot?.preset?.source : editor.snapshot?.source
+    function ownsTarget() { return editTarget==="preset" && groupName!=="preset" ? "preset" : "theme" }
     readonly property var componentOptions: [""].concat(editor.snapshot?.components ?? [])
     readonly property var appearance: editor.snapshot?.appearance
     readonly property var previewProfile: editor.resolvedPreview ?? appearance
@@ -33,6 +43,7 @@ ColumnLayout {
     function resolved(key) {
         if (!appearance) return ""
         if (groupName === "preset") return editor.snapshot.source.preset || "minimal"
+        if (ownsTarget()==="preset" && raw(key)!==undefined) return raw(key)
         if (groupName === "wallpaper") return appearance.wallpaperId
         const scopeName = scope()
         const section = scopeName ? (appearance.components[scopeName] || appearance)[groupName] : appearance[groupName]
@@ -41,16 +52,16 @@ ColumnLayout {
     function raw(key) {
         if (!editor.snapshot) return undefined
         if (groupName === "preset") return editor.snapshot.source.preset
-        if (groupName === "wallpaper") return editor.snapshot.source.wallpaper
-        const parent = scope() ? editor.snapshot.source.components?.[scope()] : editor.snapshot.source
+        if (groupName === "wallpaper") return editSource?.wallpaper
+        const parent = scope() ? editSource?.components?.[scope()] : editSource
         return parent?.[groupName]?.[key]
     }
     function value(key) {
-        const draft = editor.pending(groupName, key, scope())
+        const draft = editor.pending(groupName, key, scope(), ownsTarget())
         return draft ? draft.value : resolved(key)
     }
     function change(key, text, kind) {
-        editor.change(groupName, key, scope(), text, kind)
+        editor.change(groupName, key, scope(), text, kind, ownsTarget())
     }
     readonly property bool footerFits: footer.y >= 0 && footer.y + footer.height <= height + 1 && footer.width <= width + 1
     spacing: gap
@@ -68,9 +79,22 @@ ColumnLayout {
         UI.Button {
             appearance: root.profile
             text: "Themes"
-            enabled: !editor.busy
+            enabled: !editor.processing && !editor.dirty && !root.catalogBlocked
             onClicked: root.themeRequested()
         }
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        visible: !root.managing && root.category!==3
+        UI.Button { Layout.fillWidth:true; appearance:root.profile; text:root.editor.targetLabel("theme"); checked:root.editTarget==="theme"; onClicked:root.editTarget="theme" }
+        UI.Button { Layout.fillWidth:true; appearance:root.profile; text:root.editor.targetLabel("preset"); checked:root.editTarget==="preset"; enabled:!!root.editor.snapshot?.preset; onClicked:root.editTarget="preset" }
+    }
+    UI.DesktopText {
+        Layout.fillWidth:true
+        visible: !root.managing && root.ownsTarget()==="preset"
+        text:"Shared by themes using this preset. Theme overrides take precedence."
+        color:root.colors.textMuted; font.family:root.tokens.fontFamily; font.pixelSize:root.tokens.terminalFontSize
+        wrapMode:Text.Wrap; elide:Text.ElideNone
     }
     RowLayout {
         Layout.fillWidth: true
@@ -175,15 +199,15 @@ ColumnLayout {
             original: root.value(spec.key) === null && root.previewProfile ? (root.groupName==="wallpaper" ? root.previewProfile.wallpaperId : root.groupName==="preset" ? "minimal" : (root.scope() ? root.previewProfile.components[root.scope()] ?? root.previewProfile : root.previewProfile)[root.groupName]?.[spec.key]) : root.resolved(spec.key)
             current: root.value(spec.key)
             overridden: root.raw(spec.key) !== undefined
-            edited: !!root.editor.pending(root.groupName, spec.key, root.scope())
+            edited: !!root.editor.pending(root.groupName, spec.key, root.scope(), root.ownsTarget())
             availableChoices: spec.key === "preset" ? root.editor.snapshot?.presets ?? [] : spec.key === "wallpaper" ? root.editor.snapshot?.wallpapers ?? [] : root.editor.snapshot?.options?.[spec.key] ?? spec.choices ?? []
             wallpaperPreview: spec.key === "wallpaper"
             swatches: root.appearance?.colors ?? root.colors
             enabled: !root.editor.busy
             onValueEdited: (value, kind) => root.change(spec.key, value, kind)
-            onResetRequested: root.editor.change(root.groupName, spec.key, root.scope(), null)
+            onResetRequested: root.editor.change(root.groupName, spec.key, root.scope(), null, "", root.ownsTarget())
         }
-        onModelChanged: positionViewAtBeginning()
+        onModelChanged: { if (root.restoreScroll>=0) restoreTimer.restart(); else positionViewAtBeginning() }
     }
     ListView {
         visible: root.reviewing && !root.managing
@@ -196,7 +220,7 @@ ColumnLayout {
         delegate: UI.DesktopText {
             required property var modelData
             width: ListView.view.width
-            text: (modelData.component || "Whole theme") + " / " + modelData.key + " → " + (modelData.value === null ? "inherit" : String(modelData.value))
+            text: root.editor.targetLabel(modelData.target) + (modelData.component ? " / "+modelData.component : "") + " / " + modelData.key + " → " + (modelData.value === null ? "inherit" : String(modelData.value))
             font.family: root.tokens.fontFamily
             font.pixelSize: root.tokens.terminalFontSize
             color: root.colors.text
@@ -204,7 +228,7 @@ ColumnLayout {
             elide: Text.ElideNone
         }
     }
-    ThemeManager { Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 0; visible: root.managing; enabled: !root.catalogBlocked; profile: root.profile; editor: root.editor }
+    ThemeManager { id: manager; onSelectTheme: id => root.selectTheme(id); Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 0; visible: root.managing; enabled: !root.catalogBlocked; profile: root.profile; editor: root.editor }
     UI.DesktopText {
         visible: !editor.validDraft || editor.error !== "" || editor.message !== "" || editor.busy
         Layout.fillWidth: true

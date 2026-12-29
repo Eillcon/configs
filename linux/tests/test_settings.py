@@ -279,3 +279,40 @@ class DesktopEditorTests(unittest.TestCase):
         from settings.editor import diff
         with self.assertRaisesRegex(ValueError,"theme-owned"):
             diff(self.root,self.request({"desktop":{"workspaceAppearance":"dots"}}))
+
+    def test_preset_and_theme_edit_transaction(self):
+        from appearance import editor
+        from appearance.generate import resolve_appearance
+        from settings import transaction
+        import json
+        theme=self.root/"linux/appearance/themes/f40.json"
+        other=self.root/"linux/appearance/themes/iss.json"
+        preset=self.root/"linux/appearance/presets/minimal.json"
+        old=[p.read_bytes() for p in (theme,other,preset)]
+        state, _, _, sha=editor.session(self.root,self.home)
+        _, _, preset_source, preset_sha=editor.preset_session(self.root,json.loads(old[0]))
+        def change(group,key,value):
+            return {"group":group,"key":key,"component":"","value":value}
+        request={"theme":state["theme"],"sha":sha,"changes":[change("style","padding",11)],
+                 "preset":{"id":"minimal","sha":preset_sha,"changes":[change("style","padding",7),change("panel","workspaceAppearance","numbers")]}}
+        preview=editor.prepare(self.root,self.home,request)[-1]
+        self.assertEqual(preview["style"]["padding"],11)
+        self.assertEqual(preview["panel"]["workspaceAppearance"],"numbers")
+        self.assertEqual([p.read_bytes() for p in (theme,other,preset)],old)
+        def fail(home,targets,action,executable):
+            self.runner(home,targets,action,executable)
+            raise RuntimeError("injected failure")
+        with self.assertRaises(RuntimeError):
+            transaction.save(self.root,self.home,{"appearance":request},fail,check_live=False)
+        self.assertEqual([p.read_bytes() for p in (theme,other,preset)],old)
+        transaction.save(self.root,self.home,{"appearance":request},self.runner,check_live=False)
+        self.assertEqual(resolve_appearance(self.root,"f40")["style"]["padding"],11)
+        self.assertEqual(resolve_appearance(self.root,"iss")["style"]["padding"],7)
+        self.assertEqual(resolve_appearance(self.root,"iss")["panel"]["workspaceAppearance"],"numbers")
+        self.assertEqual(other.read_bytes(),old[1])
+        with self.assertRaises(ValueError):
+            editor.save(self.root,self.home,request,self.runner)
+        selected=editor.select(self.root,self.home,"iss",self.runner)
+        self.assertEqual(selected["theme"],"iss")
+        self.assertEqual(selected["appearance"]["style"]["padding"],7)
+        self.assertEqual(selected["preset"]["source"]["style"]["padding"],7)

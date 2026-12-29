@@ -16,8 +16,11 @@ bind("file_manager", hl.dsp.exec_cmd(apps.file_manager), "Open file manager")
 bind("browser", hl.dsp.exec_cmd(apps.browser), "Open browser")
 
 -- A normal close is graceful. Only the explicit force-close key kills.
-bind("close", hl.dsp.window.close(), "Close window")
-bind("close_alt", hl.dsp.window.close(), "Close window (alternative)")
+-- The settings layer is not a normal client. Consume the close chord when
+-- confirmation is needed as well as when it closes; never close the client behind it.
+local close_command = [[if [ "$(qs ipc -c personal call settings closeForShortcut 2>/dev/null)" != true ]; then hyprctl dispatch 'hl.dsp.window.close()'; fi]]
+bind("close", hl.dsp.exec_cmd(close_command), "Close window or settings")
+bind("close_alt", hl.dsp.exec_cmd(close_command), "Close window or settings (alternative)")
 bind("force_close", hl.dsp.window.kill(), "Force-close window")
 bind("fullscreen", hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }), "Fullscreen")
 bind("maximize", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }), "Maximise")

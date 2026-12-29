@@ -13,6 +13,7 @@ import "settings" as ConfigUI
 ShellRoot {
     id: desktop
     property int settingsSection: 0
+    property var settingsOutput: null
     readonly property string shellInstance: Date.now().toString()+"-"+Math.random().toString()
     property var resumeNavigation: null
     property bool selectingTheme: themeSelection.running
@@ -79,6 +80,7 @@ ShellRoot {
         preview.active = false
         for (const p of panels.instances) p.closeOperations("")
         captureService.cancel()
+        settingsOutput=(panels.instances.find(p=>p.monitor?.focused) ?? panels.instances[0])?.screen ?? Quickshell.screens[0] ?? null
         appearanceEditor.open()
         behaviorService.open()
         settingsWindow.active = true
@@ -216,6 +218,23 @@ ShellRoot {
         function testEditTarget(kind: string): void {
             if (Quickshell.env("CONFIGS_SHELL_TEST")==="1" && settingsWindow.active && settingsWindow.item) settingsWindow.item.testEditTarget(kind)
         }
+        function testStepProfile(direction: int): void {
+            if (Quickshell.env("CONFIGS_SHELL_TEST")==="1" && settingsWindow.active && settingsWindow.item) settingsWindow.item.stepProfile(direction)
+        }
+        function testClear(): void {
+            if (Quickshell.env("CONFIGS_SHELL_TEST")==="1" && settingsWindow.active && settingsWindow.item) settingsWindow.item.clearDrafts()
+        }
+        function testUnrestrictedColors(): void {
+            if (Quickshell.env("CONFIGS_SHELL_TEST")!=="1" || !settingsWindow.active) return
+            const draft=JSON.parse(JSON.stringify(Settings.appearance))
+            for (const k of Object.keys(draft.colors)) draft.colors[k]="#111111"
+            delete draft.components.settings
+            delete draft.components.island
+            draft.style.backgroundOpacity=0.2
+            draft.overrides.style=[...(draft.overrides.style ?? []),"backgroundOpacity"]
+            draft.overrides.panel=(draft.overrides.panel ?? []).filter(k=>k!=="opacity")
+            Settings.previewAppearance=draft
+        }
         function testApply(): void {
             if (Quickshell.env("CONFIGS_SHELL_TEST")==="1" && settingsWindow.active && settingsWindow.item) settingsWindow.item.applyDrafts()
         }
@@ -270,26 +289,64 @@ ShellRoot {
         UI.LayerSurface {
             id: settingsSurface
             readonly property var recoveryStatus: settingsContent.recoveryStatus
+            readonly property var actionStatus: settingsContent.actionStatus
+            readonly property color actualBackground: reveal.color
+            readonly property color actualText: settingsContent.colors.text
+            readonly property real actualOpacity: settingsContent.opacityValue
+            readonly property real expansionWidth: reveal.width
+            readonly property real expansionHeight: reveal.height
+            readonly property bool opened: revealProgress>=0.999
+            readonly property var originPanel: panels.instances.find(p=>p.screen===screen)
+            property real revealProgress: 0
+            anchors.top:true
+            mask:Region { item:reveal }
+            Component.onCompleted: openAnimation.start()
+            NumberAnimation {
+                id:openAnimation
+                target:settingsSurface; property:"revealProgress"; from:0; to:1
+                duration:settingsContent.tokens.animationMs
+                easing.type:Motion.curve
+            }
             readonly property bool confirming: settingsContent.confirming
             readonly property int pendingCount: settingsContent.pendingRows.length
             readonly property var pendingLabels: settingsContent.pendingRows.map(row=>row.label)
             function discardDrafts() { settingsContent.discarded() }
             function applyDrafts() { settingsContent.applyAll(false) }
+            function clearDrafts() { settingsContent.clearChanges() }
+            function stepProfile(direction) { settingsContent.stepProfile(direction) }
             function testEditTarget(kind) { settingsContent.testEditTarget(kind) }
             function requestClose(): bool { return settingsContent.requestClose() }
             function navigation() { return settingsContent.navigation() }
             function restoreNavigation(n) { settingsContent.restoreNavigation(n) }
             visible: !themePicker.active
             dismissOnOutside: false
-            screen: (panels.instances.find(p => p.monitor?.focused) ?? panels.instances[0])?.screen ?? null
+            screen: Quickshell.screens.includes(desktop.settingsOutput) ? desktop.settingsOutput : (panels.instances.find(p=>p.monitor?.focused) ?? panels.instances[0])?.screen ?? null
             implicitWidth: Math.min(settingsContent.implicitWidth, Math.max(1, (screen ? screen.width : 800) - 2 * settingsContent.pad))
             implicitHeight: Math.min(settingsContent.implicitHeight, Math.max(1, (screen ? screen.height : 600) - 2 * settingsContent.pad))
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+            Rectangle {
+                id:reveal
+                anchors.top:parent.top
+                anchors.horizontalCenter:parent.horizontalCenter
+                width: Math.min(settingsSurface.width,(settingsSurface.originPanel?.settingsAnchorWidth ?? Settings.panel.islandWidth)*(1-settingsSurface.revealProgress)+settingsSurface.width*settingsSurface.revealProgress)
+                height: Math.min(settingsSurface.height,Settings.panel.height*(1-settingsSurface.revealProgress)+settingsSurface.height*settingsSurface.revealProgress)
+                radius:settingsContent.tokens.radius
+                topLeftRadius:0; topRightRadius:0
+                border.width:settingsContent.tokens.borderWidth
+                border.color:settingsContent.colors.border
+                color:settingsContent.surfaceColor
+                clip:true
+                Behavior on color { ColorAnimation { duration:settingsContent.tokens.animationMs } }
             ConfigUI.SettingsView {
                 id: settingsContent
                 availableWidth: settingsSurface.screen?.width ?? 800
                 availableHeight: settingsSurface.screen?.height ?? 600
-                anchors.fill: parent
+                width:settingsSurface.width
+                height:settingsSurface.height
+                anchors.top:parent.top
+                anchors.horizontalCenter:parent.horizontalCenter
+                attached:true
+                revealProgress:settingsSurface.revealProgress
                 enabled: !desktop.selectingTheme
                 editor: appearanceEditor
                 desktopEditor: behaviorService
@@ -308,6 +365,7 @@ ShellRoot {
                     }
                 }
                 onSelectTheme: id => desktop.switchTheme(id)
+            }
             }
         }
     }
@@ -406,6 +464,18 @@ ShellRoot {
                     TapHandler { onTapped: { if (carousel.currentIndex === index) picker.confirm(); else carousel.currentIndex = index } }
                 }
             }
+            UI.Button {
+                anchors.left:parent.left; anchors.verticalCenter:parent.verticalCenter
+                width:Style.size*3; text:"‹"
+                enabled:picker.themes.length>1
+                onClicked:{ carousel.decrementCurrentIndex(); carousel.forceActiveFocus() }
+            }
+            UI.Button {
+                anchors.right:parent.right; anchors.verticalCenter:parent.verticalCenter
+                width:Style.size*3; text:"›"
+                enabled:picker.themes.length>1
+                onClicked:{ carousel.incrementCurrentIndex(); carousel.forceActiveFocus() }
+            }
         }
     }
     Notices.Service { id: notificationService }
@@ -418,6 +488,7 @@ ShellRoot {
             clock: wallClock.date
             notices: notificationService
             capture: captureService
+            settingsExpansionWidth: settingsWindow.active && settingsWindow.item && settingsWindow.item.visible && settingsWindow.item.screen===modelData ? settingsWindow.item.expansionWidth : 0
             allowOperation: ()=>!desktop.selectingTheme
             testMode: Quickshell.env("CONFIGS_SHELL_TEST") === "1"
         }
@@ -449,6 +520,10 @@ ShellRoot {
                 notificationHistory: notificationService.historyOpen,
                 appearancePadding: Settings.appearance.style.padding,
                 settingsGeometry: settingsWindow.active && settingsWindow.item ? settingsWindow.item.recoveryStatus : null,
+                settingsActions:settingsWindow.active && settingsWindow.item ? settingsWindow.item.actionStatus : null,
+                settingsOpacity:settingsWindow.active && settingsWindow.item ? settingsWindow.item.actualOpacity : null,
+                settingsColors:settingsWindow.active && settingsWindow.item ? [settingsWindow.item.actualBackground.toString(),settingsWindow.item.actualText.toString()] : null,
+                settingsExpansion:settingsWindow.active && settingsWindow.item ? {ready:settingsWindow.item.opened,width:settingsWindow.item.expansionWidth,height:settingsWindow.item.expansionHeight,screenHeight:settingsWindow.item.screen?.height,screen:settingsWindow.item.screen?.name,attachedTop:settingsWindow.item.anchors.top} : null,
                 settingsConfirming: settingsWindow.active && settingsWindow.item ? settingsWindow.item.confirming : false,
                 settingsSize: settingsWindow.active && settingsWindow.item ? [settingsWindow.item.width,settingsWindow.item.height] : null,
                 settingsNavigation: desktop.settingsNavigation(),

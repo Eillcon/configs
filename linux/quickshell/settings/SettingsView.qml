@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Window
 import Quickshell
 import Quickshell.Io
 import "../core"
@@ -19,6 +20,23 @@ Rectangle {
     function restoreNavigation(n) { sectionRequested(n.section ?? 0); query=n.query ?? ""; advanced=!!n.advanced; searchResultsOpen=!!n.search; appearanceEditor.restoreNavigation(n.appearance ?? {}) }
     function testEditTarget(kind) { appearanceEditor.selectEditTarget(kind) }
     property bool confirming: false
+    property bool reviewing: false
+    property real revealProgress: 1
+    property bool attached: false
+    function stepProfile(direction) { return appearanceEditor.stepProfile(direction) }
+    readonly property var focusedControl: root.Window.window?.activeFocusItem
+    readonly property bool editingField: !!focusedControl && (focusedControl.cursorPosition !== undefined || (focusedControl.from !== undefined && focusedControl.to !== undefined))
+    readonly property bool canStepProfiles: section===0 && !searchResultsOpen && !reviewing && !confirming && !applying && !editingField && appearanceEditor.canStepProfiles
+    readonly property var actionStatus: ({dirty:dirty,accent:colors.accent,accentHover:colors.accentHover,apply:applyButton.fillColor.toString(),clear:clearButton.fillColor.toString(),accented:applyButton.accented && clearButton.accented})
+    function clearChanges() {
+        if (busy || !dirty) return
+        reviewing=false
+        editor.cancel()
+        desktopEditor.clear()
+        applyError=""
+    }
+    Shortcut { sequence:"Left"; enabled:root.canStepProfiles; onActivated:root.stepProfile(-1) }
+    Shortcut { sequence:"Right"; enabled:root.canStepProfiles; onActivated:root.stepProfile(1) }
     property string applyError: ""
     readonly property bool dirty: editor.dirty || desktopEditor.dirty
     readonly property bool operationsBusy: editor.processing || desktopEditor.busy
@@ -69,6 +87,7 @@ Rectangle {
             editor.accept(Settings.appearance)
             desktopEditor.clear()
             confirming=false
+            reviewing=false
             accepted(Settings.appearance,closeAfterConfirm)
             return
         }
@@ -90,6 +109,7 @@ Rectangle {
             root.desktopEditor.clear()
             const closeAfter=root.closeAfterConfirm
             root.confirming=false
+            root.reviewing=false
             if (!closeAfter) root.restoreNavigation(nav)
             root.accepted(result.appearance,closeAfter)
         }
@@ -132,7 +152,7 @@ Rectangle {
     property real availableWidth: 800
     property real availableHeight: 600
     readonly property var profile: Safety.safeProfile(Settings.appearance, editor.originalAppearance, availableWidth, availableHeight)
-    readonly property var recoveryStatus: ({padding:pad, fontSize:tokens.terminalFontSize, sidebar:sidebarWidth, footerFits:confirming || searchResultsOpen || section===6 || (section===0 ? appearanceEditor.footerFits : behaviorEditor.footerFits)})
+    readonly property var recoveryStatus: ({padding:pad, fontSize:tokens.terminalFontSize, sidebar:sidebarWidth, footerFits:confirming || (actions.y >= 0 && actions.y+actions.height <= actions.parent.height+1 && actions.width<=actions.parent.width+1)})
     readonly property var tokens: profile.style
     readonly property var colors: profile.colors
     readonly property int pad: Math.max(1, tokens.padding)
@@ -141,11 +161,12 @@ Rectangle {
     readonly property int controlHeight: Math.round(tokens.terminalFontSize * 1.5 + pad * 2)
     // Shrink the actual layer surface, not just its contents, on confirmation.
     implicitWidth: Math.round(tokens.terminalFontSize * (confirming ? 36 : 78))
-    implicitHeight: confirming ? confirmationLayout.implicitHeight + 2*pad : Math.round(tokens.terminalFontSize * 55)
-    readonly property real opacityValue: Math.max(0.60, Settings.panelStyleOverride("settings","backgroundOpacity","opacity") || Settings.panelStyleOverride("island","backgroundOpacity","opacity") ? tokens.backgroundOpacity : Settings.panel.opacity)
-    color: Qt.alpha(colors.background, opacityValue)
+    implicitHeight: confirming ? confirmationLayout.implicitHeight + 2*pad : Math.round(availableHeight*0.92)
+    readonly property real opacityValue: Settings.panelStyleOverride("settings","backgroundOpacity","opacity") || Settings.panelStyleOverride("island","backgroundOpacity","opacity") ? tokens.backgroundOpacity : Settings.panel.opacity
+    readonly property color surfaceColor: Qt.alpha(colors.background,opacityValue)
+    color: attached ? "transparent" : surfaceColor
     radius: tokens.radius
-    border.width: tokens.borderWidth
+    border.width: attached ? 0 : tokens.borderWidth
     border.color: colors.border
     clip: true
     Behavior on color { ColorAnimation { duration: tokens.animationMs } }
@@ -156,7 +177,8 @@ Rectangle {
 
     ColumnLayout {
         visible: !root.confirming
-        enabled: !root.confirming
+        opacity: Math.min(1,Math.max(0,(root.revealProgress-0.55)/0.45))
+        enabled: !root.confirming && root.revealProgress>=0.99
         anchors.fill: parent
         anchors.margins: root.pad
         spacing: root.gap
@@ -179,7 +201,7 @@ Rectangle {
         }
         RowLayout {
             Layout.fillWidth: true
-            UI.Input { Layout.fillWidth: true; appearance: root.profile; placeholderText: "Search settings"; text: root.query; onTextEdited: { root.query=text; root.searchResultsOpen=!!text.trim() } }
+            UI.Input { Layout.fillWidth: true; appearance: root.profile; placeholderText: "Search settings"; text: root.query; onTextEdited: { root.query=text; root.reviewing=false; root.searchResultsOpen=!!text.trim() } }
             UI.Button { appearance: root.profile; text: root.advanced ? "Advanced" : "Basic"; onClicked: root.advanced=!root.advanced }
         }
         Rectangle {
@@ -210,7 +232,7 @@ Rectangle {
                         checkable: true
                         autoExclusive: true
                         checked: root.section === index
-                        onClicked: { root.searchResultsOpen=false; root.query=""; root.sectionRequested(index) }
+                        onClicked: { root.reviewing=false; root.searchResultsOpen=false; root.query=""; root.sectionRequested(index) }
                     }
                 }
                 Item { Layout.fillHeight: true }
@@ -222,7 +244,7 @@ Rectangle {
                 AppearanceEditor {
                     id: appearanceEditor
                     Layout.minimumHeight: 0
-                    visible: root.section === 0 && !root.searchResultsOpen
+                    visible: root.section === 0 && !root.searchResultsOpen && !root.reviewing
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     enabled: !root.applying
@@ -232,10 +254,9 @@ Rectangle {
                     query: root.query
                     advanced: root.advanced
                     onSelectTheme: id => root.selectTheme(id)
-                    onApplyRequested: root.applyAll(false)
                 }
                 ListView {
-                    visible: root.searchResultsOpen
+                    visible: root.searchResultsOpen && !root.reviewing
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.minimumHeight: 0
@@ -265,7 +286,7 @@ Rectangle {
                 }
                 DesktopEditor {
                     id: behaviorEditor
-                    visible: root.section !== 0 && root.section !== 6 && !root.searchResultsOpen
+                    visible: root.section !== 0 && root.section !== 6 && !root.searchResultsOpen && !root.reviewing
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.minimumHeight: 0
@@ -276,7 +297,28 @@ Rectangle {
                     section: root.section
                     query: root.query
                     advanced: root.advanced
-                    onApplyRequested: root.applyAll(false)
+                }
+                Loader {
+                    visible: root.section===6 && !root.searchResultsOpen && !root.reviewing
+                    active: visible
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.minimumHeight: 0
+                    sourceComponent: AudioSettings { profile: root.profile }
+                }
+
+                ListView {
+                    visible:root.reviewing
+                    Layout.fillWidth:true; Layout.fillHeight:true; Layout.minimumHeight:0
+                    clip:true; spacing:root.gap
+                    model:root.pendingRows
+                    delegate:UI.DesktopText {
+                        required property var modelData
+                        width:ListView.view.width
+                        text:modelData.label+"\n"+modelData.before+" → "+modelData.after
+                        font.family:root.tokens.fontFamily; font.pixelSize:root.tokens.terminalFontSize
+                        color:root.colors.text; wrapMode:Text.Wrap; elide:Text.ElideNone
+                    }
                 }
                 UI.DesktopText {
                     Layout.fillWidth:true
@@ -286,13 +328,27 @@ Rectangle {
                     font.family:root.tokens.fontFamily; font.pixelSize:root.tokens.terminalFontSize
                     wrapMode:Text.Wrap; elide:Text.ElideNone
                 }
-                Loader {
-                    visible: root.section===6 && !root.searchResultsOpen
-                    active: visible
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    Layout.minimumHeight: 0
-                    sourceComponent: AudioSettings { profile: root.profile }
+                RowLayout {
+                    id:actions
+                    Layout.fillWidth:true
+                    spacing:root.gap
+                    UI.Button {
+                        id:clearButton
+                        Layout.fillWidth:true; appearance:root.profile; text:"Clear changes"
+                        accented:root.dirty; enabled:root.dirty && !root.busy
+                        onClicked:root.clearChanges()
+                    }
+                    UI.Button {
+                        Layout.fillWidth:true; appearance:root.profile; text:root.reviewing ? "Back" : "Review"
+                        enabled:root.dirty && !root.applying
+                        onClicked:root.reviewing=!root.reviewing
+                    }
+                    UI.Button {
+                        id:applyButton
+                        Layout.fillWidth:true; appearance:root.profile; text:"Apply"
+                        accented:root.dirty; enabled:root.dirty && !root.applying && root.editor.validDraft && root.desktopEditor.validDraft
+                        onClicked:root.applyAll(false)
+                    }
                 }
 
             }
@@ -347,11 +403,13 @@ Rectangle {
             UI.Button { Layout.fillWidth: true; appearance: root.profile; text:"Keep editing"; enabled: !root.applying; onClicked: { root.confirming=false; root.closeAfterConfirm=false } }
             UI.Button {
                 Layout.fillWidth: true; appearance: root.profile; text:"Discard"
+                accented:root.dirty
                 enabled: !root.busy
                 onClicked: root.discarded()
             }
             UI.Button {
                 Layout.fillWidth: true; appearance: root.profile; text:"Apply"
+                accented:root.dirty
                 enabled: root.dirty && !root.applying && root.editor.validDraft && root.desktopEditor.validDraft
                 onClicked: root.applyAll(true)
             }

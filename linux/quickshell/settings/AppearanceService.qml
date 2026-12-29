@@ -99,8 +99,11 @@ Item {
         presetPreview = null
         error = ""; message = ""; livePreviewed = false; previewFailed = false
         if (testMode) {
+            const themes={}
+            for (const id of Object.keys(Settings.themeCatalog))
+                themes[id]={id:id,source:{name:Settings.themeCatalog[id].name,preset:"minimal"},sha:"test",appearance:Settings.themeCatalog[id]}
             snapshot = {theme: Settings.appearance.theme, sha:"test", source:{},
-                appearance: Settings.appearance, presets:["minimal"], preset:{id:"minimal",sha:"test",source:{name:"Minimal"}}, components:["settings","hover"]}
+                appearance: Settings.appearance, themeProfiles:themes, presets:["minimal"], preset:{id:"minimal",sha:"test",source:{name:"Minimal"}}, components:["settings","hover"]}
             return
         }
         request("read")

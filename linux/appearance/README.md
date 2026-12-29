@@ -59,7 +59,7 @@ The generated active.json
 is a read-only consumer contract, not a source of truth.
 
 All source images are decoded with ImageMagick before deployment. Style
-values are bounded for geometry and type checking; colour strings accept the complete #RRGGBB range without contrast restrictions. Settings recovery chrome alone falls back to readable colours. Visual testing remains required. Asset validation caches decoded byte inputs within
+values are bounded for geometry and type checking; colour strings accept the complete #RRGGBB range without contrast restrictions. Settings also use the exact configured colours and opacity; recovery bounds protect geometry only. Visual testing remains required. Asset validation caches decoded byte inputs within
 one process only; no persistent cache. Use the central sync transaction,
 not direct edits of deployed appearance.json or app files.
 

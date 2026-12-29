@@ -7,6 +7,11 @@ C.Button {
     property var appearance: Settings.appearance
     readonly property var tokens: appearance.style
     readonly property var colors: appearance.colors
+    property bool accented: false
+    readonly property bool accentActive: accented || checked || down
+    readonly property color fillColor: accentActive ? (accented && hovered && enabled ? colors.accentHover : colors.accent) :
+        hovered ? (Settings.appearance.overrides?.components?.hover?.colors?.includes("surfaceHover") ? Settings.componentStyle("hover").colors.surfaceHover : colors.surfaceHover) : colors.surface
+    readonly property color labelColor: accentActive ? colors.accentText : colors.text
     property int alignment: Qt.AlignHCenter
     hoverEnabled: true
     padding: tokens.padding
@@ -16,14 +21,14 @@ C.Button {
         animationDuration:control.tokens.animationMs
         radius: control.hovered && !control.appearance.recoveryChrome && Settings.appearance.components.hover ? Settings.componentStyle("hover").style.radius : control.tokens.radius
         border.width: control.tokens.borderWidth
-        color: control.down || control.checked ? control.colors.accent : control.hovered ? (control.appearance.recoveryChrome ? control.colors.surfaceHover : Settings.componentStyle("hover").colors.surfaceHover) : control.colors.surface
-        border.color: control.visualFocus ? control.colors.accent : control.colors.border
+        color: control.fillColor
+        border.color: control.visualFocus || control.accented ? control.colors.accent : control.colors.border
     }
     contentItem: DesktopText {
         text: control.text
         font.family: control.tokens.fontFamily
         font.pixelSize: control.tokens.terminalFontSize
         horizontalAlignment: control.alignment
-        color: control.down || control.checked ? control.colors.accentText : control.colors.text
+        color: control.labelColor
     }
 }

@@ -8,22 +8,6 @@ function component(appearance) {
         {style: appearance.style, colors: appearance.colors, variant: "default"}
 }
 
-function contrastRatio(first, second) {
-    function lum(c) {
-        const hex = String(c)
-        const v = [1,3,5].map(i => parseInt(hex.slice(i,i+2),16)/255)
-        return v.reduce((n,x,i)=>n+[0.2126,0.7152,0.0722][i]*(x<=0.04045?x/12.92:Math.pow((x+0.055)/1.055,2.4)),0)
-    }
-    const a=lum(first), b=lum(second)
-    return (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)
-}
-
-function recoveryColors(colors) {
-    const pairs = [["text","background"],["text","surface"],["text","surfaceHover"],["textMuted","surface"],["textMuted","background"],["accentText","accent"],["accentText","accentHover"],["red","background"]]
-    if (pairs.every(p=>contrastRatio(colors[p[0]],colors[p[1]])>=3)) return colors
-    return Object.assign({}, colors, {background:"#17191d",surface:"#24272d",surfaceHover:"#343943",border:"#606774",text:"#ffffff",textMuted:"#c4cbd6",accent:"#8cb8ff",accentHover:"#a9caff",accentText:"#10151d",red:"#ff9a9a"})
-}
-
 function safeProfile(active, original, screenWidth, screenHeight) {
     const current = component(active)
     const source = component(original || active)
@@ -42,9 +26,9 @@ function safeProfile(active, original, screenWidth, screenHeight) {
         borderWidth: safe("borderWidth", 0, 2),
         animationMs: safe("animationMs", 0, 250),
         fontFamily: current.style.fontFamily || source.style.fontFamily,
-        backgroundOpacity: clamp(current.style.backgroundOpacity, 0.60, 1)
+        backgroundOpacity: current.style.backgroundOpacity
     })
-    return {style: style, colors: recoveryColors(current.colors), variant: current.variant, recoveryChrome: true}
+    return {style: style, colors: current.colors, variant: current.variant, recoveryChrome: true}
 }
 
 function validValue(spec, value) {

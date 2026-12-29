@@ -7,7 +7,6 @@ ColumnLayout {
     id: root
     required property var editor
     required property var profile
-    signal applyRequested()
     signal selectTheme(string id)
     property string editTarget: "theme"
     property real restoreScroll: -1
@@ -22,7 +21,6 @@ ColumnLayout {
     readonly property int gap: Math.max(2, Math.round(tokens.padding / 2))
     property string query: ""
     property bool advanced: false
-    property bool reviewing: false
     property int category: 0
     property string selectedScope: ""
     readonly property var groups: ["style", "colors", "panel", "preset", "wallpaper"]
@@ -42,6 +40,8 @@ ColumnLayout {
         editTarget=kind
         return true
     }
+    function stepProfile(direction) { return manager.step(direction) }
+    readonly property bool canStepProfiles: manager.canStep
     function selectEditTarget(kind) {
         if (kind==="preset" && !editor.selectedPreset) return
         editTarget=kind
@@ -96,7 +96,6 @@ ColumnLayout {
     function change(key, text, kind) {
         editor.change(groupName, key, scope(), text, kind, ownsTarget())
     }
-    readonly property bool footerFits: footer.y >= 0 && footer.y + footer.height <= height + 1 && footer.width <= width + 1
     spacing: gap
 
     ThemeManager {
@@ -205,7 +204,6 @@ ColumnLayout {
         id: fields
         property var lockedPicker: null
         interactive: !lockedPicker
-        visible: !root.reviewing
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.minimumHeight: 0
@@ -236,25 +234,6 @@ ColumnLayout {
         }
         onModelChanged: { if (root.restoreScroll>=0) restoreTimer.restart(); else positionViewAtBeginning() }
     }
-    ListView {
-        visible: root.reviewing
-        Layout.fillWidth: true
-        Layout.fillHeight: true
-        Layout.minimumHeight: 0
-        clip: true
-        model: Object.values(editor.changes)
-        spacing: root.gap
-        delegate: UI.DesktopText {
-            required property var modelData
-            width: ListView.view.width
-            text: root.editor.targetLabel(modelData.target) + (modelData.component ? " / "+modelData.component : "") + " / " + modelData.key + " → " + (modelData.value === null ? "inherit" : String(modelData.value))
-            font.family: root.tokens.fontFamily
-            font.pixelSize: root.tokens.terminalFontSize
-            color: root.colors.text
-            wrapMode: Text.Wrap
-            elide: Text.ElideNone
-        }
-    }
     UI.DesktopText {
         visible: !editor.validDraft || editor.error !== "" || editor.message !== "" || editor.busy
         Layout.fillWidth: true
@@ -264,13 +243,5 @@ ColumnLayout {
         color: editor.error || !editor.validDraft ? root.colors.red : root.colors.textMuted
         wrapMode: Text.Wrap
         elide: Text.ElideNone
-    }
-    RowLayout {
-        id: footer
-        Layout.fillWidth: true
-        spacing: root.gap
-        UI.Button { Layout.fillWidth: true; appearance: root.profile; text: "Cancel edits"; enabled: editor.dirty && !editor.processing; onClicked: { root.reviewing=false; editor.cancel() } }
-        UI.Button { Layout.fillWidth: true; appearance: root.profile; text: root.reviewing ? "Back" : "Review"; enabled: editor.dirty && !editor.busy; onClicked: root.reviewing=!root.reviewing }
-        UI.Button { Layout.fillWidth: true; appearance: root.profile; text: "Apply"; enabled: editor.dirty && editor.validDraft && !editor.busy; onClicked: root.applyRequested() }
     }
 }

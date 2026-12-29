@@ -6,7 +6,6 @@ import "../components" as UI
 
 ColumnLayout {
     id: root
-    signal applyRequested()
     required property var service
     required property var themeEditor
     required property var profile
@@ -16,7 +15,6 @@ ColumnLayout {
     readonly property var tokens: profile.style
     readonly property var colors: profile.colors
     readonly property int gap: Math.max(2, Math.round(tokens.padding/2))
-    readonly property bool footerFits: footer.y >= 0 && footer.y + footer.height <= height+1
     readonly property var workspaceSpecs: Settings.desktopMetadata.filter(s => !["keyboardLayout","repeatDelay","repeatRate","pointerSensitivity","accelProfile","naturalScroll"].includes(s.key))
     readonly property var indicatorSpec: Settings.settingsMetadata.panel.find(s => s.key === "workspaceAppearance")
     readonly property var indicatorDraft: themeEditor.pending("panel", "workspaceAppearance", "")
@@ -177,12 +175,5 @@ ColumnLayout {
         font.pixelSize: root.tokens.terminalFontSize
         wrapMode: Text.Wrap
         elide: Text.ElideNone
-    }
-    RowLayout {
-        id: footer
-        Layout.fillWidth: true
-        UI.Button { Layout.fillWidth: true; appearance: root.profile; text:"Cancel edits"; enabled: (service.dirty || !!root.indicatorDraft) && !service.busy && !root.themeEditor.processing; onClicked: { service.clear(); root.themeEditor.removeChange("panel","workspaceAppearance","") } }
-        UI.Button { Layout.fillWidth: true; appearance: root.profile; text:"Review changes"; enabled: (service.dirty || !!root.indicatorDraft) && !service.busy; onClicked: root.applyRequested() }
-        UI.Button { Layout.fillWidth: true; appearance: root.profile; text:"Apply"; enabled: (service.dirty || !!root.indicatorDraft) && service.validDraft && root.themeEditor.validDraft && !service.busy && !root.themeEditor.processing; onClicked: root.applyRequested() }
     }
 }

@@ -777,10 +777,13 @@ PanelWindow {
     readonly property real layoutWidth: testMode && screen ? screen.width : width
     readonly property int sideHeight: barHeight - Settings.panel.sideTopInset
     readonly property real expandedWidth: Math.min(Math.max(Settings.panel.islandWidth, 400), Math.max(1, layoutWidth * 0.42))
-    readonly property real sideRoom: Math.max(0, (layoutWidth - expandedWidth) / 2 - edge - gap)
+    property real settingsExpansionWidth: 0
+    readonly property real settingsAnchorWidth:island.width
+    readonly property real attachedIslandWidth:Math.max(island.width,settingsExpansionWidth)
+    readonly property real sideRoom: Math.max(0, (layoutWidth - Math.max(expandedWidth,settingsExpansionWidth)) / 2 - edge - gap)
     // Expose measured item geometry rather than a declaration of intended placement.
     readonly property var geometryStatus: ({
-        width: layoutWidth, islandX: island.x, islandWidth: island.width,
+        width: layoutWidth, islandX: island.x, islandWidth: island.width, attachedWidth:attachedIslandWidth,
         leftX: leftZone.x, leftWidth: leftZone.width, rightX: connectivity.x,
         rightWidth: connectivity.width, bellX: bell.x, bellWidth: bell.width, sideY: leftZone.y, sideHeight: workspaceStrip.height, radius: capsuleRadius, border: capsuleBorder, workspacePadding: workspacePadding, opacity: capsuleOpacity, indicator: Settings.panel.workspaceAppearance, accent: colors.accent
     })
@@ -961,6 +964,7 @@ PanelWindow {
     // Absolute centring: left and right content may change independently.
     UI.Island {
         id: island
+        opacity:panel.settingsExpansionWidth>0 ? 0 : 1
         x: (panel.layoutWidth - width) / 2
         y: 0
         width: expanded ? (panel.overviewMode ? Math.min(panel.layoutWidth * 0.85, 1100) : panel.expandedWidth) : mediaCompact && !panel.testMode ? Math.min(panel.expandedWidth, Math.max(Settings.panel.islandWidth, panel.expandedWidth * 0.85)) : Math.min(Settings.panel.islandWidth, Math.max(1, panel.layoutWidth * 0.42))
@@ -1435,7 +1439,7 @@ PanelWindow {
     Row {
         id: leftZone
         // Impasto Bar.qml grouped placement: against the island, not the screen edge.
-        x: island.x - panel.gap - width
+        x: island.x - (panel.attachedIslandWidth-island.width)/2 - panel.gap - width
         y: Settings.panel.sideTopInset
         width: workspaceStrip.width + (tray.visible ? tray.width + spacing : 0)
         height: panel.sideHeight
@@ -1504,8 +1508,8 @@ PanelWindow {
         Rectangle {
             id: tray
             height: panel.sideHeight
-            width: (trayRow.slot * (1 + (panel.trayOpen ? trayRow.visibleCount : 0))) + 2 * panel.trayPadding
-            visible: trayRepeater.count > 0
+            width: Math.min(Math.max(0,panel.sideRoom-workspaceStrip.width-panel.gap), (trayRow.slot * (1 + (panel.trayOpen ? trayRow.visibleCount : 0))) + 2 * panel.trayPadding)
+            visible: trayRepeater.count > 0 && width>=trayRow.slot
             radius: panel.capsuleRadius
             border.width:panel.capsuleBorder; border.color:panel.colors.border
             color: panel.ground
@@ -1570,7 +1574,9 @@ PanelWindow {
 
     Rectangle {
         id: bell
-        x: island.x + island.width + panel.gap
+        visible:width>0
+        clip:true
+        x: island.x + (island.width+panel.attachedIslandWidth)/2 + panel.gap
         y: Settings.panel.sideTopInset
         height: panel.sideHeight
         width: Math.min(panel.sideRoom, bellText.implicitWidth + (panel.explicitPadding ? 2*panel.tokens.padding : 22))

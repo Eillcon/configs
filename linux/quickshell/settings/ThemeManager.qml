@@ -34,6 +34,23 @@ ColumnLayout {
         }
         return result
     }
+    readonly property var navigableCards: cards.filter(c=>c.kind===editTarget)
+    readonly property bool canStep: navigableCards.length>1 && !!editor.snapshot && !editor.busy && !operation &&
+        !Object.values(editor.changes).some(e=>e.target===editTarget)
+    function ensureSelected() {
+        const index=cards.findIndex(c=>c.kind===editTarget && c.id===selected)
+        if (index>=0) profiles.positionViewAtIndex(index,ListView.Contain)
+    }
+    function step(direction) {
+        if (!canStep) return false
+        const index=navigableCards.findIndex(c=>c.id===selected)
+        const next=navigableCards[index<0 ? (direction>0 ? 0 : navigableCards.length-1) : (index+direction+navigableCards.length)%navigableCards.length]
+        pick(next.kind,next.id)
+        Qt.callLater(ensureSelected)
+        return true
+    }
+    onSelectedChanged: Qt.callLater(ensureSelected)
+    onEditTargetChanged: Qt.callLater(ensureSelected)
     property string operation:""
     property string createGroup:"themes"
     property bool deleteConfirm:false
@@ -72,6 +89,17 @@ ColumnLayout {
             } else root.pick(change.group==="themes" ? "theme" : "preset",change.id)
         }
     }
+    RowLayout {
+        Layout.fillWidth:true
+        spacing:root.spacing
+        UI.Button {
+            Layout.preferredWidth:root.tokens.terminalFontSize*2.8
+            Layout.alignment:Qt.AlignVCenter
+            id:previousProfileButton
+            appearance:root.profile; text:"‹"
+            enabled:root.canStep; onClicked:root.step(-1)
+            UI.ThemeTooltip { appearance:root.profile; visible:previousProfileButton.hovered; text:"Previous "+root.editTarget }
+        }
     ListView {
         id:profiles
         Layout.fillWidth:true
@@ -156,6 +184,15 @@ ColumnLayout {
                     elide:Text.ElideRight
                 }
             }
+        }
+    }
+        UI.Button {
+            Layout.preferredWidth:root.tokens.terminalFontSize*2.8
+            Layout.alignment:Qt.AlignVCenter
+            id:nextProfileButton
+            appearance:root.profile; text:"›"
+            enabled:root.canStep; onClicked:root.step(1)
+            UI.ThemeTooltip { appearance:root.profile; visible:nextProfileButton.hovered; text:"Next "+root.editTarget }
         }
     }
     RowLayout {

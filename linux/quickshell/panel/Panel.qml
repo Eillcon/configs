@@ -23,6 +23,7 @@ PanelWindow {
     property bool launcherOpen: false
     function closeLauncher() {
         launcherFocusDelay.stop()
+        overviewOpening.stop()
         launcherOpen = false
         clipboardMode = false
         overviewMode = false
@@ -1199,6 +1200,12 @@ PanelWindow {
             Rectangle { visible: !panel.powerMode && !panel.overviewMode; width: parent.width; height: visible ? island.tokens.borderWidth : 0; color: island.colors.border }
             Grid {
                 id: overviewGrid
+                Keys.onReleased: event => {
+                    if (event.key === Qt.Key_Escape) {
+                        event.accepted = true
+                        panel.closeLauncher()
+                    }
+                }
                 focus: panel.overviewMode && panel.launcherOpen
                 Keys.priority: Keys.BeforeItem
                 Keys.onPressed: event => {

@@ -25,9 +25,21 @@ PanelWindow {
         launcherFocusDelay.stop()
         launcherOpen = false
         clipboardMode = false
+        keysMode = false
         powerMode = false
         powerConfirm = ""
         launcherSearch.focus = false
+    }
+    property bool keysMode: false
+    function toggleKeys() {
+        if (launcherOpen && keysMode) { closeLauncher(); return }
+        closeOperations("launcher")
+        clipboardMode = false
+        powerMode = false
+        keysMode = true
+        launcherSearch.text = ""
+        launcherOpen = true
+        launcherFocusDelay.restart()
     }
     property bool powerMode: false
     property string powerConfirm: ""
@@ -35,6 +47,7 @@ PanelWindow {
         if (launcherOpen && powerMode) { closeLauncher(); return }
         closeOperations("launcher")
         clipboardMode = false
+        keysMode = false
         powerMode = true
         powerConfirm = ""
         launcherSearch.text = ""
@@ -69,6 +82,7 @@ PanelWindow {
     }
     function openClipboard() {
         closeOperations("launcher")
+        keysMode=false
         powerMode=false
         clipboardMode=true
         launcherSearch.text=""
@@ -94,7 +108,8 @@ PanelWindow {
         onExited: { panel.clipboardEntries=[]; clipboardList.running=true }
     }
     function toggleLauncher() {
-        if (launcherOpen && !clipboardMode && !powerMode) { launcherOpen = false; return }
+        if (launcherOpen && !clipboardMode && !powerMode && !keysMode) { launcherOpen = false; return }
+        keysMode = false
         powerMode = false
         clipboardMode = false
         closeOperations("launcher")
@@ -960,6 +975,20 @@ PanelWindow {
             readonly property var results: {
                 const raw = launcherSearch.text.trim()
                 const q = raw.toLowerCase()
+                if (panel.keysMode) {
+                    const registry = Settings.shortcuts
+                    const groups = {terminal:"Applications",file_manager:"Applications",browser:"Applications"}
+                    const entries = Object.keys(registry.native).filter(k => registry.native[k].key).map(k => ({
+                        kind:"key",name:registry.native[k].description || k,
+                        genericName:registry.native[k].key,
+                        group:groups[k] || (/workspace|send_|monitor/.test(k) ? "Workspaces" : /volume|mute|brightness|display_power|Track|playPause/.test(k) ? "System" : "Windows")
+                    }))
+                    const labels = {launcher:"Application launcher",clipboard:"Clipboard history",capture:"Screenshot",record:"Screen recording",appearance:"Theme selector",session:"Power menu",keys:"Shortcut reference"}
+                    for (const e of registry.shortcuts) {
+                        if (labels[e.action] && e.key) entries.push({kind:"key",name:labels[e.action],genericName:e.key,group:"Widgets"})
+                    }
+                    return entries.filter(e => (e.name+" "+e.genericName+" "+e.group).toLowerCase().includes(q)).map(e => ({kind:e.kind,name:e.name,genericName:e.group+" · "+e.genericName}))
+                }
                 if (panel.powerMode) return [
                     {kind:"power",name:"Suspend",payload:"suspend"},
                     {kind:"power",name:"Log out",payload:"logout"},
@@ -989,6 +1018,7 @@ PanelWindow {
             }
             function launch(entry) {
                 if (!entry) return
+                if (entry.kind === "key") return
                 if (entry.kind === "power") {
                     if (panel.powerConfirm !== entry.payload) {
                         const selectedIndex = launcherList.currentIndex
@@ -1046,7 +1076,7 @@ PanelWindow {
                 selectionColor: island.colors.accent
                 clip: true
                 selectByMouse: true
-                Text { anchors.verticalCenter: parent.verticalCenter; visible: !launcherSearch.text; text: panel.powerMode ? "Power menu" : panel.clipboardMode ? "Search clipboard…" : "Search applications…"; color: island.colors.textMuted; font: launcherSearch.font }
+                Text { anchors.verticalCenter: parent.verticalCenter; visible: !launcherSearch.text; text: panel.keysMode ? "Search shortcuts…" : panel.powerMode ? "Power menu" : panel.clipboardMode ? "Search clipboard…" : "Search applications…"; color: island.colors.textMuted; font: launcherSearch.font }
                 onTextChanged: { launcherList.currentIndex = 0; launcherList.positionViewAtBeginning(); launcherBody.scheduleCalculation() }
                 Keys.onReleased: event => {
                     if (event.key === Qt.Key_Escape) {
@@ -1113,7 +1143,7 @@ PanelWindow {
                             Text {
                                 anchors.centerIn: parent
                                 visible: !launcherIcon.visible
-                                text: ({calc:"󰃬", calcStatus:"󰃬", clipboard:"󰅌", power:"󰐥", run:"󰆍", web:"󰖟"})[appRow.modelData.kind] ?? "󰀻"
+                                text: ({calc:"󰃬", calcStatus:"󰃬", clipboard:"󰅌", power:"󰐥", key:"󰌌", run:"󰆍", web:"󰖟"})[appRow.modelData.kind] ?? "󰀻"
                                 font.family: island.tokens.fontMono
                                 font.pixelSize: parent.width * 0.8
                                 color: island.colors.accent

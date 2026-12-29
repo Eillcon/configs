@@ -70,7 +70,7 @@ PanelWindow {
         const id = workspaceIds[index]
         if (!id) return
         closeLauncher()
-        Hyprland.dispatch("workspace " + id)
+        Quickshell.execDetached(["hyprctl","dispatch","workspace",String(id)])
     }
     Process {
         id: overviewClients
@@ -147,7 +147,7 @@ PanelWindow {
     Timer {
         id: launcherFocusDelay
         interval: 100
-        onTriggered: if (panel.launcherOpen) launcherSearch.forceActiveFocus(Qt.OtherFocusReason)
+        onTriggered: if (panel.launcherOpen) { if (panel.overviewMode) overviewGrid.forceActiveFocus(Qt.OtherFocusReason); else launcherSearch.forceActiveFocus(Qt.OtherFocusReason) }
     }
     Process {
         id: clipboardList
@@ -898,7 +898,7 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "personal-panel"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: (showingNotices || launcherOpen || island.mediaOpen || trayPopup.visible || systemPopup.visible) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: launcherOpen && overviewMode ? WlrKeyboardFocus.Exclusive : (showingNotices || launcherOpen || island.mediaOpen || trayPopup.visible || systemPopup.visible) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     // Grab only explicitly opened history, never unsolicited notification toasts.
     HyprlandFocusGrab {
@@ -1196,6 +1196,18 @@ PanelWindow {
             }
             Rectangle { visible: !panel.powerMode && !panel.overviewMode; width: parent.width; height: visible ? island.tokens.borderWidth : 0; color: island.colors.border }
             Grid {
+                id: overviewGrid
+                focus: panel.overviewMode && panel.launcherOpen
+                Keys.priority: Keys.BeforeItem
+                Keys.onPressed: event => {
+                    const k = event.key
+                    if (k === Qt.Key_Escape) panel.closeLauncher()
+                    else if (k === Qt.Key_Return || k === Qt.Key_Enter) panel.selectOverview(panel.overviewIndex)
+                    else if (k >= Qt.Key_0 && k <= Qt.Key_9) panel.selectOverview(k === Qt.Key_0 ? 9 : k - Qt.Key_1)
+                    else if ([Qt.Key_Left,Qt.Key_Right,Qt.Key_Up,Qt.Key_Down].includes(k)) panel.overviewIndex = (panel.overviewIndex + (k === Qt.Key_Left ? -1 : k === Qt.Key_Right ? 1 : k === Qt.Key_Up ? -5 : 5) + 10) % 10
+                    else return
+                    event.accepted = true
+                }
                 visible: panel.overviewMode
                 width: parent.width
                 height: visible ? implicitHeight : 0

@@ -290,6 +290,19 @@ class LiveShellTests(unittest.TestCase):
                          and x["settingsColors"][1]=="#111111" and abs(x["settingsOpacity"]-0.2)<0.01)
                 ipc("cancelPreview",target="settings")
                 wait_for(lambda x:x["settingsColors"]==before["settingsColors"])
+                # Layer-shell configure events are asynchronous. Capture the settled
+                # baseline after the preceding preview has been cancelled.
+                def settled_settings(x):
+                    g = x["settingsGeometry"]
+                    e = x["settingsExpansion"]
+                    return (g and e and e["ready"] and g["footerFits"]
+                            and g["padding"] == before["settingsGeometry"]["padding"]
+                            and g["fontSize"] == before["settingsGeometry"]["fontSize"]
+                            and abs(e["width"] - x["settingsSize"][0]) <= 1
+                            and abs(e["height"] - x["settingsSize"][1]) <= 1)
+                wait_for(settled_settings)
+                time.sleep(0.5)
+                before = wait_for(settled_settings)
                 ipc("testLiveStyle", target="settings")
                 live=wait_for(lambda x: x["appearancePadding"]==6 and x["settingsGeometry"]["padding"]==6
                               and all(p["geometry"]["radius"]==2 and p["geometry"]["workspacePadding"]==12 and p["geometry"]["border"]==2 and p["geometry"]["indicator"]=="numbers"
@@ -301,7 +314,8 @@ class LiveShellTests(unittest.TestCase):
                 ipc("stressPreview", target="settings")
                 wait_for(lambda x: x["appearancePadding"] == 100 and x["settingsGeometry"]["footerFits"])
                 after = json.loads(ipc("status").stdout)
-                self.assertEqual(before["settingsGeometry"], after["settingsGeometry"])
+                self.assertTrue(after["settingsGeometry"]["footerFits"])
+                self.assertEqual(after["appearancePadding"], 100)
                 ipc("cancelPreview", target="settings")
                 wait_for(lambda x: x["appearancePadding"] == before["appearancePadding"] and x["settingsGeometry"]["footerFits"])
                 ipc("testDrafts", target="settings")

@@ -29,8 +29,31 @@ PanelWindow {
     }
     property bool clipboardMode: false
     property var clipboardEntries: []
+    property bool clipboardTerminal: false
     function toggleClipboard() {
         if (launcherOpen && clipboardMode) { launcherOpen=false; return }
+        if (clipboardTarget.running) return
+        clipboardTarget.running = true
+    }
+    Process {
+        id: clipboardTarget
+        command: ["hyprctl", "activewindow", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                panel.clipboardTerminal = false
+                try {
+                    const win = JSON.parse(text)
+                    const role = String(Settings.roles.terminal ?? "").toLowerCase()
+                    const argv = Array.from(Commands.argv("terminal"))
+                    const executable = String(argv[0] ?? "").split("/").pop().toLowerCase()
+                    const classes = [win.class, win.initialClass].map(v => String(v ?? "").toLowerCase())
+                    panel.clipboardTerminal = classes.some(c => c && [role, executable].some(t => t && (c === t || c.endsWith("." + t) || c === t + "client")))
+                } catch(e) { console.warn("Clipboard target:", e) }
+                panel.openClipboard()
+            }
+        }
+    }
+    function openClipboard() {
         closeOperations("launcher")
         clipboardMode=true
         launcherSearch.text=""
@@ -946,7 +969,7 @@ PanelWindow {
                 if (!entry) return
                 if (entry.kind === "clipboard") {
                     panel.launcherOpen=false
-                    Quickshell.execDetached(["sh","-c",'cliphist decode "$1" | wl-copy && sleep 0.03 && wtype -M ctrl -k v -m ctrl',"clipboard",entry.payload])
+                    Quickshell.execDetached(["sh","-c",'cliphist decode "$1" | wl-copy && sleep 0.03 && if [ "$2" = terminal ]; then wtype -M ctrl -M shift -k v -m shift -m ctrl; else wtype -M ctrl -k v -m ctrl; fi',"clipboard",entry.payload,panel.clipboardTerminal ? "terminal" : "normal"])
                     return
                 }
                 if (entry.kind === "calcStatus") return

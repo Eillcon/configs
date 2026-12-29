@@ -15,7 +15,7 @@ Item {
     property string action: ""
     property bool busy: worker.running
     readonly property bool dirty: Object.keys(changes).length > 0
-    property var baseline: null
+    property var originalAppearance: null
     signal saved(var appearance)
     readonly property string script: Quickshell.env("HOME") + "/configs/linux/appearance/editor.py"
 
@@ -25,7 +25,7 @@ Item {
         reopenPending = false
         changes = ({})
         snapshot = null
-        baseline = Settings.appearance
+        originalAppearance = Settings.appearance
         error = ""
         message = ""
         if (Quickshell.env("CONFIGS_SHELL_TEST") === "1") {
@@ -39,8 +39,8 @@ Item {
     function close() {
         opened = false
         reopenPending = false
-        if (action !== "save" && baseline !== null)
-            Settings.previewAppearance = baseline
+        if (action !== "save" && originalAppearance !== null)
+            Settings.previewAppearance = originalAppearance
         changes = ({})
     }
     function change(group, key, component, value, kind) {
@@ -71,7 +71,7 @@ Item {
     function cancel() {
         if (busy) return
         changes = ({})
-        if (baseline !== null) Settings.previewAppearance = baseline
+        if (originalAppearance !== null) Settings.previewAppearance = originalAppearance
         snapshot = null
         request("read")
     }
@@ -97,11 +97,11 @@ Item {
             }
             if (code !== 0 || result.error) {
                 root.error = result.error || "Appearance operation failed"
-                if (!root.opened && root.baseline !== null) Settings.previewAppearance = root.baseline
+                if (!root.opened && root.originalAppearance !== null) Settings.previewAppearance = root.originalAppearance
                 return
             }
             if (completed === "save") {
-                root.baseline = result.appearance
+                root.originalAppearance = result.appearance
                 root.changes = ({})
                 root.snapshot = result
                 Settings.previewAppearance = result.appearance

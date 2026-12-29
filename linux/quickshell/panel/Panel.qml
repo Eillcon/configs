@@ -1144,7 +1144,7 @@ PanelWindow {
             TextInput {
                 id: launcherSearch
                 width: parent.width
-                height: (panel.powerMode || panel.overviewMode) ? 0 : island.tokens.terminalFontSize * 3
+                height: panel.overviewMode ? 1 : panel.powerMode ? 0 : island.tokens.terminalFontSize * 3
                 opacity: (panel.powerMode || panel.overviewMode) ? 0 : 1
                 readOnly: panel.powerMode || panel.overviewMode
                 verticalAlignment: TextInput.AlignVCenter
@@ -1157,6 +1157,13 @@ PanelWindow {
                 Text { anchors.verticalCenter: parent.verticalCenter; visible: !launcherSearch.text; text: panel.keysMode ? "Search shortcuts…" : panel.powerMode ? "Power menu" : panel.clipboardMode ? "Search clipboard…" : "Search applications…"; color: island.colors.textMuted; font: launcherSearch.font }
                 onTextChanged: { launcherList.currentIndex = 0; launcherList.positionViewAtBeginning(); launcherBody.scheduleCalculation() }
                 Keys.onReleased: event => {
+                    if (event.key === Qt.Key_Escape) {
+                        event.accepted = true
+                        panel.closeLauncher()
+                    }
+                }
+                Keys.priority: Keys.BeforeItem
+                Keys.onPressed: event => {
                     if (panel.overviewMode && event.key !== Qt.Key_Escape) {
                         const k = event.key
                         if (k === Qt.Key_Return || k === Qt.Key_Enter) panel.selectOverview(panel.overviewIndex)
@@ -1165,13 +1172,6 @@ PanelWindow {
                         event.accepted = true
                         return
                     }
-                    if (event.key === Qt.Key_Escape) {
-                        event.accepted = true
-                        panel.closeLauncher()
-                    }
-                }
-                Keys.priority: Keys.BeforeItem
-                Keys.onPressed: event => {
                     if (event.key === Qt.Key_Escape) {
                         event.accepted = true
                         panel.closeLauncher()

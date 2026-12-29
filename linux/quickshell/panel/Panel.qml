@@ -765,17 +765,33 @@ PanelWindow {
                 model: visible ? panel.audioStreams : []
                 delegate: Column {
                     id: streamRow
+                    readonly property var metadata: modelData?.properties ?? ({})
+                    readonly property string appName: metadata["application.name"] || modelData?.description || modelData?.name || "Application"
+                    readonly property string mediaTitle: metadata["media.title"] || metadata["media.name"] || modelData?.description || modelData?.name || ""
                     required property var modelData
                     readonly property var audio: modelData?.ready ? modelData.audio : null
                     width: ListView.view.width
                     spacing: 2
-                    Text {
+                    Row {
                         width: parent.width
+                        spacing: 4
+                        Image { width: systemPopup.tokens.terminalFontSize; height: width; source: Quickshell.iconPath(streamRow.metadata["application.icon-name"] || streamRow.metadata["application.process.binary"] || "audio-x-generic", "audio-x-generic") }
+                        Text {
+                        width: parent.width - systemPopup.tokens.terminalFontSize - 4
                         elide: Text.ElideRight
-                        text: (streamRow.modelData?.properties?.["application.name"] || streamRow.modelData?.description || streamRow.modelData?.name || "Application") + " · " + Math.round((streamRow.audio?.volume ?? 0)*100) + "%"
+                        text: streamRow.appName + " · " + Math.round((streamRow.audio?.volume ?? 0)*100) + "%"
                         color: systemPopup.colors.text
                         font.family: systemPopup.tokens.fontFamily
                         font.pixelSize: systemPopup.tokens.terminalFontSize
+                    }
+                    }
+                    Text {
+                        width: parent.width
+                        text: streamRow.mediaTitle && streamRow.mediaTitle !== streamRow.appName ? streamRow.mediaTitle : "Media title unavailable"
+                        color: systemPopup.colors.textMuted
+                        font.family: systemPopup.tokens.fontFamily
+                        font.pixelSize: systemPopup.tokens.terminalFontSize
+                        wrapMode: Text.Wrap
                     }
                     Row {
                         width: parent.width

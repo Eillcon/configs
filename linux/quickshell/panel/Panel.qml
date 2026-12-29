@@ -35,7 +35,7 @@ PanelWindow {
     Timer {
         id: launcherFocusDelay
         interval: 100
-        onTriggered: if (panel.launcherOpen) launcherSearch.forceActiveFocus()
+        onTriggered: if (panel.launcherOpen) launcherSearch.forceActiveFocus(Qt.OtherFocusReason)
     }
     Process {
         id: clipboardList
@@ -783,13 +783,13 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "personal-panel"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: launcherOpen ? WlrKeyboardFocus.Exclusive : (showingNotices || island.mediaOpen || trayPopup.visible || systemPopup.visible) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: (showingNotices || launcherOpen || island.mediaOpen || trayPopup.visible || systemPopup.visible) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     // Grab only explicitly opened history, never unsolicited notification toasts.
     HyprlandFocusGrab {
         active: (panel.notices.historyOpen && panel.notices.output === panel.screen || panel.launcherOpen || island.mediaOpen || trayPopup.visible || systemPopup.visible) && !panel.testMode
         windows: [panel]
-        onCleared: { panel.launcherOpen = false; panel.mediaRequested = false; panel.notices.minimize(); panel.trayMenuStack = []; panel.systemMenu = "" }
+        onCleared: { if (launcherFocusDelay.running && panel.launcherOpen) return; panel.launcherOpen = false; panel.mediaRequested = false; panel.notices.minimize(); panel.trayMenuStack = []; panel.systemMenu = "" }
     }
     TapHandler {
         parent: panel.contentItem

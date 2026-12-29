@@ -991,7 +991,10 @@ PanelWindow {
                 if (!entry) return
                 if (entry.kind === "power") {
                     if (panel.powerConfirm !== entry.payload) {
+                        const selectedIndex = launcherList.currentIndex
                         panel.powerConfirm = entry.payload
+                        launcherList.currentIndex = selectedIndex
+                        Qt.callLater(() => { launcherList.currentIndex = selectedIndex; launcherList.positionViewAtIndex(selectedIndex, ListView.Contain) })
                         return
                     }
                     panel.closeLauncher()

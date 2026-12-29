@@ -30,13 +30,18 @@ PanelWindow {
         launcherSearch.text=""
         launcherOpen=true
         clipboardList.running=true
-        Qt.callLater(() => launcherSearch.forceActiveFocus())
+        launcherFocusDelay.restart()
+    }
+    Timer {
+        id: launcherFocusDelay
+        interval: 100
+        onTriggered: if (panel.launcherOpen) launcherSearch.forceActiveFocus()
     }
     Process {
         id: clipboardList
         command: ["cliphist","list"]
         stdout: StdioCollector {
-            onStreamFinished: panel.clipboardEntries=text.trimEnd().split("\n").filter(line => /^\d+\t/.test(line)).map(line => ({kind:"clipboard", name:line.slice(line.indexOf("\t")+1), payload:line.split("\t")[0]}))
+            onStreamFinished: panel.clipboardEntries=text.split("\n").filter(line => /^\d+\t/.test(line)).map(line => ({kind:"clipboard", name:line.slice(line.indexOf("\t")+1), payload:line.split("\t")[0]}))
         }
     }
     Process {
@@ -778,7 +783,7 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "personal-panel"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: (showingNotices || launcherOpen || island.mediaOpen || trayPopup.visible || systemPopup.visible) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: launcherOpen ? WlrKeyboardFocus.Exclusive : (showingNotices || island.mediaOpen || trayPopup.visible || systemPopup.visible) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     // Grab only explicitly opened history, never unsolicited notification toasts.
     HyprlandFocusGrab {

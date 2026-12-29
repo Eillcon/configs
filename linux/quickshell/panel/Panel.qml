@@ -979,15 +979,15 @@ PanelWindow {
                     const registry = Settings.shortcuts
                     const groups = {terminal:"Applications",file_manager:"Applications",browser:"Applications"}
                     const entries = Object.keys(registry.native).filter(k => registry.native[k].key).map(k => ({
-                        kind:"key",name:registry.native[k].description || k,
+                        kind:"key",action:k,chord:registry.native[k].key,name:registry.native[k].description || k,
                         genericName:registry.native[k].key,
                         group:groups[k] || (/workspace|send_|monitor/.test(k) ? "Workspaces" : /volume|mute|brightness|display_power|Track|playPause/.test(k) ? "System" : "Windows")
                     }))
                     const labels = {launcher:"Application launcher",clipboard:"Clipboard history",capture:"Screenshot",record:"Screen recording",appearance:"Theme selector",session:"Power menu",keys:"Shortcut reference"}
                     for (const e of registry.shortcuts) {
-                        if (labels[e.action] && e.key) entries.push({kind:"key",name:labels[e.action],genericName:e.key,group:"Widgets"})
+                        if (labels[e.action] && e.key) entries.push({kind:"key",action:e.action,chord:e.key,name:labels[e.action],genericName:e.key,group:"Widgets"})
                     }
-                    return entries.filter(e => (e.name+" "+e.genericName+" "+e.group).toLowerCase().includes(q)).map(e => ({kind:e.kind,name:e.name,genericName:e.group+" · "+e.genericName}))
+                    return entries.filter(e => (e.name+" "+e.genericName+" "+e.group).toLowerCase().includes(q)).map(e => ({kind:e.kind,action:e.action,chord:e.chord,name:e.name,genericName:e.group+" · "+e.genericName}))
                 }
                 if (panel.powerMode) return [
                     {kind:"power",name:"Suspend",payload:"suspend"},
@@ -1018,7 +1018,29 @@ PanelWindow {
             }
             function launch(entry) {
                 if (!entry) return
-                if (entry.kind === "key") return
+                if (entry.kind === "key") {
+                    const actions = {launcher:["launcher","toggle"],clipboard:["clipboard","toggle"],capture:["capture","open"],record:["capture","record"],appearance:["appearance","toggle"],session:["session","toggle"]}
+                    panel.closeLauncher()
+                    if (entry.action === "keys") return
+                    if (actions[entry.action]) {
+                        Quickshell.execDetached(["qs","ipc","-c","personal","call"].concat(actions[entry.action]))
+                        return
+                    }
+                    if (["terminal","browser","file_manager"].includes(entry.action)) {
+                        Quickshell.execDetached(Array.from(Commands.argv(entry.action)))
+                        return
+                    }
+                    const parts = entry.chord.split("+").map(x => x.trim())
+                    const key = parts.pop()
+                    if (/^mouse/i.test(key)) return
+                    const mods = parts.map(x => x.toUpperCase() === "SUPER" ? "logo" : x.toLowerCase())
+                    const argv = ["wtype"]
+                    for (const mod of mods) argv.push("-M",mod)
+                    argv.push("-k",key.length === 1 ? key.toLowerCase() : key)
+                    for (const mod of mods.reverse()) argv.push("-m",mod)
+                    Quickshell.execDetached(["sh","-c",'sleep 0.03; exec "$@"',"shortcut"].concat(argv))
+                    return
+                }
                 if (entry.kind === "power") {
                     if (panel.powerConfirm !== entry.payload) {
                         const selectedIndex = launcherList.currentIndex

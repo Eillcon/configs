@@ -1036,7 +1036,9 @@ PanelWindow {
             TextInput {
                 id: launcherSearch
                 width: parent.width
-                height: island.tokens.terminalFontSize * 3
+                height: panel.powerMode ? 0 : island.tokens.terminalFontSize * 3
+                opacity: panel.powerMode ? 0 : 1
+                readOnly: panel.powerMode
                 verticalAlignment: TextInput.AlignVCenter
                 color: island.colors.text
                 font.family: island.tokens.fontFamily
@@ -1076,7 +1078,7 @@ PanelWindow {
                     }
                 }
             }
-            Rectangle { width: parent.width; height: island.tokens.borderWidth; color: island.colors.border }
+            Rectangle { visible: !panel.powerMode; width: parent.width; height: visible ? island.tokens.borderWidth : 0; color: island.colors.border }
             ListView {
                 id: launcherList
                 width: parent.width

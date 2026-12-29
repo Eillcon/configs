@@ -32,6 +32,27 @@ PanelWindow {
         launcherSearch.focus = false
     }
     property bool overviewMode: false
+    property bool overviewPreviewReady: false
+    Timer {
+        id: overviewPreviewDelay
+        interval: Math.max(150, Motion.duration) + 50
+        onTriggered: if (panel.overviewMode && panel.launcherOpen) panel.overviewPreviewReady = true
+    }
+    Timer {
+        id: overviewReleaseDelay
+        interval: Math.max(150, Motion.duration) + 50
+        onTriggered: if (!panel.overviewMode || !panel.launcherOpen) panel.overviewPreviewReady = false
+    }
+    onOverviewModeChanged: {
+        if (overviewMode) {
+            overviewReleaseDelay.stop()
+            overviewPreviewReady = false
+            overviewPreviewDelay.restart()
+        } else {
+            overviewPreviewDelay.stop()
+            overviewReleaseDelay.restart()
+        }
+    }
     property int overviewIndex: 0
     property var overviewWindows: []
     function toggleOverview() {
@@ -42,7 +63,6 @@ PanelWindow {
         overviewIndex = Math.max(0, workspaceIds.indexOf(activeWorkspace))
         launcherSearch.text = ""
         launcherOpen = true
-        Hyprland.refreshToplevels()
         overviewClients.running = true
         launcherFocusDelay.restart()
     }
@@ -1187,7 +1207,7 @@ PanelWindow {
                         id: overviewCard
                         required property int modelData
                         required property int index
-                        width: (launcherBody.width - 4 * island.tokens.padding) / 5
+                        width: (Math.min(panel.layoutWidth * 0.85, 1100) - 6 * island.tokens.padding) / 5
                         height: width * 0.72
                         radius: island.tokens.radius
                         color: panel.overviewIndex === index ? Settings.componentStyle("hover").colors.surfaceHover : island.colors.background
@@ -1226,7 +1246,9 @@ PanelWindow {
                                     ScreencopyView {
                                         id: windowPreview
                                         anchors.fill: parent
-                                        captureSource: panel.overviewMode ? (Hyprland.toplevels.values.find(t => String(t.address).replace(/^0x/, "") === String(modelData.address).replace(/^0x/, ""))?.wayland ?? null) : null
+                                        captureSource: panel.overviewPreviewReady ? (Hyprland.toplevels.values.find(t => String(t.address).replace(/^0x/, "") === String(modelData.address).replace(/^0x/, ""))?.wayland ?? null) : null
+                                        opacity: panel.overviewPreviewReady ? 1 : 0
+                                        Behavior on opacity { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
                                         live: false
                                         paintCursor: false
                                     }
@@ -1254,6 +1276,7 @@ PanelWindow {
                         }
                         MouseArea {
                             anchors.fill: parent
+                            z: 10
                             hoverEnabled: true
                             onEntered: panel.overviewIndex = overviewCard.index
                             onClicked: panel.selectOverview(overviewCard.index)

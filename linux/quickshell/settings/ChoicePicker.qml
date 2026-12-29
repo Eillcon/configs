@@ -26,6 +26,14 @@ ColumnLayout {
         clip: true
         spacing: root.spacing
         boundsBehavior: Flickable.StopAtBounds
+        WheelHandler {
+            target: null
+            onWheel: event => {
+                const delta = event.pixelDelta.y || event.angleDelta.y / 120 * 48
+                choices.contentY = Math.max(0, Math.min(Math.max(0, choices.contentHeight - choices.height), choices.contentY - delta))
+                event.accepted = true
+            }
+        }
         delegate: UI.Button {
             id: option
             required property string modelData

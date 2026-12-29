@@ -29,6 +29,15 @@ ShellRoot {
         }
     }
     IpcHandler {
+        target: "keys"
+        function toggle(): void {
+            if (themePicker.active) themePicker.item.cancel()
+            captureService.cancel()
+            const panel = panels.instances.find(p => p.monitor?.focused) ?? panels.instances[0]
+            if (panel) panel.toggleKeys()
+        }
+    }
+    IpcHandler {
         target: "session"
         function toggle(): void {
             if (themePicker.active) themePicker.item.cancel()

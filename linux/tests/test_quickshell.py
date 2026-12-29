@@ -374,7 +374,7 @@ class LiveShellTests(unittest.TestCase):
                 # Exercise the same IPC used by the detached refresh helper after restart.
                 ipc("reopen",target="settings",args=(json.dumps(saved_nav),))
                 restored=wait_for(lambda x: x["settingsReady"] and x["settingsNavigation"]["appearance"]["category"]==2 and x["settingsNavigation"]["appearance"]["target"]=="preset")
-                self.assertEqual(restored["settingsNavigation"]["advanced"],saved_nav["advanced"])
+                self.assertEqual(restored["settingsNavigation"]["pinned"],saved_nav["pinned"])
                 self.assertEqual(ipc("closeForShortcut",target="settings").stdout.strip(),"true")
                 wait_for(lambda x: not x["settingsReady"])
                 ipc("closePreview")

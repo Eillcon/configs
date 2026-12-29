@@ -141,7 +141,12 @@ def boot_preflight():
 
 
 def verify_packages(native, aur):
-    missing = (set(native) | set(aur)) - installed_packages()
+    installed = installed_packages()
+    missing = set(aur) - installed
+    for name in set(native) - installed:
+        result = subprocess.run(["pacman", "-T", name], capture_output=True, text=True)
+        if result.returncode != 0:
+            missing.add(name)
     require(not missing, "Missing packages: " + ", ".join(sorted(missing)))
 
 
@@ -200,7 +205,8 @@ def main():
         repositories.check_order(repos)
         require(not (args.enable_cachyos or args.enable_multilib) or args.apply,
                 "Repository changes require --apply")
-        plan["missing_native"] = sorted(set(plan["native"]) - installed)
+        plan["missing_native"] = sorted(name for name in set(plan["native"]) - installed
+                                        if subprocess.run(["pacman", "-T", name], capture_output=True).returncode != 0)
         plan["missing_aur"] = sorted(set(plan["aur"]) - installed)
         plan["multilib_ready"] = not plan["multilib"] or "multilib" in repos
         plan["kernel_source_ready"] = kernel_source_ready(plan, repos)

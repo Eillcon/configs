@@ -7,6 +7,7 @@ import Quickshell.Hyprland
 import Quickshell.Services.SystemTray
 import Quickshell.Services.UPower
 import Quickshell.Services.Pipewire
+import Quickshell.Services.Mpris
 import Quickshell.Networking
 import Quickshell.Bluetooth
 import "../core"
@@ -767,7 +768,22 @@ PanelWindow {
                     id: streamRow
                     readonly property var metadata: modelData?.properties ?? ({})
                     readonly property string appName: metadata["application.name"] || modelData?.description || modelData?.name || "Application"
-                    readonly property string mediaTitle: metadata["media.title"] || metadata["media.name"] || modelData?.description || modelData?.name || ""
+                    readonly property string mediaTitle: {
+                                const generic = /^(playback|audio|audio stream|application)$/i
+                                const direct = [metadata["media.title"], metadata["media.name"]].find(t => t && !generic.test(t))
+                                if (direct) return direct
+                                const identity = value => String(value || "").toLowerCase().replace(/^org\\.mpris\\.mediaplayer2\\./, "").replace(/[^a-z0-9]/g, "")
+                                const keys = [metadata["application.name"], metadata["application.process.binary"], metadata["application.id"]].map(identity).filter(Boolean)
+                                const matches = value => keys.some(k => k === identity(value))
+                                const peers = panel.audioStreams.filter(n => {
+                                    const p = n.properties ?? ({})
+                                    return [p["application.name"], p["application.process.binary"], p["application.id"]].some(matches)
+                                })
+                                const players = Mpris.players.values.filter(p => p.isPlaying && p.trackTitle && [p.identity, p.desktopEntry].some(matches))
+                                if (peers.length === 1 && players.length === 1) return players[0].trackTitle
+                                if (peers.length > 1) return "Playback " + (peers.indexOf(modelData) + 1) + " · title not matched"
+                                return "Media title unavailable"
+                            }
                     required property var modelData
                     readonly property var audio: modelData?.ready ? modelData.audio : null
                     width: ListView.view.width

@@ -25,10 +25,40 @@ PanelWindow {
         launcherFocusDelay.stop()
         launcherOpen = false
         clipboardMode = false
+        overviewMode = false
         keysMode = false
         powerMode = false
         powerConfirm = ""
         launcherSearch.focus = false
+    }
+    property bool overviewMode: false
+    property int overviewIndex: 0
+    property var overviewWindows: []
+    function toggleOverview() {
+        if (launcherOpen && overviewMode) { closeLauncher(); return }
+        closeLauncher()
+        closeOperations("launcher")
+        overviewMode = true
+        overviewIndex = Math.max(0, workspaceIds.indexOf(activeWorkspace))
+        launcherSearch.text = ""
+        launcherOpen = true
+        overviewClients.running = true
+        launcherFocusDelay.restart()
+    }
+    function selectOverview(index) {
+        const id = workspaceIds[index]
+        if (!id) return
+        closeLauncher()
+        Hyprland.dispatch("workspace " + id)
+    }
+    Process {
+        id: overviewClients
+        command: ["hyprctl","-j","clients"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try { panel.overviewWindows = JSON.parse(text) } catch(e) { panel.overviewWindows = [] }
+            }
+        }
     }
     property bool keysMode: false
     function toggleKeys() {
@@ -36,6 +66,7 @@ PanelWindow {
         closeOperations("launcher")
         clipboardMode = false
         powerMode = false
+        overviewMode = false
         keysMode = true
         launcherSearch.text = ""
         launcherOpen = true
@@ -48,6 +79,7 @@ PanelWindow {
         closeOperations("launcher")
         clipboardMode = false
         keysMode = false
+        overviewMode = false
         powerMode = true
         powerConfirm = ""
         launcherSearch.text = ""
@@ -83,6 +115,7 @@ PanelWindow {
     function openClipboard() {
         closeOperations("launcher")
         keysMode=false
+        overviewMode=false
         powerMode=false
         clipboardMode=true
         launcherSearch.text=""
@@ -108,7 +141,8 @@ PanelWindow {
         onExited: { panel.clipboardEntries=[]; clipboardList.running=true }
     }
     function toggleLauncher() {
-        if (launcherOpen && !clipboardMode && !powerMode && !keysMode) { launcherOpen = false; return }
+        if (launcherOpen && !clipboardMode && !powerMode && !keysMode && !overviewMode) { launcherOpen = false; return }
+        overviewMode = false
         keysMode = false
         powerMode = false
         clipboardMode = false
@@ -884,7 +918,7 @@ PanelWindow {
         id: island
         x: (panel.layoutWidth - width) / 2
         y: 0
-        width: expanded ? panel.expandedWidth : mediaCompact && !panel.testMode ? Math.min(panel.expandedWidth, Math.max(Settings.panel.islandWidth, panel.expandedWidth * 0.85)) : Math.min(Settings.panel.islandWidth, Math.max(1, panel.layoutWidth * 0.42))
+        width: expanded ? (panel.overviewMode ? Math.min(panel.layoutWidth * 0.85, 1100) : panel.expandedWidth) : mediaCompact && !panel.testMode ? Math.min(panel.expandedWidth, Math.max(Settings.panel.islandWidth, panel.expandedWidth * 0.85)) : Math.min(Settings.panel.islandWidth, Math.max(1, panel.layoutWidth * 0.42))
         height: panel.launcherOpen ? launcherBody.implicitHeight : mediaOpen ? Math.max(panel.barHeight, 180) : expanded ? Math.max(panel.barHeight, noticeContent.implicitHeight) : panel.barHeight
         launcherOpen: panel.launcherOpen
         expanded: (panel.launcherOpen || panel.showingNotices || mediaOpen) && !panel.testMode
@@ -975,6 +1009,7 @@ PanelWindow {
             readonly property var results: {
                 const raw = launcherSearch.text.trim()
                 const q = raw.toLowerCase()
+                if (panel.overviewMode) return []
                 if (panel.keysMode) {
                     const registry = Settings.shortcuts
                     const groups = {terminal:"Applications",file_manager:"Applications",browser:"Applications"}
@@ -983,7 +1018,7 @@ PanelWindow {
                         genericName:registry.native[k].key,
                         group:groups[k] || (/workspace|send_|monitor/.test(k) ? "Workspaces" : /volume|mute|brightness|display_power|Track|playPause/.test(k) ? "System" : "Windows")
                     }))
-                    const labels = {launcher:"Application launcher",clipboard:"Clipboard history",capture:"Screenshot",record:"Screen recording",appearance:"Theme selector",session:"Power menu",keys:"Shortcut reference"}
+                    const labels = {launcher:"Application launcher",clipboard:"Clipboard history",capture:"Screenshot",record:"Screen recording",appearance:"Theme selector",session:"Power menu",keys:"Shortcut reference",overview:"Workspace overview"}
                     for (const e of registry.shortcuts) {
                         if (labels[e.action] && e.key) entries.push({kind:"key",action:e.action,chord:e.key,name:labels[e.action],genericName:e.key,group:"Widgets"})
                     }
@@ -1019,7 +1054,7 @@ PanelWindow {
             function launch(entry) {
                 if (!entry) return
                 if (entry.kind === "key") {
-                    const actions = {launcher:["launcher","toggle"],clipboard:["clipboard","toggle"],capture:["capture","open"],record:["capture","record"],appearance:["appearance","toggle"],session:["session","toggle"]}
+                    const actions = {overview:["overview","toggle"],launcher:["launcher","toggle"],clipboard:["clipboard","toggle"],capture:["capture","open"],record:["capture","record"],appearance:["appearance","toggle"],session:["session","toggle"]}
                     panel.closeLauncher()
                     if (entry.action === "keys") return
                     if (actions[entry.action]) {
@@ -1088,9 +1123,9 @@ PanelWindow {
             TextInput {
                 id: launcherSearch
                 width: parent.width
-                height: panel.powerMode ? 0 : island.tokens.terminalFontSize * 3
-                opacity: panel.powerMode ? 0 : 1
-                readOnly: panel.powerMode
+                height: (panel.powerMode || panel.overviewMode) ? 0 : island.tokens.terminalFontSize * 3
+                opacity: (panel.powerMode || panel.overviewMode) ? 0 : 1
+                readOnly: panel.powerMode || panel.overviewMode
                 verticalAlignment: TextInput.AlignVCenter
                 color: island.colors.text
                 font.family: island.tokens.fontFamily
@@ -1101,6 +1136,14 @@ PanelWindow {
                 Text { anchors.verticalCenter: parent.verticalCenter; visible: !launcherSearch.text; text: panel.keysMode ? "Search shortcuts…" : panel.powerMode ? "Power menu" : panel.clipboardMode ? "Search clipboard…" : "Search applications…"; color: island.colors.textMuted; font: launcherSearch.font }
                 onTextChanged: { launcherList.currentIndex = 0; launcherList.positionViewAtBeginning(); launcherBody.scheduleCalculation() }
                 Keys.onReleased: event => {
+                    if (panel.overviewMode && event.key !== Qt.Key_Escape) {
+                        const k = event.key
+                        if (k === Qt.Key_Return || k === Qt.Key_Enter) panel.selectOverview(panel.overviewIndex)
+                        else if (k >= Qt.Key_0 && k <= Qt.Key_9) panel.selectOverview(k === Qt.Key_0 ? 9 : k - Qt.Key_1)
+                        else if ([Qt.Key_Left,Qt.Key_Right,Qt.Key_Up,Qt.Key_Down].includes(k)) panel.overviewIndex = (panel.overviewIndex + (k === Qt.Key_Left ? -1 : k === Qt.Key_Right ? 1 : k === Qt.Key_Up ? -5 : 5) + 10) % 10
+                        event.accepted = true
+                        return
+                    }
                     if (event.key === Qt.Key_Escape) {
                         event.accepted = true
                         panel.closeLauncher()
@@ -1130,7 +1173,74 @@ PanelWindow {
                     }
                 }
             }
-            Rectangle { visible: !panel.powerMode; width: parent.width; height: visible ? island.tokens.borderWidth : 0; color: island.colors.border }
+            Rectangle { visible: !panel.powerMode && !panel.overviewMode; width: parent.width; height: visible ? island.tokens.borderWidth : 0; color: island.colors.border }
+            Grid {
+                visible: panel.overviewMode
+                width: parent.width
+                height: visible ? implicitHeight : 0
+                columns: 5
+                spacing: island.tokens.padding
+                Repeater {
+                    model: panel.overviewMode ? panel.workspaceIds : []
+                    delegate: Rectangle {
+                        id: overviewCard
+                        required property int modelData
+                        required property int index
+                        width: (launcherBody.width - 4 * island.tokens.padding) / 5
+                        height: width * 0.72
+                        radius: island.tokens.radius
+                        color: panel.overviewIndex === index ? Settings.componentStyle("hover").colors.surfaceHover : island.colors.background
+                        border.width: island.tokens.borderWidth
+                        border.color: modelData === panel.activeWorkspace ? island.colors.accent : island.colors.border
+                        Text {
+                            id: overviewLabel
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.margins: 5
+                            text: overviewCard.modelData
+                            color: island.colors.text
+                            font.family: island.tokens.fontFamily
+                            font.pixelSize: island.tokens.terminalFontSize
+                        }
+                        Item {
+                            id: overviewCanvas
+                            anchors.top: overviewLabel.bottom
+                            anchors.bottom: parent.bottom
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.margins: 5
+                            clip: true
+                            Repeater {
+                                model: panel.overviewWindows.filter(w => w.workspace?.id === overviewCard.modelData && w.mapped !== false)
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    x: Math.max(0, modelData.at[0] / Math.max(1,panel.screen.width) * overviewCanvas.width)
+                                    y: Math.max(0, modelData.at[1] / Math.max(1,panel.screen.height) * overviewCanvas.height)
+                                    width: Math.max(4, modelData.size[0] / Math.max(1,panel.screen.width) * overviewCanvas.width)
+                                    height: Math.max(4, modelData.size[1] / Math.max(1,panel.screen.height) * overviewCanvas.height)
+                                    radius: island.tokens.radius
+                                    color: Qt.alpha(island.colors.accent, 0.18)
+                                    border.color: island.colors.border
+                                    clip: true
+                                    Row {
+                                        anchors.fill: parent
+                                        anchors.margins: 3
+                                        spacing: 3
+                                        Image { width: 12; height: 12; source: Quickshell.iconPath(modelData.class || "", true); fillMode: Image.PreserveAspectFit }
+                                        Text { width: Math.max(0,parent.width-15); text: modelData.title || modelData.class; elide: Text.ElideRight; color: island.colors.text; font.pixelSize: Math.max(8,island.tokens.terminalFontSize-2); font.family: island.tokens.fontFamily }
+                                    }
+                                }
+                            }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onEntered: panel.overviewIndex = overviewCard.index
+                            onClicked: panel.selectOverview(overviewCard.index)
+                        }
+                    }
+                }
+            }
             ListView {
                 id: launcherList
                 width: parent.width
@@ -1220,7 +1330,7 @@ PanelWindow {
                 curves: launcherBody.calculatorResult?.curves ?? []
                 colors: launcherBody.calculatorProfile.colors
             }
-            Text { visible: launcherList.count === 0 && !launcherBody.calculatorResult?.curves; text: "No results"; color: island.colors.textMuted; font.family: island.tokens.fontFamily; font.pixelSize: island.tokens.terminalFontSize }
+            Text { visible: !panel.overviewMode && launcherList.count === 0 && !launcherBody.calculatorResult?.curves; text: "No results"; color: island.colors.textMuted; font.family: island.tokens.fontFamily; font.pixelSize: island.tokens.terminalFontSize }
         }
         }
         Notices.Popup {

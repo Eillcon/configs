@@ -72,7 +72,7 @@ PanelWindow {
         const id = workspaceIds[index]
         if (!id) return
         closeLauncher()
-        Quickshell.execDetached(["hyprctl","dispatch","workspace",String(id)])
+        Quickshell.execDetached(["hyprctl","dispatch","hl.dsp.focus({ workspace = " + Number(id) + ", on_current_monitor = true })"])
     }
     Process {
         id: overviewClients
@@ -1450,7 +1450,7 @@ PanelWindow {
                             hoverEnabled: true
                             onClicked: {
                                 if (slot.workspace) slot.workspace.activate()
-                                else Hyprland.dispatch("workspace " + slot.modelData)
+                                else Quickshell.execDetached(["hyprctl","dispatch","hl.dsp.focus({ workspace = " + Number(slot.modelData) + ", on_current_monitor = true })"])
                             }
                         }
                     }

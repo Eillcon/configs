@@ -332,7 +332,7 @@ class LiveShellTests(unittest.TestCase):
                 wait_for(lambda x: x["settingsReady"])
                 ipc("reopen",target="settings",args=(json.dumps({"section":6}),))
                 wait_for(lambda x: x["settingsNavigation"]["section"]==6)
-                nav={"section":0,"query":"", "advanced":True,"search":False,"appearance":{"category":2,"scope":"hover","target":"preset","managing":False,"scroll":0}}
+                nav={"section":0,"query":"", "pinned":True,"search":False,"appearance":{"category":2,"scope":"hover","target":"preset","managing":False,"scroll":0}}
                 ipc("reopen",target="settings",args=(json.dumps(nav),))
                 saved_nav=wait_for(lambda x: x["settingsNavigation"]["appearance"]["category"]==2 and x["settingsNavigation"]["appearance"]["target"]=="preset")["settingsNavigation"]
                 ipc("testThemePicker",target="settings")
@@ -341,7 +341,8 @@ class LiveShellTests(unittest.TestCase):
                 switched=wait_for(lambda x: not x["themePicker"] and x["theme"]=="iss")
                 self.assertEqual(switched["settingsNavigation"]["appearance"]["category"],saved_nav["appearance"]["category"])
                 self.assertEqual(switched["settingsNavigation"]["appearance"]["target"],saved_nav["appearance"]["target"])
-                self.assertTrue(switched["settingsNavigation"]["advanced"])
+                self.assertTrue(switched["settingsNavigation"]["pinned"])
+                self.assertNotIn("advanced", switched["settingsNavigation"])
                 ipc("togglePreview")
                 wait_for(lambda x: x["previewReady"] and not x["settingsReady"])
                 ipc("closePreview")

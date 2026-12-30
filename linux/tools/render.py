@@ -156,7 +156,7 @@ def generate(root, owner, target, kind, plan):
         t = values(plan["appearance"], "lock")
         return (f"""# Generated from active appearance.
 general {{
-    hide_cursor = true
+    hide_cursor = false
 }}
 background {{
     monitor =
@@ -227,6 +227,39 @@ label {{
     position = 0, -210
     halign = center
     valign = center
+}}
+label {{
+    monitor =
+    text = 󰒮
+    font_size = 30
+    font_family = {t['fontMono']}
+    color = rgba({t['textHex']}ff)
+    position = -65, -260
+    halign = center
+    valign = center
+    onclick = playerctl previous
+}}
+label {{
+    monitor =
+    text = 󰐊
+    font_size = 30
+    font_family = {t['fontMono']}
+    color = rgba({t['textHex']}ff)
+    position = 0, -260
+    halign = center
+    valign = center
+    onclick = playerctl play-pause
+}}
+label {{
+    monitor =
+    text = 󰒭
+    font_size = 30
+    font_family = {t['fontMono']}
+    color = rgba({t['textHex']}ff)
+    position = 65, -260
+    halign = center
+    valign = center
+    onclick = playerctl next
 }}
 """).encode()
     allowed["hypr_registry"] = ".config/personal-desktop/shortcuts.json"

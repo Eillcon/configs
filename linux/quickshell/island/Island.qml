@@ -350,7 +350,7 @@ Item {
                             required property string modelData
                             width: root.tokens.terminalFontSize * 3
                             height: width
-                            radius: Math.min(width / 2, Settings.componentStyle("hover").style.radius)
+                            radius: Math.min(width / 2, root.tokens.radius)
                             color: pointer.containsMouse ? Settings.componentStyle("hover").colors.surfaceHover : modelData === "toggle" ? root.colors.accent : "transparent"
                             opacity: pointer.enabled ? 1 : 0.4
                             Text {

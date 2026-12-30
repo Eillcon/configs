@@ -28,7 +28,7 @@ Rectangle {
         signal activated()
         width: root.buttonSize
         height: width
-        radius: Math.min(height / 2, Settings.componentStyle("hover").style.radius)
+        radius: Math.min(height / 2, root.tokens.radius)
         color: selected ? root.colors.accent : pointer.containsMouse ? Settings.componentStyle("hover").colors.surfaceHover : "transparent"
         Text {
             anchors.centerIn: parent

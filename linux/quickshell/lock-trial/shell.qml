@@ -93,8 +93,10 @@ ShellRoot {
                     }
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        width: 320; height: 54; radius: 27
+                        width: 320; height: 54; radius: height / 2
                         color: root.appearance.colors.surface
+                        opacity: field.text.length > 0 || root.busy ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: island.tokens.animationMs; easing.type: Motion.curve } }
                         TextInput {
                             id: field
                             anchors.fill: parent
@@ -102,6 +104,7 @@ ShellRoot {
                             horizontalAlignment: TextInput.AlignHCenter
                             verticalAlignment: TextInput.AlignVCenter
                             color: root.appearance.colors.text
+                            font.family: root.appearance.style.fontFamily
                             font.pixelSize: 22
                             echoMode: TextInput.Password
                             passwordMaskDelay: 0
@@ -120,7 +123,6 @@ ShellRoot {
                             }
                             Component.onCompleted: forceActiveFocus()
                         }
-                        Text { anchors.centerIn: parent; visible: field.text.length === 0; text: "Password"; color: root.appearance.colors.textMuted }
                     }
                     Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.message; color: root.appearance.colors.red; visible: text !== "" }
 

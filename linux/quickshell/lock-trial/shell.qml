@@ -112,6 +112,11 @@ ShellRoot {
                             focus: true
                             Keys.priority: Keys.BeforeItem
                             Keys.onPressed: event => {
+                                if (event.key === Qt.Key_Space && island.mediaOpen) {
+                                    event.accepted = true
+                                    if (!event.isAutoRepeat && island.player?.canTogglePlaying) island.player.togglePlaying()
+                                    return
+                                }
                                 if (event.isAutoRepeat) return
                                 const superKey = event.key === Qt.Key_Meta || event.key === Qt.Key_Super_L || event.key === Qt.Key_Super_R
                                 const altKey = event.key === Qt.Key_Alt

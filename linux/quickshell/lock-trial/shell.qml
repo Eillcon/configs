@@ -4,7 +4,6 @@ import Quickshell.Wayland
 import Quickshell.Services.Pam
 import Quickshell.Services.Mpris
 import "../core"
-import "../components" as UI
 
 ShellRoot {
     id: root
@@ -49,15 +48,8 @@ ShellRoot {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: Math.max(100, Settings.panel.islandWidth || 150)
                     height: Math.max(20, Settings.panel.height || 20)
-                    color: "transparent"
-                    UI.IslandBackground {
-                        anchors.fill: parent
-                        fill: Qt.alpha(Settings.componentStyle("island").colors.background, Settings.panel.opacity ?? 1)
-                        corner: parent.height / 2
-                        notchRadius: Settings.panel.notchRadius || 8
-                        outlineWidth: 0
-                        outlineColor: "transparent"
-                    }
+                    radius: height / 2
+                    color: Qt.alpha(Settings.componentStyle("island").colors.background, Settings.panel.opacity ?? 1)
                     Text { anchors.centerIn: parent; text: "󰌾"; color: Settings.appearance.colors.text; font.family: Settings.appearance.style.fontMono; font.pixelSize: 16 }
                 }
                 SystemClock { id: clock; precision: SystemClock.Minutes }

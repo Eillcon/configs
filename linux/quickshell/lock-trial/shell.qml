@@ -106,6 +106,7 @@ ShellRoot {
                             color: root.appearance.colors.text
                             font.family: root.appearance.style.fontFamily
                             font.pixelSize: 22
+                            font.letterSpacing: 5
                             echoMode: TextInput.Password
                             passwordMaskDelay: 0
                             focus: true

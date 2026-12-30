@@ -210,7 +210,7 @@ label {{
 }}
 label {{
     monitor =
-    text = cmd[update:2000] playerctl metadata --format '{{{{title}}}}' 2>/dev/null | cut -c1-70 | sed 's/[<>&]/ /g'; printf ' '
+    text = cmd[update:2000] sh -c 'playerctl metadata xesam:title 2>/dev/null | cut -c1-70; printf "\\\\302\\\\240"'
     font_size = 24
     font_family = {t['fontFamily']}
     color = rgba({t['textHex']}ff)
@@ -220,7 +220,7 @@ label {{
 }}
 label {{
     monitor =
-    text = cmd[update:2000] playerctl metadata --format '{{{{artist}}}}' 2>/dev/null | cut -c1-70 | sed 's/[<>&]/ /g'; printf ' '
+    text = cmd[update:2000] sh -c 'playerctl metadata xesam:artist 2>/dev/null | cut -c1-70; printf "\\\\302\\\\240"'
     font_size = 18
     font_family = {t['fontFamily']}
     color = rgba({t['textMutedHex']}ff)

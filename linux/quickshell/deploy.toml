@@ -1,4 +1,5 @@
 [files]
+"lock-trial/shell.qml" = ".config/quickshell/personal/lock-trial/shell.qml"
 "scripts/icon-theme.py" = ".config/quickshell/personal/scripts/icon-theme.py"
 "settings/AudioSettings.qml" = ".config/quickshell/personal/settings/AudioSettings.qml"
 "settings/ThemeManager.qml" = ".config/quickshell/personal/settings/ThemeManager.qml"

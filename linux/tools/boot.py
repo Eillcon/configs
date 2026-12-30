@@ -14,6 +14,8 @@ ESP = Path("/boot")
 PRESETS = Path("/etc/mkinitcpio.d")
 ORIGINAL = ESP / "EFI/Linux/arch-linux.efi"
 CMDLINE = Path("/etc/kernel/cmdline")
+PLYMOUTH_CONFIG = Path("/etc/mkinitcpio-configs-plymouth.conf")
+PLYMOUTH_CMDLINE = Path("/etc/kernel/cmdline-configs-plymouth")
 MARKER = "# configs: managed default UKI; existing Arch preset is untouched."
 
 
@@ -66,12 +68,12 @@ def transform_preset(kernel, text):
     require(active.get("PRESETS") in {"('default')", '("default")'}, "Not a single-default preset")
     for key in ("ALL_config", "default_config"):
         if key in active:
-            require(active[key] in {'"/etc/mkinitcpio.conf"', "'/etc/mkinitcpio.conf'"},
+            require(active[key] in {'"/etc/mkinitcpio.conf"', "'/etc/mkinitcpio.conf'", f'"{PLYMOUTH_CONFIG}"'},
                     "Custom initramfs config; review manually")
     expected = f'"{target}"'
     if "default_uki" in active:
         require(active["default_uki"] == expected and MARKER in text and "default_image" not in active and
-                active.get("default_cmdline") == f'"{CMDLINE}"',
+                active.get("default_cmdline") in {f'"{CMDLINE}"', f'"{PLYMOUTH_CMDLINE}"'},
                 "Existing UKI preset not owned by configs; do not overwrite")
         return text
     require(active.get("default_image") in {f'"/boot/initramfs-{kernel}.img"', f"'/boot/initramfs-{kernel}.img'"},

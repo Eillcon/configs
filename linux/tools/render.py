@@ -241,7 +241,7 @@ label {{
 }}
 label {{
     monitor =
-    text = 󰐊
+    text = cmd[update:500] sh -c 'if [ "$(playerctl status 2>/dev/null)" = Playing ]; then printf "󰏤"; else printf "󰐊"; fi'
     font_size = 30
     font_family = {t['fontMono']}
     color = rgba({t['textHex']}ff)

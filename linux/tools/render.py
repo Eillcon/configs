@@ -151,6 +151,43 @@ def generate(root, owner, target, kind, plan):
                 "Unexpected active appearance target")
         return (json.dumps(plan["appearance"], indent=2, sort_keys=True) + "\n").encode()
     allowed = {f"hypr_{n}": f".config/hypr/{n}.lua" for n in ("monitors","appearance","programs","shortcuts","desktop")}
+    if kind == "hypr_lock":
+        require(owner == "hyprland" and target == ".config/hypr/hyprlock.conf", "Unexpected lock renderer target")
+        t = values(plan["appearance"], "lock")
+        return (f"""# Generated from active appearance.
+general {{
+    hide_cursor = true
+}}
+background {{
+    monitor =
+    color = rgba({t['backgroundHex']}ff)
+}}
+input-field {{
+    monitor =
+    size = 280, 48
+    position = 0, -40
+    halign = center
+    valign = center
+    placeholder_text = Password
+    inner_color = rgba({t['surfaceHex']}ff)
+    outer_color = rgba({t['accentHex']}ff)
+    font_color = rgba({t['textHex']}ff)
+    fail_color = rgba({t['redHex']}ff)
+    rounding = {t['radius']}
+    outline_thickness = {t['borderWidth']}
+    font_family = {t['fontFamily']}
+}}
+label {{
+    monitor =
+    text = $TIME
+    font_size = 48
+    font_family = {t['fontFamily']}
+    color = rgba({t['textHex']}ff)
+    position = 0, 70
+    halign = center
+    valign = center
+}}
+""").encode()
     allowed["hypr_registry"] = ".config/personal-desktop/shortcuts.json"
     require(owner == plan["system"]["compositor"] == "hyprland" and allowed.get(kind) == target,
             "Unexpected compositor renderer")

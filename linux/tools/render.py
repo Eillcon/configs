@@ -185,6 +185,9 @@ label {{
     font_size = 96
     font_family = {t['fontFamily']}
     color = rgba({t['textHex']}ff)
+    shadow_passes = 3
+    shadow_size = 5
+    shadow_color = rgba(000000dd)
     position = 0, 100
     halign = center
     valign = center
@@ -192,9 +195,12 @@ label {{
 label {{
     monitor =
     text = cmd[update:60000] date '+%A, %d %B'
-    font_size = 22
+    font_size = 26
     font_family = {t['fontFamily']}
     color = rgba({t['textHex']}ff)
+    shadow_passes = 3
+    shadow_size = 5
+    shadow_color = rgba(000000dd)
     position = 0, 15
     halign = center
     valign = center

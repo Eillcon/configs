@@ -10,6 +10,7 @@ import "../components" as UI
 Item {
     id: root
     required property date clock
+    property bool lockedMode: false
     property string layoutName: ""
     property bool expanded: false
     property bool launcherOpen: false
@@ -77,16 +78,16 @@ Item {
         Text {
             id: timeLabel
             anchors.verticalCenter: parent.verticalCenter
-            text: Qt.formatDateTime(root.clock, Settings.panel.clockFormat)
-            font.family: root.tokens.fontFamily
+            text: root.lockedMode ? "󰌾" : Qt.formatDateTime(root.clock, Settings.panel.clockFormat)
+            font.family: root.lockedMode ? root.tokens.fontMono : root.tokens.fontFamily
             font.pixelSize: root.clockPixels
             font.weight: Font.DemiBold
             color: root.colors.text
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            visible: timeLabel.implicitWidth + clockRow.spacing + implicitWidth + (layoutLabel.visible ? layoutLabel.implicitWidth + clockRow.spacing : 0) <= root.width - 8
-            text: Qt.formatDateTime(root.clock, Settings.panel.dateFormat)
+            visible: !root.lockedMode && timeLabel.implicitWidth + clockRow.spacing + implicitWidth + (layoutLabel.visible ? layoutLabel.implicitWidth + clockRow.spacing : 0) <= root.width - 8
+            text: root.lockedMode ? "" : Qt.formatDateTime(root.clock, Settings.panel.dateFormat)
             font.family: root.tokens.fontFamily
             font.pixelSize: root.datePixels
             color: root.colors.textMuted
@@ -144,16 +145,17 @@ Item {
             Text {
                 id: mediaClock
                 anchors.verticalCenter: parent.verticalCenter
-                text: Qt.formatDateTime(root.clock, Settings.panel.clockFormat)
-                font.family: root.tokens.fontFamily
+                text: root.lockedMode ? "󰌾" : Qt.formatDateTime(root.clock, Settings.panel.clockFormat)
+                font.family: root.lockedMode ? root.tokens.fontMono : root.tokens.fontFamily
                 font.pixelSize: root.clockPixels
                 font.weight: Font.DemiBold
                 color: root.colors.text
             }
             Text {
                 id: mediaDate
+                visible: !root.lockedMode
                 anchors.verticalCenter: parent.verticalCenter
-                text: Qt.formatDateTime(root.clock, Settings.panel.dateFormat)
+                text: root.lockedMode ? "" : Qt.formatDateTime(root.clock, Settings.panel.dateFormat)
                 font.family: root.tokens.fontFamily
                 font.pixelSize: root.datePixels
                 color: root.colors.textMuted

@@ -208,6 +208,26 @@ label {{
     halign = center
     valign = center
 }}
+label {{
+    monitor =
+    text = cmd[update:2000] playerctl metadata --format '{{{{title}}}}' 2>/dev/null | cut -c1-70 | sed 's/[<>&]/ /g'; printf ' '
+    font_size = 24
+    font_family = {t['fontFamily']}
+    color = rgba({t['textHex']}ff)
+    position = 0, -175
+    halign = center
+    valign = center
+}}
+label {{
+    monitor =
+    text = cmd[update:2000] playerctl metadata --format '{{{{artist}}}}' 2>/dev/null | cut -c1-70 | sed 's/[<>&]/ /g'; printf ' '
+    font_size = 18
+    font_family = {t['fontFamily']}
+    color = rgba({t['textMutedHex']}ff)
+    position = 0, -210
+    halign = center
+    valign = center
+}}
 """).encode()
     allowed["hypr_registry"] = ".config/personal-desktop/shortcuts.json"
     require(owner == plan["system"]["compositor"] == "hyprland" and allowed.get(kind) == target,

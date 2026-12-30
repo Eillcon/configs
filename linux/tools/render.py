@@ -160,7 +160,9 @@ general {{
 }}
 background {{
     monitor =
+    path = ~/{plan['appearance']['wallpaper']}
     color = rgba({t['backgroundHex']}ff)
+    blur_passes = 0
 }}
 input-field {{
     monitor =

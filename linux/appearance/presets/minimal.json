@@ -6,16 +6,6 @@
       "style": {
         "radius": 12
       }
-    },
-    "island": {
-      "style": {
-        "radius": 100
-      }
-    },
-    "capture": {
-      "style": {
-        "radius": 100
-      }
     }
   }
 }

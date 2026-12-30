@@ -171,7 +171,7 @@ Item {
                 id: compactArt
                 width: Math.max(1, Settings.panel.height - 6)
                 height: width
-                radius: Math.min(width / 2, root.tokens.radius)
+                radius: width / 2
                 color: root.colors.surface
                 anchors.verticalCenter: parent.verticalCenter
                 Image {

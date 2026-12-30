@@ -166,8 +166,8 @@ background {{
 }}
 input-field {{
     monitor =
-    size = 280, 48
-    position = 0, -40
+    size = 280, 52
+    position = 0, -90
     halign = center
     valign = center
     placeholder_text = Password
@@ -175,17 +175,27 @@ input-field {{
     outer_color = rgba({t['accentHex']}ff)
     font_color = rgba({t['textHex']}ff)
     fail_color = rgba({t['redHex']}ff)
-    rounding = {t['radius']}
+    rounding = -1
     outline_thickness = {t['borderWidth']}
     font_family = {t['fontFamily']}
 }}
 label {{
     monitor =
     text = $TIME
-    font_size = 48
+    font_size = 96
     font_family = {t['fontFamily']}
     color = rgba({t['textHex']}ff)
-    position = 0, 70
+    position = 0, 100
+    halign = center
+    valign = center
+}}
+label {{
+    monitor =
+    text = cmd[update:60000] date '+%A, %d %B'
+    font_size = 22
+    font_family = {t['fontFamily']}
+    color = rgba({t['textHex']}ff)
+    position = 0, 15
     halign = center
     valign = center
 }}

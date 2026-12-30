@@ -14,6 +14,8 @@ local shortcuts = require("shortcuts")
 for _, entry in ipairs(shortcuts.shortcuts or {}) do
     if entry.action == "launcher" and entry.key ~= "" then
         hl.bind(entry.key, hl.dsp.exec_cmd("qs ipc -c personal call launcher toggle"), { description = "Application launcher", release = true })
+    elseif entry.action == "controls" and entry.key ~= "" then
+        hl.bind(entry.key, hl.dsp.exec_cmd("qs ipc -c personal call controls toggle"), { description = "Toggle media island" })
     elseif entry.action == "overview" and entry.key ~= "" then
         hl.bind(entry.key, hl.dsp.exec_cmd("qs ipc -c personal call overview toggle"), { description = "Workspace overview" })
     elseif entry.action == "notifications" and entry.key ~= "" then

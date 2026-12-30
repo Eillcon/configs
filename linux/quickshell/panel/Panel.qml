@@ -176,6 +176,10 @@ PanelWindow {
         Qt.callLater(() => launcherSearch.forceActiveFocus())
     }
     property bool mediaRequested: false
+    function toggleMedia() {
+        if (!island.mediaAvailable || island.recording || !closeOperations("media")) return
+        mediaRequested = !mediaRequested
+    }
     property bool trayOpen: false
     property var trayMenuStack: []
     property real trayMenuX: 0
@@ -1059,7 +1063,7 @@ PanelWindow {
         mediaOpen: panel.mediaRequested && mediaAvailable && !recording && !panel.showingNotices && !panel.testMode
         onMediaAvailableChanged: if (!mediaAvailable) panel.mediaRequested = false
         onRecordingChanged: if (recording) panel.mediaRequested = false
-        onToggleMedia: { if (!panel.closeOperations("media")) return; panel.mediaRequested = !panel.mediaRequested }
+        onToggleMedia: panel.toggleMedia()
         clock: panel.clock
         layoutName: panel.layoutFlash ? panel.currentLayout : ""
         recording: panel.capture?.recording ?? false

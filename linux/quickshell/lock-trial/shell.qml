@@ -110,6 +110,16 @@ ShellRoot {
                             echoMode: TextInput.Password
                             passwordMaskDelay: 0
                             focus: true
+                            Keys.priority: Keys.BeforeItem
+                            Keys.onPressed: event => {
+                                if (event.isAutoRepeat) return
+                                const superKey = event.key === Qt.Key_Meta || event.key === Qt.Key_Super_L || event.key === Qt.Key_Super_R
+                                const altKey = event.key === Qt.Key_Alt
+                                if ((superKey && (event.modifiers & Qt.AltModifier)) || (altKey && (event.modifiers & Qt.MetaModifier))) {
+                                    if (island.mediaAvailable) surface.mediaOpen = !surface.mediaOpen
+                                    event.accepted = true
+                                }
+                            }
                             enabled: !root.busy
                             onAccepted: {
                                 if (!pam.responseRequired) {

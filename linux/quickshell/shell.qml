@@ -112,6 +112,13 @@ ShellRoot {
         }
     }
     IpcHandler {
+        target: "controls"
+        function toggle(): void {
+            const panel = panels.instances.find(p => p.monitor?.focused) ?? panels.instances[0]
+            if (panel) panel.toggleMedia()
+        }
+    }
+    IpcHandler {
         target: "overview"
         function toggle(): void {
             if (!desktop.closeSettings()) return

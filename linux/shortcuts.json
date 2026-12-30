@@ -12,6 +12,10 @@
       "key": "SUPER + ALT_L"
     },
     {
+      "action": "controls",
+      "key": "ALT + SUPER_L"
+    },
+    {
       "action": "overview",
       "key": "SUPER + Tab"
     },

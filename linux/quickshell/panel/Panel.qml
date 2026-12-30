@@ -1014,6 +1014,14 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: (showingNotices || launcherOpen || island.mediaOpen || trayPopup.visible || systemPopup.visible) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
+    Shortcut {
+        sequence: "Space"
+        context: Qt.WindowShortcut
+        enabled: island.mediaOpen && !panel.launcherOpen
+        autoRepeat: false
+        onActivated: if (island.player?.canTogglePlaying) island.player.togglePlaying()
+    }
+
     // Grab only explicitly opened history, never unsolicited notification toasts.
     HyprlandFocusGrab {
         active: (panel.notices.historyOpen && panel.notices.output === panel.screen || panel.launcherOpen || island.mediaOpen || trayPopup.visible || systemPopup.visible) && !panel.testMode

@@ -167,12 +167,12 @@ background {{
 }}
 input-field {{
     monitor =
-    size = 280, 52
-    position = 0, -90
+    size = 340, 60
+    position = 0, -55
     halign = center
     valign = center
     placeholder_text = Password
-    inner_color = rgba({t['surfaceHex']}ff)
+    inner_color = rgba({t['surfaceHex']}bb)
     outer_color = rgba({t['accentHex']}ff)
     font_color = rgba({t['textHex']}ff)
     fail_color = rgba({t['redHex']}ff)
@@ -183,14 +183,14 @@ input-field {{
 label {{
     monitor =
     text = $TIME
-    font_size = 96
+    font_size = 144
     font_family = {t['fontFamily']}
     color = rgba({t['textHex']}ff)
     shadow_passes = 1
     shadow_size = 2
     shadow_color = rgba(00000088)
     shadow_boost = 1.0
-    position = 0, 100
+    position = 0, 405
     halign = center
     valign = center
 }}
@@ -205,6 +205,32 @@ label {{
     shadow_color = rgba(00000088)
     shadow_boost = 1.0
     position = 0, 15
+    halign = center
+    valign = center
+}}
+label {{
+    monitor =
+    text = cmd[update:2000] playerctl metadata --format '{{{{title}}}}' 2>/dev/null | head -c 160 | sed 's/[<>&]/ /g'
+    font_size = 24
+    font_family = {t['fontFamily']}
+    color = rgba({t['textHex']}ff)
+    shadow_passes = 1
+    shadow_size = 2
+    shadow_color = rgba(00000088)
+    position = 0, -165
+    halign = center
+    valign = center
+}}
+label {{
+    monitor =
+    text = cmd[update:2000] playerctl metadata --format '{{{{artist}}}}' 2>/dev/null | head -c 160 | sed 's/[<>&]/ /g'
+    font_size = 18
+    font_family = {t['fontFamily']}
+    color = rgba({t['textMutedHex']}ff)
+    shadow_passes = 1
+    shadow_size = 2
+    shadow_color = rgba(00000088)
+    position = 0, -200
     halign = center
     valign = center
 }}

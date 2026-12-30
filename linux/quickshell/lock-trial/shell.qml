@@ -83,6 +83,8 @@ ShellRoot {
         locked: root.requested
         WlSessionLockSurface {
             id: surface
+            property bool mediaOpen: false
+            Connections { target: root; function onPlayerChanged() { if (!root.player) surface.mediaOpen = false } }
             Rectangle {
                 anchors.fill: parent
                 color: root.appearance.colors.background
@@ -92,23 +94,65 @@ ShellRoot {
                     fillMode: Image.PreserveAspectCrop
                 }
                 Rectangle { anchors.fill: parent; color: "#44000000" }
+                MouseArea { anchors.fill: parent; enabled: surface.mediaOpen; onClicked: { surface.mediaOpen = false; field.forceActiveFocus() } }
                 Rectangle {
+                    id: island
+                    z: 10
                     anchors.top: parent.top
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: Math.max(100, root.appearance.panel.islandWidth || 150)
-                    height: Math.max(20, root.appearance.panel.height || 20)
+                    width: Math.min(parent.width * 0.85, surface.mediaOpen ? Math.max(400, root.appearance.panel.islandWidth || 150) : Math.max(100, root.appearance.panel.islandWidth || 150))
+                    height: surface.mediaOpen ? mediaPanel.implicitHeight + 48 : Math.max(20, root.appearance.panel.height || 20)
+                    Behavior on height { NumberAnimation { duration: 180 } }
+                    Behavior on width { NumberAnimation { duration: 180 } }
                     color: "transparent"
                     LockIslandBackground {
                         anchors.fill: parent
                         fill: Qt.alpha(root.appearance.components?.island?.colors?.background ?? root.appearance.colors.background, root.appearance.panel.opacity ?? 1)
-                        corner: parent.height / 2
+                        corner: Math.min(20, (root.appearance.panel.height || 20) / 2)
                         notchRadius: root.appearance.panel.notchRadius ?? 8
                     }
-                    Text { anchors.centerIn: parent; text: "󰌾"; color: root.appearance.colors.text; font.family: root.appearance.style.fontMono; font.pixelSize: 16 }
+                    Item {
+                        id: header
+                        width: parent.width
+                        height: Math.max(20, root.appearance.panel.height || 20)
+                        Text { anchors.centerIn: parent; text: "󰌾"; color: root.appearance.colors.text; font.family: root.appearance.style.fontMono; font.pixelSize: 16 }
+                        Text { anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter; width: parent.width / 2 - 30; elide: Text.ElideRight; text: root.player?.trackTitle || ""; color: root.appearance.colors.text; font.pixelSize: Math.max(10, header.height - 8) }
+                        MouseArea { anchors.fill: parent; enabled: root.player !== null; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: surface.mediaOpen = !surface.mediaOpen }
+                    }
+                    Column {
+                        id: mediaPanel
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.top: header.bottom
+                        anchors.topMargin: 12
+                        visible: surface.mediaOpen && root.player !== null
+                        spacing: 8
+                        Image { anchors.horizontalCenter: parent.horizontalCenter; width: 100; height: 100; source: root.player?.trackArtUrl || ""; fillMode: Image.PreserveAspectFit; visible: status === Image.Ready }
+                        Text { width: island.width - 32; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: root.player?.trackTitle || ""; color: root.appearance.colors.text; font.pixelSize: 22 }
+                        Text { width: island.width - 32; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: root.player?.trackArtist || ""; color: root.appearance.colors.textMuted; font.pixelSize: 16 }
+                        Row {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: 24
+                            Repeater {
+                                model: ["󰒮", root.player?.isPlaying ? "󰏤" : "󰐊", "󰒭"]
+                                Text {
+                                    required property int index
+                                    required property string modelData
+                                    text: modelData
+                                    font.family: root.appearance.style.fontMono
+                                    font.pixelSize: 30
+                                    color: root.appearance.colors.text
+                                    opacity: control.enabled ? 1 : 0.3
+                                    MouseArea { id: control; anchors.fill: parent; enabled: index === 0 ? (root.player?.canGoPrevious ?? false) : index === 1 ? (root.player?.canTogglePlaying ?? false) : (root.player?.canGoNext ?? false); cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: { if (!root.player) return; if (index === 0) root.player.previous(); else if (index === 1) root.player.togglePlaying(); else root.player.next() } }
+                                }
+                            }
+                        }
+                    }
+
                 }
                 SystemClock { id: clock; precision: SystemClock.Minutes }
                 Column {
                     anchors.centerIn: parent
+                    z: 1
                     spacing: 16
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -156,31 +200,7 @@ ShellRoot {
                         Text { anchors.centerIn: parent; visible: field.text.length === 0; text: "Password"; color: root.appearance.colors.textMuted }
                     }
                     Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.message; color: root.appearance.colors.red; visible: text !== "" }
-                    Column {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        visible: root.player !== null
-                        spacing: 8
-                        Image { anchors.horizontalCenter: parent.horizontalCenter; width: 100; height: 100; source: root.player?.trackArtUrl || ""; fillMode: Image.PreserveAspectFit; visible: status === Image.Ready }
-                        Text { width: 400; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: root.player?.trackTitle || ""; color: root.appearance.colors.text; font.pixelSize: 22 }
-                        Text { width: 400; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: root.player?.trackArtist || ""; color: root.appearance.colors.textMuted; font.pixelSize: 16 }
-                        Row {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            spacing: 24
-                            Repeater {
-                                model: ["󰒮", root.player?.isPlaying ? "󰏤" : "󰐊", "󰒭"]
-                                Text {
-                                    required property int index
-                                    required property string modelData
-                                    text: modelData
-                                    font.family: root.appearance.style.fontMono
-                                    font.pixelSize: 30
-                                    color: root.appearance.colors.text
-                                    opacity: control.enabled ? 1 : 0.3
-                                    MouseArea { id: control; anchors.fill: parent; enabled: index === 0 ? (root.player?.canGoPrevious ?? false) : index === 1 ? (root.player?.canTogglePlaying ?? false) : (root.player?.canGoNext ?? false); cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: { if (!root.player) return; if (index === 0) root.player.previous(); else if (index === 1) root.player.togglePlaying(); else root.player.next() } }
-                                }
-                            }
-                        }
-                    }
+
                 }
             }
         }

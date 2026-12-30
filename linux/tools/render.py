@@ -163,6 +163,7 @@ background {{
     path = ~/{plan['appearance']['wallpaper']}
     color = rgba({t['backgroundHex']}ff)
     blur_passes = 0
+    brightness = 0.75
 }}
 input-field {{
     monitor =
@@ -186,8 +187,9 @@ label {{
     font_family = {t['fontFamily']}
     color = rgba({t['textHex']}ff)
     shadow_passes = 3
-    shadow_size = 5
-    shadow_color = rgba(000000dd)
+    shadow_size = 6
+    shadow_color = rgba(000000ff)
+    shadow_boost = 2.0
     position = 0, 100
     halign = center
     valign = center
@@ -195,12 +197,13 @@ label {{
 label {{
     monitor =
     text = cmd[update:60000] date '+%A, %d %B'
-    font_size = 26
+    font_size = 30
     font_family = {t['fontFamily']}
     color = rgba({t['textHex']}ff)
     shadow_passes = 3
-    shadow_size = 5
-    shadow_color = rgba(000000dd)
+    shadow_size = 6
+    shadow_color = rgba(000000ff)
+    shadow_boost = 2.0
     position = 0, 15
     halign = center
     valign = center

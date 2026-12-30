@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.Pam
@@ -7,6 +8,46 @@ import Quickshell.Io
 
 ShellRoot {
     id: root
+    component LockIslandBackground: Item {
+        id: root
+        required property color fill
+        required property real corner
+        required property real notchRadius
+        property real outlineWidth: 0
+        property color outlineColor: "transparent"
+        readonly property real filletSize: Math.max(0,Math.min(notchRadius,corner,height/2))
+        Rectangle {
+            anchors.fill: parent
+            radius: Math.min(root.corner,root.height/2)
+            topLeftRadius: 0
+            topRightRadius: 0
+            color: root.fill
+            border.width: Math.min(root.height/2,root.outlineWidth)
+            border.color: root.outlineColor
+        }
+        Repeater {
+            model: [false,true]
+            Shape {
+                id: fillet
+                required property bool modelData
+                visible: root.filletSize>0
+                width: root.filletSize
+                height: width
+                x: modelData ? root.width : -width
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    strokeWidth: -1
+                    fillColor: root.fill
+                    startX: fillet.modelData ? 0 : fillet.width
+                    startY: 0
+                    PathLine { x: fillet.modelData ? fillet.width : 0; y: 0 }
+                    PathArc { radiusX:fillet.width; radiusY:fillet.height; direction:fillet.modelData ? PathArc.Counterclockwise : PathArc.Clockwise; x:fillet.modelData ? 0 : fillet.width; y:fillet.height }
+                    PathLine { x:fillet.modelData ? 0 : fillet.width; y:0 }
+                }
+            }
+        }
+    }
+    
     property var appearance: ({ colors: { background: "#171714", text: "#ffffff", textMuted: "#cccccc", surface: "#303030", red: "#ff6666" }, style: { fontFamily: "sans-serif", fontMono: "monospace" }, panel: { islandWidth: 150, height: 20, opacity: 1 }, wallpaper: "" })
     FileView {
         path: Quickshell.env("HOME") + "/.config/personal-desktop/appearance/active.json"
@@ -56,8 +97,13 @@ ShellRoot {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: Math.max(100, root.appearance.panel.islandWidth || 150)
                     height: Math.max(20, root.appearance.panel.height || 20)
-                    radius: height / 2
-                    color: Qt.alpha((root.appearance.components?.island?.colors?.background ?? root.appearance.colors.background), root.appearance.panel.opacity ?? 1)
+                    color: "transparent"
+                    LockIslandBackground {
+                        anchors.fill: parent
+                        fill: Qt.alpha(root.appearance.components?.island?.colors?.background ?? root.appearance.colors.background, root.appearance.panel.opacity ?? 1)
+                        corner: parent.height / 2
+                        notchRadius: root.appearance.panel.notchRadius ?? 8
+                    }
                     Text { anchors.centerIn: parent; text: "󰌾"; color: root.appearance.colors.text; font.family: root.appearance.style.fontMono; font.pixelSize: 16 }
                 }
                 SystemClock { id: clock; precision: SystemClock.Minutes }

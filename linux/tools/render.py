@@ -174,6 +174,9 @@ def generate(root, owner, target, kind, plan):
 general {{
     hide_cursor = false
 }}
+animations {{
+    enabled = false
+}}
 background {{
     monitor =
     path = ~/{plan['appearance']['wallpaper']}

@@ -2,7 +2,8 @@
 
 The Qt 6 greeter mirrors the Quickshell locker: active wallpaper with the same
 crop and dim layer; centred 112 px clock / 26 px date, hidden 320×54 password
-pill, 5 px masked-dot spacing, and the actual shared IslandBackground.qml
+pill, 5 px masked-dot spacing, shared wallpaper-only PasswordBackdrop.qml blur,
+and the actual shared IslandBackground.qml
 silhouette with the resolved lock-island colour, opacity, radius and font.
 SDDM has no logged-in MPRIS or audio session, so its island is a static lock
 glyph. The separate bottom bar provides user and session dropdowns and confirmed
@@ -27,7 +28,11 @@ python3 linux/tools/sddm_theme.py --preview
 Test mode does not authenticate or perform power actions. Use a dummy password
 and close the preview (Alt+Q in Hyprland, or Ctrl+C in the launching terminal).
 Compare the wallpaper, clock, date, island edges and password spacing with
-Super+L; test user/session selection, mouse and Tab/Enter navigation, and power
+Super+L; type and erase dummy password characters to compare the rounded blur
+with the island tint, confirm the empty pill disappears and the dots remain sharp.
+The wallpaper-only Qt Quick blur uses the dock's theme enable/size/pass and opacity
+values, but its kernel approximates the compositor blur rather than duplicating it.
+Test user/session selection, mouse and Tab/Enter navigation, and power
 confirmation. Check the expected system keyboard layout with `localectl status`
 before logging out; verify symbol keys with dummy input in the preview. Then:
 

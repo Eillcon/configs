@@ -1,5 +1,6 @@
 import QtQuick
 import "island" as UI
+import "components" as Shared
 import "core"
 import Quickshell
 import Quickshell.Wayland
@@ -48,12 +49,17 @@ ShellRoot {
             Rectangle {
                 anchors.fill: parent
                 color: root.appearance.colors.background
-                Image {
+                Rectangle {
+                    id: wallpaperBackdrop
                     anchors.fill: parent
-                    source: root.appearance.wallpaper ? "file://" + Quickshell.env("HOME") + "/" + root.appearance.wallpaper : ""
-                    fillMode: Image.PreserveAspectCrop
+                    color: root.appearance.colors.background
+                    Image {
+                        anchors.fill: parent
+                        source: root.appearance.wallpaper ? "file://" + Quickshell.env("HOME") + "/" + root.appearance.wallpaper : ""
+                        fillMode: Image.PreserveAspectCrop
+                    }
+                    Rectangle { anchors.fill: parent; color: "#44000000" }
                 }
-                Rectangle { anchors.fill: parent; color: "#44000000" }
                 MouseArea { anchors.fill: parent; enabled: surface.mediaOpen; onClicked: { surface.mediaOpen = false; field.forceActiveFocus() } }
                 UI.Island {
                     id: island
@@ -74,6 +80,7 @@ ShellRoot {
                 }
                 SystemClock { id: lockClock; precision: SystemClock.Minutes }
                 Column {
+                    id: loginColumn
                     anchors.centerIn: parent
                     z: 1
                     spacing: 16
@@ -91,12 +98,23 @@ ShellRoot {
                         font.pixelSize: 26
                         color: root.appearance.colors.text
                     }
-                    Rectangle {
+                    Item {
+                        id: passwordBox
                         anchors.horizontalCenter: parent.horizontalCenter
-                        width: 320; height: 54; radius: height / 2
-                        color: root.appearance.colors.surface
-                        opacity: field.text.length > 0 || root.busy ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: island.tokens.animationMs; easing.type: Motion.curve } }
+                        width: 320; height: 54
+                        Shared.PasswordBackdrop {
+                            anchors.fill: parent
+                            backdrop: wallpaperBackdrop
+                            backdropX: loginColumn.x + passwordBox.x
+                            backdropY: loginColumn.y + passwordBox.y
+                            tint: Qt.alpha(island.colors.background, island.opacityValue)
+                            blurEnabled: island.tokens.blurEnabled && Settings.componentStyle("panel").style.blurEnabled
+                                         && Settings.componentStyle("hyprland").style.blurEnabled
+                            blurSize: Settings.componentStyle("hyprland").style.blurSize
+                            blurPasses: Settings.componentStyle("hyprland").style.blurPasses
+                            animationMs: island.tokens.animationMs
+                            shown: field.text.length > 0 || root.busy
+                        }
                         TextInput {
                             id: field
                             anchors.fill: parent
@@ -109,6 +127,7 @@ ShellRoot {
                             font.letterSpacing: 5
                             echoMode: TextInput.Password
                             passwordMaskDelay: 0
+                            cursorVisible: activeFocus && text.length > 0
                             focus: true
                             Keys.priority: Keys.BeforeItem
                             Keys.onPressed: event => {

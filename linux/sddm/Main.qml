@@ -39,12 +39,17 @@ Rectangle {
     }
     Timer { interval: 1000; running: true; repeat: true; onTriggered: root.now = new Date() }
 
-    Image {
+    Rectangle {
+        id: wallpaperBackdrop
         anchors.fill: parent
-        source: "wallpaper.webp"
-        fillMode: Image.PreserveAspectCrop
+        color: root.colors.background
+        Image {
+            anchors.fill: parent
+            source: "wallpaper.webp"
+            fillMode: Image.PreserveAspectCrop
+        }
+        Rectangle { anchors.fill: parent; color: "#44000000" }
     }
-    Rectangle { anchors.fill: parent; color: "#44000000" }
     MouseArea { anchors.fill: parent; onClicked: field.forceActiveFocus() }
 
     IslandBackground {
@@ -69,6 +74,7 @@ Rectangle {
 
     // Same clock/date/password geometry and typography as lock-trial/shell.qml.
     Column {
+        id: loginColumn
         anchors.centerIn: parent
         spacing: 16
         Text {
@@ -86,14 +92,20 @@ Rectangle {
             color: root.colors.text
         }
         Item {
+            id: passwordBox
             anchors.horizontalCenter: parent.horizontalCenter
             width: 320; height: 54
-            Rectangle {
+            PasswordBackdrop {
                 anchors.fill: parent
-                radius: height / 2
-                color: root.colors.surface
-                opacity: field.text.length > 0 || root.busy ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: root.island.style.animationMs; easing.type: Easing.OutQuint } }
+                backdrop: wallpaperBackdrop
+                backdropX: loginColumn.x + passwordBox.x
+                backdropY: loginColumn.y + passwordBox.y
+                tint: Qt.alpha(root.island.colors.background, root.island.opacity)
+                blurEnabled: root.island.blurEnabled
+                blurSize: root.island.blurSize
+                blurPasses: root.island.blurPasses
+                animationMs: root.island.style.animationMs
+                shown: field.text.length > 0 || root.busy
             }
             // Hide only the background, not the focusable input.
             TextInput {

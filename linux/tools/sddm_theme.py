@@ -217,7 +217,7 @@ def main():
             require(greeter, "Qt 6 SDDM greeter is missing")
             with tempfile.TemporaryDirectory(prefix="configs-sddm-preview-") as temp:
                 write_files(Path(temp), files)
-                subprocess.run([greeter, "--test", "--theme", temp], check=True)
+                subprocess.run([greeter, "--test-mode", "--theme", temp], check=True)
         elif args.verify:
             verify(files)
         elif args.apply:

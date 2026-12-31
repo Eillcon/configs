@@ -15,8 +15,5 @@
     "green": "#a5c398",
     "yellow": "#e7bd76",
     "blue": "#9cbfc6"
-  },
-  "style": {
-    "refractionEnabled": false
   }
 }

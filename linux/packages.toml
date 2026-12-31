@@ -60,6 +60,7 @@ native = [
     "python-lark",
     "python-matplotlib",
     "git",
+    "less",
     "playerctl",
     "fontconfig",
     "ttf-jetbrains-mono-nerd",

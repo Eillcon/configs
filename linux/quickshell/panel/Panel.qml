@@ -861,7 +861,16 @@ PanelWindow {
     readonly property int barHeight: Settings.panel.height
     readonly property real edge: Settings.panel.sideMargin
     readonly property real gap: Settings.panel.spacing
-    readonly property real layoutWidth: testMode && screen ? screen.width : width
+    // Anchored to both edges: the monitor already knows the full logical width.
+    // Do not animate from the temporary 0px Wayland window geometry on startup.
+    readonly property real layoutWidth: screen && screen.width > 0 ? screen.width : width
+    property bool dockMotionReady: false
+    Timer {
+        interval: 0
+        running: true
+        repeat: false
+        onTriggered: panel.dockMotionReady = true
+    }
     readonly property int sideHeight: barHeight - Settings.panel.sideTopInset
     readonly property real expandedWidth: Math.min(Math.max(Settings.panel.islandWidth, 400), Math.max(1, layoutWidth * 0.42))
     property real settingsExpansionWidth: 0
@@ -1077,8 +1086,8 @@ PanelWindow {
         recording: panel.capture?.recording ?? false
         elapsedLabel: panel.capture?.elapsedLabel ?? "00:00"
         onStopRecording: if (panel.capture) panel.capture.stopRecording()
-        Behavior on width { NumberAnimation { duration: island.tokens.animationMs; easing.type: Motion.curve } }
-        Behavior on height { NumberAnimation { duration: island.tokens.animationMs; easing.type: Motion.curve } }
+        Behavior on width { enabled: panel.dockMotionReady; NumberAnimation { duration: island.tokens.animationMs; easing.type: Motion.curve } }
+        Behavior on height { enabled: panel.dockMotionReady; NumberAnimation { duration: island.tokens.animationMs; easing.type: Motion.curve } }
         Item {
             anchors.fill: parent
             clip: true

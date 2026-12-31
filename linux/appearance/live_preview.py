@@ -35,6 +35,7 @@ def lua_config(appearance, previous=None):
         return {
             "general":{"gaps_in":style["gapInner"],"gaps_out":style["gapOuter"],
                        "border_size":style["borderWidth"],"col":{"active_border":rgba(colors["accent"]),"inactive_border":rgba(colors["border"])}},
+            "misc":{"background_color":rgba(colors["background"])},
             "decoration":{"rounding":style["windowRadius"],"active_opacity":style["windowOpacity"],
                           "inactive_opacity":style["inactiveWindowOpacity"],
                           "shadow":{"enabled":style["shadowEnabled"]},

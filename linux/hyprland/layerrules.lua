@@ -4,3 +4,6 @@ configsSurfaceBlur = hl.layer_rule({ name = "configs-surface-blur", match = { na
 configsSurfaceBlur:set_enabled(style.blurEnabled)
 configsPanelBlur = hl.layer_rule({ name = "configs-panel-blur", match = { namespace = "^personal-panel$" }, blur = true, ignore_alpha = 0.01 })
 configsPanelBlur:set_enabled(style.panelBlurEnabled)
+
+-- The panel owns its own interaction animations. Never animate its layer entrance.
+hl.layer_rule({ name = "configs-panel-no-entrance", match = { namespace = "^personal-panel$" }, no_anim = true })

@@ -13,7 +13,9 @@ hl.config({
         shadow = { enabled = a.shadowEnabled },
         blur = { enabled = a.blurEnabled, size = a.blurSize, passes = a.blurPasses, new_optimizations = true },
     },
-    misc = { disable_hyprland_logo = true, force_default_wallpaper = -1 },
+    -- Match the active appearance before the wallpaper client has its first frame.
+    misc = { disable_hyprland_logo = true, disable_splash_rendering = true,
+             force_default_wallpaper = -1, background_color = rgba(a.background) },
 })
 
 -- Optional original Impasto refraction backend. Never load an unverified ABI plugin.

@@ -50,10 +50,11 @@ if raw=$(status); then
     echo "Personal shell revision changed; restarting personal shell."
     timeout 8 qs kill -p "$dir"
     wait_stopped
-fi
-# Retire an unlocked legacy preloader during upgrade; never kill a locker.
-if [[ "${CONFIGS_SHELL_TEST:-}" != 1 ]]; then
-    bash "$dir/lock.sh" --retire 9>&- || true
+    # Only a live revision replacement needs legacy locker migration. A new
+    # graphical session cannot have a surviving previous session preloader.
+    if [[ "${CONFIGS_SHELL_TEST:-}" != 1 ]]; then
+        bash "$dir/lock.sh" --retire 9>&- || true
+    fi
 fi
 # A crashed/terminated shell must not leave temporary app appearance on disk.
 if [[ -f "$HOME/.configs-rework-state/appearance-preview.json" ]]; then

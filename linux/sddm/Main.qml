@@ -18,9 +18,9 @@ Rectangle {
 
     function login() {
         if (busy) return
-        const name = user.editText.trim()
+        const name = user.currentText.trim()
         if (!name || session.currentIndex < 0) {
-            message = !name ? "Select or enter a user" : "No session selected"
+            message = !name ? "Select a user" : "No session selected"
             if (!name) user.forceActiveFocus()
             return
         }
@@ -145,11 +145,10 @@ Rectangle {
                 width: 150
                 model: userModel
                 textRole: "name"
-                editable: true
+                editable: false
                 currentIndex: userModel.lastIndex >= 0 ? userModel.lastIndex : (count > 0 ? 0 : -1)
                 enabled: !root.busy
                 onActivated: { field.clear(); field.forceActiveFocus() }
-                onAccepted: { field.clear(); field.forceActiveFocus() }
             }
             Choice {
                 id: session
@@ -176,13 +175,9 @@ Rectangle {
             }
             Action {
                 tokens: root.tokens; colors: root.colors
-                text: "Sign in"
-                enabled: !root.busy
-                onClicked: root.login()
-            }
-            Action {
-                tokens: root.tokens; colors: root.colors
-                text: root.pendingPower === "suspend" ? "Confirm sleep" : "Sleep"
+                text: "󰒲"
+                actionLabel: "Sleep"
+                confirming: root.pendingPower === "suspend"
                 visible: sddm.canSuspend
                 enabled: !root.busy
                 onClicked: {
@@ -192,7 +187,9 @@ Rectangle {
             }
             Action {
                 tokens: root.tokens; colors: root.colors
-                text: root.pendingPower === "reboot" ? "Confirm restart" : "Restart"
+                text: "󰜉"
+                actionLabel: "Restart"
+                confirming: root.pendingPower === "reboot"
                 visible: sddm.canReboot
                 enabled: !root.busy
                 onClicked: {
@@ -202,7 +199,9 @@ Rectangle {
             }
             Action {
                 tokens: root.tokens; colors: root.colors
-                text: root.pendingPower === "off" ? "Confirm shutdown" : "Shut down"
+                text: "󰐥"
+                actionLabel: "Shut down"
+                confirming: root.pendingPower === "off"
                 visible: sddm.canPowerOff
                 enabled: !root.busy
                 onClicked: {
@@ -218,7 +217,7 @@ Rectangle {
         onTriggered: root.pendingPower = ""
     }
     Component.onCompleted: {
-        if (user.editText.length > 0) field.forceActiveFocus()
+        if (user.currentText.length > 0) field.forceActiveFocus()
         else user.forceActiveFocus()
     }
 }

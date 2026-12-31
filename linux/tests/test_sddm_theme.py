@@ -20,6 +20,8 @@ class SddmThemeTests(unittest.TestCase):
             self.assertEqual(files["wallpaper.webp"], (ROOT / "linux/appearance/wallpapers/f40.webp").read_bytes())
             self.assertEqual(files["IslandBackground.qml"], (ROOT / "linux/quickshell/components/IslandBackground.qml").read_bytes())
             self.assertIn(b"QtVersion=6", files["metadata.desktop"])
+            self.assertNotIn(b"keyboard.", files["Main.qml"])
+            self.assertIn(b"onAccepted: root.login()", files["Main.qml"])
             self.assertIn(b"JSON.parse", files["Appearance.qml"])
             self.assertNotIn(b"/home/", files["Appearance.qml"])
             self.assertEqual(theme.theme_name(files), theme.theme_name(dict(reversed(list(files.items())))))

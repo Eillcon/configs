@@ -37,7 +37,7 @@ cl() {
 }
 
 if [[ -n ${CL_SESSION:-} && -d $CL_SESSION &&
-      ( -z ${CL_OWNER_PID:-} || ${CL_OWNER_PID:-} == $ ) ]] &&
+      ( -z ${CL_OWNER_PID:-} || ${CL_OWNER_PID:-} == "$$" ) ]] &&
       (( ! $+functions[_cl_preexec] )); then
     export CL_OWNER_PID=$$
     export CL_OWNER_TTY="$(tty)"

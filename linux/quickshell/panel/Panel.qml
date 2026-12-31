@@ -1463,7 +1463,7 @@ PanelWindow {
                             Text {
                                 anchors.centerIn: parent
                                 visible: !launcherIcon.visible
-                                text: ({calc:"󰃬", calcStatus:"󰃬", clipboard:"󰅌", power:"󰐥", key:"󰌌", run:"󰆍", web:"󰖟"})[appRow.modelData.kind] ?? "󰀻"
+                                text: appRow.modelData.kind === "power" ? (({suspend:"󰒲", logout:"󰍃", reboot:"󰜉", poweroff:"󰐥"})[appRow.modelData.payload] ?? "󰐥") : (({calc:"󰃬", calcStatus:"󰃬", clipboard:"󰅌", key:"󰌌", run:"󰆍", web:"󰖟"})[appRow.modelData.kind] ?? "󰀻")
                                 font.family: island.tokens.fontMono
                                 font.pixelSize: parent.width * 0.8
                                 color: island.colors.accent

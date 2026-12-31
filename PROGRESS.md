@@ -556,3 +556,11 @@ Appearance settings. Targeted test:
   directory are unchanged; commit a different theme/wallpaper and verify again.
   Confirm the SDDM MainPID is unchanged, then log out normally and verify the
   expected wallpaper/appearance. See linux/sddm/README.md for repair and rollback.
+
+## Stage 11S extension — Limine bootloader (2026-12-31)
+
+- User approved Limine alongside the existing systemd-boot recovery path. Native Arch Limine, efibootmgr, btrfs-progs and binutils are explicit manifest dependencies; no AUR boot scripts are required. Checked current Arch package file list and upstream Limine v12 configuration syntax.
+- Reuse persistent selected CachyOS and LTS UKIs and Plymouth, provision a distinct EFI executable/config beside (not over) the existing loader, and create a firmware entry without changing BootOrder. One-shot testing and explicit activation/rollback are separate operations. VM-only gate retains the earlier UKI layout safety restrictions.
+- Root-owned manager refreshes the binary/menu after package transactions. Restricted, fixed theme publication is wired to successful real-home committed deployment through csync/cpull/GUI, with approved converted JPEG assets; never previews.
+- Explicit paired Btrfs recovery root and UKI snapshots, bounded to two entries; root subvolume ID embedded and recovery fstab adjusted. No automatic snapshots, destructive restore, or Snapper/AUR dependency. Snapshot and actual boot paths have not been exercised in a VM by the agent.
+- Host suite: 193 tests, 186 passed, seven skipped (native applications/environment absent), zero failures. Baseline 46bd012 had six stale package assertion subtests and one stale F40 Starship colour assertion; reconciled test expectations with already committed dependencies/colours plus new Limine dependencies. No unrelated theme or prompt behaviour modified. Shell syntax and git diff checks pass. See linux/README.md for VM acceptance and rollback commands.

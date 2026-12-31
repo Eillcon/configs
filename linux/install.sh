@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # First-stage bootstrap from a bootable Arch installation. Never install on dry-run.
+# The Python installer provisions the separate Limine entry on the supported VM layout;
+# it never switches firmware default or removes systemd-boot.
 set -euo pipefail
 directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 if (( EUID == 0 )); then

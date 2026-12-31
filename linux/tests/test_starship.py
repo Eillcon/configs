@@ -84,7 +84,7 @@ class PromptTests(unittest.TestCase):
 
     def test_indexed_gradient_live_payload_and_caps(self):
         expected = {
-            "f40": ["#9bb8df", "#aec4e2", "#c1d0e6", "#d4ddea"],
+            "f40": ["#e36c4b", "#e48a6e", "#e4a790", "#e5c4b3"],
             "iss": ["#8eadcd", "#a4bcd6", "#b9ccde", "#cedbe7"],
             "pantheon": ["#c4c4c4", "#cdcdcd", "#d6d6d6", "#dfdfdf"],
         }

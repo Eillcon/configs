@@ -210,3 +210,69 @@ represented by placeholder icons. No new packages or global shortcuts.
 ## Lock-style SDDM login
 
 The graphical-login installer provisions a narrowly scoped, root-owned SDDM publisher. Successful real-home appearance commits (including GUI theme changes, cpull and csync) synchronise the committed wallpaper and greeter tokens without restarting SDDM; live previews never publish. The first interactive deployment and changes to trusted code or wallpaper assets require normal administrator authentication. See [SDDM preview, update and recovery](sddm/README.md).
+
+## Limine (Stage 11S extension; VM acceptance pending)
+
+Limine uses the same persistent CachyOS and CachyOS LTS UKIs as systemd-boot,
+including the existing Plymouth initramfs and embedded command line. The initial
+migration is deliberately restricted to the existing x86_64 Arch VM with UEFI,
+Secure Boot disabled, a FAT ESP mounted at /boot, a Btrfs root, and the original
+Arch/systemd-boot recovery entry. Physical machines need their own UKI/ESP
+acceptance before migration. The installer installs the native packages and on
+the VM provisions a separate EFI executable and firmware entry. It never
+overwrites EFI/BOOT, removes systemd-boot, or changes BootOrder automatically.
+
+From the VM (take a VM snapshot first):
+
+```sh
+cd ~/configs
+git pull --ff-only
+./linux/install.sh --profile vm --dry-run
+./linux/install.sh --profile vm --apply --accept-candidate --confirm-boot
+./linux/sync.sh --home --apply
+./linux/limine.sh --verify
+sudo efibootmgr -v
+./linux/limine.sh --try-next
+sudo reboot
+```
+
+Select CachyOS in Limine. After successful login, verify `uname -r`,
+`cat /proc/cmdline`, `sudo efibootmgr -v` (BootCurrent is Configs Limine)
+and test the LTS entry with another `--try-next` reboot. Only then run
+`./linux/limine.sh --activate` to put Limine first. The systemd-boot recovery
+entry stays in the menu and firmware order. If boot fails, reset the VM and
+select Linux Boot Manager via UEFI; BootNext is one-shot. From a working session
+`./linux/limine.sh --rollback` puts systemd-boot first and clears BootNext.
+Rollback changes firmware order only, leaving the working UKIs and both loaders
+installed. No forced reboot is performed.
+
+The root-owned manager and pacman hook refresh the Limine EFI binary/menu
+after package changes; kernel presets continue to regenerate the shared UKIs.
+The GUI, csync and cpull publish only committed theme tokens and approved
+wallpaper IDs (WebP converted to bounded JPEG as the user during provisioning);
+previews do not publish. Changes to trusted helper code/assets require normal
+administrator approval in interactive cpull/csync. The passwordless rule is
+limited to the fixed manager's `theme` argument. It accepts no file paths,
+commands, raw menu lines, or arbitrary executable/config uploads. Any sync
+failure is recorded in `~/.configs-rework-state/limine-sync-error.txt`.
+Use `./linux/limine.sh --apply` to repair provisioning after installing packages.
+
+### Btrfs recovery
+
+After booting a selected kernel with its installed module tree, run
+`./linux/limine.sh --snapshot` to create an explicitly requested writable
+recovery root snapshot at the Btrfs top level and a matched UKI with embedded
+snapshot subvolume ID. The snapshot root's fstab is adjusted and its shared ESP
+mounted read-only. A new Limine menu entry appears. No automatic package
+snapshots, Snapper installation, or destructive root rollback are performed;
+the snapshot is a separately bootable recovery environment. Separate subvolumes
+such as /home are not rolled back, and nested mounts containing /etc, /usr or
+the pacman database are rejected. Do not update packages while booted into a
+recovery snapshot. Boot back to regular CachyOS to return to the live root.
+A limit of two snapshots protects ESP capacity. Remove an unwanted snapshot
+from the live root with `./linux/limine.sh --delete-snapshot YYYYMMDDHHMMSS`,
+using its exact menu ID. This deletes only the named recovery snapshot and UKI.
+
+Validate recovery on the disposable VM before relying on it. Snapshot boot,
+Plymouth visuals, actual firmware behaviour and physical hardware are not
+covered by the host test suite.

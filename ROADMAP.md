@@ -18,6 +18,10 @@ Approved by Callum on 2026-12-29. This is the forward implementation plan for th
 
 Before further display work, complete SDDM graphical login, UWSM session selection and cleanup, lock/idle integration, Plymouth boot splash with retained recovery UKI, theme adapters and power lifecycle acceptance. Initial package and session provisioning is not runtime acceptance. Verify logout returns to login and repeated login does not duplicate services. Keep TTY recovery available. Full mouse/keyboard parity and final system acceptance remain required.
 
+### Limine extension (11S)
+
+User-approved migration: native Limine with separate firmware entry, retained systemd-boot recovery, both selected UKIs and Plymouth, committed theme adapter, and explicit bootable Btrfs recovery snapshots. VM first; validate primary/LTS/recovery boots and firmware rollback before changing the default. Physical hardware migration remains gated. See [linux/README.md](linux/README.md#limine-stage-11s-extension-vm-acceptance-pending).
+
 ## Architecture and non-negotiable constraints
 
 - `linux/` owns system/desktop configuration, package mappings and orchestration; `apps/` owns app configuration modules and alternatives; `hardware/` owns reusable machine and device profiles. Use the existing central selection, appearance resolver, shortcut registry, Chezmoi deployment and Mise workflow. Do not introduce another configuration database, desktop shell or parallel theme engine.

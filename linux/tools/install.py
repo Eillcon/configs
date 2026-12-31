@@ -228,6 +228,8 @@ def main():
             if plan["graphical_login"] == "sddm":
                 run(sys.executable, str(Path(__file__).with_name("sddm_theme.py")), "--verify")
                 run(sys.executable, str(Path(__file__).with_name("sddm_display.py")), "--profile", args.profile, "--verify")
+            if args.profile == "vm":
+                run(sys.executable, str(Path(__file__).with_name("limine.py")), "--profile", args.profile, "--verify")
             return 0
         require(args.accept_candidate and args.confirm_boot,
                 "Apply requires --accept-candidate and --confirm-boot after reviewing plan and snapshot")
@@ -259,7 +261,9 @@ def main():
         verify_kernels(plan)
         if plan["graphical_login"] == "sddm":
             run(sys.executable, str(Path(__file__).with_name("session_setup.py")), "--profile", args.profile, "--apply")
-        print("Package verification passed. Selected graphical login provisioned; no live session restart, dotfiles or bootloader changes.")
+        if args.profile == "vm":
+            run(sys.executable, str(Path(__file__).with_name("limine.py")), "--profile", args.profile, "--apply")
+        print("Package verification passed. Graphical login and VM Limine entry provisioned; no default bootloader change or session restart.")
         return 0
     except (ValueError, OSError, KeyError, TypeError, EOFError, subprocess.SubprocessError) as exc:
         print(f"Installation error: {exc}", file=sys.stderr)

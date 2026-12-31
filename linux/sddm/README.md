@@ -5,8 +5,9 @@ crop and dim layer; centred 112 px clock / 26 px date, hidden 320×54 password
 pill, 5 px masked-dot spacing, and the actual shared IslandBackground.qml
 silhouette with the resolved lock-island colour, opacity, radius and font.
 SDDM has no logged-in MPRIS or audio session, so its island is a static lock
-glyph. The separate bottom bar provides user selection/manual entry, session
-selection, supported keyboard layouts, sign-in and confirmed power actions.
+glyph. The separate bottom bar provides user and session dropdowns and confirmed
+power icons. Enter submits the password; the keyboard layout follows the greeter's
+system configuration (no layout selector).
 It uses SDDM's user/session models and authentication proxy, not a separate PAM
 stack. Passwords are not persisted by the theme. Existing lock and power
 bindings, boot settings, PAM and SDDM service backend are unchanged.
@@ -26,8 +27,9 @@ python3 linux/tools/sddm_theme.py --preview
 Test mode does not authenticate or perform power actions. Use a dummy password
 and close the preview (Alt+Q in Hyprland, or Ctrl+C in the launching terminal).
 Compare the wallpaper, clock, date, island edges and password spacing with
-Super+L; test user/session selection, available keyboard layouts, mouse and
-Tab/Enter navigation, and power confirmation. Then:
+Super+L; test user/session selection, mouse and Tab/Enter navigation, and power
+confirmation. Check the expected system keyboard layout with `localectl status`
+before logging out; verify symbol keys with dummy input in the preview. Then:
 
 ```sh
 python3 linux/tools/sddm_theme.py --apply
@@ -37,7 +39,19 @@ python3 linux/tools/sddm_theme.py --verify
 Log out using the normal desktop power menu only once the preview is correct.
 Choose Hyprland (UWSM), check login with the normal password, test a wrong password
 once (avoid triggering the existing PAM policy), and confirm Super+L still works.
-Test restart/shutdown/suspend only if desired after successful login.
+Test restart/shutdown only after successful login. VM suspend/resume remains
+unverified; keep a recovery snapshot before testing it.
+
+### Boot and greeter display follow-up
+
+The 2026-12-31 VM recording shows a 16:10 greeter and a 16:9 desktop; the VM
+Hyprland profile explicitly selects 1920x1080 at scale 1, whereas the greeter has
+its own display server. The island geometry is already shared with the locker.
+Do not shrink the island to compensate for the mismatch or force VM modes on
+physical hardware. Collect SDDM backend, screen/mode, keyboard and Plymouth
+logs before choosing a profile-specific greeter display configuration. A black
+interval before SDDM is visible in the recording; graphical Plymouth is not
+visible in the sampled frames. Do not remove the recovery kernel entries.
 
 ## Installation and recovery
 

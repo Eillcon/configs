@@ -36,6 +36,7 @@ Item {
     property string error: ""
     property string message: ""
     property string action: ""
+    property double readStarted: 0
     property bool busy: worker.running && action !== "live-preview"
     readonly property bool processing: worker.running
     property bool livePreviewed: false
@@ -166,6 +167,7 @@ Item {
         if (!["read","restore-preview"].includes(which) && !validDraft) { error = "Correct invalid values first"; return }
         if (which === "preview") which = "live-preview"
         error = ""; message = ""; action = which
+        if (which === "read") readStarted = Date.now()
         const args = ["python3", script, which]
         if (which === "live-preview") {
             if (testMode) return
@@ -257,6 +259,7 @@ Item {
                 root.message = result.previewWarning ? "Preview limited: " + result.previewWarning : "Desktop preview · Apply to save"
             } else if (completed === "read" && root.opened) {
                 root.snapshot = result
+                console.info("Settings appearance data ready: " + (Date.now()-root.readStarted) + " ms")
             } else if (completed === "restore-preview") {
                 root.liveApplied(result.previewWarning ? null : result.appearance)
                 if (result.previewWarning) Quickshell.execDetached(["notify-send","-a","Settings","Preview restoration incomplete",result.previewWarning])

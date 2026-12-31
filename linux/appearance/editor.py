@@ -124,33 +124,53 @@ def prepare(root, home, request=None):
     return prepare_profiles(root, home, request)[0]
 
 
-def preset_profile(root, preset_id, source, overrides=None):
+def preset_profile(root, preset_id, source, overrides=None, assets=None):
     # Resolve the preset without any theme-specific overrides. A preset need not
     # be referenced by a theme; f40 is only the fallback wallpaper, not its palette.
     stub={"name":source["name"],"preset":preset_id}
     if "wallpaper" not in source:
         stub["wallpaper"]="f40"
-    return resolve_appearance(root,"f40",theme_override=stub,preset_overrides=overrides)
+    return resolve_appearance(root,"f40",assets=assets,theme_override=stub,preset_overrides=overrides)
 
 
-def response(root, state, source, sha, appearance, preset_overrides=None, theme_overrides=None):
+def response(root, state, source, sha, appearance, preset_overrides=None, theme_overrides=None, assets=None):
     preset_id, _, preset_source, preset_sha = preset_session(root, source)
     profiles={}
     for key in catalog(root,"presets",".json"):
         _, _, stored, digest=preset_session(root,source,key)
         candidate_source=(preset_overrides or {}).get(key,stored)
         profiles[key]={"id":key,"source":candidate_source,"sha":digest,
-                       "appearance":preset_profile(root,key,candidate_source,preset_overrides)}
+                       "appearance":preset_profile(root,key,candidate_source,preset_overrides,assets)}
     themes={}
     for key,path in catalog(root,"themes",".json").items():
         raw=path.read_bytes()
         candidate_source=(theme_overrides or {}).get(key,json.loads(raw,object_pairs_hook=unique_pairs))
         themes[key]={"id":key,"source":candidate_source,"sha":deploy.digest(raw),
-                     "appearance":resolve_appearance(root,key,theme_override=candidate_source,preset_overrides=preset_overrides)}
+                     "appearance":resolve_appearance(root,key,assets=assets,theme_override=candidate_source,preset_overrides=preset_overrides)}
     return {"theme": state["theme"], "sha": sha, "source": source, "appearance": appearance,"themeProfiles":themes,
             "preset": profiles[preset_id], "presetProfiles":profiles,
             "presets": list(catalog(root, "presets", ".json")), "components": sorted(COMPONENTS),
             "wallpapers": list(catalog(root, "wallpapers", ".webp")), "catalog": inventory(root)}
+
+
+def read_snapshot(root, home):
+    """Inspect source profiles without decoding every wallpaper on each opening.
+
+    Fixed palettes only need the catalog keys. All edit/preview/deployment paths
+    still use the full image validator; wallpaper-derived palettes still decode
+    the actual image for their colours.
+    """
+    state, _, source, sha = session(root, home)
+    assets = catalog(root, "wallpapers", ".webp")
+    for path in assets.values():
+        deploy.require(path.stat().st_size <= 20 * 1024 * 1024, "Oversized wallpaper")
+        with path.open("rb") as stream:
+            header = stream.read(12)
+        deploy.require(header[:4] == b"RIFF" and header[8:12] == b"WEBP", "Invalid WebP wallpaper")
+    mode = state.get("palette", "fixed")
+    resolved = resolve_appearance(root, state["theme"], mode, state.get("wallpaper"),
+                                  assets=assets if mode == "fixed" else None)
+    return response(root, state, source, sha, resolved, assets=assets)
 
 
 @contextmanager
@@ -231,7 +251,9 @@ def main():
             deploy.require(isinstance(request, dict) and set(request) == {"draft","previous"}, "Invalid live preview request")
             previous = request["previous"]
             request = request["draft"]
-        if args.action == "select":
+        if args.action == "read":
+            result = read_snapshot(ROOT, home)
+        elif args.action == "select":
             deploy.require(isinstance(request, str), "Missing theme ID")
             result = select(ROOT, home, request)
         elif args.action == "manage":

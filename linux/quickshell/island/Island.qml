@@ -11,6 +11,7 @@ Item {
     id: root
     required property date clock
     property bool lockedMode: false
+    property bool animateTransitions: true
     property string layoutName: ""
     property bool expanded: false
     property bool launcherOpen: false
@@ -64,7 +65,7 @@ Item {
         anchors.centerIn: parent
         opacity: !root.expanded && !root.recording && !root.mediaCompact ? 1 : 0
         visible: opacity > 0 && !root.launcherOpen
-        Behavior on opacity { NumberAnimation { duration: root.tokens.animationMs; easing.type: Motion.curve } }
+        Behavior on opacity { enabled: root.animateTransitions; NumberAnimation { duration: root.tokens.animationMs; easing.type: Motion.curve } }
         spacing: Settings.panel.spacing
         Text {
             id: layoutLabel
@@ -98,7 +99,7 @@ Item {
         opacity: root.recording && !root.expanded ? 1 : 0
         visible: opacity > 0 && !root.launcherOpen
         enabled: !root.expanded
-        Behavior on opacity { NumberAnimation { duration: root.tokens.animationMs; easing.type: Motion.curve } }
+        Behavior on opacity { enabled: root.animateTransitions; NumberAnimation { duration: root.tokens.animationMs; easing.type: Motion.curve } }
         spacing: Settings.panel.spacing
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
@@ -137,7 +138,7 @@ Item {
         opacity: root.mediaCompact ? 1 : 0
         visible: opacity > 0 && !root.launcherOpen
         enabled: root.mediaCompact
-        Behavior on opacity { NumberAnimation { duration: root.tokens.animationMs; easing.type: Motion.curve } }
+        Behavior on opacity { enabled: root.animateTransitions; NumberAnimation { duration: root.tokens.animationMs; easing.type: Motion.curve } }
         Row {
             id: mediaDateTime
             anchors.centerIn: parent
@@ -229,7 +230,7 @@ Item {
         visible: opacity > 0 && !root.launcherOpen
         opacity: root.mediaOpen ? 1 : 0
         enabled: root.mediaOpen
-        Behavior on opacity { NumberAnimation { duration: root.tokens.animationMs; easing.type: Motion.curve } }
+        Behavior on opacity { enabled: root.animateTransitions; NumberAnimation { duration: root.tokens.animationMs; easing.type: Motion.curve } }
         Timer {
             interval: 250
             repeat: true

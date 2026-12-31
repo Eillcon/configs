@@ -30,10 +30,13 @@ class StartupTests(unittest.TestCase):
         panel = (ROOT / "linux/quickshell/panel/Panel.qml").read_text()
         rules = (ROOT / "linux/hyprland/layerrules.lua").read_text()
         self.assertIn("layoutWidth: screen && screen.width > 0 ? screen.width : width", panel)
-        self.assertIn("property bool dockMotionReady: false", panel)
-        self.assertIn("onTriggered: panel.dockMotionReady = true", panel)
+        self.assertNotIn("dockMotionReady", panel)
+        self.assertIn("animateTransitions: false", panel)
+        island = (ROOT / "linux/quickshell/island/Island.qml").read_text()
+        self.assertIn("property bool animateTransitions: true", island)
+        self.assertEqual(island.count("enabled: root.animateTransitions; NumberAnimation"), 4)
         for dimension in ("width", "height"):
-            self.assertIn(f"Behavior on {dimension} {{ enabled: panel.dockMotionReady;", panel)
+            self.assertNotIn(f"Behavior on {dimension}", panel)
         self.assertIn('match = { namespace = "^personal-panel$" }, no_anim = true', rules)
 
     def test_immediate_overlay_opening(self):
@@ -45,7 +48,8 @@ class StartupTests(unittest.TestCase):
         self.assertNotIn("id:openAnimation", shell)
         self.assertIn("sourceSize.width: Math.ceil(carousel.width * 0.32 * 2)", shell)
         self.assertIn("asynchronous: true", shell[shell.index('source: "file://" + picker.path'):])
-        self.assertEqual(panel.count("duration: panel.applicationLauncherOpen ? 0"), 2)
+        self.assertNotIn("Behavior on width", panel)
+        self.assertNotIn("Behavior on height", panel)
         self.assertIn('namespace = "^(personal-surface|impasto-capture)$"', rules)
         # Keep the actual frozen screenshot available before selection; no early overlay.
         self.assertIn("asynchronous: false", capture)

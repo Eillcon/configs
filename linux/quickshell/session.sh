@@ -61,6 +61,7 @@ if [[ -f "$HOME/.configs-rework-state/appearance-preview.json" ]]; then
     python3 "$HOME/configs/linux/appearance/editor.py" restore-files
     python3 "$HOME/configs/linux/appearance/editor.py" restore-preview || echo "Runtime appearance restore failed; check settings" >&2
 fi
+logger -t configs-startup "Personal shell launching" || true
 # -n prevents duplicates even if startup/login and deployment overlap.
 # VirtualBox graphics can reject Qt Quick GPU-backed Wayland buffers.
 # Use the deployed profile, not the host's environment or username.
@@ -73,7 +74,10 @@ fi
 for ((i=0; i<25; i++)); do
     if raw=$(status); then
         rev=$(printf '%s' "$raw" | current_revision) || rev=""
-        if [[ "$rev" == "$expected" ]]; then exit 0; fi
+        if [[ "$rev" == "$expected" ]]; then
+            logger -t configs-startup "Personal shell IPC ready" || true
+            exit 0
+        fi
     fi
     sleep 0.2
 done

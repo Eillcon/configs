@@ -7,6 +7,7 @@ set -euo pipefail
 umask 077
 exec 9>"$XDG_RUNTIME_DIR/configs-wallpaper-$WAYLAND_DISPLAY.lock"
 flock -w 35 9
+logger -t configs-startup "Wallpaper setup started" || true
 wallpaper=$(python3 - "$HOME" <<'PY'
 import json, pathlib, re, sys
 home = pathlib.Path(sys.argv[1])
@@ -37,3 +38,4 @@ if ! timeout 2 awww query >/dev/null 2>&1; then
     fi
 fi
 timeout 15 awww img --transition-type none "$wallpaper"
+logger -t configs-startup "Wallpaper image submitted" || true

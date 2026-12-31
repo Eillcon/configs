@@ -12,6 +12,7 @@ Item {
     property var bindings: ({})
     property string defaultLayout: ""
     property string action: ""
+    property double readStarted: 0
     property string error: ""
     property var diffRows: null
     readonly property bool busy: worker.running
@@ -58,6 +59,7 @@ Item {
         if (Quickshell.env("CONFIGS_SHELL_TEST") === "1") return
         error = ""
         action = which
+        if (which === "read") readStarted = Date.now()
         const args = ["python3", Quickshell.env("HOME") + "/configs/linux/settings/editor.py", which]
         if (which !== "read") args.push(JSON.stringify(draftRequest()))
         worker.command = args; worker.running = true
@@ -74,6 +76,7 @@ Item {
             else {
                 root.snapshot = result
                 root.clear()
+                if (root.action === "read") console.info("Settings desktop data ready: " + (Date.now()-root.readStarted) + " ms")
                 if (root.action === "save")
                     Quickshell.execDetached(["python3", Quickshell.env("HOME") + "/configs/linux/appearance/editor.py", "refresh"])
             }

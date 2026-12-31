@@ -96,7 +96,8 @@ ColumnLayout {
                     overridden: root.themeEditor.snapshot.source.panel?.workspaceAppearance !== undefined
                     enabled: !root.service.busy && !root.themeEditor.busy
                     onValueEdited: (value,kind)=>root.themeEditor.change("panel","workspaceAppearance","",value,kind)
-                    onResetRequested: root.themeEditor.change("panel","workspaceAppearance","",null,"choice")
+                    resetEnabled: !root.themeEditor.processing
+                    onResetRequested: root.themeEditor.resetField("panel","workspaceAppearance","","theme")
                 }
             }
             Component {

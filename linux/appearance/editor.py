@@ -29,7 +29,7 @@ def session(root, home):
 
 
 def candidate(source, changes):
-    deploy.require(isinstance(changes, list) and len(changes) <= 512, "Invalid edit list")
+    deploy.require(isinstance(changes, list) and len(changes) <= 1024, "Invalid edit list")
     result = copy.deepcopy(source)
     for edit in changes:
         deploy.require(isinstance(edit, dict) and set(edit) == {"group", "key", "component", "value"},
@@ -42,6 +42,17 @@ def candidate(source, changes):
                 result.pop(group, None)
             else:
                 result[group] = identifier(value)
+            continue
+        if group == "variant":
+            deploy.require(key == "variant" and component in COMPONENTS and value is None,
+                           "Invalid component variant reset")
+            components = result.get("components", {})
+            parent = components.get(component, {})
+            parent.pop("variant", None)
+            if not parent:
+                components.pop(component, None)
+            if not components:
+                result.pop("components", None)
             continue
         deploy.require(group in ("style", "colors", "panel"), "Invalid setting group")
         if group == "style":

@@ -12,6 +12,7 @@ Rectangle {
     property var current
     property bool overridden: false
     property bool edited: false
+    property bool resetEnabled: true
     property var availableChoices: []
     property var choiceLabels: ({})
     property var swatches: ({})
@@ -101,7 +102,7 @@ Rectangle {
                 Layout.preferredWidth: root.numeric ? root.tokens.terminalFontSize * 5.5 : root.width * 0.30
                 Layout.minimumWidth: 0
                 invalidValue: !root.valid
-                text: root.current === null ? "" : root.numeric && root.valid ? String(Number((Number(root.current)*root.displayScale).toFixed(4))) : String(root.current ?? "")
+                text: root.numeric && root.valid ? String(Number((Number(root.effective)*root.displayScale).toFixed(4))) : String(root.effective ?? "")
                 placeholderText: root.current === null ? "Inherit" : ""
                 onTextEdited: {
                     const value = root.numeric && root.displayScale !== 1 && text.trim() !== "" && Number.isFinite(Number(text)) ? Number(text)/root.displayScale : text
@@ -139,7 +140,7 @@ Rectangle {
             UI.Button {
                 appearance: root.profile
                 text: "Reset"
-                enabled: root.enabled && (root.overridden || root.edited)
+                enabled: root.enabled && root.resetEnabled && root.current !== null && (root.overridden || root.edited)
                 onClicked: root.resetRequested()
             }
         }

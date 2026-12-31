@@ -4,7 +4,7 @@ import hashlib
 import json
 import re
 import stat
-from appearance.generate import catalog, resolve_appearance, identifier
+from appearance.generate import catalog, resolve_appearance, identifier, inherited_wallpaper
 import deploy
 
 
@@ -22,9 +22,10 @@ def inventory(root):
             result[group][key]=data["name"]
             sources[group][key]=data
     details={}
+    assets=catalog(root,"wallpapers",".webp")
     for key,data in sources["themes"].items():
         preset=data.get("preset","minimal")
-        details[key]={"preset":preset,"wallpaper":data.get("wallpaper",sources["presets"][preset].get("wallpaper",key))}
+        details[key]={"preset":preset,"wallpaper":data.get("wallpaper",inherited_wallpaper(key,sources["presets"][preset],assets))}
     return {"sha":digest.hexdigest(),**result,"themeDetails":details}
 
 

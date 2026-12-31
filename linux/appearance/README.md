@@ -78,7 +78,14 @@ colour swatches and font previews and the selected profile controls underneath. 
 and colour overrides. Edit a value, Preview to resolve and temporarily apply
 it to Quickshell, or Apply to write the active theme's JSON source and deploy
 through the existing Chezmoi transaction. Explicit Apply saves directly and keeps the settings open; only closing dirty settings prompts for confirmation. Reset removes the individual
-override (and restores its preset or default colour).
+override (and restores its preset or default colour). Reset to preset defaults
+removes all theme-level style, colour, panel, wallpaper and component overrides
+(including component variants), preserving the theme name and selected preset.
+Both reset actions are drafts: live preview, Apply and Clear changes use the same
+transaction as ordinary edits. Independent preset edits are not reset. A theme
+with no explicit or preset wallpaper uses its own named asset if available,
+otherwise the F40 baseline wallpaper. An explicit session wallpaper override
+continues to take precedence.
 Cancel edits or choose Discard from the unsaved-changes dialogue to restore the previous shell and supported live adapter appearance.
 
 The editor uses the source checkout at ~/configs, as the existing theme

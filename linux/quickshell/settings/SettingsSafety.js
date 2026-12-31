@@ -48,3 +48,24 @@ function validValue(spec, value) {
 function numericValue(spec, value, fallback) {
     return validValue(spec, value) && value !== null ? Number(value) : validValue(spec, fallback) && fallback !== null ? Number(fallback) : spec.minimum
 }
+
+// Build deletion edits from the actual source, not its resolved values.
+// Keep profile identity/inheritance and any independent preset drafts intact.
+function resetThemeChanges(source, changes) {
+    const next = {}
+    for (const [id, edit] of Object.entries(changes))
+        if (edit.target === "preset" || edit.group === "preset") next[id] = edit
+    function reset(group, key, component) {
+        next["theme/" + component + "/" + group + "/" + key] =
+            {target:"theme", group:group, key:key, component:component, value:null, kind:""}
+    }
+    for (const group of ["style", "colors", "panel"])
+        for (const key of Object.keys(source[group] ?? {})) reset(group, key, "")
+    if (source.wallpaper !== undefined) reset("wallpaper", "wallpaper", "")
+    for (const [component, profile] of Object.entries(source.components ?? {})) {
+        for (const group of ["style", "colors"])
+            for (const key of Object.keys(profile[group] ?? {})) reset(group, key, component)
+        if (profile.variant !== undefined) reset("variant", "variant", component)
+    }
+    return next
+}

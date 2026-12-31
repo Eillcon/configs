@@ -511,3 +511,10 @@ Super+T without entering another command. Test Cancel and Confirm; the same
 visible prompt should recolour, as should a gradient adjustment in Starship
 Appearance settings. Targeted test:
 `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s linux/tests -p test_starship.py -v`.
+
+### Theme inheritance reset (2026-12-31)
+- Appearance now offers a theme-wide Reset to preset defaults and individual source-override resets. The global action removes style, colours, panel, wallpaper and component overrides (including variants), preserves the theme identity/preset assignment, and leaves independent preset drafts alone. A reset of a newly drafted override removes that draft rather than creating a meaningless deletion.
+- Uses the existing debounced preview and transactional Apply/Clear changes, including rollback; no dependencies or deploy target changes are required. Themes with no explicit/preset wallpaper use their matching asset or the F40 fallback; explicit session wallpaper overrides retain priority.
+- F40 source now contains only its name and Minimal preset assignment. This also removes its old fixed colour palette, so it uses the inherited baseline palette; ISS, Pantheon and the shared Minimal preset files are unchanged.
+- Validation: reset draft-generation JS assertions, transactional preview/save/rollback and wallpaper fallback tests. The historical package fixture/count failures also reproduce on the previous main revision. Actual Quickshell/Wayland preview and keyboard/mouse acceptance remain a VM gate.
+- VM: `git pull --ff-only && ./linux/sync.sh --home --apply`; select an overridden theme, reset one setting, Clear changes, then reset the theme and Apply (use a disposable theme to avoid losing wanted overrides). Verify a preset edit is not staged by reset.

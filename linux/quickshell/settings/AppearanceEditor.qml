@@ -26,7 +26,7 @@ ColumnLayout {
     readonly property string groupName: groups[category]
     readonly property var editSource: editTarget==="preset" ? editor.selectedPreset?.source : editor.selectedTheme?.source
     function ownsTarget() { return editTarget==="preset" && groupName!=="preset" ? "preset" : "theme" }
-    readonly property string inheritedPresetId: editor.selectedTheme?.source?.preset ?? "minimal"
+    readonly property string inheritedPresetId: editor.pending("preset","preset","","theme") ? editor.pending("preset","preset","","theme").value ?? "minimal" : editor.selectedTheme?.source?.preset ?? "minimal"
     readonly property string inheritedPresetName: editor.snapshot?.catalog?.presets?.[inheritedPresetId] ?? inheritedPresetId
     function selectProfile(kind,id) {
         if (kind==="theme") {
@@ -137,6 +137,20 @@ ColumnLayout {
         color:root.colors.textMuted; font.family:root.tokens.fontFamily; font.pixelSize:root.tokens.terminalFontSize
         elide:Text.ElideRight
     }
+    UI.Button {
+        Layout.fillWidth: true
+        visible: root.editTarget === "theme"
+        appearance: root.profile
+        text: "Reset to preset defaults"
+        enabled: root.editor.canResetTheme && !root.editor.processing
+        onClicked: root.editor.resetTheme()
+        HoverHandler { id: resetHover }
+        UI.ThemeTooltip {
+            appearance: root.profile
+            visible: resetHover.hovered
+            text: "Remove this theme’s overrides, keeping its name and selected preset. Apply to save or Clear changes to undo."
+        }
+    }
     RowLayout {
         Layout.fillWidth: true
         spacing: root.gap
@@ -229,7 +243,8 @@ ColumnLayout {
             swatches: root.appearance?.colors ?? root.colors
             enabled: !root.editor.busy
             onValueEdited: (value, kind) => root.change(spec.key, value, kind)
-            onResetRequested: root.editor.change(root.groupName, spec.key, root.scope(), null, "", root.ownsTarget())
+            resetEnabled: !root.editor.processing
+            onResetRequested: root.editor.resetField(root.groupName, spec.key, root.scope(), root.ownsTarget())
         }
         onModelChanged: { if (root.restoreScroll>=0) restoreTimer.restart(); else positionViewAtBeginning() }
     }

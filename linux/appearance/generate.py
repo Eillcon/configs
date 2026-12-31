@@ -256,6 +256,11 @@ def resolve_preset(root, preset_id, overrides=None):
             validate_components(preset.get("components", {})), preset)
 
 
+def inherited_wallpaper(theme, preset, assets):
+    """Keep the matching wallpaper where available, otherwise use the baseline."""
+    return preset.get("wallpaper", theme if theme in assets else "f40")
+
+
 def resolve_appearance(root, theme="f40", mode="fixed", wallpaper=None, assets=None, *, theme_override=None, preset_overrides=None):
     identifier(theme)
     require(mode in MODES, "Unknown palette mode")
@@ -281,7 +286,7 @@ def resolve_appearance(root, theme="f40", mode="fixed", wallpaper=None, assets=N
     panel = validate_panel({**preset_panel,
                             **panel_overrides(palette.get("panel", {}))})
     assets = wallpapers(root) if assets is None else assets
-    wallpaper_id = identifier(wallpaper if wallpaper is not None else palette.get("wallpaper", preset.get("wallpaper", theme)))
+    wallpaper_id = identifier(wallpaper if wallpaper is not None else palette.get("wallpaper", inherited_wallpaper(theme, preset, assets)))
     require(wallpaper_id in assets, f"Unknown wallpaper: {wallpaper_id}")
     if mode == "wallpaper":
         colors = wallpaper_colors(assets[wallpaper_id], colors)

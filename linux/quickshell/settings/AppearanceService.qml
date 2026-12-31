@@ -46,6 +46,7 @@ Item {
     property var lastResponse: null
     readonly property bool dirty: Object.keys(changes).length > 0
     readonly property bool validDraft: Object.values(changes).every(e => {
+        if (e.group === "variant") return e.value === null
         const spec = Settings.settingsMetadata[e.group]?.find(s => s.key === e.key)
         return !!spec && Safety.validValue(spec, e.value)
     })
@@ -82,6 +83,7 @@ Item {
         }
         const a = selectedTheme?.appearance ?? originalAppearance
         if (!a) return ""
+        if (e.group === "variant") return a.components[e.component]?.variant
         if (e.group === "wallpaper") return a.wallpaperId
         if (e.group === "preset") return selectedTheme?.source?.preset ?? "minimal"
         return (e.component ? a.components[e.component] ?? a : a)[e.group]?.[e.key]
@@ -153,10 +155,28 @@ Item {
         error = ""; message = ""
         previewTimer.restart()
     }
-    function removeChange(group, key, component) {
-        if (processing || !pending(group,key,component)) return
+    readonly property var themeResetDraft: selectedTheme ? Safety.resetThemeChanges(selectedTheme.source, changes) : changes
+    readonly property bool canResetTheme: Object.values(changes).some(e => e.target === "theme" && e.group !== "preset" && e.value !== null) ||
+        Object.entries(themeResetDraft).some(([id,e]) => e.target === "theme" && e.group !== "preset" && e.value === null && changes[id]?.value !== null)
+    function resetTheme() {
+        if (!selectedTheme || processing || !canResetTheme) return
+        changes = themeResetDraft
+        error = ""; message = ""
+        if (dirty) previewTimer.restart()
+        else restore()
+    }
+    function resetField(group, key, component, target) {
+        if (processing) return
+        const source = target === "preset" ? selectedPreset?.source : selectedTheme?.source
+        const parent = component ? source?.components?.[component] : source
+        const raw = ["preset","wallpaper"].includes(group) ? source?.[group] : parent?.[group]?.[key]
+        if (raw !== undefined) change(group,key,component,null,"",target)
+        else removeChange(group,key,component,target)
+    }
+    function removeChange(group, key, component, target) {
+        if (processing || !pending(group,key,component,target)) return
         const next = Object.assign({}, changes)
-        delete next["theme/" + component + "/" + group + "/" + key]
+        delete next[(target || "theme") + "/" + component + "/" + group + "/" + key]
         changes = next
         if (dirty) previewTimer.restart()
         else restore()

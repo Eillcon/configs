@@ -70,6 +70,69 @@ class AppearanceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             resolve_appearance(self.root)
 
+    def test_theme_full_reset_preview_save_and_rollback(self):
+        folder = self.root / "linux/appearance"
+        theme = folder / "themes/f40.json"
+        preset = folder / "presets/minimal.json"
+        other = folder / "themes/iss.json"
+        other2 = folder / "themes/pantheon.json"
+        # A deliberately different preset and theme; include legacy component variant.
+        preset.write_text(json.dumps({"name":"Minimal", "style":{"padding":7},
+            "colors":{"accent":"#123456"}, "panel":{"spacing":8}, "wallpaper":"iss",
+            "components":{"tooltip":{"variant":"plain","style":{"radius":12}}}}))
+        source = {"name":"F40", "preset":"minimal", "style":{"padding":11},
+                  "colors":{"accent":"#abcdef"}, "panel":{"spacing":12}, "wallpaper":"pantheon",
+                  "components":{"tooltip":{"variant":"square","style":{"radius":4},
+                                           "colors":{"text":"#123456"}}}}
+        theme.write_text(json.dumps(source))
+        self.apply()
+        untouched = [p.read_bytes() for p in (preset,other,other2)]
+        original = theme.read_bytes()
+        def reset(group,key,component=""):
+            return {"group":group,"key":key,"component":component,"value":None}
+        changes = [reset("style","padding"), reset("colors","accent"), reset("panel","spacing"),
+                   reset("wallpaper","wallpaper"), reset("style","radius","tooltip"),
+                   reset("colors","text","tooltip"), reset("variant","variant","tooltip")]
+        request = self.editor_request(changes)
+        *_, candidate, preview = editor.prepare(self.root,self.home,request)
+        self.assertEqual(candidate, {"name":"F40","preset":"minimal"})
+        self.assertEqual(preview["style"]["padding"],7)
+        self.assertEqual(preview["colors"]["accent"],"#123456")
+        self.assertEqual(preview["panel"]["spacing"],8)
+        self.assertEqual(preview["wallpaperId"],"iss")
+        self.assertEqual(preview["components"]["tooltip"]["variant"],"plain")
+        self.assertEqual(preview["components"]["tooltip"]["style"]["radius"],12)
+        self.assertEqual(theme.read_bytes(),original)
+        def fail(*args):
+            simulated_runner(*args)
+            raise RuntimeError("injected failure")
+        with self.assertRaises(RuntimeError):
+            editor.save(self.root,self.home,request,fail)
+        self.assertEqual(theme.read_bytes(),original)
+        result = editor.save(self.root,self.home,request,simulated_runner)
+        self.assertEqual(json.loads(theme.read_text()),candidate)
+        self.assertEqual(result["appearance"],preview)
+        self.assertEqual(json.loads((self.home / ACTIVE).read_text()),preview)
+        self.assertEqual([p.read_bytes() for p in (preset,other,other2)],untouched)
+        # Future preset updates propagate, proving no values were copied.
+        updated = json.loads(preset.read_text())
+        updated["style"]["padding"] = 9
+        preset.write_text(json.dumps(updated))
+        self.assertEqual(resolve_appearance(self.root)["style"]["padding"],9)
+
+    def test_reset_wallpaper_without_matching_asset(self):
+        folder = self.root / "linux/appearance"
+        path = folder / "themes/custom.json"
+        source = {"name":"Custom","preset":"minimal","wallpaper":"iss"}
+        path.write_text(json.dumps(source))
+        candidate = editor.candidate(source,[{"group":"wallpaper","key":"wallpaper","component":"","value":None}])
+        path.write_text(json.dumps(candidate))
+        self.assertEqual(resolve_appearance(self.root,"custom")["wallpaperId"],"f40")
+        from appearance.manager import inventory
+        self.assertEqual(inventory(self.root)["themeDetails"]["custom"]["wallpaper"],"f40")
+        with self.assertRaises(ValueError):
+            resolve_appearance(self.root,"custom",theme_override=dict(candidate,wallpaper="missing"))
+
     def test_settings_component_overrides_are_theme_local(self):
         path = self.root / "linux/appearance/themes/f40.json"
         original = json.loads(path.read_text())
@@ -151,7 +214,7 @@ class AppearanceTests(unittest.TestCase):
 
     def test_preset_palette_wallpaper_and_panel(self):
         folder = self.root / "linux/appearance"
-        original = json.loads((folder / "themes/f40.json").read_text())
+        original = resolve_appearance(self.root, "iss")
         preset = {"name": "Custom", "colors": original["colors"], "wallpaper": "iss",
                   "panel": {"height": 30, "spacing": 12}}
         (folder / "presets/custom.json").write_text(json.dumps(preset))
@@ -294,7 +357,7 @@ class AppearanceTests(unittest.TestCase):
         path = self.root / "linux/appearance/themes/f40.json"
         orig = json.loads(path.read_text())
         for change in ({"style":{"gapInner":999}}, {"style":{"windowRadius":-1}}, {"style":{"terminalFontSize":0}}, {"components":{"dock":{"variant":"../x"}}},
-                       {"components":{"foot":{"variant":"pixel"}}}, {"name":3}, {"colors":dict(orig["colors"],text="#invalid")}):
+                       {"components":{"foot":{"variant":"pixel"}}}, {"name":3}, {"colors":dict(orig.get("colors", {}),text="#invalid")}):
             path.write_text(json.dumps(dict(orig, **change)))
             with self.subTest(change=change), self.assertRaises(ValueError):
                 resolve_appearance(self.root)

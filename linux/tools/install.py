@@ -225,6 +225,8 @@ def main():
             require(plan["multilib_ready"] and plan["kernel_source_ready"], "Required repository not configured")
             verify_packages(plan["native"], plan["aur"])
             verify_kernels(plan)
+            if plan["graphical_login"] == "sddm":
+                run(sys.executable, str(Path(__file__).with_name("sddm_theme.py")), "--verify")
             return 0
         require(args.accept_candidate and args.confirm_boot,
                 "Apply requires --accept-candidate and --confirm-boot after reviewing plan and snapshot")

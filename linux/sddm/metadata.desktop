@@ -1,0 +1,9 @@
+[SddmGreeterTheme]
+Name=Personal Lock
+Description=Personal desktop login screen
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=configs-lock
+QtVersion=6

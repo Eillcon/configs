@@ -19,11 +19,12 @@ def main():
         if link.is_symlink() and link.resolve().name != "sddm.service":
             raise RuntimeError("Another display manager is configured; review manually")
         if args.apply:
+            run(sys.executable, str(Path(__file__).with_name("sddm_theme.py")), "--apply")
             run("sudo", "systemctl", "enable", "sddm.service")
             run("sudo", "systemctl", "set-default", "graphical.target")
             run("systemctl", "is-enabled", "sddm.service")
         else:
-            print("Plan: enable SDDM for next boot; select Hyprland (UWSM) at login.")
+            print("Plan: install lock-style SDDM theme and enable SDDM for next boot; select Hyprland (UWSM) at login.")
         return 0
     except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
         print(exc, file=sys.stderr)

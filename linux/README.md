@@ -206,3 +206,7 @@ See [Quickshell README](quickshell/README.md). This is the first slice of Stage
 attached clock/date island, workspace strip, actual tray and default audio
 sink. The remaining status modules and expanded island are deferred, not
 represented by placeholder icons. No new packages or global shortcuts.
+
+## Lock-style SDDM login
+
+The graphical-login installer publishes the Qt 6 greeter from the same committed appearance resolver as the locker, with root-owned assets and a reversible theme-only drop-in. See [SDDM preview, update and recovery](sddm/README.md).

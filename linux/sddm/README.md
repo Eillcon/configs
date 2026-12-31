@@ -20,7 +20,7 @@ From the **normal user's graphical session**:
 cd ~/configs
 git pull --ff-only
 ./linux/sync.sh --home --apply
-python3 -m unittest discover -s linux/tests -p test_sddm_theme.py -v
+python3 -m unittest discover -s linux/tests -p 'test_sddm*.py' -v
 python3 linux/tools/sddm_theme.py --preview
 ```
 
@@ -32,8 +32,13 @@ confirmation. Check the expected system keyboard layout with `localectl status`
 before logging out; verify symbol keys with dummy input in the preview. Then:
 
 ```sh
+# The fresh installer includes xorg-xrandr in the VM profile.
+# On an already installed VM, install it if it is missing.
+pacman -Q xorg-xrandr || sudo pacman -S --needed xorg-xrandr
 python3 linux/tools/sddm_theme.py --apply
 python3 linux/tools/sddm_theme.py --verify
+python3 linux/tools/sddm_display.py --profile vm --apply
+python3 linux/tools/sddm_display.py --profile vm --verify
 ```
 
 Log out using the normal desktop power menu only once the preview is correct.
@@ -47,17 +52,36 @@ unverified; keep a recovery snapshot before testing it.
 The 2026-12-31 VM recording shows a 16:10 greeter and a 16:9 desktop; the VM
 Hyprland profile explicitly selects 1920x1080 at scale 1, whereas the greeter has
 its own display server. The island geometry is already shared with the locker.
-Do not shrink the island to compensate for the mismatch or force VM modes on
-physical hardware. Collect SDDM backend, screen/mode, keyboard and Plymouth
-logs before choosing a profile-specific greeter display configuration. A black
-interval before SDDM is visible in the recording; graphical Plymouth is not
-visible in the sampled frames. Do not remove the recovery kernel entries.
+The VM journal confirms the X11 greeter backend and the system keyboard layout
+is already GB. The VM-only display adapter reads the saved single-output,
+scale-1 mode from hardware/vm/monitors.lua, discovers the actual X11 connector
+and uses its advertised mode list. If the saved mode is unavailable or unset,
+it uses the monitor's preferred mode; if the query or request fails, it
+preserves a working greeter. The stock Xsetup still runs. Physical profiles
+retain the display server's preferred modes and multiple VM outputs are left
+untouched. Custom backends, hooks or unsupported VM layouts are refused;
+there is no new physical multi-monitor or per-monitor scaling adapter.
+Reapply the display adapter after changing the saved VM monitor configuration.
+
+After logout/login or reboot, inspect the actual greeter decision:
+
+```sh
+journalctl -b -t configs-sddm-display --no-pager
+```
+
+The expected VM result is the saved mode selected on its detected connector.
+The Plymouth start/quit services complete within about one second according to
+the supplied journal. A graphical splash is not visible in the recording;
+renderer, initramfs and handoff remain unverified. Do not remove recovery
+kernel entries.
 
 ## Installation and recovery
 
 The package installer already installs SDDM, Qt 6 image formats, the system
 Nerd Font and ImageMagick. Its session_setup.py calls this theme publisher before
-enabling SDDM, and install --verify checks the published theme. Normal home
+enabling SDDM, and install --verify checks the published theme. The installer
+passes the selected hardware profile to the separate display adapter; it uses
+root-owned versioned Xsetup assets and /etc/sddm.conf.d/89-configs-vm-display.conf. Normal home
 deployment remains Chezmoi-managed; the privileged greeter is deliberately not
 deployed into the home or exposed to GUI previews. The publisher reads the saved
 committed theme/palette/wallpaper selection (F40/fixed before the first home
@@ -78,12 +102,14 @@ saving any graphical work**:
 
 ```sh
 cd ~/configs
+python3 linux/tools/sddm_display.py --rollback
 python3 linux/tools/sddm_theme.py --rollback
 sudo systemctl restart sddm
 ```
 
-If the repository script is unavailable, remove only the managed drop-in
-(`sudo rm /etc/sddm.conf.d/90-configs-lock.conf`) and restart SDDM from the TTY.
+If the repository script is unavailable, remove only the managed drop-ins
+(`sudo rm -f /etc/sddm.conf.d/89-configs-vm-display.conf /etc/sddm.conf.d/90-configs-lock.conf`)
+and restart SDDM from the TTY.
 Stock theme and earlier config files stay intact. No boot entry or kernel change.
 
 Automated tests cover deterministic builds, wallpaper selection, shared island

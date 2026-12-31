@@ -27,6 +27,7 @@ class InstallPlanTests(unittest.TestCase):
         p = self.plan("vm", {("0x80ee", "0xbeef")}, True)
         self.assertIn("mesa", p["native"])
         self.assertIn("vulkan-swrast", p["native"])
+        self.assertIn("xorg-xrandr", p["native"])
         self.assertIn("base-devel", p["native"])
         self.assertFalse(p["multilib"])
 
@@ -65,6 +66,7 @@ class InstallPlanTests(unittest.TestCase):
     def test_laptop_intel(self):
         p = self.plan("laptop", {("0x8086", "0x1234")})
         self.assertIn("vulkan-intel", p["native"])
+        self.assertNotIn("xorg-xrandr", p["native"])
         self.assertIn("lib32-vulkan-intel", p["native"])
         self.assertNotIn("nvidia-utils", p["native"])
 

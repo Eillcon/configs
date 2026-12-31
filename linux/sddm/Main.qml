@@ -160,19 +160,6 @@ Rectangle {
                 enabled: !root.busy
                 onActivated: field.forceActiveFocus()
             }
-            Choice {
-                id: layout
-                tokens: root.tokens; colors: root.colors
-                width: 100
-                model: Array.from(keyboard.layouts, entry => entry.shortName)
-                currentIndex: keyboard.currentLayout
-                visible: keyboard.enabled && count > 0
-                enabled: !root.busy
-                onActivated: {
-                    keyboard.currentLayout = currentIndex
-                    field.forceActiveFocus()
-                }
-            }
             Action {
                 tokens: root.tokens; colors: root.colors
                 text: "󰒲"

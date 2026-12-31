@@ -36,14 +36,19 @@ cl() {
     python3 "$HOME/.local/bin/cl-copy" "$@"
 }
 
-if [[ -n ${CL_SESSION:-} && -z ${CL_OWNER_PID:-} && -d $CL_SESSION ]]; then
+if [[ -n ${CL_SESSION:-} && -d $CL_SESSION &&
+      ( -z ${CL_OWNER_PID:-} || ${CL_OWNER_PID:-} == $ ) ]] &&
+      (( ! $+functions[_cl_preexec] )); then
     export CL_OWNER_PID=$$
     export CL_OWNER_TTY="$(tty)"
     if [[ -n ${CL_ORIGINAL_UMASK:-} ]]; then
         umask "$CL_ORIGINAL_UMASK"
         unset CL_ORIGINAL_UMASK
     fi
+    # exec zsh preserves the owner PID and transcript but loses shell hooks.
+    # Resume numbering from the existing NUL-delimited command log.
     typeset -gi _cl_index=0 _cl_active=0
+    _cl_index=$(python3 -c 'import sys; print(open(sys.argv[1], "rb").read().count(b"\0"))' "$CL_SESSION/commands") || _cl_index=0
     typeset -g _cl_token="${CL_SESSION:t}"
     _cl_preexec() {
         # Clear only the copy-last transcript; keep ordinary Zsh history.

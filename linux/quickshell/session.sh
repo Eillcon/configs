@@ -9,10 +9,6 @@ umask 077
 lock_id=$(printf '%s' "$dir" | sha256sum | cut -d' ' -f1)
 exec 9>"$XDG_RUNTIME_DIR/configs-quickshell-$lock_id.lock"
 flock -w 35 9
-preload_locker() {
-    [[ "${CONFIGS_SHELL_TEST:-}" != 1 ]] || return 0
-    bash "$dir/lock.sh" --preload 9>&- || echo "Locker preload failed; cold lock fallback remains available" >&2
-}
 status() {
     timeout 2 qs ipc -p "$dir" call desktop status 2>/dev/null
 }
@@ -28,9 +24,6 @@ if [[ ${1:-} == stop ]]; then
     # Path-filtered; no broad process matching or killing other configurations.
     timeout 8 qs kill -p "$dir" || true
     wait_stopped
-    if [[ "${CONFIGS_SHELL_TEST:-}" != 1 ]]; then
-        bash "$dir/lock.sh" --retire 9>&- || true
-    fi
     if [[ -f "$HOME/.configs-rework-state/appearance-preview.json" ]]; then
         python3 "$HOME/configs/linux/appearance/editor.py" restore-files
     fi
@@ -51,12 +44,16 @@ current_revision() {
 }
 if raw=$(status); then
     rev=$(printf '%s' "$raw" | current_revision) || { echo "Invalid personal shell status" >&2; exit 1; }
-    if [[ "$rev" == "$expected" ]]; then preload_locker; exit 0; fi
+    if [[ "$rev" == "$expected" ]]; then exit 0; fi
     # A changed revision deliberately starts a clean shell from committed files.
     # Atomic file replacement was observed not to trigger a hot reload in the VM.
     echo "Personal shell revision changed; restarting personal shell."
     timeout 8 qs kill -p "$dir"
     wait_stopped
+fi
+# Retire an unlocked legacy preloader during upgrade; never kill a locker.
+if [[ "${CONFIGS_SHELL_TEST:-}" != 1 ]]; then
+    bash "$dir/lock.sh" --retire 9>&- || true
 fi
 # A crashed/terminated shell must not leave temporary app appearance on disk.
 if [[ -f "$HOME/.configs-rework-state/appearance-preview.json" ]]; then
@@ -75,7 +72,7 @@ fi
 for ((i=0; i<25; i++)); do
     if raw=$(status); then
         rev=$(printf '%s' "$raw" | current_revision) || rev=""
-        if [[ "$rev" == "$expected" ]]; then preload_locker; exit 0; fi
+        if [[ "$rev" == "$expected" ]]; then exit 0; fi
     fi
     sleep 0.2
 done

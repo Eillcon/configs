@@ -10,70 +10,19 @@ import Quickshell.Io
 
 ShellRoot {
     id: root
-    // Standalone process, independent of the desktop shell's restart lifecycle.
-    // A direct launch remains a cold lock; the session helper preloads it idle.
-    readonly property bool persistent: Quickshell.env("CONFIGS_LOCK_PRELOAD") === "1"
-    readonly property string displayName: Quickshell.env("WAYLAND_DISPLAY")
-    property bool requested: !persistent
-    property bool retiring: false
-    property int requestSerial: persistent ? 0 : 1
-    property int securedSerial: 0
-    property double requestedAt: Date.now()
+    property var appearance: ({ colors: { background: "#171714", text: "#ffffff", textMuted: "#cccccc", surface: "#303030", red: "#ff6666" }, style: { fontFamily: "sans-serif", fontMono: "monospace" }, panel: { islandWidth: 150, height: 20, opacity: 1 }, wallpaper: "" })
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/personal-desktop/appearance/active.json"
+        onLoaded: {
+            try { root.appearance = JSON.parse(text()) }
+            catch (error) { console.warn("Lock appearance:", error) }
+        }
+    }
+    Component.onCompleted: Quickshell.watchFiles = false
+    readonly property double requestedAt: Date.now()
+    property bool requested: true
     property bool busy: false
     property string message: ""
-    readonly property var appearance: Settings.appearance
-    readonly property string wallpaperUrl: appearance.wallpaper ? "file://" + Quickshell.env("HOME") + "/" + appearance.wallpaper : ""
-
-    // Code is never reloaded while a secure lock may be active. Refresh only
-    // committed appearance data; the session helper retires idle stale code.
-    Component.onCompleted: Quickshell.watchFiles = false
-    FileView {
-        id: appearanceFile
-        path: Quickshell.env("HOME") + "/.config/personal-desktop/appearance/active.json"
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: {
-            try {
-                const data = JSON.parse(text())
-                if (data.style && data.colors && data.panel) Settings.committedAppearance = data
-            } catch (error) { console.warn("Lock appearance:", error) }
-        }
-    }
-    // Quickshell keeps the wallpaper decoded in its image cache before locking.
-    Image {
-        source: root.wallpaperUrl
-        asynchronous: true
-        cache: true
-        visible: false
-    }
-    IpcHandler {
-        target: "locker"
-        function request(display: string): int {
-            if (display !== root.displayName || root.retiring) return -1
-            if (!root.requested && !lock.secure) {
-                root.requestSerial += 1
-                root.requestedAt = Date.now()
-                root.message = ""
-                root.busy = false
-                root.requested = true
-            }
-            return root.requestSerial
-        }
-        function secured(display: string): int {
-            return display === root.displayName ? root.securedSerial : -1
-        }
-        function revision(display: string): string {
-            return display === root.displayName ? Settings.codeRevision : ""
-        }
-        // No unlock method. Retire an idle daemon only, never an active or
-        // pending session lock. Reject requests once retirement begins.
-        function retireIdle(display: string): bool {
-            if (display !== root.displayName || root.requested || lock.secure || pam.active || root.retiring) return false
-            root.retiring = true
-            Qt.callLater(() => Qt.quit())
-            return true
-        }
-    }
     readonly property var players: Mpris.players.values.filter(p => (p.trackTitle ?? "").trim().length > 0 && p.canControl)
     readonly property var player: players.find(p => p.isPlaying) ?? players[0] ?? null
     PamContext {
@@ -83,7 +32,7 @@ ShellRoot {
             root.busy = false
             if (result === PamResult.Success) {
                 root.requested = false
-                if (!root.persistent) Qt.quit()
+                Qt.quit()
             } else {
                 root.message = "Authentication failed"
             }
@@ -108,10 +57,9 @@ ShellRoot {
                     color: root.appearance.colors.background
                     Image {
                         anchors.fill: parent
-                        source: root.wallpaperUrl
-                        asynchronous: true
-                        cache: true
+                        source: root.appearance.wallpaper ? "file://" + Quickshell.env("HOME") + "/" + root.appearance.wallpaper : ""
                         fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
                     }
                     Rectangle { anchors.fill: parent; color: "#44000000" }
                 }
@@ -219,10 +167,10 @@ ShellRoot {
             }
         }
         onSecureStateChanged: {
-            if (!secure) return
-            root.securedSerial = root.requestSerial
-            console.info("Session lock secured in " + (Date.now() - root.requestedAt) + " ms")
-            if (!pam.active) pam.start()
+            if (secure) {
+                console.info("Session lock secured in " + Math.round(Date.now() - root.requestedAt) + " ms")
+                if (!pam.active) pam.start()
+            }
         }
     }
 }

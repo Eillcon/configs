@@ -25,8 +25,8 @@ Item {
 
     Loader {
         anchors.fill: parent
-        // Create the small effect before the first key; hidden while empty.
-        active: root.blurEnabled
+        // Allocate shader resources only for visible password feedback.
+        active: root.blurEnabled && root.shown
         sourceComponent: Item {
             ShaderEffectSource {
                 id: sample

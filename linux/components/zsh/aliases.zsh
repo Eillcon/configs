@@ -27,15 +27,15 @@ alias la='ls -lah'
 alias ..='cd ..'
 
 # Personal configuration workflow (run from any directory).
-cpull() (
-    cd "$HOME/configs" || return
-    git pull --ff-only && ./linux/sync.sh --home --apply
-)
+cpull() {
+    (cd "$HOME/configs" && git pull --ff-only && ./linux/sync.sh --home --apply) &&
+        source "${ZDOTDIR:-$HOME}/.zshrc"
+}
 
-csync() (
-    cd "$HOME/configs" || return
-    ./linux/sync.sh --home --apply "$@"
-)
+csync() {
+    (cd "$HOME/configs" && ./linux/sync.sh --home --apply "$@") &&
+        source "${ZDOTDIR:-$HOME}/.zshrc"
+}
 
 cdiff() (
     cd "$HOME/configs" || return

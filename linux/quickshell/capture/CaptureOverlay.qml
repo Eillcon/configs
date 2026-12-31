@@ -120,6 +120,8 @@ PanelWindow {
             fillMode: Image.Stretch
             cache: false
             asynchronous: false
+            onStatusChanged: if (status === Image.Ready && root.capture.openStartedAt > 0)
+                console.info("Overlay screenshot image ready: " + (Date.now()-root.capture.openStartedAt) + " ms")
         }
 
         // ── OUTSIDE THE SELECTION ───────────────────────────────────────────

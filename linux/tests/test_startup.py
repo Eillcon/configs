@@ -36,6 +36,21 @@ class StartupTests(unittest.TestCase):
             self.assertIn(f"Behavior on {dimension} {{ enabled: panel.dockMotionReady;", panel)
         self.assertIn('match = { namespace = "^personal-panel$" }, no_anim = true', rules)
 
+    def test_immediate_overlay_opening(self):
+        shell = (ROOT / "linux/quickshell/shell.qml").read_text()
+        panel = (ROOT / "linux/quickshell/panel/Panel.qml").read_text()
+        rules = (ROOT / "linux/hyprland/layerrules.lua").read_text()
+        capture = (ROOT / "linux/quickshell/capture/CaptureOverlay.qml").read_text()
+        self.assertIn("readonly property real revealProgress: 1", shell)
+        self.assertNotIn("id:openAnimation", shell)
+        self.assertIn("sourceSize.width: Math.ceil(carousel.width * 0.32 * 2)", shell)
+        self.assertIn("asynchronous: true", shell[shell.index('source: "file://" + picker.path'):])
+        self.assertEqual(panel.count("duration: panel.applicationLauncherOpen ? 0"), 2)
+        self.assertIn('namespace = "^(personal-surface|impasto-capture)$"', rules)
+        # Keep the actual frozen screenshot available before selection; no early overlay.
+        self.assertIn("asynchronous: false", capture)
+        self.assertIn("root.capture.active && root.photo !== null", capture)
+
     def test_fresh_start_and_revision_replacement(self):
         for replacing in (False, True):
             with self.subTest(replacing=replacing), tempfile.TemporaryDirectory() as directory:

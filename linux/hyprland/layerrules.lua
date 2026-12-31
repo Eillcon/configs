@@ -7,3 +7,6 @@ configsPanelBlur:set_enabled(style.panelBlurEnabled)
 
 -- The panel owns its own interaction animations. Never animate its layer entrance.
 hl.layer_rule({ name = "configs-panel-no-entrance", match = { namespace = "^personal-panel$" }, no_anim = true })
+
+-- These surfaces already establish their own geometry; avoid a second compositor entrance delay.
+hl.layer_rule({ name = "configs-overlay-no-entrance", match = { namespace = "^(personal-surface|impasto-capture)$" }, no_anim = true })

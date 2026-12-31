@@ -21,6 +21,7 @@ PanelWindow {
     property var capture: null
     readonly property bool showingNotices: notices.output === panel.screen && (notices.historyOpen || notices.current !== null)
     property bool launcherOpen: false
+    readonly property bool applicationLauncherOpen: launcherOpen && !clipboardMode && !powerMode && !keysMode && !overviewMode
     function closeLauncher() {
         launcherFocusDelay.stop()
         overviewOpening.stop()
@@ -1086,17 +1087,16 @@ PanelWindow {
         recording: panel.capture?.recording ?? false
         elapsedLabel: panel.capture?.elapsedLabel ?? "00:00"
         onStopRecording: if (panel.capture) panel.capture.stopRecording()
-        Behavior on width { enabled: panel.dockMotionReady; NumberAnimation { duration: island.tokens.animationMs; easing.type: Motion.curve } }
-        Behavior on height { enabled: panel.dockMotionReady; NumberAnimation { duration: island.tokens.animationMs; easing.type: Motion.curve } }
+        Behavior on width { enabled: panel.dockMotionReady; NumberAnimation { duration: panel.applicationLauncherOpen ? 0 : island.tokens.animationMs; easing.type: Motion.curve } }
+        Behavior on height { enabled: panel.dockMotionReady; NumberAnimation { duration: panel.applicationLauncherOpen ? 0 : island.tokens.animationMs; easing.type: Motion.curve } }
         Item {
             anchors.fill: parent
             clip: true
             visible: panel.launcherOpen
         Column {
             id: launcherBody
-            opacity: panel.launcherOpen ? 1 : 0
+            // The enclosing item already hides closed content. Avoid a second fade.
             enabled: panel.launcherOpen
-            Behavior on opacity { NumberAnimation { duration: island.tokens.animationMs; easing.type: Motion.curve } }
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
             width: parent.width - 2 * island.tokens.padding
@@ -1466,6 +1466,8 @@ PanelWindow {
                                 id: launcherIcon
                                 anchors.fill: parent
                                 source: appRow.modelData.kind ? "" : Icons.path(appRow.modelData.icon || "", panel.tokens.iconTheme)
+                                asynchronous: true
+                                sourceSize.width: Math.ceil(width * 2)
                                 visible: status === Image.Ready
                                 fillMode: Image.PreserveAspectFit
                             }

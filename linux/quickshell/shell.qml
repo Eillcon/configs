@@ -81,9 +81,11 @@ ShellRoot {
         for (const p of panels.instances) p.closeOperations("")
         captureService.cancel()
         settingsOutput=(panels.instances.find(p=>p.monitor?.focused) ?? panels.instances[0])?.screen ?? Quickshell.screens[0] ?? null
+        const started = Date.now()
         appearanceEditor.open()
         behaviorService.open()
         settingsWindow.active = true
+        console.info("Overlay settings activation: " + (Date.now()-started) + " ms")
     }
     // Only code changes require a restart. Runtime settings are patched atomically
     // via IPC after the complete deployment transaction; avoid file-watch reloads.
@@ -175,7 +177,9 @@ ShellRoot {
             if (themePicker.active) themePicker.item.cancel()
             captureService.cancel()
             const panel = panels.instances.find(p => p.monitor?.focused) ?? panels.instances[0]
+            const started = Date.now()
             if (panel) panel.toggleLauncher()
+            if (panel?.launcherOpen) console.info("Overlay launcher activation: " + (Date.now()-started) + " ms")
         }
     }
     IpcHandler {
@@ -190,7 +194,9 @@ ShellRoot {
             if (themePicker.active) { themePicker.item.cancel(); return }
             for (const p of panels.instances) p.closeOperations("")
             captureService.cancel()
+            const started = Date.now()
             themePicker.active = true
+            console.info("Overlay theme selector activation: " + (Date.now()-started) + " ms")
         }
     }
     IpcHandler {
@@ -307,16 +313,10 @@ ShellRoot {
             readonly property real expansionHeight: reveal.height
             readonly property bool opened: revealProgress>=0.999
             readonly property var originPanel: panels.instances.find(p=>p.screen===screen)
-            property real revealProgress: 0
+            // Settings is a fully interactive surface on its first frame.
+            readonly property real revealProgress: 1
             anchors.top:true
             mask:Region { item:reveal }
-            Component.onCompleted: openAnimation.start()
-            NumberAnimation {
-                id:openAnimation
-                target:settingsSurface; property:"revealProgress"; from:0; to:1
-                duration:settingsContent.tokens.animationMs
-                easing.type:Motion.curve
-            }
             readonly property bool confirming: settingsContent.confirming
             readonly property int pendingCount: settingsContent.pendingRows.length
             readonly property var pendingLabels: settingsContent.pendingRows.map(row=>row.label)
@@ -469,7 +469,14 @@ ShellRoot {
                     scale: PathView.isCurrentItem ? 1.08 : 0.88
                     opacity: PathView.isCurrentItem ? 1 : 0.75
                     Behavior on scale { NumberAnimation { duration: Motion.duration; easing.type: Motion.curve } }
-                    Image { anchors.fill: parent; source: "file://" + picker.path(modelData.id); fillMode: Image.PreserveAspectCrop }
+                    Image {
+                        anchors.fill: parent
+                        source: "file://" + picker.path(modelData.id)
+                        fillMode: Image.PreserveAspectCrop
+                        // Match the card, not the original wallpaper resolution.
+                        sourceSize.width: Math.ceil(carousel.width * 0.32 * 2)
+                        asynchronous: true
+                    }
                     Row {
                         anchors.left: parent.left
                         anchors.bottom: parent.bottom

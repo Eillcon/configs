@@ -154,6 +154,7 @@ Item {
 
     // ── OPEN AND CLOSE ──────────────────────────────────────────────────────
 
+    property real openStartedAt: 0
     signal opened()
 
     // A window and a region reach the encoder as the same rectangle, so the
@@ -169,6 +170,7 @@ Item {
         if (kind !== "")
             root.setKind(kind)
         root.to = destination !== "" && root.offers(destination) ? destination : "file"
+        root.openStartedAt = Date.now()
         root.busy = true
         clientProbe.running = true
         root.launch.interval = after
@@ -290,6 +292,7 @@ Item {
                     console.warn(failure || "Nothing was captured")
                     return
                 }
+                console.info("Overlay screenshot grab: " + (Date.now()-root.openStartedAt) + " ms")
                 root.photos = taken
                 root.active = true
                 root.opened()

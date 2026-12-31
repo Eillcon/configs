@@ -32,7 +32,7 @@ STAGE7 = {".config/hypr/shell.lua", ".config/quickshell/personal/core/Settings.q
 STAGE8 = {".config/quickshell/personal/scripts/icon-theme.py", ".config/quickshell/personal/components/ThemeTooltip.qml", ".config/quickshell/personal/panel/Panel.qml", ".config/quickshell/personal/island/Island.qml",
           ".config/quickshell/personal/notifications/Popup.qml",
           ".config/quickshell/personal/notifications/Service.qml"} | {".config/quickshell/personal/" + n for n in ("lock.sh", "lock-trial.qml", "capture/Service.qml", "capture/CaptureBar.qml", "capture/CaptureOverlay.qml", "scripts/capture.py", "scripts/cava.conf", "calculator/Plot.qml", "calculator/calculate.py", "settings/SettingsView.qml", "settings/AppearanceEditor.qml", "settings/AppearanceService.qml", "settings/SettingsSafety.js", "settings/SettingField.qml", "settings/ChoicePicker.qml", "settings/ColourPicker.qml", "settings/DesktopEditor.qml", "settings/DesktopService.qml", "settings/ShortcutField.qml", "settings/ThemeManager.qml", "settings/AudioSettings.qml")}
-STAGE4 = {".config/zsh/copy-last.zsh", ".local/bin/cl-copy", ".zshrc", ".config/zsh/aliases.zsh", ".config/foot/foot.ini", ".config/starship.toml"}
+STAGE4 = {".config/zsh/copy-last.zsh", ".local/bin/cl-copy", ".zshrc", ".config/zsh/aliases.zsh", ".config/foot/foot.ini", ".config/starship.toml", ".config/starship/modules.toml", ".config/starship/powerline.py"}
 
 
 def simulated_runner(home, selected, action, executable):

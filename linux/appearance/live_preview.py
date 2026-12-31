@@ -15,7 +15,7 @@ def render_apps(root, home, appearance):
     state = deploy.read_json(deploy.state_path(home) / "state.json") or {}
     plan = {**resolve(root, state["profile"]), "appearance": appearance}
     result = {}
-    for owner in ("foot", "yazi", "zed"):
+    for owner in ("foot", "yazi", "zed", "starship"):
         if owner not in plan["selected"]:
             continue
         folder = root / "apps" / owner

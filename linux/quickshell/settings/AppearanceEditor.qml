@@ -59,7 +59,7 @@ ColumnLayout {
         }
         if (scope() && !spec.scopes?.includes(scope())) return "No active consumer for this legacy override"
         if (scope()==="foot" && ["fontMono","terminalFontSize","padding","backgroundOpacity","blurEnabled"].includes(spec.key)) return "New Foot sessions use this setting; existing sessions may not update."
-        if (spec.liveHint && (!scope() || ["foot","hyprland","panel","island"].includes(scope()))) return spec.liveHint
+        if (spec.liveHint && (!scope() || ["foot","hyprland","panel","island","starship"].includes(scope()))) return spec.liveHint
         return ""
     }
     readonly property var componentOptions: [""].concat((editor.snapshot?.components ?? []).filter(c=>Settings.settingsMetadata[groupName]?.some(s=>s.scopes?.includes(c)) || Object.keys(editSource?.components?.[c]?.[groupName] ?? {}).length>0))

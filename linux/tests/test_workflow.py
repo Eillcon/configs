@@ -58,6 +58,8 @@ class WorkflowTests(unittest.TestCase):
         plan["selected"] = [x for x in plan["selected"] if x not in {"starship", "mise"}]
         t, _ = targets.collect(ROOT, plan)
         self.assertNotIn(".config/starship.toml", t)
+        self.assertNotIn(".config/starship/modules.toml", t)
+        self.assertNotIn(".config/starship/powerline.py", t)
         self.assertNotIn(".config/mise/config.toml", t)
         self.assertIn("desktop_mise=0\n", t[".zshrc"][1].decode())
         self.assertIn("desktop_starship=0\n", t[".zshrc"][1].decode())

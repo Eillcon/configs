@@ -36,6 +36,7 @@ if (( ${desktop_yazi:-0} && $+commands[yazi] )); then
     }
 fi
 if (( ${desktop_starship:-0} && $+commands[starship] )); then
+    export COLUMNS
     eval "$(starship init zsh)"
 fi
 [[ -r "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"

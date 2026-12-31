@@ -125,7 +125,7 @@ def lock(directory):
 
 
 # Only explicitly rendered appearance files may be overlaid in a live preview.
-PREVIEW_TARGETS = {".config/foot/foot.ini", ".config/yazi/theme.toml", ".config/zed/themes/personal-desktop.json"}
+PREVIEW_TARGETS = {".config/starship.toml", ".config/foot/foot.ini", ".config/yazi/theme.toml", ".config/zed/themes/personal-desktop.json"}
 
 def preview_journal(home):
     return state_file(state_path(home) / "appearance-preview.json")

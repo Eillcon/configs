@@ -113,3 +113,25 @@ remain available. Specialized terminal/Fastfetch controls remain separate work.
 
 Default hover no longer forces radius 100. Shared controls retain their
 normal component radius unless a theme explicitly defines a hover profile.
+
+## Starship split Powerline
+
+Appearance → Style → Scope → Starship exposes **Prompt gradient** (foreground,
+background, light, dark) and **Prompt gradient increment** (0–33%). Whole-theme
+and preset edits also inherit into Starship. The default is foreground at 15
+percentage points per visible segment, starting from the resolved accent at
+both outer edges. Starship's Colours scope can independently override accent,
+foreground (text), background, and error red. The generated colours use
+automatic black/white text contrast. Preview/Discard and Apply use the same
+reversible deployment adapter as Foot, Yazi and Zed. Open shells read the
+generated file at their next prompt redraw (press Enter); idle prompt text
+already on-screen is not rewritten.
+
+The selected Starship module deploys its main config, native data config and
+Powerline composer through the existing manifest. The native Starship modules
+detect languages and Git state, while the composer only formats the returned
+visible groups. The right-hand Git section is aligned on the first line, not
+Zsh's second-line RPROMPT. If the terminal is too narrow for both sides, Git
+moves to its own line rather than hiding indicators. The usual layout has two
+lines. No additional packages: Python, Git, Starship and the Nerd Font are
+already listed by the selected desktop's installer.

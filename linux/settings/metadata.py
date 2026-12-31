@@ -6,6 +6,7 @@ STYLE_ORDER = (
     "blurSize", "blurPasses", "refractionEnabled", "radius", "windowRadius", "borderWidth", "padding",
     "gapInner", "gapOuter", "fontFamily", "fontMono", "terminalFontSize",
     "animationMs", "shadowEnabled", "cursorSize", "cursorTheme", "iconTheme",
+    "promptGradient", "promptGradientStep",
 )
 COLOR_ORDER = ("accent", "accentHover", "accentText", "background", "surface",
                "surfaceHover", "border", "text", "textMuted", "red", "green", "yellow", "blue")
@@ -14,6 +15,8 @@ PANEL_ORDER = ("opacity", "height", "spacing", "sideMargin", "islandWidth",
                "sideTopInset", "workspaceActiveWidth", "workspaceSpacing", "workspacePadding",
                "trayPadding", "clockFormat", "dateFormat")
 DESCRIPTIONS = {
+    "promptGradient": "Target colour for the Starship segments, starting from the active accent.",
+    "promptGradientStep": "Percentage points mixed towards the target per visible segment.",
     "backgroundOpacity": "Opacity of themed surfaces. 1 is opaque.",
     "windowOpacity": "Opacity of focused compositor windows; previews in Hyprland.",
     "inactiveWindowOpacity": "Opacity of unfocused compositor windows.",
@@ -55,7 +58,7 @@ DESCRIPTIONS = {
     "preset": "Choose the source preset which the current theme inherits.",
     "wallpaper": "Choose an independent wallpaper asset saved in this theme.",
 }
-LABELS = {"workspaceAppearance":"Workspace indicators", "fontFamily":"Interface font", "fontMono":"Monospace font", "terminalFontSize":"Text size", "backgroundOpacity":"Surface opacity", "radius":"Corner radius", "blurEnabled":"Blur", "shadowEnabled":"Window shadows", "animationMs":"Animation duration", "cursorTheme":"Cursor theme", "iconTheme":"Icon theme", "gapInner":"Window spacing", "gapOuter":"Screen edge spacing", "preset":"Appearance preset"}
+LABELS = {"promptGradient":"Prompt gradient", "promptGradientStep":"Prompt gradient increment", "workspaceAppearance":"Workspace indicators", "fontFamily":"Interface font", "fontMono":"Monospace font", "terminalFontSize":"Text size", "backgroundOpacity":"Surface opacity", "radius":"Corner radius", "blurEnabled":"Blur", "shadowEnabled":"Window shadows", "animationMs":"Animation duration", "cursorTheme":"Cursor theme", "iconTheme":"Icon theme", "gapInner":"Window spacing", "gapOuter":"Screen edge spacing", "preset":"Appearance preset"}
 PICKERS = {"fontFamily", "fontMono", "cursorTheme", "iconTheme"}
 ADVANCED = {"blurSize", "blurPasses", "borderWidth", "sideTopInset", "workspaceActiveWidth",
             "workspacePadding", "trayPadding", "accentText", "accentHover", "surfaceHover"}
@@ -75,6 +78,7 @@ SCOPE_FIELDS = {
         "capture": CHROME,
         "calculator": CHROME - {"fontMono"},
         "foot": {"fontMono","terminalFontSize","padding","backgroundOpacity","blurEnabled"},
+        "starship": {"promptGradient","promptGradientStep"},
     },
     "colors": {
         "hyprland": {"accent","border"},
@@ -83,11 +87,14 @@ SCOPE_FIELDS = {
         "hover": {"surfaceHover"},
         "tooltip": {"background","border","text"},
         "foot": {"background","text","accent","accentText","red","green","yellow","blue"},
+        "starship": {"accent","text","background","red"},
         "yazi": {"background","text","textMuted","accent","red","green","yellow","blue"},
         "zed": {"background","surface","surfaceHover","border","text","textMuted","accent","red","green","yellow","blue"},
     },
 }
 LIVE_HINTS = {
+    "promptGradient":"Existing terminals use the updated colours on the next prompt redraw.",
+    "promptGradientStep":"Existing terminals use the updated colours on the next prompt redraw.",
     "fontMono":"Existing Foot sessions keep their font; new sessions use this value.",
     "terminalFontSize":"Existing Foot sessions keep their font size; shell text updates live.",
     "cursorTheme":"Live preview requires installed cursor themes at both ends; GTK theme preview requires XCursor at both ends.",
@@ -134,13 +141,16 @@ def field(key, group):
         result["kind"] = "color"
     if group in ("preset", "wallpaper"):
         result["kind"] = "choice"
+    if key == "promptGradient":
+        result.update(kind="choice", control="select", choices=["foreground","background","light","dark"])
+        result.pop("pattern", None)
     if key == "workspaceAppearance":
         result.update(kind="choice", control="select", choices=["dots","numbers","labels"])
         result.pop("pattern", None)
     if bounds:
         result.update(minimum=bounds[0], maximum=bounds[1], step=1,
                       unit="ms" if key == "animationMs" else "pt" if key == "terminalFontSize" else
-                      "" if key == "blurPasses" else "px")
+                      "%" if key == "promptGradientStep" else "" if key == "blurPasses" else "px")
     elif kind is float:
         # Resolver accepts 0 < value <= 1; exact input need not be on slider increments.
         result.update(minimum=0, maximum=1, exclusiveMinimum=True, step=0.01, unit="%", displayScale=100)

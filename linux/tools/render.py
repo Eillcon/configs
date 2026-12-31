@@ -31,6 +31,23 @@ def render(root, owner, source, target, kind, content, plan):
         for app in ("mise", "yazi", "starship"):
             prefix.append(f"desktop_{app}={int(app in plan['selected'])}")
         return ("\n".join(prefix) + "\n" + text).encode()
+    if kind == "starship_theme":
+        require(owner == "starship" and target == ".config/starship.toml", "Unexpected Starship renderer target")
+        from appearance.generate import mix, contrast
+        tokens = values(plan["appearance"], owner)
+        endpoint = {"foreground": tokens["text"], "background": tokens["background"],
+                    "light": "#ffffff", "dark": "#000000"}[tokens["promptGradient"]]
+        palette = []
+        for index in range(4):
+            bg = mix(tokens["accent"], endpoint, index * tokens["promptGradientStep"] / 100)
+            fg = max(("#000000", "#ffffff"), key=lambda c: contrast(c, bg))
+            palette.extend((bg, fg))
+        # Quote hex colours as shell arguments, not shell comments. The JSON
+        # resolver has already restricted all values to RGB hex strings.
+        # The command uses a TOML literal string; use double quotes inside it.
+        args = " ".join(json.dumps(color) for color in palette)
+        return (text.replace("@PALETTE@", args).replace("@ACCENT@", tokens["accent"])
+                .replace("@ERROR@", tokens["red"])).encode()
     if kind == "foot_base":
         require(owner == "foot" and target == ".config/foot/foot.ini", "Unexpected Foot renderer target")
         from targets import regular_source

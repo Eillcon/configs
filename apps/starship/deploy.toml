@@ -1,2 +1,7 @@
 [files]
 "starship.toml" = ".config/starship.toml"
+"modules.toml" = ".config/starship/modules.toml"
+"powerline.py" = ".config/starship/powerline.py"
+
+[render]
+"starship.toml" = "starship_theme"

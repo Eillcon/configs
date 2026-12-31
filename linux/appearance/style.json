@@ -19,5 +19,7 @@
   "animationMs": 150,
   "cursorSize": 24,
   "cursorTheme": "Bibata-Modern-Classic",
-  "iconTheme": "WhiteSur-dark"
+  "iconTheme": "WhiteSur-dark",
+  "promptGradient": "foreground",
+  "promptGradientStep": 15
 }

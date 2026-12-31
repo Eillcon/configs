@@ -454,3 +454,31 @@ Follow-up VM recording shows the theme picker appearing over the desktop; the sh
 - Fixed redundant full wallpaper decoding in fixed-palette settings reads. Read-only profile resolution checks wallpaper catalog paths, sizes and headers; preview, edits, and deployment retain full image validation. Cold snapshot comparison in the test workspace: 343 ms versus 2.5 ms, with identical response. Appearance and desktop settings now log data-ready times separately from activation.
 - Verification: `test_settings_read.py` (1) and `test_startup.py` (4) pass; live VM rendering and boot timing still to be checked.
 - VM: `git pull --ff-only && ./linux/sync.sh --home --apply`, reboot, open settings twice, then inspect `qs log -p ~/.config/quickshell/personal/shell.qml | grep -E 'Overlay settings|Settings .* data ready'` and `journalctl -b -t configs-startup -o short-monotonic --no-pager`.
+
+### 2026-12-31 — custom Starship Powerline checkpoint
+
+- Replaced the historical prompt with the two-line split requested by Callum:
+  time, identity, directory and contextual languages on the left; repository
+  (outer right), branch/detached hash, Git state counts and active operation on
+  the right. File segment excluded. Dynamic visible-segment transitions and
+  mirrored 15-point accent-to-foreground palette, with automatic black/white
+  text contrast. Narrow windows put Git on a separate row to retain data.
+- Added theme/preset and Starship-scoped gradient settings (foreground,
+  background, light, dark; 0–33% increment), using existing transactional
+  Chezmoi renderer and reversible app-preview file overlay. Existing terminal
+  sessions pick up changes at the next prompt redraw, not retroactively.
+- The installer already resolves Python, Git, Starship and JetBrains Mono
+  Nerd Font for VM/laptop/desktop; no extra package or installer change.
+- Verification: real Starship 1.28.1, six new prompt tests passed (including Git
+  changes, stash, ahead/behind/divergence, detached HEAD, conflict/merge,
+  Python detection, gradients/contrast and conditional transitions); real
+  generated output checked for F40/ISS/Pantheon. Full check: 171 test methods,
+  four environment-dependent skips and six historical package-inventory
+  subtest failures, reproduced on untouched c523cbe. No new failures.
+  Actual Foot glyph rendering, graphical Appearance interactions, real
+  Chezmoi/Hyprland and other environment-dependent integration remain VM gates.
+- VM: `git pull --ff-only && ./linux/sync.sh --home --apply`, then `exec zsh`.
+  Run `python3 -m unittest discover -s linux/tests -p test_starship.py -v`.
+  In Foot, test home vs repo, language detection, dirty/clean state; Super+I →
+  Appearance → Style → Scope → Starship; change gradient and press Enter in
+  an existing terminal, then Discard and repeat to confirm rollback.

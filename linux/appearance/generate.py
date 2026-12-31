@@ -27,6 +27,7 @@ STYLE = {
     "backgroundOpacity": float, "windowOpacity": float, "inactiveWindowOpacity": float,
     "refractionEnabled": bool, "blurEnabled": bool, "blurSize": int, "blurPasses": int, "shadowEnabled": bool,
     "animationMs": int, "cursorSize": int, "cursorTheme": str, "iconTheme": str,
+    "promptGradient": str, "promptGradientStep": int,
 }
 
 
@@ -65,10 +66,10 @@ def readable(color, background, minimum=4.5):
 RANGES = {"terminalFontSize": (6, 72), "padding": (0, 100), "radius": (0, 100), "windowRadius": (0, 100),
           "borderWidth": (0, 20), "gapInner": (0, 100), "gapOuter": (0, 100),
           "blurSize": (1, 100), "blurPasses": (1, 10), "animationMs": (0, 5000),
-          "cursorSize": (1, 128)}
+          "cursorSize": (1, 128), "promptGradientStep": (0, 33)}
 ID = re.compile(r"[a-z][a-z0-9-]{0,63}")
 COMPONENTS = {"menu", "hyprland", "foot", "yazi", "zed", "panel", "dock", "island", "launcher",
-              "notifications", "controls", "overview", "lock", "login", "capture", "tooltip", "hover", "calculator", "settings"}
+              "notifications", "controls", "overview", "lock", "login", "capture", "tooltip", "hover", "calculator", "settings", "starship"}
 
 
 def require(ok, message):
@@ -113,6 +114,8 @@ def validate_style(style, partial=False):
         elif kind is int:
             low, high = RANGES[key]
             valid = type(value) is int and low <= value <= high
+        elif key == "promptGradient":
+            valid = type(value) is str and value in ("foreground", "background", "light", "dark")
         elif kind is str:
             valid = type(value) is str and bool(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,127}", value))
         else:
@@ -192,7 +195,7 @@ def validate_components(components):
     for name, profile in components.items():
         require(isinstance(profile, dict) and set(profile) <= {"variant", "style", "colors"}, "Invalid component profile")
         variant = identifier(profile.get("variant", "default"))
-        require(name not in {"hyprland", "foot", "yazi", "zed"} or variant == "default",
+        require(name not in {"hyprland", "foot", "yazi", "zed", "starship"} or variant == "default",
                 f"Unsupported adapter variant: {name}")
         validate_style(profile.get("style", {}), partial=True)
         validate_colors(profile.get("colors", {}), partial=True)
@@ -288,7 +291,7 @@ def resolve_appearance(root, theme="f40", mode="fixed", wallpaper=None, assets=N
     for name, profile in components.items():
         require(isinstance(profile, dict) and set(profile) <= {"variant","style","colors"}, "Invalid component profile")
         variant = identifier(profile.get("variant", "default"))
-        require(name not in {"hyprland", "foot", "yazi", "zed"} or variant == "default",
+        require(name not in {"hyprland", "foot", "yazi", "zed", "starship"} or variant == "default",
                 f"Unsupported adapter variant: {name}")
         component_style = {**style, **validate_style(profile.get("style", {}), partial=True)}
         component_colors = {**colors, **validate_colors(profile.get("colors", {}), partial=True)}

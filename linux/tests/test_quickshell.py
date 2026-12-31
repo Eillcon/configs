@@ -149,7 +149,8 @@ esac
 """)
             mock.chmod(0o700)
             env = dict(os.environ, HOME=str(home), XDG_RUNTIME_DIR=str(runtime), WAYLAND_DISPLAY="wayland-test",
-                       PATH=str(bin_dir)+os.pathsep+os.environ["PATH"], TEST_REVISION=revision(targets[SETTINGS][1]))
+                       PATH=str(bin_dir)+os.pathsep+os.environ["PATH"], TEST_REVISION=revision(targets[SETTINGS][1]),
+                       CONFIGS_SHELL_TEST="1")
             script = home / (PREFIX + "session.sh")
             for _ in range(2):
                 subprocess.run(["bash", str(script), "start"], check=True, env=env, timeout=15)

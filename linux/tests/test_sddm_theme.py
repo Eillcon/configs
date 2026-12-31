@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import tempfile
+import tomllib
 import subprocess
 import shutil
 import unittest
@@ -19,6 +20,7 @@ class SddmThemeTests(unittest.TestCase):
             files = theme.build(ROOT, Path(home))
             self.assertEqual(files["wallpaper.webp"], (ROOT / "linux/appearance/wallpapers/f40.webp").read_bytes())
             self.assertEqual(files["IslandBackground.qml"], (ROOT / "linux/quickshell/components/IslandBackground.qml").read_bytes())
+            self.assertEqual(files["PasswordBackdrop.qml"], (ROOT / "linux/quickshell/components/PasswordBackdrop.qml").read_bytes())
             self.assertIn(b"QtVersion=6", files["metadata.desktop"])
             self.assertNotIn(b"keyboard.", files["Main.qml"])
             self.assertIn(b"onAccepted: root.login()", files["Main.qml"])
@@ -54,6 +56,40 @@ class SddmThemeTests(unittest.TestCase):
         self.assertEqual(theme.island_values(appearance)["opacity"], appearance["style"]["backgroundOpacity"])
         appearance["overrides"]["panel"].append("opacity")
         self.assertEqual(theme.island_values(appearance)["opacity"], appearance["panel"]["opacity"])
+
+    def test_password_blur_matches_dock_theme(self):
+        appearance = theme.resolve_appearance(ROOT)
+        for owner in ("hyprland", "panel", "island"):
+            appearance["components"][owner] = {
+                "style": {**appearance["style"], "blurEnabled": True},
+                "colors": appearance["colors"],
+            }
+        appearance["components"]["hyprland"]["style"].update(blurSize=14, blurPasses=4)
+        resolved = theme.island_values(appearance)
+        self.assertTrue(resolved["blurEnabled"])
+        self.assertEqual((resolved["blurSize"], resolved["blurPasses"]), (14, 4))
+        for owner in ("hyprland", "panel", "island"):
+            with self.subTest(owner=owner):
+                appearance["components"][owner]["style"]["blurEnabled"] = False
+                self.assertFalse(theme.island_values(appearance)["blurEnabled"])
+                appearance["components"][owner]["style"]["blurEnabled"] = True
+
+    def test_password_backdrop_shared_deployment(self):
+        manifest = tomllib.loads((ROOT / "linux/quickshell/deploy.toml").read_text())
+        self.assertEqual(manifest["files"]["components/PasswordBackdrop.qml"],
+                         ".config/quickshell/personal/components/PasswordBackdrop.qml")
+        for filename in ("linux/sddm/Main.qml", "linux/quickshell/lock-trial/shell.qml"):
+            qml = (ROOT / filename).read_text()
+            self.assertIn("PasswordBackdrop {", qml)
+            self.assertIn("backdrop: wallpaperBackdrop", qml)
+            self.assertIn("shown: field.text.length > 0 || root.busy", qml)
+            self.assertIn("cursorVisible: activeFocus && text.length > 0", qml)
+        shared = (ROOT / "linux/quickshell/components/PasswordBackdrop.qml").read_text()
+        self.assertIn("sourceItem: root.backdrop", shared)
+        self.assertIn("maskSource: mask", shared)
+        self.assertIn("active: root.blurEnabled && root.shown", shared)
+        self.assertIn("visible: shown", shared)
+        self.assertNotIn("Behavior on opacity", shared)
 
     def test_unowned_dropin_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:

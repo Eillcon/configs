@@ -10,6 +10,7 @@ def run(*args):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--apply", action="store_true")
+    p.add_argument("--profile", choices=("vm", "desktop", "laptop"))
     args = p.parse_args()
     try:
         run("pacman", "-Q", "sddm", "uwsm", "hyprlock", "hypridle", "plymouth")
@@ -20,6 +21,8 @@ def main():
             raise RuntimeError("Another display manager is configured; review manually")
         if args.apply:
             run(sys.executable, str(Path(__file__).with_name("sddm_theme.py")), "--apply")
+            if args.profile:
+                run(sys.executable, str(Path(__file__).with_name("sddm_display.py")), "--profile", args.profile, "--apply")
             run("sudo", "systemctl", "enable", "sddm.service")
             run("sudo", "systemctl", "set-default", "graphical.target")
             run("systemctl", "is-enabled", "sddm.service")

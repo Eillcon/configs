@@ -404,17 +404,20 @@ ShellRoot {
                 const previous=JSON.parse(JSON.stringify(desktop.nativeAppearance ?? desktop.committedAppearance))
                 const footColors=(target.components.foot ?? target).colors
                 const priorFoot=(previous.components.foot ?? previous)
+                const prompt=target.components.starship ?? {style:target.style,colors:target.colors}
+                const priorPrompt=previous.components.starship ?? {style:previous.style,colors:previous.colors}
                 const hypr=previous.components.hyprland ?? {style:previous.style,colors:previous.colors}
                 const colors=(target.components.hyprland ?? target).colors
                 Settings.previewAppearance=target
-                if (JSON.stringify(priorFoot.colors)!==JSON.stringify(footColors))
-                    Quickshell.execDetached(["python3",Quickshell.env("HOME")+"/configs/linux/appearance/foot-live.py",JSON.stringify(footColors)])
+                if (JSON.stringify(priorFoot.colors)!==JSON.stringify(footColors) || JSON.stringify(priorPrompt)!==JSON.stringify(prompt))
+                    Quickshell.execDetached(["python3",Quickshell.env("HOME")+"/configs/linux/appearance/foot-live.py",JSON.stringify(target)])
                 if (hypr.colors.accent!==colors.accent || hypr.colors.border!==colors.border)
                     Quickshell.execDetached(["hyprctl","eval",'hl.config({general={col={active_border="rgba('+colors.accent.slice(1)+'ff)",inactive_border="rgba('+colors.border.slice(1)+'ff)"}}})'])
                 if (previous.wallpaper!==target.wallpaper)
                     Quickshell.execDetached(["awww","img","--transition-type","none",Quickshell.env("HOME")+"/"+target.wallpaper])
                 previous.wallpaper=target.wallpaper
                 previous.components.foot={style:priorFoot.style,colors:footColors}
+                previous.components.starship=prompt
                 previous.components.hyprland={style:hypr.style,colors:Object.assign({},hypr.colors,{accent:colors.accent,border:colors.border})}
                 desktop.nativeAppearance=previous
             }

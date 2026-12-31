@@ -482,3 +482,32 @@ Follow-up VM recording shows the theme picker appearing over the desktop; the sh
   In Foot, test home vs repo, language detection, dirty/clean state; Super+I →
   Appearance → Style → Scope → Starship; change gradient and press Enter in
   an existing terminal, then Discard and repeat to confirm rollback.
+
+### 2026-12-31 — Starship live gradient correction
+
+VM report: prompt colours remained fixed during theme switching, and rounded
+outer edges were missing. The earlier prompt used RGB cells, which the existing
+Foot ANSI live palette writer could not recolour; the theme carousel only sent
+the ordinary Foot palette. Foot now reserves 240–248 (four gradient
+background/contrast pairs, error colour), uses the same resolved palette for
+startup and live OSC updates, and Starship renders those indexed cells when
+Foot is selected. The carousel, settings preview/rollback, commit and sync
+refresh paths send the prompt palette as well as the existing ANSI palette.
+Rounded outer caps added; internal transitions remain angled and prompt
+width accounts for the caps. No dependency changes. The foreground default
+remains 15 percentage points per visible segment; light accents close to the
+theme foreground naturally produce subtler differences.
+
+Verification: eight Starship tests passed with real Starship 1.28.1, including
+exact F40/ISS/Pantheon slot colours, contrast, startup/live payload parity,
+gradient-only updates and reversal, cap placement, terminal width and native
+Git status. Full suite: 173 tests, same six historical package-inventory
+subtest failures and four environment skips as before. Actual Foot display
+recolouring and graphical carousel still need VM verification.
+
+VM: `git pull --ff-only && ./linux/sync.sh --home --apply`. Press Enter once
+to replace the old RGB prompt with indexed cells, then switch themes with
+Super+T without entering another command. Test Cancel and Confirm; the same
+visible prompt should recolour, as should a gradient adjustment in Starship
+Appearance settings. Targeted test:
+`PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s linux/tests -p test_starship.py -v`.

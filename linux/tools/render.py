@@ -33,24 +33,22 @@ def render(root, owner, source, target, kind, content, plan):
         return ("\n".join(prefix) + "\n" + text).encode()
     if kind == "starship_theme":
         require(owner == "starship" and target == ".config/starship.toml", "Unexpected Starship renderer target")
-        from appearance.generate import mix, contrast
+        from appearance.generate import prompt_palette, prompt_slots
         tokens = values(plan["appearance"], owner)
-        endpoint = {"foreground": tokens["text"], "background": tokens["background"],
-                    "light": "#ffffff", "dark": "#000000"}[tokens["promptGradient"]]
-        palette = []
-        for index in range(4):
-            bg = mix(tokens["accent"], endpoint, index * tokens["promptGradientStep"] / 100)
-            fg = max(("#000000", "#ffffff"), key=lambda c: contrast(c, bg))
-            palette.extend((bg, fg))
-        # Quote hex colours as shell arguments, not shell comments. The JSON
-        # resolver has already restricted all values to RGB hex strings.
-        # The command uses a TOML literal string; use double quotes inside it.
-        args = " ".join(json.dumps(color) for color in palette)
-        return (text.replace("@PALETTE@", args).replace("@ACCENT@", tokens["accent"])
-                .replace("@ERROR@", tokens["red"])).encode()
+        # Foot renders indexed cells so an OSC palette update recolours even
+        # an idle prompt. Other selected terminals retain exact RGB fallback.
+        indexed = plan.get("roles", {}).get("terminal") == "foot"
+        slots = prompt_slots(plan["appearance"])
+        palette = list(slots)[:8] if indexed else prompt_palette(plan["appearance"])
+        args = " ".join(json.dumps(str(color)) for color in palette)
+        accent = str(next(iter(slots))) if indexed else tokens["accent"]
+        error = str(list(slots)[-1]) if indexed else tokens["red"]
+        return (text.replace("@PALETTE@", args).replace("@ACCENT@", accent)
+                .replace("@ERROR@", error)).encode()
     if kind == "foot_base":
         require(owner == "foot" and target == ".config/foot/foot.ini", "Unexpected Foot renderer target")
         from targets import regular_source
+        from appearance.generate import prompt_slots
         template = regular_source(root, "apps/foot/theme.ini.template").read_text()
         tokens = values(plan["appearance"], owner)
         # Since Hyprland 0.56, clients using ext-background-effect-v1 must
@@ -61,7 +59,8 @@ def render(root, owner, source, target, kind, content, plan):
         tokens["footBlur"] = "yes" if enabled else "no"
         tokens["selectedShell"] = plan["launch_argv"]["shell"][0]
         return (Template(text).substitute(tokens) + "\n" +
-                Template(template).substitute(tokens)).encode()
+                Template(template).substitute(tokens) + "\n" +
+                "\n".join(f"{index}={color[1:]}" for index, color in prompt_slots(plan["appearance"]).items()) + "\n").encode()
     if kind in ("yazi_theme", "zed_theme"):
         expected = {"yazi_theme": ("yazi", ".config/yazi/theme.toml"),
                     "zed_theme": ("zed", ".config/zed/themes/personal-desktop.json")}

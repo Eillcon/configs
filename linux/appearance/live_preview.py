@@ -3,7 +3,7 @@ import json
 import shutil
 import subprocess
 import sys
-from appearance.generate import component
+from appearance.generate import component, prompt_slots
 
 
 def render_apps(root, home, appearance):
@@ -99,7 +99,11 @@ def cursor_commands(home, appearance, previous=None, *, overlay=False):
     return commands
 
 
-def apply(root, home, appearance, previous=None, runner=subprocess.run, *, overlay=False, restore=False):
+def foot_command(root, appearance):
+    return [sys.executable, str(root / "linux/appearance/foot-live.py"), json.dumps(appearance)]
+
+
+def apply(root, home, appearance, previous=None, runner=subprocess.run, *, overlay=False, restore=False, force_foot=False):
     """Use resolved, validated profiles only; skip unchanged adapters."""
     failures = []
     if overlay or restore:
@@ -118,8 +122,9 @@ def apply(root, home, appearance, previous=None, runner=subprocess.run, *, overl
         commands.append(["hyprctl", "eval", config])
     commands.extend(cursor_commands(home,appearance,previous,overlay=overlay))
     colors = component(appearance, "foot")["colors"]
-    if previous is None or component(previous, "foot")["colors"] != colors:
-        commands.append([sys.executable, str(root / "linux/appearance/foot-live.py"), json.dumps(colors)])
+    if (force_foot or restore or previous is None or component(previous, "foot")["colors"] != colors
+            or prompt_slots(previous) != prompt_slots(appearance)):
+        commands.append(foot_command(root, appearance))
     if previous is None or previous["wallpaper"] != appearance["wallpaper"]:
         commands.append(["awww", "img", "--transition-type", "none", str(home / appearance["wallpaper"])])
     for command in commands:

@@ -14,6 +14,7 @@ import unicodedata
 RESET = "\x1b[0m"
 HEX = re.compile(r"#[0-9a-fA-F]{6}")
 LEFT, RIGHT = "", ""
+CAP_LEFT, CAP_RIGHT = "", ""
 
 
 def clean(text):
@@ -40,9 +41,12 @@ def parse(output):
 
 
 def sgr(fg, bg=None):
-    def rgb(color):
-        return ";".join(str(int(color[i:i+2], 16)) for i in (1, 3, 5))
-    return "\x1b[38;2;" + rgb(fg) + (";48;2;" + rgb(bg) if bg else ";49") + "m"
+    def color(value, prefix):
+        if isinstance(value, int):
+            return f"{prefix};5;{value}"
+        rgb = ";".join(str(int(value[i:i+2], 16)) for i in (1, 3, 5))
+        return f"{prefix};2;{rgb}"
+    return "\x1b[" + color(fg, 38) + (";" + color(bg, 48) if bg is not None else ";49") + "m"
 
 
 def chain(labels, palette, reverse=False):
@@ -51,6 +55,8 @@ def chain(labels, palette, reverse=False):
     entries = list(zip(labels, palette))
     if reverse:
         entries.reverse()
+    if entries and not reverse:
+        out.append(sgr(entries[0][1][0]) + CAP_LEFT)
     for i, (label, (bg, fg)) in enumerate(entries):
         if reverse:
             previous = entries[i-1][1][0] if i else None
@@ -59,6 +65,8 @@ def chain(labels, palette, reverse=False):
         if not reverse:
             following = entries[i+1][1][0] if i+1 < len(entries) else None
             out.append(sgr(bg, following) + LEFT)
+    if entries and reverse:
+        out.append(sgr(entries[-1][1][0]) + CAP_RIGHT)
     return "".join(out) + RESET if out else ""
 
 
@@ -68,11 +76,11 @@ def width(text):
     wcwidth = ctypes.CDLL(None).wcwidth
     wcwidth.argtypes = [ctypes.c_wchar]
     wcwidth.restype = ctypes.c_int
-    return sum(1 if c in (LEFT, RIGHT) else max(0, wcwidth(c)) for c in text)
+    return sum(1 if c in (LEFT, RIGHT, CAP_LEFT, CAP_RIGHT) else max(0, wcwidth(c)) for c in text)
 
 
 def chain_width(labels):
-    return sum(width(label) + 3 for label in labels)
+    return sum(width(label) + 3 for label in labels) + bool(labels)
 
 
 def compose(left, right, palette, columns):
@@ -120,11 +128,15 @@ def native_data():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("colors", nargs=8, type=str, help="Four background/foreground pairs")
+    parser.add_argument("colors", nargs=8, type=str, help="Four background/foreground RGB or ANSI index pairs")
     args = parser.parse_args()
-    if not all(HEX.fullmatch(color) for color in args.colors):
-        parser.error("Expected validated RGB hex colors")
-    palette = list(zip(args.colors[::2], args.colors[1::2]))
+    if all(HEX.fullmatch(color) for color in args.colors):
+        colors = args.colors
+    elif all(color.isascii() and color.isdecimal() and 0 <= int(color) <= 255 for color in args.colors):
+        colors = list(map(int, args.colors))
+    else:
+        parser.error("Expected validated RGB hex colors or ANSI indices")
+    palette = list(zip(colors[::2], colors[1::2]))
     left, right = native_data()
     print(compose(left, right, palette, terminal_columns()), end="")
 

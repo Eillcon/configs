@@ -11,10 +11,14 @@ import unittest
 
 from test_deploy import ROOT
 from test_workflow import plan_targets, write_targets, env_for
-from appearance.generate import resolve_appearance, mix, contrast
+from appearance.generate import resolve_appearance, mix, contrast, prompt_slots, foot_palette_payload
 from settings.metadata import appearance_metadata
 from appearance.editor import candidate
 from render import render
+from appearance.live_preview import apply
+from types import SimpleNamespace
+import copy
+import json
 
 spec = importlib.util.spec_from_file_location("powerline", ROOT / "apps/starship/powerline.py")
 powerline = importlib.util.module_from_spec(spec)
@@ -38,7 +42,8 @@ class PromptTests(unittest.TestCase):
         self.assertNotIn(powerline.sgr("#778899"), result)
         plain = SGR.sub("", result)
         self.assertEqual(powerline.width(plain), 99)
-        self.assertTrue(plain.endswith(" configs "))
+        self.assertTrue(plain.startswith(powerline.CAP_LEFT))
+        self.assertTrue(plain.endswith(" configs " + powerline.CAP_RIGHT))
         self.assertNotIn("\n", plain)
 
     def test_context_and_narrow_terminal(self):
@@ -76,6 +81,54 @@ class PromptTests(unittest.TestCase):
         self.assertIn("starship", modes["scopes"])
         with self.assertRaises(ValueError):
             resolve_appearance(ROOT, theme_override={"name":"test","style":{"promptGradient":"bad"}})
+
+    def test_indexed_gradient_live_payload_and_caps(self):
+        expected = {
+            "f40": ["#e36c4b", "#e37e60", "#e48f75", "#e4a18a"],
+            "iss": ["#8eadcd", "#9bb6d2", "#a8bfd8", "#b5c8dd"],
+            "pantheon": ["#c4c4c4", "#c9c9c9", "#cfcfcf", "#d4d4d4"],
+        }
+        from resolve import resolve
+        from targets import collect
+        for theme_id, backgrounds in expected.items():
+            a = resolve_appearance(ROOT, theme_id)
+            slots = prompt_slots(a)
+            self.assertEqual([slots[i] for i in (240,242,244,246)], backgrounds)
+            self.assertEqual(len(set(backgrounds)),4)
+            rendered = collect(ROOT, resolve(ROOT,"vm"), theme=theme_id)[0]
+            foot = rendered[".config/foot/foot.ini"][1].decode()
+            starship = tomllib.loads(rendered[".config/starship.toml"][1].decode())
+            payload = foot_palette_payload(a)
+            for index, color in slots.items():
+                self.assertIn(f"\n{index}={color[1:]}\n",foot)
+                self.assertIn(f"\x1b]4;{index};{color}\x1b\\",payload)
+            self.assertIn('"240" "241" "242" "243" "244" "245" "246" "247"',starship["custom"]["powerline"]["command"])
+            self.assertEqual(starship["character"]["success_symbol"],"[❯](bold 240)")
+        pal = [(240,241),(242,243),(244,245),(246,247)]
+        l, r = ["time","identity","directory"],["repo","main","!2"]
+        output = powerline.compose(l,r,pal,100)
+        self.assertTrue(output.startswith("\x1b[38;5;240;49m"+powerline.CAP_LEFT))
+        self.assertTrue(output.endswith("\x1b[38;5;240;49m"+powerline.CAP_RIGHT+powerline.RESET))
+        self.assertIn("\x1b[38;5;240;48;5;242m"+powerline.LEFT,output)
+        self.assertIn("\x1b[38;5;244;49m"+powerline.RIGHT,output)
+        self.assertEqual(powerline.width(SGR.sub("",output)),99)
+
+    def test_gradient_only_change_triggers_live_foot_palette(self):
+        before = resolve_appearance(ROOT,"iss")
+        after = copy.deepcopy(before)
+        after["style"]["promptGradient"] = "dark"
+        calls = []
+        def runner(args, **kwargs):
+            calls.append(args)
+            return SimpleNamespace(stdout="",stderr="")
+        self.assertEqual(apply(ROOT,Path("/unused"),after,before,runner),"")
+        self.assertEqual(len(calls),1)
+        self.assertTrue(calls[0][1].endswith("foot-live.py"))
+        self.assertEqual(prompt_slots(json.loads(calls[0][-1])),prompt_slots(after))
+        self.assertNotEqual(prompt_slots(before),prompt_slots(after))
+        calls.clear()
+        self.assertEqual(apply(ROOT,Path("/unused"),before,after,runner),"")
+        self.assertEqual(prompt_slots(json.loads(calls[0][-1])),prompt_slots(before))
 
 
 @unittest.skipUnless(shutil.which("starship") and shutil.which("git"), "Actual Starship and Git required")
@@ -153,7 +206,7 @@ class NativePromptTests(unittest.TestCase):
         output = self.prompt(status=1)
         self.assertIn("py ", SGR.sub("", output))
         self.assertIn("❯", output)
-        self.assertIn("\x1b[1;38;2;", output)
+        self.assertIn("\x1b[1;38;5;248m", output)
         self.git("checkout", "-b", "other")
         (self.repo / "modified").write_text("other\n")
         self.git("commit", "-am", "other")

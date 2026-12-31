@@ -93,8 +93,8 @@ SCOPE_FIELDS = {
     },
 }
 LIVE_HINTS = {
-    "promptGradient":"Existing terminals use the updated colours on the next prompt redraw.",
-    "promptGradientStep":"Existing terminals use the updated colours on the next prompt redraw.",
+    "promptGradient":"Open Foot terminals recolour immediately, including the visible prompt.",
+    "promptGradientStep":"Open Foot terminals recolour immediately, including the visible prompt.",
     "fontMono":"Existing Foot sessions keep their font; new sessions use this value.",
     "terminalFontSize":"Existing Foot sessions keep their font size; shell text updates live.",
     "cursorTheme":"Live preview requires installed cursor themes at both ends; GTK theme preview requires XCursor at both ends.",

@@ -391,7 +391,8 @@ class AppearanceTests(unittest.TestCase):
         self.assertEqual(deploy.overlay_preview_files(self.home,rendered),[])
         self.assertIn(b"size=14", (self.home/".config/foot/foot.ini").read_bytes())
         self.assertIn(b"#123456", (self.home/".config/zed/themes/personal-desktop.json").read_bytes())
-        self.assertIn(b"#123456", (self.home/".config/starship.toml").read_bytes())
+        self.assertIn(b"240=123456", (self.home/".config/foot/foot.ini").read_bytes())
+        self.assertEqual((self.home/".config/starship.toml").read_bytes(),prior[".config/starship.toml"])
         self.assertEqual(state.read_bytes(),state_before)
         # Preview another value, then restore the exact original committed bytes.
         edited["style"]["terminalFontSize"]=16

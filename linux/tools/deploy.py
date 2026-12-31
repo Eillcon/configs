@@ -420,7 +420,7 @@ def hot_refresh(home, root=ROOT):
     previous = subprocess.run([*command,"currentNativeAppearance"],capture_output=True,text=True,check=True,timeout=5)
     prior = json.loads(previous.stdout)
     from appearance.live_preview import apply
-    warning = apply(root,home,payload["appearance"],prior,runner=subprocess.run)
+    warning = apply(root,home,payload["appearance"],prior,runner=subprocess.run,force_foot=True)
     payload["nativeOK"] = not bool(warning)
     # No fallback restart on a supported shell: failures remain explicit instead.
     response = subprocess.run([*command,"commitRuntime",json.dumps(payload,separators=(",",":"))],
@@ -444,11 +444,12 @@ def refresh_live(home, root=ROOT):
         # Apply the committed cursor after a code/native refresh as well.
         payload = runtime_payload(home)
         if payload is not None:
-            from appearance.live_preview import cursor_commands
+            from appearance.live_preview import cursor_commands, foot_command
             for command in cursor_commands(home, payload["appearance"]):
                 cursor = subprocess.run(command, capture_output=True, text=True, check=True, timeout=10)
                 if command[0] == "hyprctl":
                     require(cursor.stdout.strip().lower() in ("", "ok"), f"Cursor refresh failed: {cursor.stdout}")
+            subprocess.run(foot_command(root, payload["appearance"]), check=True, timeout=10)
         subprocess.run(["bash", str(home / ".config/personal-desktop/appearance/wallpaper.sh")],
                        check=True, stdin=subprocess.DEVNULL, timeout=100)
         subprocess.run(["bash", str(home / ".config/quickshell/personal/session.sh"), "start"],

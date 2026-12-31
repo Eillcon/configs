@@ -310,6 +310,47 @@ def component(appearance, owner):
                                                 "colors": appearance["colors"]})
 
 
+# Foot's extended ANSI slots preserve indexed prompt cells during live palette
+# changes. Keep 0–15 untouched for existing terminal application semantics.
+PROMPT_SLOT = 240
+
+def prompt_palette(appearance):
+    selected = component(appearance, "starship")
+    colors, style = selected["colors"], selected["style"]
+    endpoint = {"foreground": colors["text"], "background": colors["background"],
+                "light": "#ffffff", "dark": "#000000"}[style["promptGradient"]]
+    result = []
+    for index in range(4):
+        bg = mix(colors["accent"], endpoint, index * style["promptGradientStep"] / 100)
+        fg = max(("#000000", "#ffffff"), key=lambda c: contrast(c, bg))
+        result.extend((bg, fg))
+    return result
+
+
+def prompt_slots(appearance):
+    """Eight segment background/text slots plus error character colour."""
+    return dict(enumerate([*prompt_palette(appearance),
+                           component(appearance, "starship")["colors"]["red"]], PROMPT_SLOT))
+
+
+def foot_palette_payload(appearance):
+    colors = component(appearance, "foot")["colors"]
+    palette = values(appearance, "foot")
+    slots = prompt_slots(appearance)
+    if not all(re.fullmatch(r"#[0-9a-fA-F]{6}", c) for c in [*colors.values(), *slots.values()]):
+        raise ValueError("Invalid palette")
+    commands = [(10, colors["text"]), (11, colors["background"]),
+                (12, colors["accent"]), (17, colors["accent"]), (19, colors["accentText"])]
+    payload = "".join(f"\x1b]{n};{c}\x1b\\" for n, c in commands)
+    for i in range(16):
+        key = f"regular{i}" if i < 8 else f"bright{i-8}"
+        payload += f"\x1b]4;{i};#{palette[key]}\x1b\\"
+    for i, color in slots.items():
+        payload += f"\x1b]4;{i};{color}\x1b\\"
+    return payload
+
+
+
 def values(appearance, owner):
     selected = component(appearance, owner)
     style, colors = selected["style"], selected["colors"]

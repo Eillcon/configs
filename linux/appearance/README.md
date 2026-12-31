@@ -123,9 +123,16 @@ percentage points per visible segment, starting from the resolved accent at
 both outer edges. Starship's Colours scope can independently override accent,
 foreground (text), background, and error red. The generated colours use
 automatic black/white text contrast. Preview/Discard and Apply use the same
-reversible deployment adapter as Foot, Yazi and Zed. Open shells read the
-generated file at their next prompt redraw (press Enter); idle prompt text
-already on-screen is not rewritten.
+reversible deployment adapter as Foot, Yazi and Zed. Foot reserves extended
+ANSI palette entries 240–248 for the four segment background/text pairs and
+error symbol. The startup Foot configuration and the live OSC palette writer
+use the same resolved colours; switching, previewing, applying and cancelling
+theme or gradient changes recolours existing indexed prompt cells without
+redrawing the command. Previously rendered truecolour prompts need one Enter
+after migration. Other selected terminals retain RGB rendering on prompt redraw.
+Applications explicitly using ANSI entries 240–248 will also use the reserved
+theme colours; the standard 16 ANSI entries remain as before. The outer caps
+are rounded, with angled separators and inward arrows.
 
 The selected Starship module deploys its main config, native data config and
 Powerline composer through the existing manifest. The native Starship modules

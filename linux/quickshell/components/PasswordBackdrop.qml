@@ -13,7 +13,6 @@ Item {
     required property bool blurEnabled
     required property real blurSize
     required property real blurPasses
-    required property int animationMs
     property bool shown: false
 
     // Match the theme controls; Qt's blur kernel differs from Hyprland's.
@@ -21,13 +20,13 @@ Item {
     readonly property int kernelSize: Math.min(64, Math.max(8, Math.ceil(blurRadius / 8) * 8))
     readonly property int margin: kernelSize
 
-    opacity: shown ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: root.animationMs; easing.type: Easing.OutQuint } }
+    // The dots and their surface must appear on the same frame.
+    visible: shown
 
     Loader {
         anchors.fill: parent
-        // No effect texture while the empty password pill is hidden or blur is off.
-        active: root.blurEnabled && (root.shown || root.opacity > 0)
+        // Create the small effect before the first key; hidden while empty.
+        active: root.blurEnabled
         sourceComponent: Item {
             ShaderEffectSource {
                 id: sample

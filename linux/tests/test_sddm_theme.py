@@ -87,7 +87,9 @@ class SddmThemeTests(unittest.TestCase):
         shared = (ROOT / "linux/quickshell/components/PasswordBackdrop.qml").read_text()
         self.assertIn("sourceItem: root.backdrop", shared)
         self.assertIn("maskSource: mask", shared)
-        self.assertIn("active: root.blurEnabled && (root.shown || root.opacity > 0)", shared)
+        self.assertIn("active: root.blurEnabled", shared)
+        self.assertIn("visible: shown", shared)
+        self.assertNotIn("Behavior on opacity", shared)
 
     def test_unowned_dropin_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:

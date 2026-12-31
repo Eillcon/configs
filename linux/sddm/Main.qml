@@ -104,7 +104,6 @@ Rectangle {
                 blurEnabled: root.island.blurEnabled
                 blurSize: root.island.blurSize
                 blurPasses: root.island.blurPasses
-                animationMs: root.island.style.animationMs
                 shown: field.text.length > 0 || root.busy
             }
             // Hide only the background, not the focusable input.

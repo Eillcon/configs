@@ -29,7 +29,8 @@ Test mode does not authenticate or perform power actions. Use a dummy password
 and close the preview (Alt+Q in Hyprland, or Ctrl+C in the launching terminal).
 Compare the wallpaper, clock, date, island edges and password spacing with
 Super+L; type and erase dummy password characters to compare the rounded blur
-with the island tint, confirm the empty pill disappears and the dots remain sharp.
+with the island tint, confirm the pill appears as soon as the first dot is entered, disappears after
+erasing the last dot, and the dots remain sharp.
 The wallpaper-only Qt Quick blur uses the dock's theme enable/size/pass and opacity
 values, but its kernel approximates the compositor blur rather than duplicating it.
 Test user/session selection, mouse and Tab/Enter navigation, and power

@@ -29,12 +29,12 @@ alias ..='cd ..'
 # Personal configuration workflow (run from any directory).
 cpull() {
     (cd "$HOME/configs" && git pull --ff-only && ./linux/sync.sh --home --apply) &&
-        source "${ZDOTDIR:-$HOME}/.zshrc"
+        exec zsh -i
 }
 
 csync() {
     (cd "$HOME/configs" && ./linux/sync.sh --home --apply "$@") &&
-        source "${ZDOTDIR:-$HOME}/.zshrc"
+        exec zsh -i
 }
 
 cdiff() (

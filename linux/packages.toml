@@ -159,7 +159,6 @@ aur = []
 
 [arch.profiles.vm]
 native = [
-    "xorg-xrandr",
     "mesa",
     "vulkan-swrast",
 ]

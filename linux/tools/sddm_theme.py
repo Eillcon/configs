@@ -43,7 +43,6 @@ def island_values(appearance):
     # Match Settings.styleOverride / panelStyleOverride and Island.qml.
     profile = component(appearance, "island")
     style, panel = profile["style"], appearance["panel"]
-    compositor = component(appearance, "hyprland")["style"]
     overrides = appearance["overrides"]
     local = overrides["components"].get("island", {}).get("style", [])
     def override(key):
@@ -52,9 +51,6 @@ def island_values(appearance):
         return key in local or (panel_key not in overrides["panel"] and key in overrides["style"])
     return {
         "colors": profile["colors"], "style": style,
-        "blurEnabled": all(component(appearance, name)["style"]["blurEnabled"]
-                           for name in ("hyprland", "panel", "island")),
-        "blurSize": compositor["blurSize"], "blurPasses": compositor["blurPasses"],
         "corner": min(panel["height"] / 2, style["radius"] if override("radius") else panel["height"] / 2),
         "opacity": style["backgroundOpacity"] if panel_override("backgroundOpacity", "opacity") else panel["opacity"],
         "clockPixels": max(1, min(panel["height"] - 2, style["terminalFontSize"] * 1.3
@@ -75,8 +71,7 @@ def build(root, home):
            f"    readonly property var island: JSON.parse({literal(island_values(appearance))})\n"
            "}\n")
     result = {name: (root / "linux/sddm" / name).read_bytes() for name in FILES}
-    for name in ("IslandBackground.qml", "PasswordBackdrop.qml"):
-        result[name] = (root / "linux/quickshell/components" / name).read_bytes()
+    result["IslandBackground.qml"] = (root / "linux/quickshell/components/IslandBackground.qml").read_bytes()
     result["Appearance.qml"] = qml.encode()
     result["wallpaper.webp"] = assets[appearance["wallpaperId"]]
     return result

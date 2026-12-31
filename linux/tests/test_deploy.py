@@ -17,7 +17,7 @@ import resolve
 M = ".config/mise/config.toml"
 Y = ".config/yazi/yazi.toml"
 K = ".config/yazi/keymap.toml"
-STAGE5 = {".config/hypr/" + n for n in ("env.lua", "look.lua", "animations.lua", "layouts.lua", "workspaces.lua", "windowrules.lua", "layerrules.lua", "input.lua", "keybinds.lua", "hyprland.lua", "hypridle.conf", "hyprlock.conf", "xdph.conf", "monitors.lua", "appearance.lua", "programs.lua", "shortcuts.lua", "desktop.lua")} | {".config/personal-desktop/shortcuts.json"}
+STAGE5 = {".config/hypr/" + n for n in ("env.lua", "look.lua", "animations.lua", "layouts.lua", "workspaces.lua", "windowrules.lua", "layerrules.lua", "input.lua", "keybinds.lua", "hyprland.lua", "xdph.conf", "monitors.lua", "appearance.lua", "programs.lua", "shortcuts.lua", "desktop.lua")} | {".config/personal-desktop/shortcuts.json"}
 STAGE6 = {".config/hypr/wallpaper.lua", ".config/personal-desktop/appearance/active.json",
           ".config/personal-desktop/appearance/wallpaper.sh", ".config/yazi/theme.toml",
           ".config/zed/themes/personal-desktop.json"} | {f".local/share/wallpapers/{n}.webp" for n in ("f40","iss","pantheon")}
@@ -27,11 +27,11 @@ STAGE7 = {".config/hypr/shell.lua", ".config/quickshell/personal/core/Settings.q
           ".config/quickshell/personal/core/" + n + ".qml" for n in ("Commands","Icons","Motion","Style","Theme")} | {
           ".config/quickshell/personal/components/" + n + ".qml" for n in (
           "Button","Card","CoverArt","DesktopText","Divider","Graph","Heading","Icon","IconButton","Input",
-          "LayerSurface","ListRow","IslandBackground","PasswordBackdrop","NotchShape","Pill","Popup","Preview","Progress","Ring","ScrollArea",
+          "LayerSurface","ListRow","IslandBackground","NotchShape","Pill","Popup","Preview","Progress","Ring","ScrollArea",
           "SettingGroup","SettingRow","Slider","Spectrum","Surface","Tabs","Toggle")}
 STAGE8 = {".config/quickshell/personal/scripts/icon-theme.py", ".config/quickshell/personal/components/ThemeTooltip.qml", ".config/quickshell/personal/panel/Panel.qml", ".config/quickshell/personal/island/Island.qml",
           ".config/quickshell/personal/notifications/Popup.qml",
-          ".config/quickshell/personal/notifications/Service.qml"} | {".config/quickshell/personal/" + n for n in ("lock.sh", "lock-trial.qml", "capture/Service.qml", "capture/CaptureBar.qml", "capture/CaptureOverlay.qml", "scripts/capture.py", "scripts/cava.conf", "calculator/Plot.qml", "calculator/calculate.py", "settings/SettingsView.qml", "settings/AppearanceEditor.qml", "settings/AppearanceService.qml", "settings/SettingsSafety.js", "settings/SettingField.qml", "settings/ChoicePicker.qml", "settings/ColourPicker.qml", "settings/DesktopEditor.qml", "settings/DesktopService.qml", "settings/ShortcutField.qml", "settings/ThemeManager.qml", "settings/AudioSettings.qml")}
+          ".config/quickshell/personal/notifications/Service.qml"} | {".config/quickshell/personal/" + n for n in ("capture/Service.qml", "capture/CaptureBar.qml", "capture/CaptureOverlay.qml", "scripts/capture.py", "scripts/cava.conf", "calculator/Plot.qml", "calculator/calculate.py", "settings/SettingsView.qml", "settings/AppearanceEditor.qml", "settings/AppearanceService.qml", "settings/SettingsSafety.js", "settings/SettingField.qml", "settings/ChoicePicker.qml", "settings/ColourPicker.qml", "settings/DesktopEditor.qml", "settings/DesktopService.qml", "settings/ShortcutField.qml", "settings/ThemeManager.qml", "settings/AudioSettings.qml")}
 STAGE4 = {".config/zsh/copy-last.zsh", ".local/bin/cl-copy", ".zshrc", ".config/zsh/aliases.zsh", ".config/foot/foot.ini", ".config/starship.toml"}
 
 

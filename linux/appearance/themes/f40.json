@@ -17,8 +17,6 @@
     "blue": "#9cbfc6"
   },
   "style": {
-    "blurPasses": 2,
-    "blurSize": 4,
     "refractionEnabled": false
   }
 }

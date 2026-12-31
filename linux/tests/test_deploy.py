@@ -7,6 +7,8 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+from contextlib import contextmanager
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "linux/tools"))
@@ -208,6 +210,58 @@ class UnitTests(unittest.TestCase):
         with deploy.lock(self.state):
             with self.assertRaises(BlockingIOError):
                 self.apply()
+
+    def test_sddm_hook_after_commit_and_source_context_only(self):
+        events = []
+        @contextmanager
+        def edit():
+            events.append("source-start")
+            yield
+            events.append("source-committed")
+        def sync(root, home, directory, *, provision):
+            self.assertEqual(events, ["source-start", "source-committed"])
+            self.assertFalse((directory / "pending.json").exists())
+            self.assertEqual(deploy.read_json(directory / "state.json")["theme"], "iss")
+            self.assertTrue(provision)
+            events.append("sddm")
+        with patch.object(deploy.Path, "home", return_value=self.home), \
+                patch.object(deploy, "run_chezmoi", simulated_runner), \
+                patch.object(deploy.shutil, "which", return_value="chezmoi"), \
+                patch.object(deploy, "sync_login_theme", side_effect=sync) as hook:
+            deploy.execute(self.home, "vm", "apply", root=self.root, runner=simulated_runner,
+                           theme="iss", source_edit=edit(), provision_sddm=True)
+            self.assertEqual(events[-1], "sddm")
+            self.assertEqual(hook.call_count, 1)
+            for action in ("diff", "verify"):
+                deploy.execute(self.home, "vm", action, root=self.root, runner=simulated_runner)
+            self.assertEqual(hook.call_count, 1)
+
+    def test_sddm_hook_never_runs_for_tests_or_failed_deployments(self):
+        def failing(*args):
+            raise ValueError("injected failure")
+        with patch.object(deploy, "sync_login_theme") as hook:
+            self.apply()
+            hook.assert_not_called()
+            with patch.object(deploy.Path, "home", return_value=self.home), \
+                    patch.object(deploy, "run_chezmoi", failing), \
+                    patch.object(deploy.shutil, "which", return_value="chezmoi"):
+                with self.assertRaisesRegex(ValueError, "injected failure"):
+                    deploy.execute(self.home, "vm", "apply", root=self.root, runner=failing)
+            hook.assert_not_called()
+
+    def test_sddm_failure_preserves_committed_desktop_and_records_retry(self):
+        import sddm_theme
+        self.apply()
+        before = (self.state / "state.json").read_bytes()
+        with patch.object(sddm_theme, "sync_committed", side_effect=ValueError("helper unavailable")), \
+                patch.dict(deploy.os.environ, {"WAYLAND_DISPLAY": ""}):
+            deploy.sync_login_theme(self.root, self.home, self.state)
+        self.assertEqual((self.state / "state.json").read_bytes(), before)
+        error = self.state / "sddm-sync-error.txt"
+        self.assertIn("helper unavailable", error.read_text())
+        with patch.object(sddm_theme, "sync_committed"):
+            deploy.sync_login_theme(self.root, self.home, self.state)
+        self.assertFalse(error.exists())
 
     def test_real_home_refused(self):
         with self.assertRaises(ValueError):

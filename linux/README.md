@@ -209,4 +209,4 @@ represented by placeholder icons. No new packages or global shortcuts.
 
 ## Lock-style SDDM login
 
-The graphical-login installer publishes the Qt 6 greeter from the same committed appearance resolver as the locker, with root-owned assets and a reversible theme-only drop-in. See [SDDM preview, update and recovery](sddm/README.md).
+The graphical-login installer provisions a narrowly scoped, root-owned SDDM publisher. Successful real-home appearance commits (including GUI theme changes, cpull and csync) synchronise the committed wallpaper and greeter tokens without restarting SDDM; live previews never publish. The first interactive deployment and changes to trusted code or wallpaper assets require normal administrator authentication. See [SDDM preview, update and recovery](sddm/README.md).

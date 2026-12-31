@@ -11,7 +11,8 @@ import sys
 import tempfile
 
 from resolve import ROOT, require
-from sddm_theme import root_owned, sudo
+from sddm_sync import root_owned
+from sddm_theme import sudo
 
 CONFIG_DIR = Path("/etc/sddm.conf.d")
 SYSTEM_DIR = Path("/usr/lib/sddm/sddm.conf.d")

@@ -518,3 +518,41 @@ Appearance settings. Targeted test:
 - F40 source now contains only its name and Minimal preset assignment. This also removes its old fixed colour palette, so it uses the inherited baseline palette; ISS, Pantheon and the shared Minimal preset files are unchanged.
 - Validation: reset draft-generation JS assertions, transactional preview/save/rollback and wallpaper fallback tests. The historical package fixture/count failures also reproduce on the previous main revision. Actual Quickshell/Wayland preview and keyboard/mouse acceptance remain a VM gate.
 - VM: `git pull --ff-only && ./linux/sync.sh --home --apply`; select an overridden theme, reset one setting, Clear changes, then reset the theme and Apply (use a disposable theme to avoid losing wanted overrides). Verify a preset edit is not staged by reset.
+
+### Automatic SDDM appearance synchronisation (2026-12-31)
+
+- The real-home deployment transaction now synchronises SDDM after the source
+  edit and Chezmoi state commit have succeeded, before live refresh. The
+  appearance editor's save/select/manage paths, Super+T, command-line wallpaper
+  overrides, cpull and csync all converge here. Dry-run, verify, preview, preview
+  restoration, failed transactions and disposable homes do not publish system
+  assets. Committed active.json and wallpaper bytes are checked against their
+  deployment hashes; mutable source/preview data is not substituted.
+- Provisioning installs an isolated root-owned publisher, fixed greeter
+  templates and approved wallpaper catalog. An account-specific sudoers rule
+  allows only the fixed executable with no arguments and NOSETENV; requests
+  contain validated greeter-only values and an approved image digest. No
+  passwordless repository code execution, arbitrary QML or wallpaper uploads,
+  or service control is permitted. Admin authentication is needed for initial
+  provisioning and changed trusted helper/template/catalog assets. No new
+  packages are required.
+- The publisher serialises and stages complete immutable root-owned themes,
+  then atomically selects the managed drop-in. No service restart, PAM, boot or
+  display-backend change. Unchanged selections are no-ops; conflicting local
+  configuration fails closed. Failures leave the home commit and previous
+  greeter intact where publication has not completed, and report a retryable
+  warning and sddm-sync-error.txt. Retained version cache is bounded.
+- Focused host verification: 24 SDDM tests passed, 14 installer tests passed,
+  and 22 deployment tests ran with one real-Chezmoi integration skip. Full
+  suite retains the seven prior baseline failure entries (six historical
+  package fixture/count subtests and one F40 Starship gradient expectation).
+  Root sudoers installation, real Chezmoi, Qt6/SDDM authentication and actual
+  next-greeter behaviour remain VM acceptance gates; host has no sudo/SDDM
+  runtime. Upstream SDDM Seat.cpp reloads configuration when creating a new
+  display, so the next normal greeter is the intended publication boundary.
+- VM: run `cpull` in an interactive terminal, authorise the initial publisher
+  installation, then `python3 ~/configs/linux/tools/sddm_theme.py --verify`.
+  Preview/cancel a different theme and confirm the managed drop-in and greeter
+  directory are unchanged; commit a different theme/wallpaper and verify again.
+  Confirm the SDDM MainPID is unchanged, then log out normally and verify the
+  expected wallpaper/appearance. See linux/sddm/README.md for repair and rollback.

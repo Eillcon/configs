@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[2]
 import sys
 sys.path.insert(0, str(ROOT / "linux/tools"))
 import sddm_theme as theme
+import sddm_sync as publisher
+import deploy
 
 
 class SddmThemeTests(unittest.TestCase):
@@ -26,8 +28,8 @@ class SddmThemeTests(unittest.TestCase):
             self.assertIn(b"onAccepted: root.login()", files["Main.qml"])
             self.assertIn(b"JSON.parse", files["Appearance.qml"])
             self.assertNotIn(b"/home/", files["Appearance.qml"])
-            self.assertEqual(theme.theme_name(files), theme.theme_name(dict(reversed(list(files.items())))))
-            self.assertNotEqual(theme.theme_name(files), theme.theme_name({**files, "Main.qml": b"changed"}))
+            self.assertEqual(publisher.theme_name(files), publisher.theme_name(dict(reversed(list(files.items())))))
+            self.assertNotEqual(publisher.theme_name(files), publisher.theme_name({**files, "Main.qml": b"changed"}))
 
     def test_committed_selection_not_preview(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -95,20 +97,20 @@ class SddmThemeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             config = Path(tmp) / "test.conf"
             config.write_text("[Theme]\nCurrent=custom\n")
-            with patch.object(theme, "CONFIG", config), patch.object(theme, "root_owned"):
+            with patch.object(publisher, "CONFIG", config), patch.object(publisher, "root_owned"):
                 with self.assertRaisesRegex(ValueError, "unowned"):
-                    theme.current_config()
-                config.write_text(theme.MARKER + "[Theme]\nCurrent=configs-lock-" + "a"*20 + "\n")
-                self.assertEqual(theme.current_config(), config.read_text())
+                    publisher.current_config()
+                config.write_text(publisher.MARKER + "[Theme]\nCurrent=configs-lock-" + "a"*20 + "\n")
+                self.assertEqual(publisher.current_config(), config.read_text())
 
     def test_higher_priority_selection_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
             config = directory / "90-configs-lock.conf"
             (directory / "99-local.conf").write_text("[Theme]\nCurrent=custom\n")
-            with patch.object(theme, "CONFIG_DIR", directory), patch.object(theme, "CONFIG", config):
+            with patch.object(publisher, "CONFIG_DIR", directory), patch.object(publisher, "CONFIG", config), patch.object(publisher, "root_owned"):
                 with self.assertRaisesRegex(ValueError, "overrides"):
-                    theme.check_config_conflicts(legacy=directory / "sddm.conf")
+                    publisher.check_config_conflicts(legacy=directory / "sddm.conf")
 
     def test_publish_stages_then_selects_and_preserves_previous(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -117,35 +119,125 @@ class SddmThemeTests(unittest.TestCase):
             themes.mkdir()
             configs.mkdir()
             config = configs / "90-configs-lock.conf"
-            previous = theme.MARKER + "[Theme]\nCurrent=configs-lock-" + "a"*20 + "\n"
+            previous = publisher.MARKER + "[Theme]\nCurrent=configs-lock-" + "a"*20 + "\n"
             config.write_text(previous)
             files = {"Main.qml": b"test", "wallpaper.webp": b"image"}
-            def fake_sudo(*args, capture=False):
-                command, *parts = map(str, args)
-                if command == "install":
-                    shutil.copyfile(parts[-2], parts[-1])
-                elif command == "mv":
-                    if Path(parts[-1]) == config:
-                        self.assertTrue((themes / theme.theme_name(files) / "Main.qml").exists())
-                    Path(parts[-2]).replace(parts[-1])
-                else:
-                    return subprocess.run([command, *parts], check=True, text=True,
-                                          stdout=subprocess.PIPE if capture else None).stdout
-            with patch.object(theme, "THEMES", themes), patch.object(theme, "CONFIG_DIR", configs), \
-                    patch.object(theme, "CONFIG", config), patch.object(theme, "root_owned"), \
-                    patch.object(theme, "check_config_conflicts"), patch.object(theme, "sudo", side_effect=fake_sudo):
-                path = theme.publish(files)
-                self.assertEqual(path, themes / theme.theme_name(files))
-                self.assertIn(theme.theme_name(files), config.read_text())
-                self.assertEqual(theme.publish(files), path)
+            with patch.object(publisher, "THEMES", themes), patch.object(publisher, "CONFIG_DIR", configs), \
+                    patch.object(publisher, "CONFIG", config), patch.object(publisher, "root_owned"), \
+                    patch.object(publisher, "check_config_conflicts"):
+                real_replace = publisher.os.replace
+                def select_after_complete(source, destination):
+                    self.assertEqual(destination, config)
+                    self.assertTrue((themes / publisher.theme_name(files) / "Main.qml").exists())
+                    self.assertEqual(config.read_text(), previous)
+                    real_replace(source, destination)
+                with patch.object(publisher.os, "replace", side_effect=select_after_complete) as replace:
+                    path = publisher.publish(files)
+                    self.assertEqual(path, themes / publisher.theme_name(files))
+                    self.assertIn(publisher.theme_name(files), config.read_text())
+                    self.assertEqual(publisher.publish(files), path)
+                    self.assertEqual(replace.call_count, 1)
                 self.assertEqual((path / "wallpaper.webp").read_bytes(), b"image")
+
+    def test_request_reconstructs_only_trusted_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            request, files = theme.build_request(ROOT, Path(tmp))
+            static = theme.static_files(ROOT)
+            self.assertEqual(publisher.files_from_request(request, static, files["wallpaper.webp"]), files)
+            for malicious in (
+                {**request, "path": "/etc/passwd"},
+                {**request, "wallpaper": "../etc/passwd"},
+                {**request, "expected": "configs-lock-" + "0"*20},
+                {**request, "appearance": {**request["appearance"], "style": {
+                    **request["appearance"]["style"], "fontFamily": '"; Qt.quit(); "'}}},
+                {**request, "island": {**request["island"], "blurPasses": 1000000}},
+            ):
+                with self.subTest(malicious=list(malicious)), self.assertRaises(ValueError):
+                    publisher.files_from_request(malicious, static, files["wallpaper.webp"])
+            with self.assertRaisesRegex(ValueError, "unapproved WebP"):
+                publisher.files_from_request(request, static, b"arbitrary bytes")
+            with self.assertRaisesRegex(ValueError, "template version"):
+                publisher.files_from_request(request, {**static, "Main.qml": b"untrusted"}, files["wallpaper.webp"])
+
+    def test_committed_bytes_not_live_preview_or_edited_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            state = home / ".configs-rework-state"
+            state.mkdir(mode=0o700)
+            appearance = theme.resolve_appearance(ROOT, "iss")
+            chosen = (ROOT / "linux/appearance/wallpapers/iss.webp").read_bytes()
+            targets = {
+                ".config/personal-desktop/appearance/active.json": json.dumps(appearance).encode(),
+                ".local/share/wallpapers/iss.webp": chosen,
+            }
+            for target, content in targets.items():
+                path = home / target
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+            (state / "state.json").write_text(json.dumps({"theme": "iss", "hashes": {
+                key: deploy.digest(value) for key, value in targets.items()}}))
+            (state / "appearance-preview.json").write_text('{"wallpaper":"f40"}')
+            with patch.object(theme, "resolve_appearance", side_effect=AssertionError("must not read mutable profile")):
+                self.assertEqual(theme.build(ROOT, home)["wallpaper.webp"], chosen)
+                (home / ".local/share/wallpapers/iss.webp").write_bytes(b"tampered")
+                with self.assertRaisesRegex(ValueError, "Committed appearance file differs"):
+                    theme.build(ROOT, home)
+
+    def test_policy_and_noninteractive_noop(self):
+        self.assertEqual(theme.policy(1000).splitlines()[-1],
+                         f'#1000 ALL=(root) NOPASSWD: NOSETENV: {publisher.HELPER} ""')
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(theme.shutil, "which", return_value="/usr/bin/sddm-greeter-qt6"), \
+                patch.object(theme, "helper_ready", return_value=True), \
+                patch.object(publisher, "verify"), patch.object(theme.subprocess, "run") as run:
+            theme.sync_committed(ROOT, Path(tmp))
+            run.assert_not_called()
+
+    def test_stale_theme_uses_only_fixed_helper(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(theme.shutil, "which", return_value="/usr/bin/sddm-greeter-qt6"), \
+                patch.object(theme, "helper_ready", return_value=True), \
+                patch.object(publisher, "verify", side_effect=[ValueError("stale"), None]), \
+                patch.object(theme.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, b"", b"")) as run:
+            theme.sync_committed(ROOT, Path(tmp))
+            self.assertEqual(run.call_args.args[0], ["sudo", "-n", "--", str(publisher.HELPER)])
+            payload = json.loads(run.call_args.kwargs["input"])
+            self.assertEqual(set(payload), {"appearance", "island", "wallpaper", "expected"})
+
+    def test_gui_never_provisions_missing_helper(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(theme.shutil, "which", return_value="/usr/bin/sddm-greeter-qt6"), \
+                patch.object(theme, "helper_ready", return_value=False), \
+                patch.object(publisher, "verify", side_effect=ValueError("stale")), \
+                patch.object(theme, "install_sync") as install, patch.object(theme.subprocess, "run") as run:
+            with self.assertRaisesRegex(ValueError, "install-sync"):
+                theme.sync_committed(ROOT, Path(tmp))
+            install.assert_not_called()
+            run.assert_not_called()
+
+    def test_cache_limit_refuses_without_changing_selection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            themes, configs = directory / "themes", directory / "conf"
+            themes.mkdir()
+            configs.mkdir()
+            config = configs / "90-configs-lock.conf"
+            previous = publisher.MARKER + "[Theme]\nCurrent=configs-lock-" + "a"*20 + "\n"
+            config.write_text(previous)
+            with patch.object(publisher, "THEMES", themes), patch.object(publisher, "CONFIG_DIR", configs), \
+                    patch.object(publisher, "CONFIG", config), patch.object(publisher, "root_owned"), \
+                    patch.object(publisher, "check_config_conflicts"), patch.object(publisher, "MAX_CACHE", 1):
+                with self.assertRaisesRegex(ValueError, "cache full"):
+                    publisher.publish({"Main.qml": b"test"})
+                self.assertEqual(config.read_text(), previous)
+                self.assertEqual(list(themes.iterdir()), [])
 
     def test_root_path_symlink_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             link = Path(tmp) / "link"
             link.symlink_to("/etc/passwd")
             with self.assertRaisesRegex(ValueError, "Unsafe system path"):
-                theme.root_owned(link)
+                publisher.root_owned(link)
 
 
 if __name__ == "__main__":

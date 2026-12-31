@@ -1,26 +1,24 @@
-"""Build the lock-style SDDM theme as the user; publish immutable root-owned assets on explicit apply."""
+"""Resolve committed appearance as the user; publish through a fixed root-owned helper."""
 import argparse
 import configparser
-import hashlib
 import json
+import hashlib
 import os
 from pathlib import Path
-import re
 import shutil
 import stat
 import subprocess
 import sys
 import tempfile
+import uuid
 
 from resolve import ROOT, require
 sys.path.insert(0, str(ROOT / "linux"))
 from appearance.generate import component, resolve_appearance, wallpapers
 
-THEMES = Path("/usr/share/sddm/themes")
-CONFIG_DIR = Path("/etc/sddm.conf.d")
-CONFIG = CONFIG_DIR / "90-configs-lock.conf"
-MARKER = "# configs: managed lock-style SDDM theme\n"
-FILES = ("Main.qml", "Choice.qml", "Action.qml", "metadata.desktop", "theme.conf")
+import sddm_sync as publisher
+
+FILES = publisher.STATIC[:5]
 
 
 def selection(home):
@@ -63,70 +61,164 @@ def island_values(appearance):
     }
 
 
-def build(root, home):
-    theme, palette, wallpaper = selection(home)
-    assets = wallpapers(root)
-    appearance = resolve_appearance(root, theme, palette, wallpaper, assets)
-    # Embed only validated data as JSON strings (not executable user theme QML).
-    def literal(value):
-        return json.dumps(json.dumps(value, ensure_ascii=True, sort_keys=True))
-    qml = ("import QtQuick\nQtObject {\n"
-           f"    readonly property var data: JSON.parse({literal(appearance)})\n"
-           f"    readonly property var island: JSON.parse({literal(island_values(appearance))})\n"
-           "}\n")
+def static_files(root):
     result = {name: (root / "linux/sddm" / name).read_bytes() for name in FILES}
     for name in ("IslandBackground.qml", "PasswordBackdrop.qml"):
         result[name] = (root / "linux/quickshell/components" / name).read_bytes()
-    result["Appearance.qml"] = qml.encode()
-    result["wallpaper.webp"] = assets[appearance["wallpaperId"]]
     return result
 
 
-def theme_name(files):
-    digest = hashlib.sha256()
-    for name, content in sorted(files.items()):
-        digest.update(name.encode() + b"\0" + hashlib.sha256(content).digest())
-    return "configs-lock-" + digest.hexdigest()[:20]
+def committed_appearance(root, home):
+    """Read the exact deployed appearance and wallpaper, not mutable preview/source data."""
+    import deploy
+    theme, palette, wallpaper = selection(home)
+    directory = deploy.state_path(home)
+    require(not deploy.state_file(directory / "pending.json").exists(), "Interrupted deployment; recover first")
+    state = deploy.read_json(directory / "state.json") or {}
+    if not state.get("hashes"):
+        # Initial system installation precedes the first home deployment.
+        assets = wallpapers(root)
+        resolved = resolve_appearance(root, theme, palette, wallpaper, assets)
+        return resolved, assets[resolved["wallpaperId"]]
+    def committed_bytes(target):
+        data = deploy.safe_target(home, target).read_bytes()
+        require(deploy.digest(data) == state["hashes"].get(target),
+                f"Committed appearance file differs: {target}; run csync")
+        return data
+    resolved = json.loads(committed_bytes(".config/personal-desktop/appearance/active.json"))
+    from appearance.generate import identifier
+    wallpaper_id = identifier(resolved["wallpaperId"])
+    return resolved, committed_bytes(f".local/share/wallpapers/{wallpaper_id}.webp")
 
 
-def root_owned(path, directory=False):
-    entry = path.lstat()
-    require(entry.st_uid == 0 and not entry.st_mode & 0o022 and
-            (stat.S_ISDIR(entry.st_mode) if directory else stat.S_ISREG(entry.st_mode)),
-            f"Unsafe system path: {path}")
+def build_request(root, home):
+    resolved, wallpaper = committed_appearance(root, home)
+    island = island_values(resolved)
+    # Send only the tokens used by the trusted greeter, not executable QML,
+    # arbitrary configuration, paths, or unrelated application settings.
+    appearance = {"colors": {key: resolved["colors"][key] for key in publisher.COLORS},
+                  "style": {key: resolved["style"][key] for key in publisher.STYLE},
+                  "panel": {key: resolved["panel"][key] for key in publisher.PANEL}}
+    island = {**{key: island[key] for key in publisher.ISLAND},
+              "colors": {key: island["colors"][key] for key in ("background", "border", "text")},
+              "style": {"fontMono": island["style"]["fontMono"]}}
+    static = static_files(root)
+    files = {**static, "Appearance.qml": publisher.appearance_qml(appearance, island),
+             "wallpaper.webp": wallpaper}
+    request = {"appearance": appearance, "island": island,
+               "wallpaper": hashlib.sha256(wallpaper).hexdigest(),
+               "expected": publisher.theme_name(files)}
+    publisher.validate_data(appearance, island)
+    return request, files
 
 
-def current_config():
-    if not CONFIG.exists() and not CONFIG.is_symlink():
-        return None
-    root_owned(CONFIG)
-    value = CONFIG.read_text()
-    require(value.startswith(MARKER) and re.fullmatch(r"\[Theme\]\nCurrent=(configs-lock-[0-9a-f]{20})\n",
-                                                      value[len(MARKER):]), "Refusing to replace unowned SDDM configuration")
-    return value
-
-
-def check_config_conflicts(legacy=Path("/etc/sddm.conf")):
-    # SDDM reads /etc/sddm.conf last; later drop-ins can override this selection.
-    paths = sorted(CONFIG_DIR.glob("*.conf")) + [legacy]
-    for path in paths:
-        if path == CONFIG or not path.exists():
-            continue
-        parser = configparser.ConfigParser(interpolation=None, strict=False)
-        parser.optionxform = str
-        parser.read_string(path.read_text())
-        # Refuse explicit nonstandard ThemeDir in any local file, and higher-priority Current.
-        require(not parser.get("Theme", "ThemeDir", fallback="").strip() or
-                parser.get("Theme", "ThemeDir").strip().rstrip("/") == str(THEMES),
-                f"Custom ThemeDir in {path}; review manually")
-        if path.name > CONFIG.name or path == legacy:
-            require(not parser.has_option("Theme", "Current"),
-                    f"Theme selection in {path} overrides {CONFIG}; review manually")
+def build(root, home):
+    return build_request(root, home)[1]
 
 
 def sudo(*args, capture=False):
     return subprocess.run(["sudo", *map(str, args)], check=True, text=True,
-                          stdout=subprocess.PIPE if capture else None).stdout
+                          stdout=subprocess.PIPE if capture else sys.stderr).stdout
+
+
+def helper_sources(root):
+    # Admin-approved images only; ordinary GUI changes select their digest.
+    # This prevents unprivileged uploads of arbitrary image data to the greeter.
+    images = {"wallpaper-" + hashlib.sha256(data).hexdigest() + ".webp": data
+              for data in wallpapers(root).values()}
+    return {"publish": (root / "linux/tools/sddm_sync.py").read_bytes(), **static_files(root), **images}
+
+
+def helper_ready(root):
+    try:
+        publisher.root_chain(publisher.INSTALL_DIR)
+        for name, content in helper_sources(root).items():
+            path = publisher.INSTALL_DIR / name
+            publisher.root_owned(path)
+            if path.read_bytes() != content:
+                return False
+        return os.access(publisher.HELPER, os.X_OK)
+    except (ValueError, OSError):
+        return False
+
+
+def policy(uid):
+    # sudoers "" means exactly zero command arguments; NOSETENV prevents
+    # setting arbitrary runtime environment options. Only this account can run it.
+    return (f"# configs: managed SDDM data publisher\n"
+            f"#{uid} ALL=(root) NOPASSWD: NOSETENV: {publisher.HELPER} \"\"\n")
+
+
+def install_sync(root):
+    """Explicit administrator step for initial installation or trusted code changes."""
+    require(os.geteuid() != 0, "Run as your normal user")
+    require(shutil.which("sddm-greeter-qt6"), "Qt 6 SDDM greeter is missing")
+    uid = os.getuid()
+    print("Installing root-owned SDDM publisher and account-specific sudo rule (administrator approval).", file=sys.stderr)
+    for directory in (publisher.INSTALL_DIR, publisher.CONFIG_DIR):
+        if not directory.exists() and not directory.is_symlink():
+            ancestor = directory.parent
+            while not ancestor.exists() and not ancestor.is_symlink():
+                ancestor = ancestor.parent
+            publisher.root_chain(ancestor)
+            sudo("install", "-d", "-o", "root", "-g", "root", "-m", "0755", directory)
+        publisher.root_chain(directory)
+    # Only the fixed greeter templates/helper and validated wallpaper catalog
+    # are installed with admin authority. The helper cannot read the repository.
+    with tempfile.TemporaryDirectory(prefix="configs-sddm-install-") as temporary:
+        source = Path(temporary)
+        for name, content in helper_sources(root).items():
+            path = source / name
+            path.write_bytes(content)
+            stage = publisher.INSTALL_DIR / (".install-" + uuid.uuid4().hex)
+            try:
+                sudo("install", "-o", "root", "-g", "root", "-m",
+                     "0755" if name == "publish" else "0644", path, stage)
+                sudo("mv", "-T", "--", stage, publisher.INSTALL_DIR / name)
+            finally:
+                if stage.exists():
+                    sudo("rm", "-f", "--", stage)
+        require(helper_ready(root), "Root-owned SDDM publisher installation did not verify")
+        local_rule = source / "sudoers"
+        local_rule.write_text(policy(uid))
+        # Dot in temporary name excludes it from sudoers.d scanning. Validate
+        # the installed root-owned copy before selecting it atomically.
+        final = Path(f"/etc/sudoers.d/90-configs-sddm-{uid}")
+        stage = final.with_name("." + final.name + "." + uuid.uuid4().hex)
+        sudo("install", "-o", "root", "-g", "root", "-m", "0440", local_rule, stage)
+        try:
+            sudo("visudo", "-cf", stage)
+            sudo("mv", "-T", "--", stage, final)
+        finally:
+            sudo("rm", "-f", "--", stage)
+
+
+def verify(files):
+    publisher.verify(files)
+    print(f"Verified root-owned SDDM selection and assets: {publisher.THEMES / publisher.theme_name(files)}")
+
+
+def sync_committed(root, home, *, provision=False, force=False):
+    """Called after deployment commits; no interactive sudo in GUI operations."""
+    require(shutil.which("sddm-greeter-qt6"), "Qt 6 SDDM greeter is missing; run the installer")
+    request, files = build_request(root, home)
+    if provision and not helper_ready(root):
+        install_sync(root)
+        force = True
+    if not force:
+        try:
+            publisher.verify(files)
+            return  # No root call or asset rewrite if already current.
+        except (ValueError, OSError, configparser.Error):
+            pass
+    require(helper_ready(root), "SDDM publisher/catalog not installed or outdated; run python3 linux/tools/sddm_theme.py --install-sync")
+    result = subprocess.run(["sudo", "-n", "--", str(publisher.HELPER)],
+                            input=json.dumps(request, separators=(",", ":")).encode(),
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
+    require(result.returncode == 0, result.stderr.decode(errors="replace").strip() or
+            "SDDM publisher refused request; run --install-sync from the repository")
+    publisher.verify(files)
+    print(f"SDDM theme synchronised: {publisher.theme_name(files)} (no restart)", file=sys.stderr)
 
 
 def write_files(directory, files):
@@ -134,76 +226,11 @@ def write_files(directory, files):
         (directory / name).write_bytes(content)
 
 
-def verify_directory(destination, files):
-    root_owned(destination, directory=True)
-    require(set(p.name for p in destination.iterdir()) == set(files), "Unexpected managed theme contents")
-    for filename, content in files.items():
-        path = destination / filename
-        root_owned(path)
-        require(path.read_bytes() == content, f"Existing theme differs: {path}")
-
-
-def verify(files):
-    root_owned(THEMES, directory=True)
-    root_owned(CONFIG_DIR, directory=True)
-    check_config_conflicts()
-    name = theme_name(files)
-    require(current_config() == MARKER + f"[Theme]\nCurrent={name}\n",
-            "Selected SDDM theme differs from committed appearance; run --apply")
-    verify_directory(THEMES / name, files)
-    print(f"Verified root-owned SDDM selection and assets: {THEMES / name}")
-
-
-def publish(files):
-    root_owned(THEMES, directory=True)
-    root_owned(CONFIG_DIR.parent, directory=True)
-    if not CONFIG_DIR.exists() and not CONFIG_DIR.is_symlink():
-        sudo("install", "-d", "-m", "0755", CONFIG_DIR)
-    root_owned(CONFIG_DIR, directory=True)
-    previous = current_config()
-    check_config_conflicts()
-    name = theme_name(files)
-    destination = THEMES / name
-    with tempfile.TemporaryDirectory(prefix="configs-sddm-") as temp:
-        source = Path(temp)
-        write_files(source, files)
-        if destination.exists() or destination.is_symlink():
-            verify_directory(destination, files)
-        else:
-            stage = Path(sudo("mktemp", "-d", str(THEMES / ".configs-lock-XXXXXXXX"), capture=True).strip())
-            require(stage.parent == THEMES and stage.name.startswith(".configs-lock-"), "Invalid staging path")
-            try:
-                for filename in files:
-                    sudo("install", "-o", "root", "-g", "root", "-m", "0644", source / filename, stage / filename)
-                sudo("chmod", "0755", stage)
-                sudo("mv", "-T", "--", stage, destination)
-            finally:
-                if stage.exists():
-                    sudo("rm", "-rf", "--", stage)
-        verify_directory(destination, files)
-        # New theme is complete before changing Current; the old version stays available.
-        content = MARKER + f"[Theme]\nCurrent={name}\n"
-        if previous != content:
-            (source / "selection.conf").write_text(content)
-            stage = Path(sudo("mktemp", str(CONFIG_DIR / ".configs-lock-XXXXXXXX"), capture=True).strip())
-            require(stage.parent == CONFIG_DIR and stage.name.startswith(".configs-lock-"), "Invalid config staging path")
-            try:
-                sudo("install", "-o", "root", "-g", "root", "-m", "0644", source / "selection.conf", stage)
-                require(current_config() == previous, "SDDM theme selection changed during installation")
-                sudo("mv", "-T", "--", stage, CONFIG)
-            finally:
-                if stage.exists():
-                    sudo("rm", "--", stage)
-    verify(files)
-    print(f"SDDM theme: {destination}")
-    print("No service restarted. Remove the managed drop-in with --rollback to restore the previous configuration.")
-    return destination
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--apply", action="store_true")
+    modes.add_argument("--install-sync", action="store_true", help="Install/upgrade the trusted publisher and synchronise (administrator approval)")
     modes.add_argument("--verify", action="store_true", help="Check the selected system theme against committed appearance")
     modes.add_argument("--preview", action="store_true", help="Open SDDM test mode without selecting any system theme")
     modes.add_argument("--rollback", action="store_true", help="Remove only the managed theme selection")
@@ -211,10 +238,16 @@ def main():
     try:
         require(os.geteuid() != 0, "Run as your normal user; only installation uses sudo")
         if args.rollback:
-            if current_config() is not None:
-                root_owned(CONFIG_DIR, directory=True)
-                sudo("rm", "--", CONFIG)
+            if publisher.current_config() is not None:
+                publisher.root_chain(publisher.CONFIG_DIR)
+                sudo("rm", "--", publisher.CONFIG)
             print("Previous SDDM configuration restored for the next greeter; no service restarted.")
+            return 0
+        if args.install_sync or args.apply:
+            require(shutil.which("sddm-greeter-qt6"), "Qt 6 SDDM greeter is missing")
+            if args.install_sync:
+                install_sync(ROOT)
+            sync_committed(ROOT, Path.home(), provision=args.apply, force=args.install_sync)
             return 0
         files = build(ROOT, Path.home())
         if args.preview:
@@ -224,12 +257,10 @@ def main():
                 write_files(Path(temp), files)
                 subprocess.run([greeter, "--test-mode", "--theme", temp], check=True)
         elif args.verify:
+            require(helper_ready(ROOT), "Trusted SDDM publisher/catalog differs; run --install-sync")
             verify(files)
-        elif args.apply:
-            require(shutil.which("sddm-greeter-qt6"), "Qt 6 SDDM greeter is missing")
-            publish(files)
         else:
-            print(f"Plan: {THEMES / theme_name(files)}; select using {CONFIG}; no service restart.")
+            print(f"Plan: {publisher.THEMES / publisher.theme_name(files)}; select using {publisher.CONFIG}; no service restart.")
         return 0
     except (OSError, ValueError, KeyError, TypeError, configparser.Error, subprocess.SubprocessError) as exc:
         print(f"SDDM theme: {exc}", file=sys.stderr)

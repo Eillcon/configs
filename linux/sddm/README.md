@@ -83,24 +83,53 @@ kernel entries.
 
 ## Installation and recovery
 
-The package installer already installs SDDM, Qt 6 image formats, the system
-Nerd Font and ImageMagick. Its session_setup.py calls this theme publisher before
-enabling SDDM, and install --verify checks the published theme. The installer
-passes the selected hardware profile to the separate display adapter; it uses
-root-owned versioned Xsetup assets and /etc/sddm.conf.d/89-configs-vm-display.conf. Normal home
-deployment remains Chezmoi-managed; the privileged greeter is deliberately not
-deployed into the home or exposed to GUI previews. The publisher reads the saved
-committed theme/palette/wallpaper selection (F40/fixed before the first home
-deployment), resolves it with the same appearance generator, copies the validated
-WebP and QML to a content-addressed root-owned directory, and atomically selects
-it using /etc/sddm.conf.d/90-configs-lock.conf. No symlink to the home, passwordless
-sudo rule, service restart or custom authentication. A conflicting higher-priority
-theme or custom theme directory is refused; review manually rather than overwrite.
-Old published theme directories are retained so any running greeter remains valid.
+The existing installer provisions SDDM and its dependencies, then
+`session_setup.py` installs the trusted SDDM publisher before enabling SDDM.
+Normal home deployment remains Chezmoi-managed; the privileged greeter is not
+deployed into the home. The separate hardware/display adapter is unchanged.
 
-After changing the desktop theme or wallpaper, run the explicit --apply command
-again to publish the committed selection; the greeter updates on the next login
-screen. Live desktop previews do not affect the system greeter.
+### Automatic synchronisation
+
+On an already installed VM, run `cpull` in a terminal. On its first successful
+home deployment (and when the trusted helper, templates or wallpaper catalog
+change), the installer requests ordinary administrator authentication to
+install the root-owned publisher and its approved assets. The explicit repair
+command is:
+
+```sh
+cd ~/configs
+python3 linux/tools/sddm_theme.py --install-sync
+python3 linux/tools/sddm_theme.py --verify
+```
+
+Subsequent committed settings Apply, theme selection (including Super+T),
+wallpaper changes, `cpull` and `csync` synchronise automatically without a
+password prompt. The hook executes only after a successful real-home
+transaction and source edit; dry-runs, previews, preview restoration,
+disposable-home tests and rolled-back deployments cannot publish. It reads the
+deployed active.json and selected wallpaper, verifies their committed hashes,
+and passes only bounded greeter tokens and an approved wallpaper digest. An
+unchanged selection does not invoke the root publisher. If the desktop commits
+but SDDM publication fails, a warning is printed/notified, and the reason is in
+`~/.configs-rework-state/sddm-sync-error.txt`; retry with `csync` or use the
+explicit repair command. The desktop commit is not rolled back.
+
+The sudoers fragment `/etc/sudoers.d/90-configs-sddm-<uid>` permits that account
+to invoke only `/usr/local/lib/configs-sddm/publish` with zero arguments and
+NOSETENV. This isolated Python helper is root-owned, loads only root-owned
+templates and approved images from its own fixed directory, and validates its
+stdin schema, colour/font/numeric fields, digest and expected theme name. It
+cannot accept arbitrary QML, image uploads, file paths, commands or systemd
+operations. New wallpaper files or changed trusted code are approved during
+interactive deployment/installation, not automatically from a GUI preview.
+The root publisher serialises writes, stages the complete content-addressed
+theme before atomically changing the managed drop-in, and refuses foreign
+configuration or higher-priority theme overrides. Old themes remain available;
+a 256 MiB/512-theme safety limit prevents unbounded automatic writes, and an
+administrator must prune unused versions if reached. No service restart,
+autologin, PAM or display-backend changes are made. Check the next normal
+logout/login in the VM to confirm the running SDDM daemon loads the new
+selection without a restart.
 
 If login fails, switch to a TTY (Ctrl+Alt+F2 or F3) and log in. Restore SDDM's
 pre-existing theme configuration, then restart SDDM **only from the TTY after
@@ -117,7 +146,12 @@ If the repository script is unavailable, remove only the managed drop-ins
 (`sudo rm -f /etc/sddm.conf.d/89-configs-vm-display.conf /etc/sddm.conf.d/90-configs-lock.conf`)
 and restart SDDM from the TTY.
 Stock theme and earlier config files stay intact. No boot entry or kernel change.
+Rollback removes the managed selection, not the trusted helper; the next
+successful automatic synchronisation can select it again. To revoke that
+account's automatic publisher permission, an administrator can remove the
+specific sudoers fragment (reinstall with --install-sync when desired).
 
-Automated tests cover deterministic builds, wallpaper selection, shared island
-geometry, unsafe state, and conflict/ownership checks. SDDM/Hyprland runtime and
+Automated tests cover deterministic builds, committed-hash checks, preview isolation,
+transaction ordering, bounded root requests, trusted images/templates, idempotence,
+cache limits, publication failures and conflict/ownership checks. SDDM/Hyprland runtime and
 visual acceptance require the Arch VM.

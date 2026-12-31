@@ -1,6 +1,7 @@
 """Chezmoi deployment with explicit Stage 4 real-home VM opt-in."""
 import argparse
 import base64
+import configparser
 from contextlib import contextmanager, nullcontext
 import fcntl
 import hashlib
@@ -315,7 +316,7 @@ def run_chezmoi(home, targets, action, executable):
                         f"Deployed bytes differ: {target}")
 
 
-def execute(home, profile, action, replace=False, root=ROOT, runner=run_chezmoi, *, theme=None, palette=None, wallpaper=None, live=False, source_edit=None):
+def execute(home, profile, action, replace=False, root=ROOT, runner=run_chezmoi, *, theme=None, palette=None, wallpaper=None, live=False, source_edit=None, provision_sddm=False):
     require(source_edit is None or (action == "apply" and not live), "Source edits require a non-live apply")
     executable = shutil.which("chezmoi")
     require(action == "recover" or executable is not None or runner is not run_chezmoi,
@@ -365,18 +366,45 @@ def execute(home, profile, action, replace=False, root=ROOT, runner=run_chezmoi,
         except BaseException:
             rollback(home, directory, before)
             raise
-        # Live refresh is deliberately after the committed file transaction.
-        # A failed reload reports an error without claiming file rollback.
-        if live and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and os.environ.get("WAYLAND_DISPLAY"):
-            refresh_live(home, root)
+        return plan
     if action == "apply":
         with lock(directory):
             restore_preview_files(home)
             with source_edit if source_edit is not None else nullcontext():
-                work()
+                plan = work()
+            # Outside both rollback scopes, still serialised by the deployment
+            # lock. Only real-home successful commits can publish system data.
+            if runner is run_chezmoi and home == Path.home() and "sddm" in plan["packages"]["native"]:
+                sync_login_theme(root, home, directory, provision=provision_sddm)
+            # A failed runtime refresh does not roll back committed files.
+            if live and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and os.environ.get("WAYLAND_DISPLAY"):
+                refresh_live(home, root)
     else:
         require(not preview_journal(home).exists(), "Live appearance preview is active; apply or discard settings before verification")
         work()
+
+
+def sync_login_theme(root, home, directory, *, provision=False):
+    from sddm_theme import sync_committed
+    log = directory / "sddm-sync-error.txt"
+    try:
+        sync_committed(root, home, provision=provision)
+        state_file(log).unlink(missing_ok=True)
+    except (ValueError, OSError, TypeError, KeyError, configparser.Error, subprocess.SubprocessError) as exc:
+        # Home changes were already committed. Report a retryable system sync
+        # failure without falsely signalling an appearance rollback to the UI.
+        message = f"Desktop committed; SDDM not synchronised: {exc}"
+        print(message, file=sys.stderr)
+        try:
+            atomic_bytes(state_file(log), (message + "\n").encode())
+        except (ValueError, OSError) as log_error:
+            print(f"Could not record SDDM sync failure: {log_error}", file=sys.stderr)
+        if os.environ.get("WAYLAND_DISPLAY") and shutil.which("notify-send"):
+            try:
+                subprocess.run(["notify-send", "-a", "Settings", "Login theme not synchronised", message],
+                               check=False, timeout=5, stdout=subprocess.DEVNULL)
+            except (OSError, subprocess.SubprocessError):
+                pass
 
 
 def runtime_payload(home):
@@ -483,7 +511,7 @@ def main():
         action = "apply" if args.apply else "verify" if args.verify else "recover" if args.recover else "diff"
         if args.home:
             require(args.profile in (None, "vm"), "Real-home stage supports VM profile only")
-            execute(safe_live_home(), "vm" if action != "recover" else None, action, args.replace_existing, theme=args.theme, palette=args.palette, wallpaper=args.wallpaper, live=not args.no_live_refresh)
+            execute(safe_live_home(), "vm" if action != "recover" else None, action, args.replace_existing, theme=args.theme, palette=args.palette, wallpaper=args.wallpaper, live=not args.no_live_refresh, provision_sddm=args.apply and sys.stdin.isatty())
         else:
             execute(safe_home(args.test_home), args.profile, action, args.replace_existing, theme=args.theme, palette=args.palette, wallpaper=args.wallpaper)
     except (ValueError, OSError, TypeError, KeyError, subprocess.SubprocessError) as exc:

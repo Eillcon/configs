@@ -2,17 +2,33 @@
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "linux/tools"))
 import install
 import resolve
+import session_setup
 
 
 class InstallPlanTests(unittest.TestCase):
     def plan(self, profile, devices, vm=False, installed=None, kernels=None):
         return install.make_plan(resolve.resolve(ROOT, profile), set(devices), vm,
                                  installed or set(), kernels or {"6.12": "linux"})
+
+    def test_graphical_login_provisions_trusted_publisher_before_enabling(self):
+        with patch.object(session_setup.sys, "argv", ["session_setup.py", "--profile", "vm", "--apply"]), \
+                patch.object(session_setup.Path, "is_file", return_value=True), \
+                patch.object(session_setup.Path, "is_symlink", return_value=False), \
+                patch.object(session_setup, "run") as run:
+            self.assertEqual(session_setup.main(), 0)
+            commands = [call.args for call in run.call_args_list]
+            publisher = next(i for i, command in enumerate(commands)
+                             if command[-1] == "--install-sync")
+            enable = commands.index(("sudo", "systemctl", "enable", "sddm.service"))
+            self.assertTrue(commands[publisher][1].endswith("sddm_theme.py"))
+            self.assertLess(publisher, enable)
+            self.assertFalse(any("restart" in command or "start" in command for command in commands))
 
     def test_confirmed_kernel_selection(self):
         p = self.plan("vm", {("0x1af4", "0x1050")}, True)

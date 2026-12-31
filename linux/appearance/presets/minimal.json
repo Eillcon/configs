@@ -1,6 +1,8 @@
 {
   "name": "Minimal",
-  "style": {},
+  "style": {
+    "promptGradientStep": 25
+  },
   "components": {
     "tooltip": {
       "style": {

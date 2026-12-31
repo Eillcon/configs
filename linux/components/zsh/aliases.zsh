@@ -25,3 +25,37 @@ alias gl='git --no-pager log --oneline --graph --all'
 alias ll='ls -lh'
 alias la='ls -lah'
 alias ..='cd ..'
+
+# Personal configuration workflow (run from any directory).
+cpull() (
+    cd "$HOME/configs" || return
+    git pull --ff-only && ./linux/sync.sh --home --apply
+)
+
+csync() (
+    cd "$HOME/configs" || return
+    ./linux/sync.sh --home --apply "$@"
+)
+
+cdiff() (
+    cd "$HOME/configs" || return
+    ./linux/sync.sh --home --dry-run "$@"
+)
+
+cpush() (
+    cd "$HOME/configs" || return
+    if (( $# != 1 )) || [[ -z "$1" ]]; then
+        print -u2 'Usage: cpush "commit message"'
+        return 2
+    fi
+    git status --short || return
+    git --no-pager diff HEAD || return
+    local answer
+    read "answer?Stage all changes (including untracked files) and review? [y/N] " || return 1
+    [[ "$answer" == [yY] ]] || return 1
+    git add -A || return
+    git --no-pager diff --cached || return
+    read "answer?Commit and push these staged changes? [y/N] " || return 1
+    [[ "$answer" == [yY] ]] || return 1
+    git commit -m "$1" && git push
+)

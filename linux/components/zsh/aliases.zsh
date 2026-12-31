@@ -44,8 +44,12 @@ cdiff() (
 
 cpush() (
     cd "$HOME/configs" || return
-    if (( $# != 1 )) || [[ -z "$1" ]]; then
-        print -u2 'Usage: cpush "commit message"'
+    local message="$*"
+    if [[ -z "${message//[[:space:]]/}" ]]; then
+        read "message?Commit message: " || return 1
+    fi
+    if [[ -z "${message//[[:space:]]/}" ]]; then
+        print -u2 'A non-empty commit message is required.'
         return 2
     fi
     git status --short || return
@@ -57,5 +61,5 @@ cpush() (
     git --no-pager diff --cached || return
     read "answer?Commit and push these staged changes? [y/N] " || return 1
     [[ "$answer" == [yY] ]] || return 1
-    git commit -m "$1" && git push
+    git commit -m "$message" && git push
 )

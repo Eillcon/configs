@@ -156,3 +156,4 @@ v4l-utils                    # v4l2-ctl, which ./setup face and Settings find th
 
 lua                          # luac, for ./setup check
 inotify-tools                # ./setup sync --watch, which copies every save
+chezmoi

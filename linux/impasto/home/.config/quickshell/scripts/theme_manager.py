@@ -3933,16 +3933,7 @@ def set_wallpaper(chosen, transition="wipe"):
 
 
 def restore_wallpaper():
-    """Re-apply the saved wallpaper to any output that is showing nothing.
-
-    awww's cache stores the resolved image path, which breaks if the file
-    moves; the shell's state points at the copy in the data directory. Only
-    blank outputs are painted (a monitor connected later, for example), so a
-    shell restart does not repaint screens that are already right.
-
-    Exit codes: 0 done or nothing to do, 3 the daemon is not answering yet
-    (the caller retries; at login this races awww-daemon's startup).
-    """
+    """Restore the last selected static wallpaper on missing or stale outputs."""
     if not shutil.which("awww"):
         return 0
     try:
@@ -3953,30 +3944,30 @@ def restore_wallpaper():
     if result.returncode != 0:
         return 3
 
-    # ": eDP-1: 1920x1200, scale: 1, currently displaying: image: /path"
-    blank = []
-    for line in result.stdout.splitlines():
-        found = re.match(r"\s*:\s*([^:]+):", line)
-        if found and not re.search(r"image:\s*/", line):
-            blank.append(found.group(1).strip())
-
     current = get_current_wallpaper()
     if not current:
         return 0
-    # A retired cached still may have disappeared. Keep the external
-    # wallpaper link (including lock-screen consumers) on the valid picture.
     if os.path.realpath(CURRENT_WALLPAPER_LINK) != os.path.realpath(current):
         link_current_wallpaper(current)
-    if not blank:
+
+    stale = []
+    for line in result.stdout.splitlines():
+        found = re.match(r"\s*:\s*([^:]+):", line)
+        if not found:
+            continue
+        image = re.search(r"image:\s*(/.*)$", line)
+        if not image or os.path.realpath(image.group(1).strip()) != os.path.realpath(current):
+            stale.append(found.group(1).strip())
+    if not stale:
         return 0
     try:
-        subprocess.run(["awww", "img", current, "--transition-type", "none",
-                        "--outputs", ",".join(blank)],
-                       capture_output=True, timeout=15)
+        result = subprocess.run(["awww", "img", current, "--transition-type", "none",
+                                 "--outputs", ",".join(stale)],
+                                capture_output=True, timeout=15)
     except (OSError, subprocess.SubprocessError) as error:
         sys.stderr.write(f"awww failed: {error}\n")
-        return 1
-    return 0
+        return 3
+    return 0 if result.returncode == 0 else 3
 
 
 def set_theme(theme_id):

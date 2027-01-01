@@ -41,7 +41,6 @@ singleton MachineService     1.0 services/MachineService.qml
 singleton DesktopService     1.0 services/DesktopService.qml
 singleton DockService        1.0 services/DockService.qml
 singleton ControlsService    1.0 services/ControlsService.qml
-singleton GamesService       1.0 services/GamesService.qml
 singleton NotesService       1.0 services/NotesService.qml
 singleton TasksService       1.0 services/TasksService.qml
 singleton AgendaService      1.0 services/AgendaService.qml
@@ -154,7 +153,6 @@ DevicesModule    1.0 bar/modules/DevicesModule.qml
 StatsModule      1.0 bar/modules/StatsModule.qml
 UpdatesModule    1.0 bar/modules/UpdatesModule.qml
 PetModule        1.0 bar/modules/PetModule.qml
-GamesModule      1.0 bar/modules/GamesModule.qml
 NotesModule      1.0 bar/modules/NotesModule.qml
 NotificationsModule 1.0 bar/modules/NotificationsModule.qml
 ChipFace         1.0 bar/modules/ChipFace.qml
@@ -188,14 +186,12 @@ LockScreen       1.0 lock/LockScreen.qml
 LockSurface      1.0 lock/LockSurface.qml
 SessionPanel     1.0 bar/island/SessionPanel.qml
 PetPanel         1.0 bar/island/PetPanel.qml
-GamesPanel       1.0 bar/island/GamesPanel.qml
 NotesPanel       1.0 bar/island/NotesPanel.qml
 BoardPanel       1.0 bar/island/BoardPanel.qml
 KeysPanel        1.0 bar/island/KeysPanel.qml
 KeysWindow       1.0 bar/island/KeysWindow.qml
 MediaPanel       1.0 bar/island/MediaPanel.qml
 PackagesPanel    1.0 bar/island/PackagesPanel.qml
-GameBoard        1.0 bar/island/games/GameBoard.qml
 NotificationList 1.0 bar/island/controls/NotificationList.qml
 AppearanceCard   1.0 bar/island/controls/AppearanceCard.qml
 TopButtons       1.0 bar/island/controls/TopButtons.qml
@@ -208,7 +204,6 @@ TogglesBlock     1.0 bar/island/controls/TogglesBlock.qml
 ImpastoBlock     1.0 bar/island/controls/ImpastoBlock.qml
 PetBlock         1.0 bar/island/controls/PetBlock.qml
 ClockBlock       1.0 bar/island/controls/ClockBlock.qml
-GamesBlock       1.0 bar/island/controls/GamesBlock.qml
 ControlsTray     1.0 bar/island/controls/ControlsTray.qml
 ConnectivityTabs 1.0 bar/island/ConnectivityTabs.qml
 NetworkDetail    1.0 bar/island/NetworkDetail.qml

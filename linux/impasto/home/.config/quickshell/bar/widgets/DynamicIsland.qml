@@ -117,10 +117,6 @@ Rectangle {
         player:     { width: 980,  height: 330 },
         // A row per creature, plus one for the next egg.
         pet:        { width: 560,  height: 205 + 62 * PetService.family.length },
-        // The shelf of cards, or the game being played at its own size.
-        games:      GamesService.playing !== ""
-            ? GamesService.panelSize(GamesService.playing)
-            : { width: GamesService.shelfWidth, height: GamesService.shelfHeight },
         // Declared by their services, which the panels read back for layout.
         notes:      { width: NotesService.panelWidth, height: NotesService.panelHeight },
         board:      { width: TasksService.panelWidth, height: TasksService.panelHeight },
@@ -203,7 +199,6 @@ Rectangle {
         auth: authPanel,
         player: mediaPanel,
         pet: petPanel,
-        games: gamesPanel,
         notes: notesPanel,
         board: boardPanel,
         keys: keysPanel,
@@ -692,11 +687,6 @@ Rectangle {
     }
 
     Component {
-        id: gamesPanel
-        GamesPanel { onClosed: root.close() }
-    }
-
-    Component {
         id: notesPanel
         NotesPanel { onClosed: root.close() }
     }
@@ -716,7 +706,7 @@ Rectangle {
         PackagesPanel { onClosed: root.close() }
     }
 
-    // A module asking for a panel: the arcade's detail opening the arcade.
+    // A module asking for a panel to open its detail.
     Connections {
         target: ModuleService
 

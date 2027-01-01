@@ -50,8 +50,7 @@ wallpaper and all of it follows.**
 
 **The island is one object that changes shape.** A black capsule in the middle
 of the bar rests on the time and turns into everything else: the glance under
-the pointer, the control centre, the launcher, the overview, a notification, a
-game — each the size of what is in it, with no title and no close button. What
+the pointer, the control centre, the launcher, the overview or a notification — each the size of what is in it, with no title and no close button. What
 is running sits either side of the time — a countdown, the track, or whatever
 is using the microphone, the camera or the screen — and every module on the bar
 opens into the island rather than into a popup of its own. A notification
@@ -118,10 +117,10 @@ the painting at their edges too.
   <img src=".github/assets/panels.jpg" alt="Six panels of the island: notes in handwriting on pastel paper, Tetris, the task board with three lanes, a day of screen time by app, the virtual machine catalogue, and the local servers listening with their ports" width="100%">
 </p>
 
-The image above is an original upstream screenshot; screen-time tracking, virtual machine management and development server management have been removed from this fork.
+The image above is an original upstream screenshot; screen-time tracking, virtual machine management, development server management and built-in arcade games have been removed from this fork.
 
-**Every tool is a panel of the island**, not a window: notes, tasks, eleven
-games and your packages. A pet lives on the bar, and
+**Every tool is a panel of the island**, not a window: notes, tasks
+and your packages. A pet lives on the bar, and
 <kbd>SUPER</kbd> <kbd>H</kbd> lists the key for each.
 
 ## Lock and login

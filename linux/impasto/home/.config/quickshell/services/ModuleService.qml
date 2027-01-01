@@ -68,7 +68,7 @@ Singleton {
     // Capture is what the capture key does: the photo is taken at once, so
     // whatever the island has open is in it.
     readonly property var buttonIds: ["launcher", "overview", "controls", "capture",
-        "appearance", "board", "keys", "packages", "settings", "session"]
+        "appearance", "keys", "packages", "settings", "session"]
 
     readonly property var buttons: {
         const out = {}

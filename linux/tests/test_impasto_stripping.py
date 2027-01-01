@@ -36,7 +36,7 @@ class ScreenTimeRemovalTests(unittest.TestCase):
                 'if (!kept || !kept.id || ["screentime", "markets", "github", "claude", "codex", "weather"].includes(kept.id))',
             },
             "services/ShortcutService.qml": {
-                'return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers", "Shell · Open the camera effects", "Shell · Show or hide the on-screen keyboard", "Shell · Open the games", "Shell · Open the pet", "Shell · Open the notes", "Shell · Hide or show the desktop widgets", "Shell · Arrange the desktop widgets"].includes(description)',
+                'return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers", "Shell · Open the camera effects", "Shell · Show or hide the on-screen keyboard", "Shell · Open the games", "Shell · Open the pet", "Shell · Open the notes", "Shell · Open the task board", "Shell · Hide or show the desktop widgets", "Shell · Arrange the desktop widgets"].includes(description)',
             },
         }
         for p in HOME.rglob("*"):
@@ -86,7 +86,7 @@ class VirtualMachineRemovalTests(unittest.TestCase):
         pattern = re.compile(r'VmService|MachinesPanel|machine(?:Mark|Figure|State|Do)|machinesPanel|quickemu|quickget|quickshell:machines|scripts/vms\.py|\bvirtual machines?\b|"(?:machine|machines|vm)"', re.I)
         exceptions = {
             "services/ShortcutService.qml": {
-                'return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers", "Shell · Open the camera effects", "Shell · Show or hide the on-screen keyboard", "Shell · Open the games", "Shell · Open the pet", "Shell · Open the notes", "Shell · Hide or show the desktop widgets", "Shell · Arrange the desktop widgets"].includes(description)',
+                'return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers", "Shell · Open the camera effects", "Shell · Show or hide the on-screen keyboard", "Shell · Open the games", "Shell · Open the pet", "Shell · Open the notes", "Shell · Open the task board", "Shell · Hide or show the desktop widgets", "Shell · Arrange the desktop widgets"].includes(description)',
             },
             "settings/SettingsPanel.qml": {'{ id: "machine", label: Tr.t("This machine") }],'},
             "settings/SystemSection.qml": {'visible: root.tab === "machine"'},
@@ -138,7 +138,7 @@ class DevelopmentServerRemovalTests(unittest.TestCase):
         pattern = re.compile(r'ServersService|ServersPanel|serversPanel|servers\.py|'
                              r'quickshell:servers|"servers"|development servers', re.I)
         guard = ('return ["Shell · Open the screen time", "Shell · Open the virtual machines", '
-                 '"Shell · Open the development servers", "Shell · Open the camera effects", "Shell · Show or hide the on-screen keyboard", "Shell · Open the games", "Shell · Open the pet", "Shell · Open the notes", "Shell · Hide or show the desktop widgets", "Shell · Arrange the desktop widgets"].includes(description)')
+                 '"Shell · Open the development servers", "Shell · Open the camera effects", "Shell · Show or hide the on-screen keyboard", "Shell · Open the games", "Shell · Open the pet", "Shell · Open the notes", "Shell · Open the task board", "Shell · Hide or show the desktop widgets", "Shell · Arrange the desktop widgets"].includes(description)')
         for p in HOME.rglob("*"):
             if not p.is_file() or (p.suffix not in {".qml", ".py", ".lua", ".json", ".js"}
                                    and p.name not in {"qmldir", "impasto", "_impasto"}):
@@ -423,7 +423,7 @@ class CameraEffectsRemovalTests(unittest.TestCase):
                              r"cameraReactions|quickshell:camera|mediapipe|v4l2loopback|"
                              r"virtual camera|camera effects|IMPASTO_CAMERA", re.I)
         guard = ('return ["Shell · Open the screen time", "Shell · Open the virtual machines", '
-                 '"Shell · Open the development servers", "Shell · Open the camera effects", "Shell · Show or hide the on-screen keyboard", "Shell · Open the games", "Shell · Open the pet", "Shell · Open the notes", "Shell · Hide or show the desktop widgets", "Shell · Arrange the desktop widgets"].includes(description)')
+                 '"Shell · Open the development servers", "Shell · Open the camera effects", "Shell · Show or hide the on-screen keyboard", "Shell · Open the games", "Shell · Open the pet", "Shell · Open the notes", "Shell · Open the task board", "Shell · Hide or show the desktop widgets", "Shell · Arrange the desktop widgets"].includes(description)')
         for p in HOME.rglob("*"):
             if not p.is_file() or (p.suffix not in {".qml", ".py", ".lua", ".json", ".js"}
                                    and p.name not in {"qmldir", "impasto", "_impasto"}):
@@ -506,7 +506,7 @@ class OnScreenKeyboardRemovalTests(unittest.TestCase):
                     self.assertEqual(p, SHELL / "services/ShortcutService.qml")
                     self.assertTrue(line.strip().startswith('return ["Shell · Open the screen time"'))
                     self.assertTrue(line.strip().endswith(
-                        '"Shell · Show or hide the on-screen keyboard", "Shell · Open the games", "Shell · Open the pet", "Shell · Open the notes", "Shell · Hide or show the desktop widgets", "Shell · Arrange the desktop widgets"].includes(description)'))
+                        '"Shell · Show or hide the on-screen keyboard", "Shell · Open the games", "Shell · Open the pet", "Shell · Open the notes", "Shell · Open the task board", "Shell · Hide or show the desktop widgets", "Shell · Arrange the desktop widgets"].includes(description)'))
 
     def test_physical_keyboard_layouts_gestures_and_shortcuts_remain(self):
         inputs = (HOME / ".config/hypr/modules/input.lua").read_text()
@@ -747,7 +747,7 @@ class ArcadeRemovalTests(unittest.TestCase):
                     self.assertIn('"weather", "games", "pet", "notes"].includes(entry.id)', line)
                 elif p == SHELL / "services/ShortcutService.qml":
                     self.assertTrue(line.strip().startswith('return ["Shell · Open the screen time"'))
-                    self.assertTrue(line.strip().endswith('"Shell · Open the games", "Shell · Open the pet", "Shell · Open the notes", "Shell · Hide or show the desktop widgets", "Shell · Arrange the desktop widgets"].includes(description)'))
+                    self.assertTrue(line.strip().endswith('"Shell · Open the games", "Shell · Open the pet", "Shell · Open the notes", "Shell · Open the task board", "Shell · Hide or show the desktop widgets", "Shell · Arrange the desktop widgets"].includes(description)'))
                 else:
                     self.fail(f"Unexpected arcade reference: {p}: {line}")
 
@@ -811,7 +811,7 @@ const root = {entry: id => catalogue.find(x => x.id === id) ?? null,
 const config = {barLeft:["games",{id:"pet",shape:"ring"},{id:"notes",shape:"ring"}, "volume"]};
 const note = {id:"tasks",key:"task",col:1,row:2,size:"2x2"};
 assert.deepEqual(normalise([{id:"games",col:0,row:0},{id:"pet",col:2,row:2},note]), [note]);
-assert.deepEqual(doorKeysOf("shortcut"), ["board"]);
+assert.deepEqual(doorKeysOf("shortcut"), []);
 assert.deepEqual(barItems("left").map(x => x.id), ["volume"]);
 assert.equal(retired("Shell · Open the games"), true);
 assert.equal(retired("Shell · Open the pet"), true);
@@ -841,7 +841,7 @@ class VirtualPetRemovalTests(unittest.TestCase):
                                     or line.strip() == 'property string petStyle: "creature"'
                                     or line.strip().startswith("// Legacy pet appearance preference;"), line)
                 elif p == SHELL / "services/ShortcutService.qml":
-                    self.assertTrue(line.strip().endswith('"Shell · Open the pet", "Shell · Open the notes", "Shell · Hide or show the desktop widgets", "Shell · Arrange the desktop widgets"].includes(description)'))
+                    self.assertTrue(line.strip().endswith('"Shell · Open the pet", "Shell · Open the notes", "Shell · Open the task board", "Shell · Hide or show the desktop widgets", "Shell · Arrange the desktop widgets"].includes(description)'))
                 elif p == SHELL / "services/ProfileService.qml":
                     self.assertEqual(line.strip(), "// user data (notes, tasks, clipboard, pet).")
                 else:
@@ -916,7 +916,7 @@ class NotesRemovalTests(unittest.TestCase):
                 self.assertNotIn("notes.json", p.read_text(encoding="utf-8"), str(p))
         for p in (HOME / ".local/share/impasto/profiles").glob("*.json"):
             cfg = json.loads(p.read_text())["settings"]
-            for key in ("Shell · Open the notes", "Shell · Hide or show the desktop widgets",
+            for key in ("Shell · Open the notes", "Shell · Open the task board", "Shell · Hide or show the desktop widgets",
                         "Shell · Arrange the desktop widgets"):
                 self.assertNotIn(key, cfg["keys"])
             self.assertIn("Shell · Open the task board", cfg["keys"])

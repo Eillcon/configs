@@ -640,6 +640,10 @@ def push_foot_palette(colors):
     from generate import values, prompt_slots
     appearance = {"colors": colors, "style": {"promptGradient": "foreground",
                   "promptGradientStep": 25}, "components": {}}
+    from personal_profiles import resolve
+    active = load_state().get("activeTheme")
+    if active in ("f40", "iss", "pantheon"):
+        appearance["style"] = resolve(active)["style"]
     palette = values(appearance, "foot")
     directory = os.path.join(XDG_CONFIG_HOME, "foot")
     os.makedirs(directory, exist_ok=True)
@@ -4045,6 +4049,12 @@ def main():
         sys.exit(0 if set_wallpaper(argument, transition) else 1)
     elif action == "restore":
         sys.exit(restore_wallpaper())
+    elif action == "personal-profile" and argument:
+        from personal_profiles import resolve
+        print(json.dumps(resolve(argument)))
+    elif action == "save-personal-profile" and argument:
+        from personal_profiles import save
+        print(json.dumps(save(argument, json.loads(sys.argv[3]))))
     elif action == "set-theme" and argument:
         set_theme(argument)
     elif action == "push-terminal-palette" and argument:

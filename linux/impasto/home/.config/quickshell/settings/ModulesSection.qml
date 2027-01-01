@@ -182,7 +182,7 @@ SettingsSection {
 
     SettingGroup {
         title: Tr.t("Captures")
-        note: Tr.t("The screenshots, recordings and camera photos the shell saves, named by the time they were taken.")
+        note: Tr.t("The screenshots and recordings the shell saves, named by the time they were taken.")
 
         SettingRow {
             label: Tr.t("File names")

@@ -121,7 +121,7 @@ the painting at their edges too.
 The image above is an original upstream screenshot; screen-time tracking, virtual machine management and development server management have been removed from this fork.
 
 **Every tool is a panel of the island**, not a window: notes, tasks, eleven
-games, your packages and effects for the webcam in any call. A pet lives on the bar, and
+games and your packages. A pet lives on the bar, and
 <kbd>SUPER</kbd> <kbd>H</kbd> lists the key for each.
 
 ## Lock and login
@@ -157,7 +157,7 @@ up the login screen, the plugins and the programs around the shell. Run
 | `--skip-packages` | install nothing; copy and build only |
 | `--skip-system` | leave `/` alone — no login screen, no printing, and no password for it |
 | `--skip-plugins` | no shake to find, no glass |
-| `--skip-extras` | leave Nautilus, VSCodium, Vesktop, Spotify, GTK, face unlock, the camera and the boot splash alone |
+| `--skip-extras` | leave Nautilus, VSCodium, Vesktop, Spotify, GTK, face unlock and the boot splash alone |
 | `--shell-only` | only the shell and Hyprland: `~/.config/quickshell`, `~/.config/hypr` (never its `custom/` folder), the shell's data, the wallpapers and the `impasto` command. The packages are the full list, and `--skip-packages` installs none. No `/`, no plugins, no extras, no other program's config, and the palette is written to none of the other programs until you choose some in Settings › Appearance. Remembered, so `update` and `sync` keep to it, and `./setup report` says what it left out |
 | `--full` | everything again, and forget `--shell-only` |
 | `--aur-helper yay\|paru` | which helper builds the AUR half — built from the AUR if you have neither |
@@ -226,7 +226,6 @@ Settings → Keys instead.
 | 🔑 | Login screen | [SDDM](https://github.com/sddm/sddm) |
 | 🎨 | Boot splash | [Plymouth](https://gitlab.freedesktop.org/plymouth/plymouth) |
 | 👤 | Face unlock | [howdy-next](https://codeberg.org/nathawat/howdy-next) |
-| 📷 | Camera effects | [MediaPipe](https://ai.google.dev/edge/mediapipe) · [v4l2loopback](https://github.com/umlaeute/v4l2loopback) |
 
 </details>
 

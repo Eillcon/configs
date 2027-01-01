@@ -114,7 +114,6 @@ Rectangle {
         session:    { width: 720,  height: 180 },
         // A program asking for root (`PolkitService`).
         auth:       { width: 460,  height: 236 },
-        camera:     { width: CameraService.panelWidth, height: CameraService.panelHeight },
         player:     { width: 980,  height: 330 },
         // A row per creature, plus one for the next egg.
         pet:        { width: 560,  height: 205 + 62 * PetService.family.length },
@@ -202,7 +201,6 @@ Rectangle {
         overview: overviewPanel,
         session: sessionPanel,
         auth: authPanel,
-        camera: cameraPanel,
         player: mediaPanel,
         pet: petPanel,
         games: gamesPanel,
@@ -686,11 +684,6 @@ Rectangle {
     Component {
         id: authPanel
         AuthPanel {}
-    }
-
-    Component {
-        id: cameraPanel
-        CameraPanel { onClosed: root.close() }
     }
 
     Component {

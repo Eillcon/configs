@@ -87,9 +87,6 @@ Singleton {
     readonly property alias launcherSearchUrl: config.launcherSearchUrl
     readonly property alias launcherFits: config.launcherFits
     readonly property alias emojiTone: config.emojiTone
-    readonly property alias cameraEnabled: config.cameraEnabled
-    readonly property alias cameraEffect: config.cameraEffect
-    readonly property alias cameraReactions: config.cameraReactions
     readonly property alias clipboardHistory: config.clipboardHistory
     readonly property alias clipboardKeep: config.clipboardKeep
     readonly property alias clipboardImages: config.clipboardImages
@@ -378,7 +375,7 @@ Singleton {
         "emojiTone",
         "doNotDisturb", "nightLight", "nightTemperature", "barHidden", "desktopHidden",
         "gameMode", "powerTileProfile", "brightnessBelowFloor", "themeTargets", "calendarLinks",
-        "cameraEnabled", "cameraEffect", "cameraReactions", "wallpaperFavourites",
+        "wallpaperFavourites",
         "recorderAudio", "captureShape", "captureKind"
     ]
 
@@ -650,18 +647,6 @@ Singleton {
         // Skin tone for emoji that have one: 0 is the default yellow, 1 to 5
         // light to dark. The person's, so it stays with the machine.
         property int emojiTone: 0
-
-        // ── CAMERA ──────────────────────────────────────────────────
-        //
-        // Off takes the virtual camera away from every program. Off until
-        // switched on, since a call with effects costs a core.
-        property bool cameraEnabled: false
-
-        // One of `CameraService.effects`.
-        property string cameraEffect: "natural"
-
-        // The gestures that set off a reaction, by `CameraService.reactions` id.
-        property var cameraReactions: ["thumbsup", "heart", "peace", "thumbsdown", "horns", "ok"]
 
         // ── CLIPBOARD ───────────────────────────────────────────────
         //

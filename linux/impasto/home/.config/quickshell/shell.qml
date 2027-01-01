@@ -69,8 +69,6 @@ ShellRoot {
         void SessionService.sleepPending
         // Seeds the example profiles on a first install.
         void ProfileService.arrived
-        // Lists the virtual camera, so a call can pick it.
-        void CameraService.ready
     }
 
     // ── SCREENS ─────────────────────────────────────────────────────────────
@@ -605,12 +603,6 @@ ShellRoot {
         name: "packages"
         description: "Open the packages"
         onPressed: root.island?.toggle("packages")
-    }
-
-    GlobalShortcut {
-        name: "camera"
-        description: "Open the camera effects"
-        onPressed: root.island?.toggle("camera")
     }
 
     // The clipboard and the emoji are launcher modes: pressed again on that

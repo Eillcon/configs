@@ -450,7 +450,6 @@ bind(mainMod .. " + SHIFT + G", hl.dsp.global("quickshell:game"),       { descri
 
 -- · packages panel (pacman + AUR); installs run in a terminal
 bind(mainMod .. " + I",         hl.dsp.global("quickshell:packages"),   { description = "Shell · Open the packages" })
-bind(mainMod .. " + SHIFT + W", hl.dsp.global("quickshell:camera"),     { description = "Shell · Open the camera effects" })
 
 -- · clipboard history is a launcher mode
 bind(mainMod .. " + V",         hl.dsp.global("quickshell:clipboard"),  { description = "Shell · Open the clipboard history" })

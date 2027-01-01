@@ -4,6 +4,8 @@ These tests read sources only; they do not deploy or execute the shell.
 """
 import ast
 import json
+import tempfile
+from unittest.mock import patch
 import re
 import shutil
 import subprocess
@@ -34,7 +36,7 @@ class ScreenTimeRemovalTests(unittest.TestCase):
                 'if (!kept || !kept.id || ["screentime", "markets", "github", "claude", "codex", "weather"].includes(kept.id))',
             },
             "services/ShortcutService.qml": {
-                'return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers"].includes(description)',
+                'return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers", "Shell · Open the camera effects"].includes(description)',
             },
         }
         for p in HOME.rglob("*"):
@@ -60,7 +62,7 @@ class ScreenTimeRemovalTests(unittest.TestCase):
 
     def test_retained_and_unapproved_services_present(self):
         for name in ("StatsService", "AgendaService", "TimerService", "MachineService",
-                     "CameraService", "MediaService", "LyricsService", "CavaService",
+                     "PrivacyService", "MediaService", "LyricsService", "CavaService",
                      "FaceService", "LauncherService", "NotificationService", "ClipboardService"):
             self.assertTrue((SHELL / "services" / (name + ".qml")).is_file(), name)
         self.assertIn("void StatsService.ready", (SHELL / "shell.qml").read_text())
@@ -84,7 +86,7 @@ class VirtualMachineRemovalTests(unittest.TestCase):
         pattern = re.compile(r'VmService|MachinesPanel|machine(?:Mark|Figure|State|Do)|machinesPanel|quickemu|quickget|quickshell:machines|scripts/vms\.py|\bvirtual machines?\b|"(?:machine|machines|vm)"', re.I)
         exceptions = {
             "services/ShortcutService.qml": {
-                'return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers"].includes(description)',
+                'return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers", "Shell · Open the camera effects"].includes(description)',
             },
             "settings/SettingsPanel.qml": {'{ id: "machine", label: Tr.t("This machine") }],'},
             "settings/SystemSection.qml": {'visible: root.tab === "machine"'},
@@ -107,7 +109,7 @@ class VirtualMachineRemovalTests(unittest.TestCase):
         self.assertIn("root.retired(description)", shortcut)
 
     def test_host_information_and_other_services_preserved(self):
-        for name in ("MachineService", "StatsService", "ControlsService", "CameraService", "TimerService", "PackagesService"):
+        for name in ("MachineService", "StatsService", "ControlsService", "PrivacyService", "TimerService", "PackagesService"):
             self.assertTrue((SHELL / "services" / (name + ".qml")).exists(), name)
         self.assertTrue((SHELL / "scripts/machine.py").exists())
         self.assertIn("MachineService.kernel", (SHELL / "bar/island/controls/ImpastoBlock.qml").read_text())
@@ -136,7 +138,7 @@ class DevelopmentServerRemovalTests(unittest.TestCase):
         pattern = re.compile(r'ServersService|ServersPanel|serversPanel|servers\.py|'
                              r'quickshell:servers|"servers"|development servers', re.I)
         guard = ('return ["Shell · Open the screen time", "Shell · Open the virtual machines", '
-                 '"Shell · Open the development servers"].includes(description)')
+                 '"Shell · Open the development servers", "Shell · Open the camera effects"].includes(description)')
         for p in HOME.rglob("*"):
             if not p.is_file() or (p.suffix not in {".qml", ".py", ".lua", ".json", ".js"}
                                    and p.name not in {"qmldir", "impasto", "_impasto"}):
@@ -156,11 +158,11 @@ class DevelopmentServerRemovalTests(unittest.TestCase):
         self.assertIn('root.retired(description)', shortcut)
         commands = (SHELL / "Commands.qml").read_text()
         self.assertIn('if (names.indexOf(name) < 0)', commands)
-        self.assertIn('"camera", "player", "wifi"', commands)
+        self.assertIn('"player", "wifi"', commands)
 
     def test_shared_development_tools_and_other_panels_preserved(self):
         for name in ("services/LauncherService.qml", "services/AgendaService.qml",
-                     "services/PackagesService.qml", "services/CameraService.qml",
+                     "services/PackagesService.qml", "services/PrivacyService.qml",
                      "services/ControlsService.qml"):
             self.assertTrue((SHELL / name).is_file(), name)
         self.assertTrue((HOME / ".config/nvim/lua/plugins/lsp.lua").is_file())
@@ -237,7 +239,7 @@ assert.equal(config.barLeft.length, 8);
         for name in ("components/Sparkline.qml", "components/StatCard.qml",
                      "bar/modules/StatsModule.qml", "bar/modules/NetSpeedModule.qml",
                      "services/AgendaService.qml", "services/PetService.qml",
-                     "services/CameraService.qml", "services/TimerService.qml"):
+                     "services/PrivacyService.qml", "services/TimerService.qml"):
             self.assertTrue((SHELL / name).is_file(), name)
         self.assertIn("Sparkline {", (SHELL / "bar/modules/StatsModule.qml").read_text())
         self.assertIn("Sparkline {", (SHELL / "bar/modules/NetSpeedModule.qml").read_text())
@@ -285,7 +287,7 @@ class GithubContributionRemovalTests(unittest.TestCase):
     def test_development_integrations_and_other_widgets_preserved(self):
         self.assertTrue((HOME / ".config/nvim/lua/plugins/git.lua").is_file())
         self.assertTrue((HOME / ".config/starship.toml").is_file())
-        for name in ("services/CameraService.qml", "services/TimerService.qml",
+        for name in ("services/PrivacyService.qml", "services/TimerService.qml",
                      "services/AgendaService.qml", "components/Sparkline.qml"):
             self.assertTrue((SHELL / name).is_file())
         self.assertRegex((IMPASTO / "packages/pacman.txt").read_text(), r"(?m)^git\s")
@@ -333,7 +335,7 @@ class AIAgentUsageRemovalTests(unittest.TestCase):
         for name in ("services/AgendaService.qml", "services/PetService.qml",
                      "services/StatsService.qml", "services/MediaService.qml",
                      "services/BatteryService.qml", "services/UpdatesService.qml",
-                     "services/CameraService.qml", "components/Sparkline.qml"):
+                     "services/PrivacyService.qml", "components/Sparkline.qml"):
             self.assertTrue((SHELL / name).is_file(), name)
 
 
@@ -409,6 +411,80 @@ root.glanceRows.push("media");
 assert.equal(glance(), "media");
 """
         subprocess.run(["node", "-e", script], check=True)
+
+
+
+class CameraEffectsRemovalTests(unittest.TestCase):
+    def test_effects_only_files_removed(self):
+        for name in ("services/CameraService.qml", "scripts/camera.py",
+                     "bar/island/CameraPanel.qml"):
+            self.assertFalse((SHELL / name).exists(), name)
+        for name in ("sample.jpg", "sample-mask.png"):
+            self.assertFalse((HOME / ".local/share/impasto/camera" / name).exists())
+
+    def test_no_effects_runtime_references_except_retired_shortcut(self):
+        pattern = re.compile(r"CameraService|CameraPanel|camera\.py|cameraEnabled|cameraEffect|"
+                             r"cameraReactions|quickshell:camera|mediapipe|v4l2loopback|"
+                             r"virtual camera|camera effects|IMPASTO_CAMERA", re.I)
+        guard = ('return ["Shell · Open the screen time", "Shell · Open the virtual machines", '
+                 '"Shell · Open the development servers", "Shell · Open the camera effects"].includes(description)')
+        for p in HOME.rglob("*"):
+            if not p.is_file() or (p.suffix not in {".qml", ".py", ".lua", ".json", ".js"}
+                                   and p.name not in {"qmldir", "impasto", "_impasto"}):
+                continue
+            for line in p.read_text(encoding="utf-8").splitlines():
+                if pattern.search(line):
+                    self.assertEqual(p, SHELL / "services/ShortcutService.qml")
+                    self.assertEqual(line.strip(), guard)
+
+    def test_installer_no_longer_provisions_effects_but_keeps_face(self):
+        setup = (IMPASTO / "setup").read_text()
+        self.assertNotRegex(setup, r"verb_camera|colour_camera|mediapipe|v4l2loopback|CAMERA_MODELS|CAMERA_FILES")
+        self.assertIn("applied face || soft face verb_face", setup)
+        self.assertIn("face)      verb_face ;;", setup)
+        self.assertIn("howdy-next", setup)
+        self.assertIn("ir_camera()", setup)
+        self.assertIn("verb_face()", setup)
+        for name in ("pacman.txt", "aur.txt"):
+            self.assertNotRegex((IMPASTO / "packages" / name).read_text(), r"mediapipe|v4l2loopback")
+        packages = (IMPASTO / "packages/pacman.txt").read_text()
+        for package in ("v4l-utils", "qt6-multimedia", "qt6-multimedia-ffmpeg"):
+            self.assertRegex(packages, rf"(?m)^{package}\s")
+        self.assertIn("import QtMultimedia", (SHELL / "bar/island/AppearancePanel.qml").read_text())
+
+    def test_face_password_privacy_and_camera_capture_routes_preserved(self):
+        lock = (SHELL / "services/LockService.qml").read_text()
+        self.assertIn("readonly property PamContext pam: PamContext", lock)
+        self.assertIn("readonly property PamContext face: PamContext", lock)
+        self.assertIn("pam.respond(password)", lock)
+        self.assertTrue((IMPASTO / "system/etc/pam.d/impasto-face").is_file())
+        self.assertIn("pam_howdy.so", (SHELL / "services/FaceService.qml").read_text())
+        privacy = (SHELL / "services/PrivacyService.qml").read_text()
+        self.assertIn("cameraHolders.length > 0", privacy)
+        self.assertIn("root.microphone || root.cameraOn || root.screen", privacy)
+        self.assertIn('root.door(id) !== null', (SHELL / "services/ControlsService.qml").read_text())
+        self.assertNotIn('"camera"', (SHELL / "Commands.qml").read_text())
+        self.assertTrue((SHELL / "services/CaptureService.qml").is_file())
+        self.assertTrue((SHELL / "services/RecorderService.qml").is_file())
+
+    def test_privacy_reports_independent_camera_processes_without_real_devices(self):
+        namespace = {"__name__": "privacy_test"}
+        exec(compile((SHELL / "scripts/privacy.py").read_text(), "privacy.py", "exec"), namespace)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for pid, name, cmd, device in (
+                ("1", "browser", b"browser", "/dev/video0"),
+                ("2", "python", b"python independent_camera.py", "/dev/video0"),
+                ("3", "wireplumber", b"wireplumber", "/dev/video0"),
+                ("4", "unrelated", b"unrelated", "/dev/video1"),
+            ):
+                proc = root / pid
+                (proc / "fd").mkdir(parents=True)
+                (proc / "fd/3").symlink_to(device)
+                (proc / "comm").write_text(name)
+                (proc / "cmdline").write_bytes(cmd)
+            with patch.object(namespace["glob"], "glob", return_value=[str(x / "fd") for x in root.iterdir()]):
+                self.assertEqual(namespace["holders"]({"/dev/video0"}), ["browser", "pipewire", "python"])
 
 
 if __name__ == "__main__":

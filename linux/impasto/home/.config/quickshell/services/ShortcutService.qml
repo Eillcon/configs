@@ -58,7 +58,6 @@ Singleton {
         { name: "game",           label: "Game mode",            description: "Shell · Turn game mode on or off" },
         { name: "layout",         label: "Window layout",        description: "Windows · Cycle the layout" },
         { name: "packages",       label: "Packages",             description: "Shell · Open the packages" },
-        { name: "camera",         label: "Camera effects",       description: "Shell · Open the camera effects" },
         { name: "clipboard",      label: "Clipboard history",    description: "Shell · Open the clipboard history" },
         { name: "emoji",          label: "Emoji",                description: "Shell · Pick an emoji" },
         { name: "picker",         label: "Colour picker",        description: "Shell · Pick a colour off the screen" },
@@ -85,7 +84,7 @@ Singleton {
     // profile names (Hyprland does not list unbound binds). Switches are left
     // out. The profile's value wins, so a row updates before the reload lands.
     function retired(description: string): bool {
-        return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers"].includes(description)
+        return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers", "Shell · Open the camera effects"].includes(description)
     }
 
     readonly property var table: {

@@ -1,5 +1,7 @@
 # Linux desktop and settings roadmap
 
+> **CachyOS branch, 2027-01-01:** [CACHYOS_ROADMAP.md](CACHYOS_ROADMAP.md) is the active branch-specific forward plan and approved Impasto feature scope. The earlier Arch/personal-shell roadmap below is preserved as historical reference; do not treat its conflicting implementation sequence or removed features as current work on `cachyos`. Fixed repository, deployment, configuration and verification requirements remain in force as described in the new plan.
+
 Approved by Callum on 2026-12-29. This is the forward implementation plan for the personal `configs` repository. It does not replace the fixed requirements in [AGENTS.md](AGENTS.md), historical decisions in [PROGRESS.md](PROGRESS.md), or earlier approved desktop features. The goal remains a portable, low-overhead, keyboard-driven desktop whose GUI edits the same central configuration sources as the installer.
 
 ## Current checkpoint

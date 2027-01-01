@@ -71,8 +71,7 @@ Item {
     readonly property color rim: Qt.rgba(root.ink.border.r, root.ink.border.g, root.ink.border.b,
                                          root.ink.border.a * Math.min(1, root.solidity * 5))
 
-    // Notes, photos and the spectrum have no capsule and draw on the
-    // wallpaper with a shadow.
+    // Notes draw on the wallpaper with a shadow.
     readonly property bool onPicture: DesktopService.bare(root.row)
 
     readonly property var box: DesktopService.geometry(
@@ -206,7 +205,7 @@ Item {
     // item's source. Not the spectrum, which is drawn as it is on an edge,
     // and whose layer would be drawn again on every one of cava's frames.
     readonly property bool sticker: DesktopService.themeOf(root.row) === "sticker"
-        && root.moduleId !== "notes" && root.moduleId !== "spectrum"
+        && root.moduleId !== "notes"
 
     // The layer holds the ground and the face and nothing else, grown by
     // `reach` on every side: a layer is clipped to its item, and the arranging
@@ -220,7 +219,7 @@ Item {
         anchors.fill: parent
         anchors.margins: -reach
         layer.enabled: root.sticker ? Theme.widgetShadowShown
-            : root.onPicture && root.moduleId !== "spectrum"
+            : root.onPicture
         layer.effect: MultiEffect {
             shadowEnabled: true
             shadowBlur: 1
@@ -350,10 +349,6 @@ Item {
                 return
             }
             const edge = root.edgeUnder(pointer.x, pointer.y)
-            if (edge !== "" && root.moduleId === "spectrum") {
-                DesktopService.spectrumToEdge(root.key, root.screenName, edge)
-                return
-            }
             if (edge !== "") {
                 DesktopService.noteToEdge(root.key, root.screenName, edge)
                 return
@@ -368,11 +363,9 @@ Item {
     // a spectrum for the bars along it when it has none; the deck's surface
     // highlights it.
     function edgeUnder(x: real, y: real): string {
-        if (root.moduleId !== "notes" && root.moduleId !== "spectrum")
+        if (root.moduleId !== "notes")
             return ""
         const edge = DesktopService.edgeAt(x, y, root.board.width, root.board.height)
-        if (root.moduleId === "spectrum" && !DesktopService.spectrumTakes(root.screenName, edge))
-            return ""
         return edge
     }
 

@@ -48,7 +48,7 @@ class ScreenTimeRemovalTests(unittest.TestCase):
                     self.assertIn(line.strip(), allowed, str(p))
 
     def test_legacy_guards_present(self):
-        self.assertIn('["screentime", "markets", "github", "claude", "codex", "weather"].includes(kept.id)', (SHELL / "services/DesktopService.qml").read_text())
+        self.assertIn('if (!kept || kept.id !== "notes")', (SHELL / "services/DesktopService.qml").read_text())
         text = (SHELL / "services/ShortcutService.qml").read_text()
         self.assertIn('"Shell · Open the screen time"', text)
         self.assertIn('if (description === "" || root.retired(description) || seen[description])', text)
@@ -205,8 +205,8 @@ class MarketRemovalTests(unittest.TestCase):
         settings = (SHELL / "services/SettingsService.qml").read_text()
         desktop = (SHELL / "services/DesktopService.qml").read_text()
         self.assertIn('.filter(entry => !["markets", "github", "claude", "codex", "weather"].includes(entry.id))', settings)
-        self.assertIn('["screentime", "markets", "github", "claude", "codex", "weather"].includes(kept.id)', desktop)
-        self.assertIn('if (["markets", "github", "claude", "codex", "weather"].includes(id) || !ModuleService.entry(id))', desktop)
+        self.assertIn('if (!kept || kept.id !== "notes")', desktop)
+        self.assertIn('if (id !== "notes")', desktop)
 
     @unittest.skipUnless(shutil.which("node"), "optional Node.js for exercising QML JavaScript")
     def test_legacy_layouts_filter_only_removed_entries(self):
@@ -227,9 +227,9 @@ assert.deepEqual(barItems("left").map(x => x.id), ["workspaces", "volume"]);
 assert.equal(barItems("left")[1].shape, "ring");
 assert.equal(barItems("left")[1].figure, "on");
 assert.deepEqual(barItems("right").map(x => x.id), ["notifications", "battery"]);
-const retained = {id:"stats", key:"stats-2", col:2, row:1, family:"4x2"};
+const retained = {id:"notes", key:"notes-2", col:2, row:1, family:"4x2", note:"note-a"};
 assert.deepEqual(normalise([{id:"markets"}, retained, {id:"screentime"}, {id:"github"}, {id:"claude"}, {id:"codex"}, {id:"weather"}, {id:"calendar"}]),
-                 [retained, {id:"calendar", key:"calendar"}]);
+                 [retained]);
 assert.equal(config.barLeft.length, 8);
 """
         )
@@ -331,7 +331,7 @@ class AIAgentUsageRemovalTests(unittest.TestCase):
                       (SHELL / "settings/ModulesPart.qml").read_text())
         self.assertIn('sourceComponent: PetFace {',
                       (SHELL / "bar/modules/ChipFace.qml").read_text())
-        self.assertIn('Gauge {', (SHELL / "desktop/faces/analogue/StatsFace.qml").read_text())
+        self.assertIn('Sparkline {', (SHELL / "bar/island/StatsPanel.qml").read_text())
         for name in ("services/AgendaService.qml", "services/PetService.qml",
                      "services/StatsService.qml", "services/MediaService.qml",
                      "services/BatteryService.qml", "services/UpdatesService.qml",
@@ -677,6 +677,83 @@ class AnimatedWallpaperRemovalTests(unittest.TestCase):
         menu = (HOME / ".local/share/nautilus-python/extensions/impasto.py").read_text()
         self.assertIn('get_mime_type().startswith("image/")', menu)
         self.assertNotIn('"video/"', menu)
+
+
+
+class DesktopWidgetRemovalTests(unittest.TestCase):
+    def test_only_sticky_note_face_and_no_wallpaper_spectrum_renderer(self):
+        self.assertEqual({p.name for p in (SHELL / "desktop/faces").rglob("*.qml")},
+                         {"NoteFace.qml"})
+        for name in ("EdgeSpectrum.qml", "SpectrumBars.qml", "spectrum.frag",
+                     "spectrum.frag.qsb", "ThemeSwatch.qml", "Picker.qml"):
+            self.assertFalse((SHELL / "desktop" / name).exists(), name)
+        face = (SHELL / "desktop/Face.qml").read_text()
+        self.assertIn('active: root.moduleId === "notes"', face)
+        self.assertIn("NoteFace {", face)
+        desktop = (SHELL / "services/DesktopService.qml").read_text()
+        self.assertIn('.filter(entry => entry.id === "notes")', desktop)
+        self.assertIn('if (id !== "notes")', desktop)
+        self.assertNotRegex(desktop, r"function (?:addSpectrum|setSpectrum|spectrumToEdge|spectrumToGrid)")
+        self.assertIn("function urlOf(", desktop)
+
+    @unittest.skipUnless(shutil.which("node"), "optional Node.js for exercising QML JavaScript")
+    def test_saved_desktop_rows_inert_and_preserved_when_notes_change(self):
+        service = (SHELL / "services/DesktopService.qml").read_text()
+        normalise = re.search(r"    function normalise\(list: var\): var \{.*?^    }",
+                              service, re.M | re.S).group().replace("list: var): var", "list)")
+        merge = re.search(r"    function withRetiredRows\(saved: var, active: var\): var \{.*?^    }",
+                          service, re.M | re.S).group().replace("saved: var, active: var): var", "saved, active)")
+        script = normalise + "\n" + merge + """
+const assert = require("node:assert/strict");
+const saved = [{id:"stats",key:"stats-1",col:1,theme:"analogue"},
+ {id:"spectrum",key:"spectrum-1",edge:"bottom",reach:90},
+ {id:"notes",key:"notes-1",note:"note-a",col:2},
+ {id:"notes",key:"deck-1",edge:"left",notes:["note-b"]},
+ {id:"pet",key:"pet-1"}, {id:"games"}, {id:"tasks"}, {id:"lyrics"}];
+const active = normalise(saved);
+assert.deepEqual(active, [saved[2], saved[3]]);
+active[0].col = 3;
+assert.equal(saved[2].col, 2);
+const merged = withRetiredRows(saved, active);
+assert.deepEqual(merged.filter(row => row.id !== "notes"), saved.filter(row => row.id !== "notes"));
+assert.equal(merged.find(row => row.key === "notes-1").col, 3);
+assert.deepEqual(normalise(merged), active);
+assert.deepEqual(normalise(saved.filter(row => row.id !== "notes")), []);
+"""
+        subprocess.run(["node", "-e", script], check=True)
+
+    def test_dock_spectrum_uses_shared_cava_only_when_visible_and_playing(self):
+        dock = (SHELL / "dock/Dock.qml").read_text()
+        service = (SHELL / "services/DockService.qml").read_text()
+        spectrum = (SHELL / "dock/DockSpectrum.qml").read_text()
+        self.assertIn("MediaService.playing && !SettingsService.gameMode", service)
+        self.assertIn("active: DockService.spectrumShown && root.visible && root.out && !DesktopService.editing", dock)
+        self.assertIn("sourceComponent: DockSpectrum { vertical: root.vertical }", dock)
+        self.assertIn("shelf.width - Theme.dockPadding - width", dock)
+        self.assertIn("shelf.height - Theme.dockPadding - height", dock)
+        self.assertIn("root.appsLength", service)
+        self.assertIn("Theme.dockGap + root.spectrumLength", service)
+        self.assertIn("Component.onCompleted: CavaService.subscribe()", spectrum)
+        self.assertIn("Component.onDestruction: CavaService.release()", spectrum)
+        self.assertIn("readonly property int count: 16", spectrum)
+        self.assertIn("color: Theme.accent", spectrum)
+        self.assertIn("y: (bars.height - height) / 2", spectrum)
+        self.assertNotIn("Process {", spectrum)
+        self.assertTrue((SHELL / "components/Spectrum.qml").is_file())
+
+    def test_other_features_still_accessible_independently_and_note_data_preserved(self):
+        island = (SHELL / "bar/widgets/DynamicIsland.qml").read_text()
+        for name in ("PetPanel", "GamesPanel", "NotesPanel", "BoardPanel"):
+            self.assertIn(name + " {", island)
+            self.assertTrue((SHELL / "bar/island" / (name + ".qml")).is_file())
+        for name in ("NotesService", "TasksService", "GamesService", "PetService", "DeckService",
+                     "StatsService", "AgendaService", "TimerService", "LyricsService", "CavaService"):
+            self.assertTrue((SHELL / "services" / (name + ".qml")).is_file(), name)
+        self.assertTrue((SHELL / "deck/Deck.qml").is_file())
+        self.assertTrue((SHELL / "bar/island/LyricsDetail.qml").is_file())
+        self.assertTrue((SHELL / "bar/island/MediaPanel.qml").is_file())
+        self.assertIn("DesktopService.urlOf", (SHELL / "services/LockService.qml").read_text())
+        self.assertIn("DesktopService.urlOf", (SHELL / "services/RecorderService.qml").read_text())
 
 
 if __name__ == "__main__":

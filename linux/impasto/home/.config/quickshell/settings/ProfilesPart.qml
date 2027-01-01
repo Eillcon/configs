@@ -57,9 +57,9 @@ Item {
         parts.push(values.dockEnabled
             ? (root.dockPhrases[values.dockEdge] ?? root.dockPhrases.bottom)
             : Tr.t("no dock"))
-        const widgets = (values.desktopWidgets ?? []).filter(row => !row.edge).length
+        const widgets = (values.desktopWidgets ?? []).filter(row => row && row.id === "notes").length
         parts.push(widgets === 0 ? Tr.t("nothing on the desk")
-            : `${widgets} ${Tr.t(widgets === 1 ? "widget" : "widgets")}`)
+            : `${widgets} ${Tr.t(widgets === 1 ? "note" : "notes")}`)
         const fixed = palette !== "" && palette !== "adaptive" ? Palettes.byId(palette) : null
         if (fixed)
             parts.push(fixed.name)

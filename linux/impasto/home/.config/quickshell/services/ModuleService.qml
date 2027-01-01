@@ -57,8 +57,6 @@ Singleton {
         { id: "calendar",      name: "Calendar",      bar: true,  width: 400, height: 500 },
         { id: "notes",         name: "Notes",         bar: false, width: Theme.cardWidth, height: Theme.cardHeight(4, 0) },
         { id: "tasks",         name: "Tasks",         bar: false, width: Theme.cardWidth, height: Theme.cardHeight(4, 0) },
-        { id: "photo",         name: "Photo",         bar: false, width: 356, height: 150 },
-        { id: "spectrum",      name: "Spectrum",      bar: false, width: 0,   height: 0 },
         { id: "lyrics",        name: "Lyrics",        bar: false, width: 0,   height: 0 },
         { id: "clock",         name: "Clock",         bar: false,
           width: SettingsService.clockShowsDate ? 240 : 150, height: Theme.capsuleHeight }
@@ -571,9 +569,6 @@ Singleton {
             return NotesService.ready
         case "tasks":
             return TasksService.ready
-        case "photo":
-            // An empty one asks for a picture.
-            return true
         case "lyrics":
             // With nothing playing it says so, as the player does.
             return true

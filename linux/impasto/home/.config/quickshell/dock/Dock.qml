@@ -468,6 +468,16 @@ PanelWindow {
             }
         }
 
+        Loader {
+            id: spectrum
+            active: DockService.spectrumShown && root.visible && root.out && !DesktopService.editing
+            width: root.vertical ? Theme.dockIcon : DockService.spectrumLength
+            height: root.vertical ? DockService.spectrumLength : Theme.dockIcon
+            x: root.vertical ? Theme.dockPadding : shelf.width - Theme.dockPadding - width
+            y: root.vertical ? shelf.height - Theme.dockPadding - height : Theme.dockPadding
+            sourceComponent: DockSpectrum { vertical: root.vertical }
+        }
+
         // The separator after the launcher button.
         Rectangle {
             visible: DockService.hasLauncher && DockService.count > 0

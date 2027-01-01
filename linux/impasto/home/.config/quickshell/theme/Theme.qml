@@ -452,24 +452,6 @@ QtObject {
         { id: "#e93d82", label: "Pink" }
     ]
 
-    // ── SPECTRUM ────────────────────────────────────────────────────────────
-    //
-    // Sound bars along a screen edge, as they are placed: a bar
-    // `spectrumBar` wide with `spectrumGap` between, reaching `spectrumReach`
-    // in from the edge at full level and `spectrumFloor` in silence. Each strip
-    // can change the three. Solid at the edge, fading to `spectrumTip` at the
-    // end.
-    readonly property int spectrumBar: 10
-    readonly property int spectrumGap: 6
-    readonly property int spectrumReach: 170
-    readonly property int spectrumFloor: 3
-    readonly property real spectrumBase: 0.95
-    readonly property real spectrumTip: 0.25
-
-    // cava reports linear amplitude; a fractional power keeps quiet passages
-    // visible.
-    readonly property real spectrumCurve: 0.55
-
     // ── SHADOW ──────────────────────────────────────────────────────────────
     //
     // Shared by Hyprland's `decoration:shadow` (CompositorService) and the

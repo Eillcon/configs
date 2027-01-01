@@ -16,7 +16,7 @@ import Quickshell.Hyprland
 
 import "../theme"
 
-// Desktop widgets: which modules are on the wallpaper and where.
+// Retained sticky-note placement: grid notes and edge decks.
 //
 // A widget is a module (the same face and service the bar uses) placed on a
 // grid in one of four families: 2×2, 4×2, 4×4 and 8×2 cells. Each family has
@@ -30,9 +30,6 @@ import "../theme"
 // Notes can also sit on the left, right or bottom screen edge as a deck: a
 // row with `edge` and a `notes` list instead of a cell. A note is shown in
 // one place at a time. `DeckService` holds the deck geometry.
-//
-// The spectrum is the same: a widget on the grid, or sound bars along the
-// whole of an edge — a row with `edge` and no `notes`, one per edge.
 //
 // Every row carries the screen it is on, and every board has a grid of its
 // own, so a cell means nothing without a screen to go with it: the functions
@@ -87,8 +84,6 @@ Singleton {
     // The lyrics have one face in every theme, as a note is paper in every
     // theme: a sentence is not an object to draw.
     function themeOf(widget: var): string {
-        if (widget && widget.id === "lyrics")
-            return "lyrics"
         const own = widget ? widget.theme : ""
         return own && root.themes.some(theme => theme.id === own)
             ? own : SettingsService.desktopTheme
@@ -102,56 +97,13 @@ Singleton {
     // Families each theme has a face for, per module. Every module has 4×2.
     // Adding a face means an entry here and one in the theme's registry.
     readonly property var faces: ({
-        modern: {
-            media: ["2x2", "4x2", "4x4"],           timer: ["2x2", "4x2"],
-            battery: ["2x2", "4x2"],
-            volume: ["2x2", "4x2"],                 brightness: ["2x2", "4x2"],
-            network: ["2x2", "4x2"],                bluetooth: ["2x2", "4x2"],
-            devices: ["2x2", "4x2"],
-            stats: ["2x2", "4x2", "4x4"],
-            updates: ["2x2", "4x2"],                pet: ["2x2", "4x2"],
-            games: ["2x2", "4x2"],                  calendar: ["2x2", "4x2", "4x4"],
-            notes: ["2x2", "4x2", "4x4", "8x2"],    tasks: ["2x2", "4x2", "4x4"],
-            clock: ["2x2", "4x2", "8x2"],           photo: ["2x2", "4x2", "4x4", "8x2"],
-            spectrum: ["4x2", "8x2", "4x4"]
-        },
-        analogue: {
-            media: ["2x2", "4x2", "4x4"],           timer: ["2x2", "4x2"],
-            battery: ["2x2", "4x2"],
-            volume: ["2x2", "4x2"],                 brightness: ["2x2", "4x2"],
-            network: ["2x2", "4x2"],                bluetooth: ["2x2", "4x2"],
-            devices: ["2x2", "4x2"],
-            stats: ["2x2", "4x2", "4x4"],
-            updates: ["2x2", "4x2"],                pet: ["2x2", "4x2"],
-            games: ["2x2", "4x2"],                  calendar: ["2x2", "4x2", "4x4"],
-            notes: ["2x2", "4x2", "4x4", "8x2"],    tasks: ["2x2", "4x2", "4x4"],
-            clock: ["2x2", "4x2", "4x4", "8x2"],    photo: ["2x2", "4x2", "4x4", "8x2"],
-            spectrum: ["4x2", "8x2", "4x4"]
-        },
-        // Not a theme: the lyrics, which wear one face in every theme
-        // (`themeOf`).
-        lyrics: {
-            lyrics: ["2x2", "4x2", "8x2", "4x4"]
-        },
-        sticker: {
-            media: ["2x2", "4x2", "4x4"],           timer: ["2x2", "4x2"],
-            battery: ["2x2", "4x2"],
-            volume: ["2x2", "4x2"],                 brightness: ["2x2", "4x2"],
-            network: ["2x2", "4x2"],                bluetooth: ["2x2", "4x2"],
-            devices: ["2x2", "4x2"],
-            stats: ["2x2", "4x2"],
-            updates: ["2x2", "4x2"],                pet: ["2x2", "4x2"],
-            games: ["2x2", "4x2"],                  calendar: ["2x2", "4x2", "4x4"],
-            notes: ["2x2", "4x2", "4x4", "8x2"],    tasks: ["2x2", "4x2", "4x4"],
-            clock: ["2x2", "4x2", "4x4", "8x2"],    photo: ["2x2", "4x2", "4x4", "8x2"],
-            spectrum: ["4x2", "8x2", "4x4"]
-        }
+        modern: { notes: ["2x2", "4x2", "4x4", "8x2"] },
+        analogue: { notes: ["2x2", "4x2", "4x4", "8x2"] },
+        sticker: { notes: ["2x2", "4x2", "4x4", "8x2"] }
     })
 
     // `theme` defaults to the desktop's.
     function familiesFor(id: string, theme = ""): var {
-        if (id === "lyrics")
-            return root.faces.lyrics.lyrics
         const table = root.faces[theme !== "" ? theme : SettingsService.desktopTheme]
             ?? root.faces.modern
         return table[id] ?? ["4x2"]
@@ -401,7 +353,7 @@ Singleton {
         const length = list && typeof list.length === "number" ? list.length : 0
         for (let index = 0; index < length; index++) {
             const kept = list[index]
-            if (!kept || !kept.id || ["screentime", "markets", "github", "claude", "codex", "weather"].includes(kept.id))
+            if (!kept || kept.id !== "notes")
                 continue
             const row = Object.assign({}, kept)
             if (!row.key)
@@ -414,24 +366,22 @@ Singleton {
         return rows
     }
 
+    function withRetiredRows(saved: var, active: var): var {
+        return (saved ?? []).filter(row => row && row.id !== "notes").concat(active)
+    }
+
     property var widgets: root.normalise(SettingsService.desktopWidgets)
 
-    // A row on an edge rather than on a cell: a deck of notes, or a spectrum.
+    // A note row on an edge rather than on a cell.
     function isEdge(widget: var): bool {
         return widget && typeof widget.edge === "string" && widget.edge !== ""
     }
 
     function isDeck(widget: var): bool {
-        return root.isEdge(widget) && widget.id !== "spectrum"
-    }
-
-    // A spectrum on an edge; one on the grid is a square like any widget.
-    function isSpectrum(widget: var): bool {
-        return root.isEdge(widget) && widget.id === "spectrum"
+        return root.isEdge(widget) && widget.id === "notes"
     }
 
     readonly property var decks: root.widgets.filter(widget => root.isDeck(widget))
-    readonly property var spectra: root.widgets.filter(widget => root.isSpectrum(widget))
     readonly property var squares: root.widgets.filter(widget => !root.isEdge(widget))
 
     // Picks up external changes (reset, profile switch, manual edits). Our
@@ -448,7 +398,8 @@ Singleton {
 
     readonly property Timer saver: Timer {
         interval: 120
-        onTriggered: SettingsService.set("desktopWidgets", root.widgets)
+        onTriggered: SettingsService.set("desktopWidgets", root.withRetiredRows(
+            SettingsService.desktopWidgets, root.widgets))
     }
 
     // Every widget is always drawn; one with no data shows an empty state
@@ -467,7 +418,6 @@ Singleton {
     // had, not an equal one.
     property var keys: ({})
     property var deckKeys: ({})
-    property var spectrumKeys: ({})
 
     function keysOn(name: string): var {
         return root.keys[name] ?? []
@@ -477,13 +427,8 @@ Singleton {
         return root.deckKeys[name] ?? []
     }
 
-    function spectrumKeysOn(name: string): var {
-        return root.spectrumKeys[name] ?? []
-    }
-
     onShownChanged: root.syncKeys()
     onShownDecksChanged: root.syncKeys()
-    onSpectraChanged: root.syncKeys()
     onBoardsChanged: root.syncKeys()
     Component.onCompleted: root.syncKeys()
 
@@ -499,7 +444,6 @@ Singleton {
     function syncKeys(): void {
         root.keys = root.sameOrNew(root.keys, root.sortByScreen(root.shown))
         root.deckKeys = root.sameOrNew(root.deckKeys, root.sortByScreen(root.shownDecks))
-        root.spectrumKeys = root.sameOrNew(root.spectrumKeys, root.sortByScreen(root.spectra))
     }
 
     function sortByScreen(list: var): var {
@@ -535,7 +479,7 @@ Singleton {
     // Every module not marked `desk: false`, including the clock (which the
     // bar doesn't offer). Not filtered by `ModuleService.has`.
     readonly property var offerable: ModuleService.catalogue
-        .filter(entry => entry.desk !== false)
+        .filter(entry => entry.id === "notes")
 
     function entryOf(key: string): var {
         return root.widgets.find(widget => widget.key === key) ?? null
@@ -555,8 +499,6 @@ Singleton {
     // measured so the mask never lags a frame behind. A square is drawn at its
     // spot on this board (`spots`).
     function geometry(widget: var, boardWidth: real, boardHeight: real): var {
-        if (root.isSpectrum(widget))
-            return root.spectrumBox(root.nameOf(widget), widget, boardWidth, boardHeight)
         if (root.isDeck(widget)) {
             const count = root.deckNotes(widget).length
             return DeckService.stripBox(widget.edge, count,
@@ -739,7 +681,7 @@ Singleton {
     // at the first free one. Returns "" if there is no room. `fields` are
     // extra row fields (e.g. which note), so pinning is a single write.
     function add(id: string, name: string, col = -1, row = -1, fields = null): string {
-        if (["markets", "github", "claude", "codex", "weather"].includes(id) || !ModuleService.entry(id))
+        if (id !== "notes")
             return ""
         const familyId = root.familiesFor(id)[0] ?? "4x2"
         const spot = col >= 0
@@ -976,205 +918,6 @@ Singleton {
         root.placeNote(noteKey, root.nameOf(deck), deck.edge)
     }
 
-    // ── SPECTRUM ────────────────────────────────────────────────────────────
-    //
-    // Sound bars along a whole edge, one per edge. The box runs to the
-    // screen's own edge, past the dock's band, so it is measured from the
-    // board out by the insets: the bottom from corner to corner, a side from
-    // the top of the screen, past the bar's band, to the bottom — or to the
-    // top of the bottom's bars, which keep the corner, so the two never cross.
-
-    function spectrumBox(name: string, row: var, boardWidth: real, boardHeight: real): var {
-        const reach = root.spectrumOf(row).reach
-        const left = -root.insets.left
-        const top = -root.insets.top
-        const width = boardWidth + root.insets.left + root.insets.right
-        const height = boardHeight + root.insets.bottom
-        if (row.edge === "bottom")
-            return { x: left, y: height - reach, width: width, height: reach }
-        const bottom = root.spectrumOn(name, "bottom")
-        return {
-            x: row.edge === "right" ? left + width - reach : left,
-            y: top, width: reach,
-            height: (bottom !== null ? height - root.spectrumOf(bottom).reach : height) - top
-        }
-    }
-
-    // ── THE SPECTRUM'S LOOK ─────────────────────────────────────────────────
-    //
-    // Each spectrum's own, on its row, set from its inspector, on the grid and
-    // on an edge alike. A field that is absent or out of range is the
-    // default. A colour is "palette", the accent, which follows the
-    // wallpaper, or one of `Theme.fixedColours`, which does not.
-    //
-    //   look     rounded · square · segments · dots · wave
-    //   fill     fade (solid at the edge, faint at the tip) · solid · blend
-    //            (from `color` at the edge to `color2` at full reach)
-    //   color    the bars', "palette" by default; `color2` the far end of a
-    //            blend, white by default
-    //   reach    how far in from the edge at full level, in px (an edge's; a
-    //            square is as tall as its shape)
-    //   bar      a bar's width; `gap` the space between two
-    //   lows     corners (mirrored along the bottom, from the bottom up a
-    //            side) · along (from the start of the edge to its end)
-    //   peaks    a cap at each band's recent highest, falling slowly
-    //   opacity  0–100 (a square's has no capsule, so this is the bars' there
-    //            too)
-
-    readonly property var spectrumLooks: [
-        { id: "rounded",  label: "Rounded columns" },
-        { id: "square",   label: "Square columns" },
-        { id: "segments", label: "Segments" },
-        { id: "dots",     label: "Dots" },
-        { id: "wave",     label: "Wave" }
-    ]
-
-    readonly property var spectrumFills: [
-        { id: "fade",  label: "Fading to the tip" },
-        { id: "solid", label: "Solid" },
-        { id: "blend", label: "Two colours" }
-    ]
-
-    readonly property var spectrumRanges: ({
-        reach: { from: 60, to: 400 },
-        bar: { from: 2, to: 24 },
-        gap: { from: 1, to: 16 },
-        opacity: { from: 20, to: 100 }
-    })
-
-    // "palette" or one of the fixed colours; anything else is `fallback`.
-    function spectrumColourName(value: var, fallback: string): string {
-        return value === "palette" || Theme.fixedColours.some(entry => entry.id === value)
-            ? value : fallback
-    }
-
-    function spectrumColour(name: string): color {
-        return name === "palette" ? Theme.accent : Qt.color(name)
-    }
-
-    function spectrumOf(row: var): var {
-        const own = row ?? ({})
-        const pick = (value, list, fallback) =>
-            list.some(entry => (entry.id ?? entry) === value) ? value : fallback
-        const within = (field, fallback) => {
-            const range = root.spectrumRanges[field]
-            const value = own[field]
-            return typeof value === "number"
-                ? Math.max(range.from, Math.min(range.to, Math.round(value))) : fallback
-        }
-        return {
-            look: pick(own.look, root.spectrumLooks, "rounded"),
-            fill: pick(own.fill, root.spectrumFills, "fade"),
-            colorName: root.spectrumColourName(own.color, "palette"),
-            color2Name: root.spectrumColourName(own.color2, "#ffffff"),
-            color: root.spectrumColour(root.spectrumColourName(own.color, "palette")),
-            color2: root.spectrumColour(root.spectrumColourName(own.color2, "#ffffff")),
-            reach: within("reach", Theme.spectrumReach),
-            bar: within("bar", Theme.spectrumBar),
-            gap: within("gap", Theme.spectrumGap),
-            lows: pick(own.lows, ["corners", "along"], "corners"),
-            peaks: own.peaks === true,
-            opacity: within("opacity", 100)
-        }
-    }
-
-    // Gone under a fullscreen window, and with `spectrumOnEmpty` also on any
-    // workspace that has windows — asked of the workspace the screen is
-    // showing, as the edges' deck is. Gone, it does not listen either.
-    function spectrumAwayOn(name: string): bool {
-        if (DockService.coveredOn(name))
-            return true
-        if (!SettingsService.spectrumOnEmpty)
-            return false
-        const workspace = HyprlandService.activeOn(name)
-        return workspace > 0 && HyprlandService.occupiedIds.indexOf(workspace) >= 0
-    }
-
-    // On the grid or on an edge.
-    function setSpectrum(key: string, changes: var): void {
-        const row = root.entryOf(key)
-        if (row && row.id === "spectrum")
-            root.update(key, changes)
-    }
-
-    function spectrumOn(name: string, edge: string): var {
-        return root.spectra.find(row => row.edge === edge && root.nameOf(row) === name) ?? null
-    }
-
-    // Whether a spectrum can go on `edge` of `name`: an edge, and not one
-    // that has one already, its own included.
-    function spectrumTakes(name: string, edge: string): bool {
-        return root.edges.indexOf(edge) >= 0 && root.spectrumOn(name, edge) === null
-    }
-
-    // The bottom first, then the sides; "" when all three have one.
-    function freeSpectrumEdge(name: string): string {
-        return ["bottom", "left", "right"].find(edge => root.spectrumOn(name, edge) === null) ?? ""
-    }
-
-    // Tray tile dropped on an edge, or clicked (`edge` empty: the first free
-    // one). Returns the new key, or "" when there is no room.
-    function addSpectrum(name: string, edge = ""): string {
-        const on = edge !== "" ? edge : root.freeSpectrumEdge(name)
-        if (!root.spectrumTakes(name, on))
-            return ""
-        const made = { key: root.newKey("spectrum"), id: "spectrum", edge: on }
-        const screen = root.screenField(name)
-        if (screen !== null)
-            made.screen = screen
-        root.write(root.widgets.concat([made]))
-        return made.key
-    }
-
-    function setSpectrumEdge(key: string, name: string, edge: string): void {
-        if (!root.isSpectrum(root.entryOf(key)) || !root.spectrumTakes(name, edge))
-            return
-        root.update(key, { edge: edge, screen: root.screenField(name) })
-    }
-
-    // Between the grid and an edge, as a note goes, keeping the key and the
-    // look. What only one of the two has is dropped: a square's place, shape,
-    // face, style and capsule opacity; an edge's height and bar opacity.
-    function spectrumToEdge(key: string, name: string, edge: string): void {
-        const widget = root.entryOf(key)
-        if (!widget || widget.id !== "spectrum" || root.isEdge(widget)
-                || !root.spectrumTakes(name, edge))
-            return
-        if (root.selected === key)
-            root.selected = ""
-        const next = Object.assign({}, widget, { edge: edge })
-        for (const field of ["col", "row", "family", "theme", "style", "opacity", "screen"])
-            delete next[field]
-        const screen = root.screenField(name)
-        if (screen !== null)
-            next.screen = screen
-        root.write(root.widgets.map(row => row.key === key ? next : row))
-    }
-
-    // At `col`/`row` or the nearest free fit, or the first free one without
-    // a cell. False when the grid has no room.
-    function spectrumToGrid(key: string, name: string, col = -1, row = -1): bool {
-        const widget = root.entryOf(key)
-        if (!root.isSpectrum(widget))
-            return false
-        const familyId = root.familiesFor("spectrum")[0] ?? "4x2"
-        const spot = col >= 0
-            ? root.nearestFree(name, col, row, familyId, "")
-            : root.firstFree(name, familyId, "")
-        if (!spot)
-            return false
-        if (root.selected === key)
-            root.selected = ""
-        const next = Object.assign({}, widget, { col: spot.col, row: spot.row, family: familyId })
-        for (const field of ["edge", "reach", "opacity", "screen"])
-            delete next[field]
-        const screen = root.screenField(name)
-        if (screen !== null)
-            next.screen = screen
-        root.write(root.widgets.map(entry => entry.key === key ? next : entry))
-        return true
-    }
-
     // Drop: the target cell on the named screen, or the nearest free fit
     // there; otherwise unchanged.
     function place(key: string, name: string, col: int, row: int): void {
@@ -1261,11 +1004,9 @@ Singleton {
     // overrides it, and thins either ground. Colours always come from the
     // active palette.
 
-    // Notes draw their own paper, photos are their picture, the spectrum is
-    // its bars and a sticker is cut out of nothing: no capsule.
+    // Notes draw their own paper, without a capsule.
     function bare(widget: var): bool {
-        return !!widget && (widget.id === "notes" || widget.id === "photo" || widget.id === "spectrum"
-            || root.themeOf(widget) === "sticker")
+        return !!widget && widget.id === "notes"
     }
 
     function opacityOf(widget: var): int {
@@ -1307,47 +1048,10 @@ Singleton {
         return ink
     }
 
-    // ── PICTURES ────────────────────────────────────────────────────────────
-    //
-    // A photo widget's picture is a path on its row (`picture`), so it
-    // travels with the profile, and an Analogue print writes the row's
-    // `caption` under it. It is chosen on the desk, in the picker that takes
-    // the inspector's place (`Picker.qml`).
-
-    readonly property var pictureTypes: ["png", "jpg", "jpeg", "webp", "bmp"]
-
-    // The key whose picker is open, or "". It closes with the inspector.
-    property string picking: ""
-
-    // Takes a path or a file:// URL. Anything that is not a picture is
-    // refused.
-    function setPicture(key: string, url: var): bool {
-        const text = String(url)
-        const path = text.startsWith("file://") ? decodeURIComponent(text.slice(7)) : text
-        const dot = path.lastIndexOf(".")
-        if (dot < 0 || root.pictureTypes.indexOf(path.slice(dot + 1).toLowerCase()) < 0)
-            return false
-        root.update(key, { picture: path })
-        return true
-    }
-
     // A path as a URL an Image or a folder listing loads, each segment
     // escaped.
     function urlOf(path: string): string {
         return "file://" + path.split("/").map(encodeURIComponent).join("/")
-    }
-
-    function pictureOf(widget: var): string {
-        const path = widget && typeof widget.picture === "string" ? widget.picture : ""
-        return path === "" ? "" : root.urlOf(path)
-    }
-
-    // A row's picture in imv, the viewer yazi hands pictures to. A plain
-    // path: imv refuses a file:// URI without a word.
-    function openPicture(widget: var): void {
-        const path = widget && typeof widget.picture === "string" ? widget.picture : ""
-        if (path !== "")
-            Quickshell.execDetached(["imv", path])
     }
 
     // ── EDITING ─────────────────────────────────────────────────────────────
@@ -1362,8 +1066,6 @@ Singleton {
 
     onSelectedChanged: {
         root.typing = false
-        if (root.selected !== root.picking)
-            root.picking = ""
     }
 
     // Key of the widget being dragged (drawn on top), or "".
@@ -1472,7 +1174,6 @@ Singleton {
         root.editing = on
         root.menu = null
         root.typing = false
-        root.picking = ""
         if (on && name !== "") {
             root.editingScreen = name
             root.galleryScreen = name

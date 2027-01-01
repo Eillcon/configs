@@ -170,8 +170,8 @@ ShellRoot {
         }
     }
 
-    // Widgets under the windows, on every screen: a row carries the screen it
-    // is on, and every board has a grid of its own.
+    // Sticky-note placement and the existing wallpaper context menu.
+    // General desktop widget faces are no longer available.
     Variants {
         model: Quickshell.screens
 
@@ -213,7 +213,7 @@ ShellRoot {
     // Notes docked on the screen edges, on every screen, for the desktop's
     // reason. A deck is a row like a widget and carries its screen too.
     Variants {
-        model: Quickshell.screens
+        model: DesktopService.widgets.length > 0 || DesktopService.editing ? Quickshell.screens : []
 
         Deck {
             required property var modelData
@@ -542,7 +542,7 @@ ShellRoot {
 
     GlobalShortcut {
         name: "widgets"
-        description: "Hide or show the desktop widgets"
+        description: "Hide or show sticky notes"
         onPressed: SettingsService.set("desktopHidden", !SettingsService.desktopHidden)
     }
 
@@ -550,7 +550,7 @@ ShellRoot {
     // otherwise only reached with the pointer.
     GlobalShortcut {
         name: "widgetsEdit"
-        description: "Arrange the desktop widgets"
+        description: "Arrange sticky notes"
         onPressed: DesktopService.edit(!DesktopService.editing)
     }
 

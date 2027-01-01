@@ -79,10 +79,10 @@ Item {
           keywords: "dock apps applications launcher pinned kept favourite favorite running edge bottom left right align icon size magnify ground glass classic liquid background opacity shadow autohide taskbar menu windows close every screen monitors",
           page: dockPage },
 
-        { id: "widgets", category: "shell", icon: "󰕮", label: Tr.t("Desktop"),
-          blurb: Tr.t("What sits on the wallpaper, under the windows."),
+        { id: "widgets", category: "shell", icon: "󰕮", label: Tr.t("Sticky notes"),
+          blurb: Tr.t("Arrange notes on the wallpaper and screen edges."),
           tabs: [],
-          keywords: "widgets desktop wallpaper widget place drag size shape arrange edit tray face theme analogue modern sticker ground glass classic liquid background opacity shadow edges deck notes spectrum empty workspace",
+          keywords: "sticky notes deck wallpaper place drag arrange shadow edges",
           page: widgetsPage },
 
         { id: "modules", category: "shell", icon: "󰆧", label: Tr.t("Modules"),

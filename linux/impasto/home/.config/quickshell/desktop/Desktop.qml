@@ -245,20 +245,6 @@ PanelWindow {
             Behavior on height { enabled: slide.enabled; NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easing } }
         }
 
-        // The spectra, under the widgets. Each runs past the board to the
-        // screen's own edge.
-        Repeater {
-            model: ScriptModel {
-                values: DesktopService.spectrumKeysOn(root.screenName)
-            }
-
-            EdgeSpectrum {
-                board: surface
-                screenName: root.screenName
-                visible: !DesktopService.hidden
-            }
-        }
-
         // One widget per key: a Repeater given a new array rebuilds every
         // delegate. The rows change on every drop; the keys only on add and
         // remove.
@@ -302,17 +288,8 @@ PanelWindow {
         Loader {
             anchors.fill: parent
             z: 5
-            active: root.editing && DesktopService.picking === ""
-                && root.about(DesktopService.selected)
+            active: root.editing && root.about(DesktopService.selected)
             sourceComponent: Inspector { board: surface }
-        }
-
-        // A photo's picker, in the inspector's place while it is open.
-        Loader {
-            anchors.fill: parent
-            z: 5
-            active: root.editing && root.about(DesktopService.picking)
-            sourceComponent: Picker { board: surface }
         }
 
     }
@@ -453,7 +430,7 @@ PanelWindow {
                         return []
                     if (menuWindow.menu.key === "") {
                         return [
-                            { id: "arrange", label: Tr.t("Arrange widgets"), icon: "󰆾", warn: false },
+                            { id: "arrange", label: Tr.t("Arrange notes"), icon: "󰆾", warn: false },
                             { id: "note", label: Tr.t("New note"), icon: "󰎞", warn: false },
                             { id: "wallpaper", label: Tr.t("Wallpaper"), icon: "󰸉", warn: false },
                             { id: "palette", label: Tr.t("Palette"), icon: "󰏘", warn: false },

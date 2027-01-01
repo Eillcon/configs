@@ -192,7 +192,7 @@ Singleton {
         const list = SettingsService.desktopWidgets
         const length = list && typeof list.length === "number" ? list.length : 0
         for (let index = 0; index < length; index++) {
-            if (list[index] && list[index].edge)
+            if (list[index] && list[index].id === "notes" && list[index].edge)
                 return true
         }
         return false
@@ -387,11 +387,16 @@ Singleton {
             + (root.divides && index >= root.pinnedCount ? Theme.dockGap : 0)
     }
 
-    readonly property real length: {
+    readonly property bool spectrumShown: MediaService.playing && !SettingsService.gameMode
+    readonly property real spectrumLength: 2 * Theme.dockIcon
+    readonly property real appsLength: {
         if (root.count === 0)
             return root.hasLauncher ? 2 * Theme.dockPadding + Theme.dockLauncher : 0
         return root.offsetOf(root.count - 1) + Theme.dockIcon + Theme.dockPadding
     }
+
+    readonly property real length: root.appsLength
+        + (root.spectrumShown ? Theme.dockGap + root.spectrumLength : 0)
 
     // The capsule's rectangle inside the full-screen surface. The surface
     // never resizes (resizing a layer surface flickers), which also leaves

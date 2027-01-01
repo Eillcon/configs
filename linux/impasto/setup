@@ -428,22 +428,10 @@ write_manifest() {
 # must never read half a file.
 put() {
     local src=$1 dst=$2
-    if [[ -z $SUDO && $dst == "$HOME/"* ]]; then
-        (( DRY )) && return 0
-        command -v chezmoi >/dev/null || { say "chezmoi is required for home deployment"; return 1; }
-        local stage rel
-        rel=${dst#"$HOME/"}
-        stage=$(mktemp -d)
-        if ! (
-            trap 'rm -rf "$stage"' EXIT
-            mkdir -p "$stage/home" "$stage/source"
-            install -D -m "$(stat -c %a "$src")" "$src" "$stage/home/$rel"
-            chezmoi --source "$stage/source" --destination "$stage/home" add -- "$stage/home/$rel" &&
-            chezmoi --source "$stage/source" --destination "$HOME" apply --force -- "$dst"
-        ); then
-            say "chezmoi failed to deploy $dst"
-            return 1
-        fi
+    if [[ -n ${CHEZMOI_STAGE:-} && $dst == "$HOME/"* ]]; then
+        local rel=${dst#"$HOME/"}
+        install -D -m "$(stat -c %a "$src")" "$src" "$CHEZMOI_STAGE/home/$rel"
+        CHEZMOI_TARGETS+=("$dst")
         return 0
     fi
     act $SUDO install -D -m "$(stat -c %a "$src")" "$src" "$dst.impasto-new"
@@ -516,6 +504,13 @@ deploy() {
     manifest_lock
     read_manifest "$manifest"
     AFTER=()
+    local CHEZMOI_STAGE=""
+    local -a CHEZMOI_TARGETS=()
+    if [[ $tree == home ]] && (( ! DRY )); then
+        command -v chezmoi >/dev/null || { say "chezmoi is required for home deployment"; return 1; }
+        CHEZMOI_STAGE=$(mktemp -d)
+        mkdir -p "$CHEZMOI_STAGE/home" "$CHEZMOI_STAGE/source"
+    fi
     if [[ $tree == home ]] && (( SHELL_ONLY )); then
         # A shell-only copy answers for the shell's files alone. The rest of
         # the manifest is carried over as it was, or the pass below that
@@ -559,6 +554,22 @@ deploy() {
             fi
         fi
     done < <(files_in "$tree" | scoped "$tree" | sort)
+
+    if [[ -n $CHEZMOI_STAGE ]]; then
+        if (( ${#CHEZMOI_TARGETS[@]} )); then
+            local -a staged=()
+            for dst in "${CHEZMOI_TARGETS[@]}"; do
+                staged+=("$CHEZMOI_STAGE/home/${dst#"$HOME/"}")
+            done
+            if ! chezmoi --source "$CHEZMOI_STAGE/source" --destination "$CHEZMOI_STAGE/home" add -- "${staged[@]}" ||
+               ! chezmoi --source "$CHEZMOI_STAGE/source" --destination "$HOME" apply --force -- "${CHEZMOI_TARGETS[@]}"; then
+                rm -rf "$CHEZMOI_STAGE"
+                say "chezmoi deployment failed; manifest not updated"
+                return 1
+            fi
+        fi
+        rm -rf "$CHEZMOI_STAGE"
+    fi
 
     for rel in "${!BEFORE[@]}"; do
         [[ -z ${AFTER[$rel]:-} ]] || continue

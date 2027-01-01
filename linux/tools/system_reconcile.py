@@ -46,7 +46,7 @@ def services(plan, *, verify=False):
                           ("wireplumber", "wireplumber.service")):
         if package in packages:
             ensure_enabled(unit, user=True, verify=verify)
-    # UPower, polkit and power-profiles-daemon are D-Bus/systemd activated;
+    # UPower and polkit are D-Bus/systemd activated;
     # no forced starts or global user-service overrides.
     return warnings
 

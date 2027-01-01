@@ -1,0 +1,277 @@
+test_real_chezmoi_theme_switch (test_appearance.AppearanceIntegration.test_real_chezmoi_theme_switch) ... skipped 'Real Chezmoi, Hyprland and Foot required'
+test_actual_adapters_for_each_theme (test_appearance.AppearanceTests.test_actual_adapters_for_each_theme) ... ok
+test_compatible_theme_refresh_does_not_restart_or_reload (test_appearance.AppearanceTests.test_compatible_theme_refresh_does_not_restart_or_reload) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: iss/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_component_profiles_and_wallpaper_independence (test_appearance.AppearanceTests.test_component_profiles_and_wallpaper_independence) ... ok
+test_default_hover_does_not_force_pill (test_appearance.AppearanceTests.test_default_hover_does_not_force_pill) ... ok
+test_editor_preview_and_apply_preserve_inheritance (test_appearance.AppearanceTests.test_editor_preview_and_apply_preserve_inheritance) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_editor_rejects_stale_and_invalid_edits (test_appearance.AppearanceTests.test_editor_rejects_stale_and_invalid_edits) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_editor_rolls_back_source_if_deployment_fails (test_appearance.AppearanceTests.test_editor_rolls_back_source_if_deployment_fails) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Previous file contents and selection state restored.
+ok
+test_failure_recovers_theme_and_files (test_appearance.AppearanceTests.test_failure_recovers_theme_and_files) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: iss/fixed; selected targets: 103; not yet deployed: brave, btop
+Previous file contents and selection state restored.
+ok
+test_fixed_and_wallpaper_palettes (test_appearance.AppearanceTests.test_fixed_and_wallpaper_palettes) ... ok
+test_foot_blur_respects_theme_and_component_overrides (test_appearance.AppearanceTests.test_foot_blur_respects_theme_and_component_overrides) ... ok
+test_full_refresh_reloads_committed_cursor (test_appearance.AppearanceTests.test_full_refresh_reloads_committed_cursor) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_inactive_adapters_not_deployed (test_appearance.AppearanceTests.test_inactive_adapters_not_deployed) ... ok
+test_invalid_profiles_and_images (test_appearance.AppearanceTests.test_invalid_profiles_and_images) ... ok
+test_live_app_overlay_is_reversible_and_conflict_safe (test_appearance.AppearanceTests.test_live_app_overlay_is_reversible_and_conflict_safe) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_live_refresh_success_and_post_commit_failure (test_appearance.AppearanceTests.test_live_refresh_success_and_post_commit_failure) ... ok
+test_preset_inheritance_and_reset (test_appearance.AppearanceTests.test_preset_inheritance_and_reset) ... ok
+test_preset_palette_wallpaper_and_panel (test_appearance.AppearanceTests.test_preset_palette_wallpaper_and_panel) ... ok
+test_reset_wallpaper_without_matching_asset (test_appearance.AppearanceTests.test_reset_wallpaper_without_matching_asset) ... ok
+test_settings_component_overrides_are_theme_local (test_appearance.AppearanceTests.test_settings_component_overrides_are_theme_local) ... ok
+test_theme_full_reset_preview_save_and_rollback (test_appearance.AppearanceTests.test_theme_full_reset_preview_save_and_rollback) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Previous file contents and selection state restored.
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_theme_selection_persist_preview_verify_and_reset (test_appearance.AppearanceTests.test_theme_selection_persist_preview_verify_and_reset) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: iss/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: iss/wallpaper; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: iss/wallpaper; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/wallpaper; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_wallpaper_daemon_failure_reported (test_appearance.AppearanceTests.test_wallpaper_daemon_failure_reported) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_wallpaper_reuses_existing_daemon (test_appearance.AppearanceTests.test_wallpaper_reuses_existing_daemon) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_window_geometry_is_independent_of_panel_radius (test_appearance.AppearanceTests.test_window_geometry_is_independent_of_panel_radius) ... ok
+test_reload_and_repeated_copy (test_copy_last.CopyLastTests.test_reload_and_repeated_copy) ... ok
+test_disposable_home_end_to_end (test_deploy.ChezmoiIntegration.test_disposable_home_end_to_end) ... skipped 'Real Chezmoi, Hyprland and unprivileged user required'
+test_added_module_target_automatically_discovered (test_deploy.UnitTests.test_added_module_target_automatically_discovered) ... ok
+test_approved_replacement (test_deploy.UnitTests.test_approved_replacement) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_concurrent_lock (test_deploy.UnitTests.test_concurrent_lock) ... ok
+test_dry_run_no_destination_writes (test_deploy.UnitTests.test_dry_run_no_destination_writes) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_duplicate_target (test_deploy.UnitTests.test_duplicate_target) ... ok
+test_empty_source (test_deploy.UnitTests.test_empty_source) ... ok
+test_excluded_app_targets (test_deploy.UnitTests.test_excluded_app_targets) ... ok
+test_failure_removes_only_new_targets (test_deploy.UnitTests.test_failure_removes_only_new_targets) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Previous file contents and selection state restored.
+ok
+test_fault_rollback_preserves_bytes_permissions_and_state (test_deploy.UnitTests.test_fault_rollback_preserves_bytes_permissions_and_state) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Previous file contents and selection state restored.
+ok
+test_hardlink_destination (test_deploy.UnitTests.test_hardlink_destination) ... ok
+test_interrupted_recovery (test_deploy.UnitTests.test_interrupted_recovery) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Previous file contents and selection state restored.
+ok
+test_path_traversal_and_chezmoi_attributes (test_deploy.UnitTests.test_path_traversal_and_chezmoi_attributes) ... ok
+test_preserve_unrelated_inactive_and_local_files (test_deploy.UnitTests.test_preserve_unrelated_inactive_and_local_files) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 102; not yet deployed: brave, btop
+ok
+test_real_home_refused (test_deploy.UnitTests.test_real_home_refused) ... ok
+test_repeat_apply_and_saved_profile (test_deploy.UnitTests.test_repeat_apply_and_saved_profile) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_sddm_failure_preserves_committed_desktop_and_records_retry (test_deploy.UnitTests.test_sddm_failure_preserves_committed_desktop_and_records_retry) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Desktop committed; SDDM not synchronised: helper unavailable
+ok
+test_sddm_hook_after_commit_and_source_context_only (test_deploy.UnitTests.test_sddm_hook_after_commit_and_source_context_only) ... Profile: vm; theme: iss/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: iss/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: iss/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_sddm_hook_never_runs_for_tests_or_failed_deployments (test_deploy.UnitTests.test_sddm_hook_never_runs_for_tests_or_failed_deployments) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Previous file contents and selection state restored.
+ok
+test_selected_targets (test_deploy.UnitTests.test_selected_targets) ... ok
+test_symlink_destination (test_deploy.UnitTests.test_symlink_destination) ... ok
+test_symlink_source (test_deploy.UnitTests.test_symlink_source) ... ok
+test_actual_lua_mocked_dispatchers (test_hyprland.HyprlandTests.test_actual_lua_mocked_dispatchers) ... ok
+test_lua_serialization (test_hyprland.HyprlandTests.test_lua_serialization) ... ok
+test_profiles (test_hyprland.HyprlandTests.test_profiles) ... ok
+test_registry_invalid (test_hyprland.HyprlandTests.test_registry_invalid) ... ok
+test_desktop_plan_leaves_drivers_and_boot_to_distribution (test_install.InstallPlanTests.test_desktop_plan_leaves_drivers_and_boot_to_distribution) ... ok
+test_existing_desktop_runs_no_package_transaction (test_install.InstallPlanTests.test_existing_desktop_runs_no_package_transaction) ... ok
+test_graphical_login_provisions_trusted_publisher_before_enabling (test_install.InstallPlanTests.test_graphical_login_provisions_trusted_publisher_before_enabling) ... ok
+test_install_only_missing_packages_without_refresh (test_install.InstallPlanTests.test_install_only_missing_packages_without_refresh) ... ok
+test_invalid_virtual_profile (test_install.InstallPlanTests.test_invalid_virtual_profile) ... ok
+test_native_preferred_aur_fallback_and_existing_packages (test_install.InstallPlanTests.test_native_preferred_aur_fallback_and_existing_packages) ... ok
+test_pending_os_updates_and_legacy_hook_block_transaction (test_install.InstallPlanTests.test_pending_os_updates_and_legacy_hook_block_transaction) ... ok
+test_unavailable_native_stops_before_sudo (test_install.InstallPlanTests.test_unavailable_native_stops_before_sudo) ... ok
+test_cold_lock_no_ipc_or_resident_launch (test_lock.LockHelperTests.test_cold_lock_no_ipc_or_resident_launch) ... ok
+test_duplicate_lock_request_is_ignored (test_lock.LockHelperTests.test_duplicate_lock_request_is_ignored) ... ok
+test_existing_hyprlock_not_replaced (test_lock.LockHelperTests.test_existing_hyprlock_not_replaced) ... ok
+test_explicit_recovery_path (test_lock.LockHelperTests.test_explicit_recovery_path) ... ok
+test_failed_cold_launch_recovers (test_lock.LockHelperTests.test_failed_cold_launch_recovers) ... ok
+test_legacy_retirement_is_guarded_by_old_ipc (test_lock.LockHelperTests.test_legacy_retirement_is_guarded_by_old_ipc) ... ok
+test_missing_config_recovers (test_lock.LockHelperTests.test_missing_config_recovers) ... ok
+test_preload_is_rejected (test_lock.LockHelperTests.test_preload_is_rejected) ... ok
+test_qml_only_pam_success_releases_lock (test_lock.LockHelperTests.test_qml_only_pam_success_releases_lock) ... ok
+test_session_helper_does_not_preload (test_lock.LockHelperTests.test_session_helper_does_not_preload) ... ok
+test_actual_qml_preview_ipc_reload_and_cleanup (test_quickshell.LiveShellTests.test_actual_qml_preview_ipc_reload_and_cleanup)
+Use the real production lifecycle helper, isolated from the personal config. ... skipped 'Installed Quickshell and a live Wayland session required'
+test_exact_inventory (test_quickshell.ShellTests.test_exact_inventory) ... ok
+test_generated_catalog_includes_custom_theme (test_quickshell.ShellTests.test_generated_catalog_includes_custom_theme) ... ok
+test_generated_contract_and_revision (test_quickshell.ShellTests.test_generated_contract_and_revision) ... ok
+test_mock_shell_start_and_reuse (test_quickshell.ShellTests.test_mock_shell_start_and_reuse) ... Personal shell revision changed; restarting personal shell.
+ok
+test_panel_profile_contract_and_validation (test_quickshell.ShellTests.test_panel_profile_contract_and_validation) ... ok
+test_preflight_source_changes_revision (test_quickshell.ShellTests.test_preflight_source_changes_revision) ... ok
+test_settings_binding_and_deployment (test_quickshell.ShellTests.test_settings_binding_and_deployment) ... ok
+test_arch_is_rejected_without_side_effects (test_reconcile.ReconcileTests.test_arch_is_rejected_without_side_effects) ... ok
+test_cpull_uses_same_engine (test_reconcile.ReconcileTests.test_cpull_uses_same_engine) ... ok
+test_default_entrypoint_reconciles_desktop_only (test_reconcile.ReconcileTests.test_default_entrypoint_reconciles_desktop_only) ... ok
+test_existing_aur_package_skips_clone (test_reconcile.ReconcileTests.test_existing_aur_package_skips_clone) ... ok
+test_network_conflict_preserves_existing_manager (test_reconcile.ReconcileTests.test_network_conflict_preserves_existing_manager) ... ok
+test_profile_detection (test_reconcile.ReconcileTests.test_profile_detection) ... ok
+test_add_exclude_conflict (test_resolve.ResolverTests.test_add_exclude_conflict) ... ok
+test_compatible_new_terminal_and_prefix (test_resolve.ResolverTests.test_compatible_new_terminal_and_prefix) ... ok
+test_desktop_package_sets (test_resolve.ResolverTests.test_desktop_package_sets) ... ok
+test_duplicate_package_rejected (test_resolve.ResolverTests.test_duplicate_package_rejected) ... ok
+test_exclusion (test_resolve.ResolverTests.test_exclusion) ... ok
+test_invalid_profile (test_resolve.ResolverTests.test_invalid_profile) ... ok
+test_invalid_role (test_resolve.ResolverTests.test_invalid_role) ... ok
+test_launch_argv (test_resolve.ResolverTests.test_launch_argv) ... ok
+test_missing_central_mapping (test_resolve.ResolverTests.test_missing_central_mapping) ... ok
+test_missing_or_empty_monitor_fails (test_resolve.ResolverTests.test_missing_or_empty_monitor_fails) ... ok
+test_missing_terminal_prefix (test_resolve.ResolverTests.test_missing_terminal_prefix) ... ok
+test_monitor_override (test_resolve.ResolverTests.test_monitor_override) ... ok
+test_os_policy_is_not_a_selection (test_resolve.ResolverTests.test_os_policy_is_not_a_selection) ... ok
+test_package_source_conflict (test_resolve.ResolverTests.test_package_source_conflict) ... ok
+test_read_only_cli (test_resolve.ResolverTests.test_read_only_cli) ... ok
+test_reject_excluded_active_role (test_resolve.ResolverTests.test_reject_excluded_active_role) ... ok
+test_unknown_module (test_resolve.ResolverTests.test_unknown_module) ... ok
+test_vm_excludes_gaming (test_resolve.ResolverTests.test_vm_excludes_gaming) ... ok
+test_backend_conflicts (test_sddm_display.SddmDisplayTests.test_backend_conflicts) ... ok
+test_failed_mode_uses_preferred (test_sddm_display.SddmDisplayTests.test_failed_mode_uses_preferred) ... ok
+test_missing_mode_uses_preferred (test_sddm_display.SddmDisplayTests.test_missing_mode_uses_preferred) ... ok
+test_no_physical_or_multi_output_changes (test_sddm_display.SddmDisplayTests.test_no_physical_or_multi_output_changes) ... ok
+test_preferred_profile (test_sddm_display.SddmDisplayTests.test_preferred_profile) ... ok
+test_profile_is_source_of_saved_mode (test_sddm_display.SddmDisplayTests.test_profile_is_source_of_saved_mode) ... ok
+test_publish_verify_rollback_and_refuse_unowned (test_sddm_display.SddmDisplayTests.test_publish_verify_rollback_and_refuse_unowned) ... ok
+test_saved_supported_mode_on_discovered_output (test_sddm_display.SddmDisplayTests.test_saved_supported_mode_on_discovered_output) ... ok
+test_cache_limit_refuses_without_changing_selection (test_sddm_theme.SddmThemeTests.test_cache_limit_refuses_without_changing_selection) ... ok
+test_committed_bytes_not_live_preview_or_edited_source (test_sddm_theme.SddmThemeTests.test_committed_bytes_not_live_preview_or_edited_source) ... ok
+test_committed_selection_not_preview (test_sddm_theme.SddmThemeTests.test_committed_selection_not_preview) ... ok
+test_default_build_matches_lock (test_sddm_theme.SddmThemeTests.test_default_build_matches_lock) ... ok
+test_gui_never_provisions_missing_helper (test_sddm_theme.SddmThemeTests.test_gui_never_provisions_missing_helper) ... ok
+test_higher_priority_selection_rejected (test_sddm_theme.SddmThemeTests.test_higher_priority_selection_rejected) ... ok
+test_island_override_precedence (test_sddm_theme.SddmThemeTests.test_island_override_precedence) ... ok
+test_password_backdrop_shared_deployment (test_sddm_theme.SddmThemeTests.test_password_backdrop_shared_deployment) ... ok
+test_password_blur_matches_dock_theme (test_sddm_theme.SddmThemeTests.test_password_blur_matches_dock_theme) ... ok
+test_policy_and_noninteractive_noop (test_sddm_theme.SddmThemeTests.test_policy_and_noninteractive_noop) ... ok
+test_publish_stages_then_selects_and_preserves_previous (test_sddm_theme.SddmThemeTests.test_publish_stages_then_selects_and_preserves_previous) ... ok
+test_request_reconstructs_only_trusted_files (test_sddm_theme.SddmThemeTests.test_request_reconstructs_only_trusted_files) ... ok
+test_root_path_symlink_rejected (test_sddm_theme.SddmThemeTests.test_root_path_symlink_rejected) ... ok
+test_stale_theme_uses_only_fixed_helper (test_sddm_theme.SddmThemeTests.test_stale_theme_uses_only_fixed_helper) ... SDDM theme synchronised: configs-lock-10f32cdd842314663b04 (no restart)
+ok
+test_state_symlink_refused (test_sddm_theme.SddmThemeTests.test_state_symlink_refused) ... ok
+test_unowned_dropin_rejected (test_sddm_theme.SddmThemeTests.test_unowned_dropin_rejected) ... ok
+test_catalog_and_power (test_settings.DesktopEditorTests.test_catalog_and_power) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_combined_apply_and_rollback (test_settings.DesktopEditorTests.test_combined_apply_and_rollback) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Previous file contents and selection state restored.
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_create_and_configure_profiles (test_settings.DesktopEditorTests.test_create_and_configure_profiles) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Previous file contents and selection state restored.
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Previous file contents and selection state restored.
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_desktop_diff_and_apply (test_settings.DesktopEditorTests.test_desktop_diff_and_apply) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_inactive_profile_edits_do_not_switch_desktop (test_settings.DesktopEditorTests.test_inactive_profile_edits_do_not_switch_desktop) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_live_hyprcursor_and_icon_theme (test_settings.DesktopEditorTests.test_live_hyprcursor_and_icon_theme) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_live_preview_adapter_commands (test_settings.DesktopEditorTests.test_live_preview_adapter_commands) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_live_xcursor_size_and_restore (test_settings.DesktopEditorTests.test_live_xcursor_size_and_restore) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_preset_and_theme_edit_transaction (test_settings.DesktopEditorTests.test_preset_and_theme_edit_transaction) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Previous file contents and selection state restored.
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: iss/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_source_rollback_and_conflicts (test_settings.DesktopEditorTests.test_source_rollback_and_conflicts) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Previous file contents and selection state restored.
+ok
+test_theme_catalog_and_wallpaper (test_settings.DesktopEditorTests.test_theme_catalog_and_wallpaper) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_workspace_indicator_is_theme_scoped (test_settings.DesktopEditorTests.test_workspace_indicator_is_theme_scoped) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: test-theme/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: test-theme/fixed; selected targets: 103; not yet deployed: brave, btop
+Profile: vm; theme: test-theme/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_workspace_reduction_guards (test_settings.DesktopEditorTests.test_workspace_reduction_guards) ... Profile: vm; theme: f40/fixed; selected targets: 103; not yet deployed: brave, btop
+ok
+test_cancel_and_stale_token (test_settings.DisplayTrialTests.test_cancel_and_stale_token) ... ok
+test_confirm (test_settings.DisplayTrialTests.test_confirm) ... ok
+test_expire_and_late_confirmation (test_settings.DisplayTrialTests.test_expire_and_late_confirmation) ... ok
+test_failed_persist_rolls_back (test_settings.DisplayTrialTests.test_failed_persist_rolls_back) ... ok
+test_failed_restore_retains_journal (test_settings.DisplayTrialTests.test_failed_restore_retains_journal) ... ok
+test_watchdog_expiry (test_settings.DisplayTrialTests.test_watchdog_expiry) ... ok
+test_metadata_matches_resolver_ranges (test_settings.SettingsTests.test_metadata_matches_resolver_ranges) ... ok
+test_fixed_snapshot_matches_full_validation (test_settings_read.SettingsReadTests.test_fixed_snapshot_matches_full_validation) ... ok
+test_ahead_behind (test_starship.NativePromptTests.test_ahead_behind) ... skipped 'Actual Starship and Git required'
+test_language_failure_and_merge (test_starship.NativePromptTests.test_language_failure_and_merge) ... skipped 'Actual Starship and Git required'
+test_native_clean_nonrepo_dirty_and_detached (test_starship.NativePromptTests.test_native_clean_nonrepo_dirty_and_detached) ... skipped 'Actual Starship and Git required'
+test_context_and_narrow_terminal (test_starship.PromptTests.test_context_and_narrow_terminal) ... ok
+test_gradient_only_change_triggers_live_foot_palette (test_starship.PromptTests.test_gradient_only_change_triggers_live_foot_palette) ... ok
+test_indexed_gradient_live_payload_and_caps (test_starship.PromptTests.test_indexed_gradient_live_payload_and_caps) ... ok
+test_theme_modes_inheritance_and_contrast (test_starship.PromptTests.test_theme_modes_inheritance_and_contrast) ... ok
+test_visible_order_and_matching_separators (test_starship.PromptTests.test_visible_order_and_matching_separators) ... ok
+test_dock_entrance_policy (test_startup.StartupTests.test_dock_entrance_policy) ... ok
+test_fresh_start_and_revision_replacement (test_startup.StartupTests.test_fresh_start_and_revision_replacement) ... Personal shell revision changed; restarting personal shell.
+ok
+test_immediate_overlay_opening (test_startup.StartupTests.test_immediate_overlay_opening) ... ok
+test_theme_background_matches_live_adapter (test_startup.StartupTests.test_theme_background_matches_live_adapter) ... ok
+test_real_programs (test_workflow.InstalledWorkflow.test_real_programs) ... skipped 'Installed Stage 4 applications required'
+test_all_toml (test_workflow.WorkflowTests.test_all_toml) ... ok
+test_disabled_starship_and_mise (test_workflow.WorkflowTests.test_disabled_starship_and_mise) ... ok
+test_foot_uses_central_style (test_workflow.WorkflowTests.test_foot_uses_central_style) ... ok
+test_generated_shell_syntax_and_cwd_wrapper (test_workflow.WorkflowTests.test_generated_shell_syntax_and_cwd_wrapper) ... ok
+test_real_home_guard_rejects_mismatched_vm_profile (test_workflow.WorkflowTests.test_real_home_guard_rejects_mismatched_vm_profile) ... ok
+test_safe_package_install_alias (test_workflow.WorkflowTests.test_safe_package_install_alias) ... ok
+test_selected_role_environment (test_workflow.WorkflowTests.test_selected_role_environment) ... ok
+
+----------------------------------------------------------------------
+Ran 167 tests in 21.597s
+
+OK (skipped=7)
+Verified root-owned SDDM display setup: /tmp/tmp6d631wra/configs-vm-xsetup-3c057cf691fd48429acb.sh
+Next greeter will use the selected display profile; no service restarted.
+Verified root-owned SDDM display setup: /tmp/tmp6d631wra/configs-vm-xsetup-3c057cf691fd48429acb.sh
+Verified root-owned SDDM display setup: /tmp/tmp6d631wra/configs-vm-xsetup-3c057cf691fd48429acb.sh
+Next greeter will use the selected display profile; no service restarted.
+Restored previous SDDM display setup for the next greeter; no service restarted.

@@ -13,7 +13,7 @@ def main():
     p.add_argument("--profile", choices=("vm", "desktop", "laptop"))
     args = p.parse_args()
     try:
-        run("pacman", "-Q", "sddm", "uwsm", "hyprlock", "hypridle", "plymouth")
+        run("pacman", "-Q", "sddm", "uwsm", "hyprlock", "hypridle")
         if not Path("/usr/share/wayland-sessions/hyprland-uwsm.desktop").is_file():
             raise RuntimeError("Hyprland UWSM session entry missing")
         link = Path("/etc/systemd/system/display-manager.service")

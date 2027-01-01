@@ -2,6 +2,33 @@
 
 Source of truth: AGENTS.md, historical audit and the work committed here. Original reference: Eillcon/old_configs @ ee8b9f35564eeae23382913fedd5ae265db2cc58. Preserve that repository unchanged.
 
+## CachyOS-native migration — 2027-01-01
+
+Foundation: main commit `61eebf6aced2b28380c3b8a6028b2d74d2cfe14c`.
+This supersedes the historical Arch OS/boot provisioning stages below; their
+records remain historical evidence, not instructions for this branch.
+
+- Removed selected kernels, GPU driver provisioning, repository trust/order
+  edits, GRUB/Limine/UKI/Plymouth helpers and boot-theme publication; no packages
+  were uninstalled or live system/boot configuration changed during development.
+- Existing CachyOS desktop install only; installed dependencies are kept,
+  repository versions preferred for missing AUR-capable packages, missing
+  packages installed without refreshing the package DB or upgrading the OS.
+  Pending local-DB upgrades and an old configs-owned boot hook block package
+  installation. OS updates and AUR maintenance are separate user workflows.
+- Retained desktop/app selections, Chezmoi transactions, SDDM committed
+  publisher, UWSM, greeter adapter, shell, services and settings.
+- Host check: `./linux/check.sh` ran 167 tests, 160 passed, 7 skipped;
+  skipped real Chezmoi/Hyprland/Foot (2), Quickshell/Wayland (1), Starship
+  (3) and installed app integration (1). Bash syntax and git diff check passed.
+- Compared each of the 103 generated target file contents against main for
+  all three profiles × all three themes: 927/927 SHA-256 hashes identical.
+  Actual native package installation, CachyOS compositor/greeter interaction,
+  physical hardware, suspend/resume and logout remain unverified.
+- First clean CachyOS VM gate and exact commands: [linux/README.md](linux/README.md).
+  Package availability and foreign login/session configuration must be checked
+  on the actual target. No additional desktop feature scope was introduced.
+
 ## Checkpoint: Stage 1 — resolver and manifest foundation
 
 Status: static/host tests passed, not install-ready. No Stage 8.

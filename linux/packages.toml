@@ -1,7 +1,7 @@
-# Historical Stage 1 candidate inventory; not a verified install plan.
-# Explicit package names plus stock Arch kernel mappings. Dynamic GPU/build policy is resolved at install time.
+# Desktop and selected application packages on CachyOS.
+# Use the distribution's existing repositories and hardware drivers.
 
-[arch.base]
+[cachyos.base]
 native = [
     "chezmoi",
     "hyprland",
@@ -10,11 +10,6 @@ native = [
     "uwsm",
     "hyprlock",
     "hypridle",
-    "plymouth",
-    "limine",
-    "efibootmgr",
-    "btrfs-progs",
-    "binutils",
     "awww",
     "xdg-desktop-portal",
     "xdg-desktop-portal-hyprland",
@@ -38,7 +33,6 @@ native = [
     "bluez",
     "bluez-utils",
     "upower",
-    "power-profiles-daemon",
     "polkit",
     "brightnessctl",
     "ddcutil",
@@ -78,54 +72,54 @@ aur = [
     "bibata-cursor-theme-bin",
 ]
 
-[arch.modules.btop]
+[cachyos.modules.btop]
 native = ["btop"]
 aur = []
 
-[arch.modules.brave]
+[cachyos.modules.brave]
 native = []
 aur = [
     "brave-bin",
 ]
 
-[arch.modules.foot]
+[cachyos.modules.foot]
 native = [
     "foot",
 ]
 aur = []
 
-[arch.modules.gamemode]
+[cachyos.modules.gamemode]
 native = [
     "gamemode",
     "lib32-gamemode",
 ]
 aur = []
 
-[arch.modules.lutris]
+[cachyos.modules.lutris]
 native = [
     "lutris",
 ]
 aur = []
 
-[arch.modules.mise]
+[cachyos.modules.mise]
 native = [
     "mise",
 ]
 aur = []
 
-[arch.modules.starship]
+[cachyos.modules.starship]
 native = [
     "starship",
 ]
 aur = []
 
-[arch.modules.steam]
+[cachyos.modules.steam]
 native = [
     "steam",
 ]
 aur = []
 
-[arch.modules.yazi]
+[cachyos.modules.yazi]
 native = [
     "yazi",
     "fd",
@@ -138,13 +132,13 @@ native = [
 ]
 aur = []
 
-[arch.modules.zed]
+[cachyos.modules.zed]
 native = [
     "zed",
 ]
 aur = []
 
-[arch.modules.zsh]
+[cachyos.modules.zsh]
 native = [
     "zsh",
     "zoxide",
@@ -152,44 +146,17 @@ native = [
 ]
 aur = []
 
-[arch.profiles.desktop]
-# GPU packages are resolved from detected devices by the installer.
+[cachyos.profiles.desktop]
+# Graphics drivers are provided by CachyOS.
 native = []
 aur = []
 
-[arch.profiles.laptop]
+[cachyos.profiles.laptop]
 native = []
 aur = []
 
-[arch.profiles.vm]
+[cachyos.profiles.vm]
 native = [
     "xorg-xrandr",
-    "mesa",
-    "vulkan-swrast",
 ]
-aur = []
-
-[arch.kernels.linux]
-native = ["linux", "linux-headers"]
-aur = []
-
-[arch.kernels.linux-lts]
-native = ["linux-lts", "linux-lts-headers"]
-aur = []
-
-[arch.kernels.linux-cachyos]
-# Current generic CachyOS headers require pahole >= 1:1.32-2; Arch supplies 1:1.32-1.
-native = ["linux-cachyos", "linux-cachyos-headers", "cachyos-keyring", "pahole"]
-aur = []
-
-[arch.kernels.linux-cachyos-lts]
-native = ["linux-cachyos-lts", "linux-cachyos-lts-headers", "cachyos-keyring"]
-aur = []
-
-[arch.kernels.linux-cachyos-rt-bore]
-native = ["linux-cachyos-rt-bore", "linux-cachyos-rt-bore-headers", "cachyos-keyring"]
-aur = []
-
-[arch.kernels.linux-cachyos-rt-bore-lto]
-native = ["linux-cachyos-rt-bore-lto", "linux-cachyos-rt-bore-lto-headers", "cachyos-keyring"]
 aur = []

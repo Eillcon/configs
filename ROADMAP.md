@@ -12,19 +12,24 @@ Approved by Callum on 2026-12-29. This is the forward implementation plan for th
 | 11B | Active-theme editor; 108/108 VM tests and preview/navigation observed. Apply/persistence, other-theme rendering and full appearance management outstanding. |
 | 11C–11J | Batch implementation of selected 11C.0/11C.1, 11D.2/11D.3, 11E, 11F and 11H/I/J prerequisites; host tests passed, VM/runtime gate pending. See PROGRESS.md for exact implemented and outstanding items. |
 
-**Current checkpoint: Stage 11 corrections (VM acceptance pending).** Callum requested combined implementation of as much Stage 11 as possible. The batch adds typed controls, workspace/input settings, shortcut capture/review, search, appearance catalog/wallpaper management and selected system integrations. The next step is VM acceptance and regression fixes; then the remaining display trial adapter and unimplemented roadmap requirements. No feature is accepted merely because its UI exists. Retain the existing Stage 11A–E identifiers; F–J extend Stage 11 rather than rewriting previous checkpoints. Complete each slice and its VM gate before advancing. Do not infer completion from a menu being present.
+**Current checkpoint: CachyOS-native deployment (VM acceptance pending).** Historical Stage 11 corrections: Callum requested combined implementation of as much Stage 11 as possible. The batch adds typed controls, workspace/input settings, shortcut capture/review, search, appearance catalog/wallpaper management and selected system integrations. The next step is VM acceptance and regression fixes; then the remaining display trial adapter and unimplemented roadmap requirements. No feature is accepted merely because its UI exists. Retain the existing Stage 11A–E identifiers; F–J extend Stage 11 rather than rewriting previous checkpoints. Complete each slice and its VM gate before advancing. Do not infer completion from a menu being present.
 
 ## Session lifecycle priority (11S)
 
-Before further display work, complete SDDM graphical login, UWSM session selection and cleanup, lock/idle integration, Plymouth boot splash with retained recovery UKI, theme adapters and power lifecycle acceptance. Initial package and session provisioning is not runtime acceptance. Verify logout returns to login and repeated login does not duplicate services. Keep TTY recovery available. Full mouse/keyboard parity and final system acceptance remain required.
+On CachyOS, verify SDDM graphical login, UWSM session selection and cleanup,
+lock/idle integration, committed login appearance, and power lifecycle.
+Keep TTY recovery available. No additional desktop features until this
+migration passes the VM gate.
 
-### Limine extension (11S)
+### CachyOS-native installation and reconciliation
 
-User-approved migration: native Limine with separate firmware entry, retained systemd-boot recovery, both selected UKIs and Plymouth, committed theme adapter, and explicit bootable Btrfs recovery snapshots. Validate primary/LTS/recovery boots and firmware rollback before changing the default. Physical hardware requires the same reviewed layout and explicit acceptance. See [linux/README.md](linux/README.md#limine-stage-11s-extension-vm-acceptance-pending).
-
-### Unified installation and reconciliation (11S)
-
-User explicitly requested one installer for fresh bootable Arch and existing systems. Use `linux/install.sh` (optional `--pull`) for package/repository plans, boot compatibility, selected profile, Chezmoi, login, system/user services, shell, theme and verification. Preserve legacy BIOS/unknown bootloaders and explicitly defer unsupported migrations; reconcile only recognised generated GRUB menus with validated stock and selected kernel entries. Do not write firmware boot code automatically. VM and physical runtime acceptance remain open.
+Use `linux/install.sh` (optional `--pull`) to reconcile the selected desktop,
+missing desktop packages, Chezmoi, login shell, theme and desktop services.
+CachyOS owns OS upgrades, package repositories, hardware drivers and boot
+provisioning. The prior Arch boot integration stages are superseded on this
+branch, but remain in main history. See [installation](linux/README.md).
+All remaining approved desktop functionality remains in scope as backlog;
+this migration does not redesign or implement new desktop features.
 
 ## Architecture and non-negotiable constraints
 

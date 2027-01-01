@@ -20,9 +20,6 @@ class ResolverTests(unittest.TestCase):
         for directory in ("apps", "hardware", "linux"):
             shutil.copytree(ROOT / directory, self.root / directory)
         self.profile = self.root / "hardware/laptop/profile.toml"
-        selections = self.root / "linux/selections.toml"
-        selections.write_text(selections.read_text().replace(
-            'kernels = ["linux-cachyos", "linux-cachyos-lts"]', "kernels = []"))
         self.manifest = self.root / "linux/packages.toml"
 
     def resolve(self, profile="laptop"):
@@ -31,32 +28,15 @@ class ResolverTests(unittest.TestCase):
     def override(self, roles="", add="[]", exclude="[]"):
         self.profile.write_text(f"[roles]\n{roles}\n[selection]\nadd = {add}\nexclude = {exclude}\n")
 
-    def test_actual_historical_profile_packages(self):
-        for profile, count in (("desktop", 83), ("laptop", 83), ("vm", 82)):
-            with self.subTest(profile=profile):
-                p = self.resolve(profile)
-                self.assertEqual(len(p["packages"]["native"]), count)
-                self.assertEqual(p["packages"]["aur"], [
-                    "bibata-cursor-theme-bin", "brave-bin", "whitesur-icon-theme"])
-                self.assertFalse(p["install_ready"])
-                self.assertEqual(p["system"]["kernels"], [])
-
-    def test_actual_historical_package_sets(self):
-        expected = json.loads((ROOT / "linux/tests/historical-packages.json").read_text())
+    def test_desktop_package_sets(self):
+        expected = json.loads((ROOT / "linux/tests/desktop-packages.json").read_text())
         for profile, plan in expected.items():
             with self.subTest(profile=profile):
                 actual = self.resolve(profile)
-                # Historical baseline plus explicit desktop/session/boot dependencies.
-                packages = dict(plan["packages"])
-                packages["native"] = sorted(set(packages["native"]) | {"glib2", "gsettings-desktop-schemas", "hypridle", "hyprlock", "less",
-                                                                       "plymouth", "uwsm", "limine", "efibootmgr", "btrfs-progs", "binutils"}
-                                             | ({"xorg-xrandr"} if profile == "vm" else set()))
-                if profile == "desktop":
-                    # NVIDIA packages now depend on detected hardware, not the chassis profile.
-                    packages["native"] = sorted(set(packages["native"]) - {"nvidia-utils", "lib32-nvidia-utils"})
-                self.assertEqual(actual["packages"], packages)
-                for field in ("roles", "selected"):
+                for field in ("packages", "roles", "selected"):
                     self.assertEqual(actual[field], plan[field])
+                self.assertEqual(actual["system"], {"compositor": "hyprland"})
+                self.assertFalse(actual["install_ready"])
 
     def test_vm_excludes_gaming(self):
         plan = self.resolve("vm")
@@ -84,7 +64,7 @@ class ResolverTests(unittest.TestCase):
         (module / "module.toml").write_text(
             '[application]\ncommand = "otherterm"\nterminal = false\nroles = ["terminal"]\nterminal_prefix = ["-e"]\n')
         with self.manifest.open("a") as f:
-            f.write('\n[arch.modules.otherterm]\nnative = ["otherterm"]\naur = []\n')
+            f.write('\n[cachyos.modules.otherterm]\nnative = ["otherterm"]\naur = []\n')
         self.override(roles='terminal = "otherterm"')
         p = self.resolve()
         self.assertEqual(p["launch_argv"]["file_manager"], ["otherterm", "-e", "yazi"])
@@ -137,7 +117,7 @@ class ResolverTests(unittest.TestCase):
                 self.resolve()
 
     def test_missing_central_mapping(self):
-        s = self.manifest.read_text().replace("[arch.modules.foot]", "[arch.modules.unknown]")
+        s = self.manifest.read_text().replace("[cachyos.modules.foot]", "[cachyos.modules.unknown]")
         self.manifest.write_text(s)
         with self.assertRaisesRegex(ValueError, "Module package mapping mismatch"):
             self.resolve()
@@ -154,10 +134,10 @@ class ResolverTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "duplicate entries"):
             self.resolve()
 
-    def test_kernel_mapping_required(self):
+    def test_os_policy_is_not_a_selection(self):
         p = self.root / "linux/selections.toml"
-        p.write_text(p.read_text().replace("kernels = []", 'kernels = ["linux-unmapped"]'))
-        with self.assertRaisesRegex(ValueError, "Unknown kernel mapping"):
+        p.write_text(p.read_text() + 'kernels = ["linux-unmapped"]\n')
+        with self.assertRaisesRegex(ValueError, "unknown keys"):
             self.resolve()
 
     def test_read_only_cli(self):

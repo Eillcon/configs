@@ -53,7 +53,7 @@ once (avoid triggering the existing PAM policy), and confirm Super+L still works
 Test restart/shutdown only after successful login. VM suspend/resume remains
 unverified; keep a recovery snapshot before testing it.
 
-### Boot and greeter display follow-up
+### Greeter display follow-up
 
 The 2026-12-31 VM recording shows a 16:10 greeter and a 16:9 desktop; the VM
 Hyprland profile explicitly selects 1920x1080 at scale 1, whereas the greeter has
@@ -76,11 +76,6 @@ journalctl -b -t configs-sddm-display --no-pager
 ```
 
 The expected VM result is the saved mode selected on its detected connector.
-The Plymouth start/quit services complete within about one second according to
-the supplied journal. A graphical splash is not visible in the recording;
-renderer, initramfs and handoff remain unverified. Do not remove recovery
-kernel entries.
-
 ## Installation and recovery
 
 The existing installer provisions SDDM and its dependencies, then
@@ -154,4 +149,4 @@ specific sudoers fragment (reinstall with --install-sync when desired).
 Automated tests cover deterministic builds, committed-hash checks, preview isolation,
 transaction ordering, bounded root requests, trusted images/templates, idempotence,
 cache limits, publication failures and conflict/ownership checks. SDDM/Hyprland runtime and
-visual acceptance require the Arch VM.
+visual acceptance require the CachyOS VM.

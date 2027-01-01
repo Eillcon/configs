@@ -4,11 +4,11 @@ This is Callum's general personal configuration repository. The repository is th
 
 ## Fixed requirements
 - Top-level sibling directories: `linux/`, `apps/`, `hardware/`.
-- `linux/` owns kernel, desktop/compositor, shell, system services, package manifest, component selections and installation orchestration.
+- `linux/` owns desktop/compositor, shell, desktop services, package manifest, component selections and installation orchestration. CachyOS owns OS provisioning, updates, repositories, drivers, kernels, boot and system optimisation.
 - `apps/` owns independent application configurations; retain inactive alternatives without installing or deploying them.
 - `hardware/` owns reusable device-specific configurations.
-- A single Linux installer must reproduce the selected environment on a new laptop or desktop, installing chosen kernels, packages and applications, gathering selected application configs from `apps/`, deploying via Chezmoi and managing development tools via Mise.
-- Central package manifest with distribution-specific mappings; central component/application selections. Initially support Arch-based distributions only.
+- A single Linux installer must reproduce the selected environment on a new laptop or desktop, installing missing selected desktop packages and applications, gathering selected application configs from `apps/`, deploying via Chezmoi and managing development tools via Mise.
+- Central package manifest with distribution-specific mappings; central component/application selections. This branch targets existing CachyOS installations only.
 - Avoid duplicate configuration sources. Preserve unrelated software and user data. Repeated installation must update or repair safely.
 - No desktop component selections are assumed from the old project. Existing implementation is reference material at Eillcon/old_configs.
 
@@ -23,7 +23,7 @@ Record decisions and progress in the repository. Verify requirements against act
 
 ## Mandatory theme integration
 
-Every new or modified desktop UI must use the active theme and component style tokens for colours, typography, spacing, radii, borders, opacity and motion. Reuse shared themed controls; do not introduce stock Qt styling or hardcoded visual values when theme tokens exist. Verify live theme switching and visual consistency before marking a feature complete. Preserve original Impasto interaction and geometry where requested. This applies to capture overlays, notifications, menus, settings and all future UI.
+Every new or modified desktop UI must use the active theme and component style tokens for colours, typography, spacing, radii, borders, opacity and motion. Reuse shared themed controls; do not introduce stock Qt styling or hardcoded visual values when theme tokens exist. Verify live theme switching and visual consistency before marking a feature complete. Preserve the existing main desktop interaction and geometry; this branch does not integrate Impasto. This applies to capture overlays, notifications, menus, settings and all future UI.
 
 ## Mandatory application defaults integration
 

@@ -21,8 +21,8 @@ QtObject {
 
     // ── ACTIVE THEME ────────────────────────────────────────────────────────
 
-    property string activeId: "adaptive"
-    property string activeName: "Adaptive (Wallpaper)"
+    property string activeId: "f40"
+    property string activeName: "F40"
 
     // ── ISLAND ──────────────────────────────────────────────────────────────
 

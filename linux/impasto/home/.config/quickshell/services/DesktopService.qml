@@ -110,7 +110,6 @@ Singleton {
             network: ["2x2", "4x2"],                bluetooth: ["2x2", "4x2"],
             devices: ["2x2", "4x2"],
             weather: ["2x2", "4x2", "4x4", "8x2"],  stats: ["2x2", "4x2", "4x4"],
-            github: ["2x2", "4x2", "8x2"],
             updates: ["2x2", "4x2"],                pet: ["2x2", "4x2"],
             games: ["2x2", "4x2"],                  calendar: ["2x2", "4x2", "4x4"],
             notes: ["2x2", "4x2", "4x4", "8x2"],    tasks: ["2x2", "4x2", "4x4"],
@@ -125,7 +124,6 @@ Singleton {
             network: ["2x2", "4x2"],                bluetooth: ["2x2", "4x2"],
             devices: ["2x2", "4x2"],
             weather: ["2x2", "4x2", "4x4", "8x2"],  stats: ["2x2", "4x2", "4x4"],
-            github: ["2x2", "4x2", "8x2"],
             updates: ["2x2", "4x2"],                pet: ["2x2", "4x2"],
             games: ["2x2", "4x2"],                  calendar: ["2x2", "4x2", "4x4"],
             notes: ["2x2", "4x2", "4x4", "8x2"],    tasks: ["2x2", "4x2", "4x4"],
@@ -145,7 +143,6 @@ Singleton {
             network: ["2x2", "4x2"],                bluetooth: ["2x2", "4x2"],
             devices: ["2x2", "4x2"],
             weather: ["2x2", "4x2", "8x2"],         stats: ["2x2", "4x2"],
-            github: ["2x2", "4x2", "8x2"],
             updates: ["2x2", "4x2"],                pet: ["2x2", "4x2"],
             games: ["2x2", "4x2"],                  calendar: ["2x2", "4x2", "4x4"],
             notes: ["2x2", "4x2", "4x4", "8x2"],    tasks: ["2x2", "4x2", "4x4"],
@@ -407,7 +404,7 @@ Singleton {
         const length = list && typeof list.length === "number" ? list.length : 0
         for (let index = 0; index < length; index++) {
             const kept = list[index]
-            if (!kept || !kept.id || ["screentime", "markets"].includes(kept.id))
+            if (!kept || !kept.id || ["screentime", "markets", "github"].includes(kept.id))
                 continue
             const row = Object.assign({}, kept)
             if (!row.key)
@@ -745,7 +742,7 @@ Singleton {
     // at the first free one. Returns "" if there is no room. `fields` are
     // extra row fields (e.g. which note), so pinning is a single write.
     function add(id: string, name: string, col = -1, row = -1, fields = null): string {
-        if (id === "markets" || !ModuleService.entry(id))
+        if (["markets", "github"].includes(id) || !ModuleService.entry(id))
             return ""
         const familyId = root.familiesFor(id)[0] ?? "4x2"
         const spot = col >= 0

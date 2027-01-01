@@ -373,14 +373,7 @@ QtObject {
             "No such place — the last reading is still showing":
                 "No existe ese lugar — se sigue mostrando la última lectura",
 
-            "The graph is read from the public profile page, so no token or account is needed. It stays empty until you enter a username.":
-                "El gráfico se lee de la página pública del perfil, así que no hace falta token ni cuenta. Queda vacío hasta que escribes un usuario.",
             "Username": "Usuario",
-            "Whose public contribution graph to draw.":
-                "De quién se dibuja el gráfico público de contribuciones.",
-            "Nobody yet": "Nadie todavía",
-            "No such profile — the last grid is still showing":
-                "No existe ese perfil — se sigue mostrando la última cuadrícula",
 
             "Follow": "Seguir",
             "Not found:": "No encontrado:",
@@ -1125,8 +1118,8 @@ QtObject {
             // ── SYSTEM ──────────────────────────────────────────────────────
             "Changes are saved to the profile in use as you make them.":
                 "Los cambios se guardan en el perfil en uso a medida que los haces.",
-            "A profile holds the bar, widgets, dock, launcher, control centre, look, keys and wallpaper with its palette. Screens, your name and picture, language, weather location, GitHub user, Do not disturb and night light stay with the machine, and notes, tasks and clipboard are shared by every profile.":
-                "Un perfil guarda la barra, los widgets, el dock, el lanzador, el centro de control, el aspecto, las teclas y el fondo con su paleta. Las pantallas, tu nombre y foto, el idioma, la ubicación del tiempo, el usuario de GitHub, No molestar y la luz nocturna se quedan con la máquina, y las notas, las tareas y el portapapeles son comunes a todos los perfiles.",
+            "A profile holds the bar, widgets, dock, launcher, control centre, look, keys and wallpaper with its palette. Screens, your name and picture, language, weather location, Do not disturb and night light stay with the machine, and notes, tasks and clipboard are shared by every profile.":
+                "Un perfil guarda la barra, los widgets, el dock, el lanzador, el centro de control, el aspecto, las teclas y el fondo con su paleta. Las pantallas, tu nombre y foto, el idioma, la ubicación del tiempo, No molestar y la luz nocturna se quedan con la máquina, y las notas, las tareas y el portapapeles son comunes a todos los perfiles.",
             "Profile": "Perfil",
             "New profile": "Perfil nuevo",
             "Import…": "Importar…",
@@ -1545,8 +1538,6 @@ QtObject {
             "%1 updates": "%1 actualizaciones",
             "as of the last sync": "según la última sincronización",
             "and %1 more": "y %1 más",
-            "contributions this year": "contribuciones este año",
-            "%1-day streak": "racha de %1 días",
             "No output": "Sin salida",
             "%1 kept": "%1 guardadas",
             "Do Not Disturb": "No molestar",
@@ -1634,7 +1625,6 @@ QtObject {
             "counting down": "en cuenta atrás",
             "Edit it to choose another": "Edítalo para elegir otra",
             "Edit it to choose one": "Edítalo para elegir una",
-            "GitHub is out of reach": "GitHub no responde",
             "load": "carga",
             "LOAD": "CARGA",
             "memory": "memoria",
@@ -1646,7 +1636,6 @@ QtObject {
             "No battery": "Sin batería",
             "no forecast": "sin previsión",
             "No forecast": "Sin previsión",
-            "No GitHub user set": "Sin usuario de GitHub",
             "No picture": "Sin imagen",
             "no player": "sin reproductor",
             "no player on the bus": "ningún reproductor en el bus",

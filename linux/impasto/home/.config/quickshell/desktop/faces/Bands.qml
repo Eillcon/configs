@@ -31,7 +31,6 @@ Item {
     readonly property var components: ({
         clock: clockBand,
         weather: weatherBand,
-        github: githubBand,
         notes: notesBand,
         photo: photoBand,
         spectrum: spectrumBand
@@ -187,13 +186,6 @@ Item {
         id: photoBand
 
         PhotoFace { ink: root.ink; row: root.row; family: "8x2" }
-    }
-
-    // The whole contribution year; see `GithubFace`.
-    Component {
-        id: githubBand
-
-        GithubFace { ink: root.ink; family: "8x2" }
     }
 
     // The bars in a capsule; see `SpectrumFace`.

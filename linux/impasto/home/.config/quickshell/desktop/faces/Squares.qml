@@ -39,7 +39,6 @@ Item {
         bluetooth: bluetoothSquare,
         updates: updatesSquare,
         weather: weatherSquare,
-        github: githubSquare,
         stats: statsSquare,
         claude: claudeSquare,
         codex: codexSquare,
@@ -540,13 +539,6 @@ Item {
         id: photoSquare
 
         PhotoFace { ink: root.ink; row: root.row; family: "2x2" }
-    }
-
-    // The contribution wall, one face for all four families.
-    Component {
-        id: githubSquare
-
-        GithubFace { ink: root.ink; family: "2x2" }
     }
 
     // Tasks left, and one line: overdue, else due today, else the next one.

@@ -257,12 +257,6 @@ QtObject {
     readonly property real stickerEdge: 0.028
     readonly property real stickerLean: 5
 
-    // Contribution graph, empty to busiest. GitHub's dark ramp, fixed across
-    // palettes; the empty step is lifted off black so it reads as a cell.
-    readonly property var githubLevels: [
-        "#26292e", "#0e4429", "#006d32", "#26a641", "#39d353"
-    ]
-
     // Ranked groups in a chart, as steps of the accent: one hue, so no two
     // groups collide whatever the palette. Everything past them is `text` at
     // `rankRest`.

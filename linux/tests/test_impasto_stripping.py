@@ -31,7 +31,7 @@ class ScreenTimeRemovalTests(unittest.TestCase):
         pattern = re.compile(r"screentime|screen[ -]time|UsageBars|UsageRing|SessionRibbon|DayDial", re.I)
         guards = {
             "services/DesktopService.qml": {
-                'if (!kept || !kept.id || ["screentime", "markets"].includes(kept.id))',
+                'if (!kept || !kept.id || ["screentime", "markets", "github"].includes(kept.id))',
             },
             "services/ShortcutService.qml": {
                 'return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers"].includes(description)',
@@ -46,7 +46,7 @@ class ScreenTimeRemovalTests(unittest.TestCase):
                     self.assertIn(line.strip(), allowed, str(p))
 
     def test_legacy_guards_present(self):
-        self.assertIn('["screentime", "markets"].includes(kept.id)', (SHELL / "services/DesktopService.qml").read_text())
+        self.assertIn('["screentime", "markets", "github"].includes(kept.id)', (SHELL / "services/DesktopService.qml").read_text())
         text = (SHELL / "services/ShortcutService.qml").read_text()
         self.assertIn('"Shell · Open the screen time"', text)
         self.assertIn('if (description === "" || root.retired(description) || seen[description])', text)
@@ -159,7 +159,7 @@ class DevelopmentServerRemovalTests(unittest.TestCase):
         self.assertIn('"camera", "player", "wifi"', commands)
 
     def test_shared_development_tools_and_other_panels_preserved(self):
-        for name in ("services/LauncherService.qml", "services/GithubService.qml",
+        for name in ("services/LauncherService.qml", "services/WeatherService.qml",
                      "services/PackagesService.qml", "services/CameraService.qml",
                      "services/ControlsService.qml"):
             self.assertTrue((SHELL / name).is_file(), name)
@@ -183,11 +183,11 @@ class MarketRemovalTests(unittest.TestCase):
         pattern = re.compile(r"markets|coingecko|frankfurter|BTC/EUR|EUR/USD", re.I)
         guards = {
             "services/DesktopService.qml": {
-                'if (!kept || !kept.id || ["screentime", "markets"].includes(kept.id))',
-                'if (id === "markets" || !ModuleService.entry(id))',
+                'if (!kept || !kept.id || ["screentime", "markets", "github"].includes(kept.id))',
+                'if (["markets", "github"].includes(id) || !ModuleService.entry(id))',
             },
             "services/SettingsService.qml": {
-                'when: entry.when ?? "" }).filter(entry => entry.id !== "markets")',
+                'when: entry.when ?? "" }).filter(entry => !["markets", "github"].includes(entry.id))',
             },
         }
         for p in HOME.rglob("*"):
@@ -202,9 +202,9 @@ class MarketRemovalTests(unittest.TestCase):
     def test_legacy_filters_present(self):
         settings = (SHELL / "services/SettingsService.qml").read_text()
         desktop = (SHELL / "services/DesktopService.qml").read_text()
-        self.assertIn('.filter(entry => entry.id !== "markets")', settings)
-        self.assertIn('["screentime", "markets"].includes(kept.id)', desktop)
-        self.assertIn('if (id === "markets" || !ModuleService.entry(id))', desktop)
+        self.assertIn('.filter(entry => !["markets", "github"].includes(entry.id))', settings)
+        self.assertIn('["screentime", "markets", "github"].includes(kept.id)', desktop)
+        self.assertIn('if (["markets", "github"].includes(id) || !ModuleService.entry(id))', desktop)
 
     @unittest.skipUnless(shutil.which("node"), "optional Node.js for exercising QML JavaScript")
     def test_legacy_layouts_filter_only_removed_entries(self):
@@ -217,8 +217,8 @@ class MarketRemovalTests(unittest.TestCase):
             + normalise.replace("list: var): var", "list)") + """
 const assert = require("node:assert/strict");
 const config = {
-  barLeft: ["markets", "workspaces", {id:"markets", shape:"ring"}, {id:"volume", shape:"ring", figure:"on"}],
-  barRight: ["notifications", "markets", "battery"]
+  barLeft: ["markets", "workspaces", {id:"markets", shape:"ring"}, {id:"github"}, {id:"volume", shape:"ring", figure:"on"}],
+  barRight: ["notifications", "markets", "github", "battery"]
 };
 const root = { barDefaults: {} };
 assert.deepEqual(barItems("left").map(x => x.id), ["workspaces", "volume"]);
@@ -226,9 +226,9 @@ assert.equal(barItems("left")[1].shape, "ring");
 assert.equal(barItems("left")[1].figure, "on");
 assert.deepEqual(barItems("right").map(x => x.id), ["notifications", "battery"]);
 const retained = {id:"stats", key:"stats-2", col:2, row:1, family:"4x2"};
-assert.deepEqual(normalise([{id:"markets"}, retained, {id:"screentime"}, {id:"github"}]),
-                 [retained, {id:"github", key:"github"}]);
-assert.equal(config.barLeft.length, 4);
+assert.deepEqual(normalise([{id:"markets"}, retained, {id:"screentime"}, {id:"github"}, {id:"weather"}]),
+                 [retained, {id:"weather", key:"weather"}]);
+assert.equal(config.barLeft.length, 5);
 """
         )
         subprocess.run(["node", "-e", script], check=True)
@@ -236,12 +236,61 @@ assert.equal(config.barLeft.length, 4);
     def test_shared_charts_and_unapproved_modules_remain(self):
         for name in ("components/Sparkline.qml", "components/StatCard.qml",
                      "bar/modules/StatsModule.qml", "bar/modules/NetSpeedModule.qml",
-                     "services/GithubService.qml", "services/WeatherService.qml",
+                     "services/WeatherService.qml", "services/PetService.qml",
                      "services/ClaudeService.qml", "services/CodexService.qml"):
             self.assertTrue((SHELL / name).is_file(), name)
         self.assertIn("Sparkline {", (SHELL / "bar/modules/StatsModule.qml").read_text())
         self.assertIn("Sparkline {", (SHELL / "bar/modules/NetSpeedModule.qml").read_text())
         self.assertIn("Sparkline {", (SHELL / "bar/island/StatsPanel.qml").read_text())
+
+
+
+class GithubContributionRemovalTests(unittest.TestCase):
+    def test_dedicated_sources_removed(self):
+        for name in ("services/GithubService.qml", "scripts/github.py",
+                     "bar/modules/GithubModule.qml", "components/ContributionGrid.qml",
+                     "desktop/faces/GithubFace.qml", "desktop/faces/analogue/GithubFace.qml",
+                     "desktop/faces/sticker/GithubFace.qml"):
+            self.assertFalse((SHELL / name).exists(), name)
+
+    def test_no_contribution_runtime_references_except_legacy_filters(self):
+        pattern = re.compile(r'GithubService|GithubModule|GithubFace|githubUser|githubLevels|'
+                             r'ContributionGrid|github\.py|"github"|contribution graph|'
+                             r'contribution widget|contribution wall', re.I)
+        guards = {
+            "services/DesktopService.qml": {
+                'if (!kept || !kept.id || ["screentime", "markets", "github"].includes(kept.id))',
+                'if (["markets", "github"].includes(id) || !ModuleService.entry(id))',
+            },
+            "services/SettingsService.qml": {
+                'when: entry.when ?? "" }).filter(entry => !["markets", "github"].includes(entry.id))',
+            },
+        }
+        for p in HOME.rglob("*"):
+            if not p.is_file() or (p.suffix not in {".qml", ".py", ".lua", ".json", ".js"}
+                                   and p.name not in {"qmldir", "impasto", "_impasto"}):
+                continue
+            allowed = guards.get(str(p.relative_to(SHELL)) if p.is_relative_to(SHELL) else "", set())
+            for line in p.read_text(encoding="utf-8").splitlines():
+                if pattern.search(line):
+                    self.assertIn(line.strip(), allowed, str(p))
+
+    def test_other_profile_entries_preserved_and_github_removed(self):
+        fuji = HOME / ".local/share/impasto/profiles/2-fuji.json"
+        profile = json.loads(fuji.read_text())
+        self.assertNotIn('"github"', json.dumps(profile))
+        self.assertIn('"stats-13-6"', json.dumps(profile))
+        self.assertIn('"media-15-4"', json.dumps(profile))
+
+    def test_development_integrations_and_other_widgets_preserved(self):
+        self.assertTrue((HOME / ".config/nvim/lua/plugins/git.lua").is_file())
+        self.assertTrue((HOME / ".config/starship.toml").is_file())
+        for name in ("services/ClaudeService.qml", "services/CodexService.qml",
+                     "services/WeatherService.qml", "components/Sparkline.qml"):
+            self.assertTrue((SHELL / name).is_file())
+        self.assertRegex((IMPASTO / "packages/pacman.txt").read_text(), r"(?m)^git\s")
+        self.assertIn("andreumassanet.github.io/impasto-docs/",
+                      (SHELL / "settings/SettingsPanel.qml").read_text())
 
 
 if __name__ == "__main__":

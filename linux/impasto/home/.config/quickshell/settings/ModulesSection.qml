@@ -134,25 +134,6 @@ SettingsSection {
         }
     }
 
-    SettingGroup {
-        title: "GitHub"
-        note: Tr.t("Whose public contribution graph to draw.")
-        hint: Tr.t("The graph is read from the public profile page, so no token or account is needed. It stays empty until you enter a username.")
-
-        // An unknown user returns a page with no calendar and the widget
-        // keeps its last grid, so the error is shown here.
-        SettingField {
-            label: Tr.t("Username")
-            reading: GithubService.userUnknown
-                ? Tr.t("No such profile — the last grid is still showing") : ""
-            alarm: GithubService.userUnknown
-            placeholder: Tr.t("Nobody yet")
-            value: SettingsService.githubUser
-            onEdited: value => SettingsService.set(
-                "githubUser", value.trim().replace(/^@/, ""))
-        }
-    }
-
     // The tiles draw the pet itself, one in each style, and blink while
     // the pointer is on them.
     SettingGroup {

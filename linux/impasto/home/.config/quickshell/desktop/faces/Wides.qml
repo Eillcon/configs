@@ -40,7 +40,6 @@ Item {
         bluetooth: bluetoothWide,
         updates: updatesWide,
         weather: weatherWide,
-        github: githubWide,
         stats: statsWide,
         claude: claudeWide,
         codex: codexWide,
@@ -1016,13 +1015,6 @@ Item {
         id: photoWide
 
         PhotoFace { ink: root.ink; row: root.row; family: "4x2" }
-    }
-
-    // Half a year of the contribution wall; see `GithubFace`.
-    Component {
-        id: githubWide
-
-        GithubFace { ink: root.ink; family: "4x2" }
     }
 
     // The bars in a capsule; see `SpectrumFace`.

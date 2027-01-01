@@ -74,13 +74,6 @@
         "col": 13,
         "row": 6,
         "key": "stats-13-6"
-      },
-      {
-        "id": "github",
-        "family": "4x2",
-        "col": 13,
-        "row": 8,
-        "key": "github-13-8"
       }
     ],
     "dockEdge": "bottom",

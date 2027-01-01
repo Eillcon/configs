@@ -61,6 +61,8 @@ arrives there with its buttons, and stays in the control centre's list.
   <img src=".github/assets/island-details.jpg" alt="Module details in the island: the player, the battery, Claude Code's usage, the processor and memory, the volume, the Wi-Fi list, the weather, the pet, the month with task dots, the tasks, a countdown and the GitHub wall" width="100%">
 </p>
 
+The image above is an original upstream screenshot; the GitHub contribution widget has been removed from this fork.
+
 ## The bar
 
 <p align="center">

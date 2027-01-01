@@ -26,14 +26,7 @@ QtObject {
 
     // ── ISLAND ──────────────────────────────────────────────────────────────
 
-    // Pure black in every palette: the island is the shell's identity, not a
-    // themed surface. What changes is how much of it there is
-    // (`SettingsService.surfaceStyle`): solid, or glass — the terminal's own
-    // ground, the accent scaled towards black at kitty's opacity, over the
-    // compositor's blur, with a lit edge — or liquid, a clear pane of light
-    // frosted over the blur, lit harder. `island` stays opaque for what is
-    // cut out of it; the island, the capsules and the toasts are painted in
-    // `islandGround`, and what sits on them in white washes.
+    // Solid surfaces follow the selected personal palette.
     // Game mode is solid everywhere: no glass to blur behind.
     readonly property string surfaceStyle: SettingsService.gameMode ? "classic" : SettingsService.surfaceStyle
     readonly property bool solid: !root.seeThrough(root.surfaceStyle)
@@ -44,7 +37,7 @@ QtObject {
         return style === "glass" || style === "liquid"
     }
 
-    readonly property color island: "#000000"
+    readonly property color island: root.background
     readonly property color islandGround: root.groundOf(root.surfaceStyle)
 
     // The terminal's ground: `TERMINAL_TINT` and kitty's `background_opacity`.
@@ -76,11 +69,11 @@ QtObject {
     // sheen from one side.
     function rimOf(style: string): color {
         return style === "liquid" ? Qt.rgba(1, 1, 1, 0.08)
-            : style === "glass" ? Qt.rgba(1, 1, 1, 0.20) : "#262626"
+            : style === "glass" ? Qt.rgba(1, 1, 1, 0.20) : root.border
     }
-    readonly property color islandSurface: "#141414"
-    readonly property color islandSurfaceHover: "#1f1f1f"
-    readonly property color islandBorder: "#262626"
+    readonly property color islandSurface: root.surface
+    readonly property color islandSurfaceHover: root.surfaceHover
+    readonly property color islandBorder: root.border
 
     // Retain the previous palette contrast for saved profiles; no desktop
     // widget renderer uses this legacy preference.
@@ -315,7 +308,7 @@ QtObject {
     // The pager strip (dots and chevrons) along the bottom of a paged block.
     readonly property int centrePagerLane: 18
 
-    readonly property int panelPadding: 20
+    readonly property int panelPadding: 10
 
     // A page the control centre opens into (sound): its heading, a
     // section's title, a row (a level or a choice), the gap between rows and
@@ -402,13 +395,13 @@ QtObject {
     readonly property real dockReach: 2.5
 
     // Matches Hyprland's `rounding`: widgets sit among windows.
-    readonly property int desktopRadius: 22
+    readonly property int desktopRadius: 5
     // The screen's own corners, when they are rounded: the same curve.
     readonly property int screenRadius: root.desktopRadius
 
-    readonly property int radiusSmall: 8
-    readonly property int radiusMedium: 12
-    readonly property int radiusLarge: 18
+    readonly property int radiusSmall: 5
+    readonly property int radiusMedium: 5
+    readonly property int radiusLarge: 5
     readonly property int radiusPill: 999
 
     // Corner radius for pictures, as a fraction of the box. They range from

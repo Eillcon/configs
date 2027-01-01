@@ -1,17 +1,12 @@
 # Independent applications and their tooling; installed by default.
-fnm                          # the same
 fastfetch                    # the greeting, on `fa`
 btop                         # themed by the palette push
-asciiquarium
-neovim
-tree-sitter-cli              # compiles the parsers · base-devel has the compiler
 ripgrep                      # the grep picker
 fd                           # the file picker
-lua-language-server          # each server starts only if its binary is there
-pyright                      # or basedpyright, from the AUR, which lsp.lua prefers
-ruff
-bash-language-server
 
 foot
 mise
 zed
+steam
+lutris
+gamemode

@@ -20,7 +20,11 @@ Before further display work, complete SDDM graphical login, UWSM session selecti
 
 ### Limine extension (11S)
 
-User-approved migration: native Limine with separate firmware entry, retained systemd-boot recovery, both selected UKIs and Plymouth, committed theme adapter, and explicit bootable Btrfs recovery snapshots. VM first; validate primary/LTS/recovery boots and firmware rollback before changing the default. Physical hardware migration remains gated. See [linux/README.md](linux/README.md#limine-stage-11s-extension-vm-acceptance-pending).
+User-approved migration: native Limine with separate firmware entry, retained systemd-boot recovery, both selected UKIs and Plymouth, committed theme adapter, and explicit bootable Btrfs recovery snapshots. Validate primary/LTS/recovery boots and firmware rollback before changing the default. Physical hardware requires the same reviewed layout and explicit acceptance. See [linux/README.md](linux/README.md#limine-stage-11s-extension-vm-acceptance-pending).
+
+### Unified installation and reconciliation (11S)
+
+User explicitly requested one installer for fresh bootable Arch and existing systems. Use `linux/install.sh` (optional `--pull`) for package/repository plans, boot compatibility, selected profile, Chezmoi, login, system/user services, shell, theme and verification. Preserve legacy BIOS/unknown bootloaders and explicitly defer unsupported migrations; reconcile only recognised generated GRUB menus with validated stock and selected kernel entries. Do not write firmware boot code automatically. VM and physical runtime acceptance remain open.
 
 ## Architecture and non-negotiable constraints
 

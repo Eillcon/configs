@@ -1,4 +1,4 @@
-"""Add persistent CachyOS UKIs alongside an existing Arch UKI (VM gate only)."""
+"""Add persistent CachyOS UKIs alongside an existing Arch recovery UKI."""
 import argparse
 import os
 from pathlib import Path
@@ -115,7 +115,9 @@ def replace_preset(path, candidate, original_text):
 
 
 def preflight(profile):
-    require(profile == "vm" and is_vm(), "UKI automation currently supports only the observed VM layout")
+    require(profile in ("vm", "desktop", "laptop") and (profile == "vm") == is_vm(),
+            "Boot profile must match detected virtualization")
+    require(Path("/sys/firmware/efi").is_dir(), "UEFI required; preserve legacy bootloader")
     require(os.geteuid() != 0, "Run as user with sudo, not root")
     require(output("sudo", "bootctl", "--print-esp-path") == str(ESP), "ESP is not /boot; review manually")
     require(output("findmnt", "--mountpoint", str(ESP), "--noheadings", "--output", "TARGET") == str(ESP),

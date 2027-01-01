@@ -32,7 +32,7 @@ class ResolverTests(unittest.TestCase):
         self.profile.write_text(f"[roles]\n{roles}\n[selection]\nadd = {add}\nexclude = {exclude}\n")
 
     def test_actual_historical_profile_packages(self):
-        for profile, count in (("desktop", 85), ("laptop", 83), ("vm", 82)):
+        for profile, count in (("desktop", 83), ("laptop", 83), ("vm", 82)):
             with self.subTest(profile=profile):
                 p = self.resolve(profile)
                 self.assertEqual(len(p["packages"]["native"]), count)
@@ -51,6 +51,9 @@ class ResolverTests(unittest.TestCase):
                 packages["native"] = sorted(set(packages["native"]) | {"glib2", "gsettings-desktop-schemas", "hypridle", "hyprlock", "less",
                                                                        "plymouth", "uwsm", "limine", "efibootmgr", "btrfs-progs", "binutils"}
                                              | ({"xorg-xrandr"} if profile == "vm" else set()))
+                if profile == "desktop":
+                    # NVIDIA packages now depend on detected hardware, not the chassis profile.
+                    packages["native"] = sorted(set(packages["native"]) - {"nvidia-utils", "lib32-nvidia-utils"})
                 self.assertEqual(actual["packages"], packages)
                 for field in ("roles", "selected"):
                     self.assertEqual(actual[field], plan[field])

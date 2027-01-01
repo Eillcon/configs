@@ -24,7 +24,7 @@ class InstallPlanTests(unittest.TestCase):
             self.assertEqual(session_setup.main(), 0)
             commands = [call.args for call in run.call_args_list]
             publisher = next(i for i, command in enumerate(commands)
-                             if command[-1] == "--install-sync")
+                             if command[-1] == "--apply" and command[1].endswith("sddm_theme.py"))
             enable = commands.index(("sudo", "systemctl", "enable", "sddm.service"))
             self.assertTrue(commands[publisher][1].endswith("sddm_theme.py"))
             self.assertLess(publisher, enable)
@@ -91,9 +91,10 @@ class InstallPlanTests(unittest.TestCase):
         self.assertIn("vulkan-radeon", p["native"])
         self.assertIn("lib32-vulkan-radeon", p["native"])
 
-    def test_wrong_desktop_gpu(self):
-        with self.assertRaisesRegex(ValueError, "no NVIDIA"):
-            self.plan("desktop", {("0x1002", "0x1234")})
+    def test_amd_desktop_does_not_install_nvidia(self):
+        plan = self.plan("desktop", {("0x1002", "0x1234")})
+        self.assertIn("vulkan-radeon", plan["native"])
+        self.assertNotIn("nvidia-utils", plan["native"])
 
     def test_unknown_gpu(self):
         with self.assertRaisesRegex(ValueError, "Unknown graphics"):

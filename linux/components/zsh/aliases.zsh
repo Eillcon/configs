@@ -28,7 +28,7 @@ alias ..='cd ..'
 
 # Personal configuration workflow (run from any directory).
 cpull() {
-    (cd "$HOME/configs" && git pull --ff-only && ./linux/sync.sh --home --apply) &&
+    (cd "$HOME/configs" && ./linux/install.sh --pull "$@") &&
         exec zsh -i
 }
 

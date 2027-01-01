@@ -1,4 +1,4 @@
-"""Chezmoi deployment with explicit Stage 4 real-home VM opt-in."""
+"""Transactional Chezmoi deployment for the selected hardware profile."""
 import argparse
 import base64
 import configparser
@@ -39,8 +39,8 @@ def safe_home(value):
 
 
 
-def safe_live_home():
-    """Stage 4 live test is intentionally limited to the actual unprivileged VM home."""
+def safe_live_home(profile=None):
+    """Validate the actual unprivileged account home and matching hardware profile."""
     require(os.geteuid() != 0, "Do not run as root")
     home = Path.home().absolute()
     account = Path(pwd.getpwuid(os.getuid()).pw_dir)
@@ -51,8 +51,11 @@ def safe_live_home():
     for variable, suffix in (("XDG_CONFIG_HOME", ".config"), ("XDG_DATA_HOME", ".local/share")):
         value = os.environ.get(variable)
         require(not value or Path(value) == home / suffix, f"Nonstandard {variable} is not yet supported")
-    result = subprocess.run(["systemd-detect-virt", "--vm"], capture_output=True, text=True)
-    require(result.returncode == 0, "Stage 4 real-home apply is limited to the verified VM")
+    from install import is_vm, detect_profile
+    virtual = is_vm()
+    selected = profile or (read_json(state_path(home) / "state.json", {}) or {}).get("profile") or detect_profile(virtual)
+    require(selected in ("vm", "laptop", "desktop") and (selected == "vm") == virtual,
+            "Deployment profile must match detected virtualization")
     return home
 
 
@@ -507,7 +510,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     destination = parser.add_mutually_exclusive_group(required=True)
     destination.add_argument("--test-home", help="Existing private disposable directory, not your home")
-    destination.add_argument("--home", action="store_true", help="Explicit real-home deployment on the verified VM only")
+    destination.add_argument("--home", action="store_true", help="Explicit deployment to the actual account home")
     parser.add_argument("--profile")
     parser.add_argument("--theme", help="Theme profile ID; defaults to saved choice")
     parser.add_argument("--palette", choices=("fixed","wallpaper"))
@@ -526,8 +529,10 @@ def main():
         require(not args.recover or not any((args.profile,args.theme,args.palette,args.wallpaper)), "--recover does not select appearance or profile")
         action = "apply" if args.apply else "verify" if args.verify else "recover" if args.recover else "diff"
         if args.home:
-            require(args.profile in (None, "vm"), "Real-home stage supports VM profile only")
-            execute(safe_live_home(), "vm" if action != "recover" else None, action, args.replace_existing, theme=args.theme, palette=args.palette, wallpaper=args.wallpaper, live=not args.no_live_refresh, provision_sddm=args.apply and sys.stdin.isatty())
+            home = safe_live_home(args.profile)
+            from install import detect_profile, is_vm
+            profile = args.profile or (read_json(state_path(home) / "state.json", {}) or {}).get("profile") or detect_profile(is_vm())
+            execute(home, profile if action != "recover" else None, action, args.replace_existing, theme=args.theme, palette=args.palette, wallpaper=args.wallpaper, live=not args.no_live_refresh, provision_sddm=args.apply and sys.stdin.isatty())
         else:
             execute(safe_home(args.test_home), args.profile, action, args.replace_existing, theme=args.theme, palette=args.palette, wallpaper=args.wallpaper)
     except (ValueError, OSError, TypeError, KeyError, subprocess.SubprocessError) as exc:

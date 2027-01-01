@@ -1,4 +1,4 @@
-"""VM-only persistent Plymouth migration. Preserve original Arch and test UKIs."""
+"""Persistent Plymouth migration for the reviewed UKI layout."""
 import argparse
 import re
 import subprocess
@@ -11,8 +11,9 @@ from boot import (preflight, root_read, root_exists, run, output, verify_uki,
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--apply", action="store_true")
+    p.add_argument("--profile", choices=("vm", "laptop", "desktop"), default="vm")
     args = p.parse_args()
-    files, original_hash, free = preflight("vm")
+    files, original_hash, free = preflight(args.profile)
     require(all(exists and original == candidate for _, _, original, candidate, _, exists in files),
             "Provision managed UKIs first")
     run("pacman", "-Q", "plymouth")

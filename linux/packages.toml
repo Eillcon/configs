@@ -152,10 +152,8 @@ native = [
 aur = []
 
 [arch.profiles.desktop]
-native = [
-    "nvidia-utils",
-    "lib32-nvidia-utils",
-]
+# GPU packages are resolved from detected devices by the installer.
+native = []
 aur = []
 
 [arch.profiles.laptop]

@@ -95,11 +95,11 @@ class WorkflowTests(unittest.TestCase):
                 check=False, env=env, cwd=home, capture_output=True, text=True, timeout=30)
             self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_real_home_guard_rejects_not_vm(self):
-        with patch.object(deploy, "subprocess") as sub:
-            sub.run.return_value.returncode = 1
+    def test_real_home_guard_rejects_mismatched_vm_profile(self):
+        import install
+        with patch.object(install, "is_vm", return_value=False):
             with self.assertRaises(ValueError):
-                deploy.safe_live_home()
+                deploy.safe_live_home("vm")
 
 
 @unittest.skipUnless(all(shutil.which(tool) for tool in TOOLS), "Installed Stage 4 applications required")

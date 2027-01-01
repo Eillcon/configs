@@ -19,6 +19,87 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s linux/tests -v
 
 The resolver's `install_ready: false` flag remains conservative: physical hardware and end-to-end fresh-install acceptance are still open. See [progress](../PROGRESS.md) for current checkpoints; historical instructions below record individual stages.
 
+## Current unified installer (Stage 11S)
+
+Start with a **bootable plain x86_64 Arch installation**, a normal user with
+working sudo, Internet access, and a recovery backup. This does not partition,
+format, convert firmware mode or install Arch itself.
+
+Fresh machine:
+
+```sh
+sudo pacman -Syu --needed git
+git clone https://github.com/Eillcon/configs.git ~/configs
+cd ~/configs
+./linux/install.sh
+```
+
+Existing machine after obtaining this revision:
+
+```sh
+cd ~/configs
+./linux/install.sh --pull
+```
+
+The no-argument installer detects VM/desktop/laptop (DMI chassis and battery),
+GPU policy, live BIOS/UEFI and mounted filesystems. It prints the plan, requests
+approval for the full package upgrade and recovery review, and offers required
+repository setup. AUR sources are reviewed before each new or newer selected
+build; existing matching/newer versions are not rebuilt. Python is bootstrapped
+with full-upgrade approval if absent. Existing trusted repositories and unrelated
+applications/configurations are preserved. No ignored package failures or
+automatic reboot; sudo/packaging failures stop dependent work.
+
+The same invocation reconciles selected packages/kernel module trees, deploys
+and verifies the standard account home through Chezmoi, provisions the committed
+login/desktop appearance, configures the selected login shell and Mise, and
+enables appropriate system/user services for subsequent use. Already configured
+services and unchanged files are not needlessly reinstalled. Existing network
+managers are not disabled, and a conflict is explicitly deferred. The installer
+asks before replacing conflicting managed home files (private backups retained).
+No automatic login, live SDDM restart or forced networking change. `cpull` now
+calls `install.sh --pull`; `csync` remains configuration-only. `--pull`
+fast-forwards and refuses divergent/conflicting local histories; it never stashes
+or resets. The current checkout is authoritative when no pull is requested.
+
+Read-only plan and local verification:
+
+```sh
+./linux/install.sh --dry-run
+./linux/install.sh --verify
+```
+
+Explicit `--profile vm|laptop|desktop` overrides chassis detection, but
+virtual/physical mismatches and unsupported GPU policies remain rejected. The
+desktop GPU mapping is now hardware-driven, retaining the approved NVIDIA model
+and driver-conflict safeguards. Unattended apply still requires
+`--accept-candidate --confirm-boot`, any needed repository authorizations, and
+interactive review for new/updated AUR packages. A plan/verify cannot be combined
+with `--pull`. A failed or skipped required stage returns nonzero. A safely
+deferred unsupported boot/network integration is printed separately; it is not
+a claim that the affected feature works.
+
+**Boot compatibility:** The VirtualBox BIOS VM is not an EFI system even when
+a FAT partition is mounted at /boot. On a recognised existing generated GRUB
+configuration the installer checks that stock Arch and selected split kernel
+and initramfs entries exist; if needed, it stages a new generated menu, runs
+grub-script-check, checks for recovery kernels/external entries, backs up the old
+menu and replaces it. It never runs grub-install, writes MBR/GPT or toggles
+firmware. A changed GRUB package version in the same transaction defers menu
+regeneration for loader-version review. BIOS Limine and its Plymouth UKI
+integration are explicitly deferred, not silently reported complete. A known
+UEFI Btrfs /boot FAT layout with existing stock UKI, systemd-boot recovery,
+cmdline and Secure Boot disabled may provision the separate Limine entry,
+including on physical hardware after explicit plan/backup approval. Unknown
+layouts preserve their existing bootloader. Existing canonical UKI preset and
+root guards still apply; no automatic switch to Limine default. Physical
+boot/runtime acceptance remains pending. See the Limine section for explicit
+one-shot boot, activation and rollback controls.
+
+Historical stage instructions below describe earlier checkpoints and are not
+additional mandatory install commands.
+---
+
 ## Stage 2: selected configuration deployment (test home only)
 
 Stage 2 is intentionally limited to a disposable private directory outside your real home. Install Chezmoi from the Arch repositories on the test VM first. The stage does not install packages, run Mise, alter shell or compositor state, or start/reload a session.
@@ -214,12 +295,9 @@ The graphical-login installer provisions a narrowly scoped, root-owned SDDM publ
 ## Limine (Stage 11S extension; VM acceptance pending)
 
 Limine uses the same persistent CachyOS and CachyOS LTS UKIs as systemd-boot,
-including the existing Plymouth initramfs and embedded command line. The initial
-migration is deliberately restricted to the existing x86_64 Arch VM with UEFI,
+including the existing Plymouth initramfs and embedded command line. The migration is restricted to the reviewed x86_64 Arch layout with UEFI,
 Secure Boot disabled, a FAT ESP mounted at /boot, a Btrfs root, and the original
-Arch/systemd-boot recovery entry. Physical machines need their own UKI/ESP
-acceptance before migration. The installer installs the native packages and on
-the VM provisions a separate EFI executable and firmware entry. It never
+Arch/systemd-boot recovery entry. Physical machines must meet the same layout checks and require runtime acceptance. The installer installs the native packages and on compatible systems provisions a separate EFI executable and firmware entry. It never
 overwrites EFI/BOOT, removes systemd-boot, or changes BootOrder automatically.
 
 From the VM (take a VM snapshot first):

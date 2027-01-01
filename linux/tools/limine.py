@@ -119,10 +119,11 @@ def main():
     args = p.parse_args()
     try:
         require(os.geteuid() != 0, "Run as normal user")
-        require(args.profile == "vm", "Existing UKI provisioning is VM-only; physical hardware migration not enabled")
+        require(args.profile in ("vm", "laptop", "desktop"), "Unknown hardware profile")
         from boot import configure
         from install import is_vm
-        require(is_vm(), "Limine migration currently supports the verified VM layout only")
+        require((args.profile == "vm") == is_vm(), "Profile must match detected virtualization")
+        require(Path("/sys/firmware/efi").is_dir(), "Legacy BIOS: EFI Limine is not configured; preserve existing bootloader")
         require(tuple(resolve(ROOT, args.profile)["system"]["kernels"]) == ("linux-cachyos", "linux-cachyos-lts"),
                 "Selected kernel order must match Limine policy")
         if args.apply:
@@ -133,11 +134,17 @@ def main():
             for kernel in ("linux-cachyos", "linux-cachyos-lts"):
                 preset = root_read(PRESETS / (kernel + ".preset"))
                 if str(PLYMOUTH_CMDLINE) not in preset or str(PLYMOUTH_CONFIG) not in preset:
-                    subprocess.run([sys.executable, str(ROOT / "linux/tools/plymouth_setup.py"), "--apply"], check=True)
+                    subprocess.run([sys.executable, str(ROOT / "linux/tools/plymouth_setup.py"), "--profile", args.profile, "--apply"], check=True)
                     break
-            provision(ROOT, Path.home(), initial=not HELPER.exists() or not HOOK.exists())
-            sync_committed(ROOT, Path.home())
+            if not ready(ROOT):
+                provision(ROOT, Path.home(), initial=not HELPER.exists() or not HOOK.exists())
             sudo(HELPER, "install")
+            try:
+                sync_committed(ROOT, Path.home())
+            except (ValueError, subprocess.SubprocessError):
+                # Repair a missing/outdated sudoers policy under normal admin authority.
+                provision(ROOT, Path.home())
+                sync_committed(ROOT, Path.home())
         elif args.delete_snapshot:
             sudo(HELPER, "delete-snapshot", args.delete_snapshot)
         elif any((args.verify, args.try_next, args.activate, args.rollback, args.snapshot)):

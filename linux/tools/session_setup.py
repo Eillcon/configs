@@ -20,7 +20,12 @@ def main():
         if link.is_symlink() and link.resolve().name != "sddm.service":
             raise RuntimeError("Another display manager is configured; review manually")
         if args.apply:
-            run(sys.executable, str(Path(__file__).with_name("sddm_theme.py")), "--install-sync")
+            theme = str(Path(__file__).with_name("sddm_theme.py"))
+            try:
+                run(sys.executable, theme, "--apply")
+            except subprocess.CalledProcessError:
+                # Repair an incomplete publisher/policy installation, then verify.
+                run(sys.executable, theme, "--install-sync")
             if args.profile:
                 run(sys.executable, str(Path(__file__).with_name("sddm_display.py")), "--profile", args.profile, "--apply")
             run("sudo", "systemctl", "enable", "sddm.service")

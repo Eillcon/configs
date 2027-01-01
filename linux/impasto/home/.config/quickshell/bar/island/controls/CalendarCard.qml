@@ -19,8 +19,8 @@ import "../../../components"
 // than 42 cells cost to lay out.
 //
 // Days with tasks due or calendar events (khal, `AgendaService`) get a dot.
-// Clicking one turns the card into that day's list, events and then tasks,
-// with a way back in the corner. A task row opens the task on the board.
+// Clicking one turns the card into that day's list, events and read-only task
+// summaries, with a way back in the corner.
 Card {
     id: root
 
@@ -363,10 +363,6 @@ Card {
                 Layout.fillWidth: true
                 task: modelData
                 dated: false
-                onOpened: {
-                    TasksService.open(modelData.key)
-                    root.panelRequested("board")
-                }
             }
         }
 

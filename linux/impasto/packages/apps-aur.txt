@@ -8,3 +8,5 @@ zen-browser-bin
 vesktop-bin
 spotify
 spicetify-cli                # applies the palette to Spotify · ./setup spotify
+
+brave-bin

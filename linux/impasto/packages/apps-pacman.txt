@@ -7,6 +7,3 @@ fd                           # the file picker
 foot
 mise
 zed
-steam
-lutris
-gamemode

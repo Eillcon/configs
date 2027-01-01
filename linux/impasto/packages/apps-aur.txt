@@ -1,10 +1,4 @@
 # Independent applications and their tooling; installed by default.
-unimatrix-git                # the matrix alias
-cbonsai                      # the bonsai alias
-tty-clock                    # the clock alias
-lavat                        # the lava function
-vscodium-bin                 # extensions and settings · ./setup vscodium
-zen-browser-bin
 vesktop-bin
 spotify
 spicetify-cli                # applies the palette to Spotify · ./setup spotify

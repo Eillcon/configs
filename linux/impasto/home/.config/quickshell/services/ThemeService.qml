@@ -21,7 +21,7 @@ QtObject {
 
     readonly property string script: Quickshell.shellPath("scripts/theme_manager.py")
 
-    property string activeId: "adaptive"
+    property string activeId: "f40"
     property var dynamicColors: null
 
     // The adaptive entry has no static colours: they come from the wallpaper.

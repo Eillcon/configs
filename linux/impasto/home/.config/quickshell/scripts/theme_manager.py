@@ -405,7 +405,7 @@ CAVA_GRADIENT_DIM = 0.60
 CURRENT_WALLPAPER_LINK = os.path.join(STATE_DIR, "current-wallpaper")
 
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")
-DEFAULT_STATE = {"activeTheme": "adaptive", "currentWallpaper": ""}
+DEFAULT_STATE = {"activeTheme": "f40", "currentWallpaper": ""}
 
 # Fallback accent when an image yields nothing usable.
 NEUTRAL_ACCENT = {"hex": "#89B4FA", "r": 137, "g": 180, "b": 250}

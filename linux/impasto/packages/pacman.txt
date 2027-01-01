@@ -145,17 +145,17 @@ hyprcursor                   # hyprcursor-util, which ./setup cursors compiles w
 
 # ── HYPRLAND PLUGINS ────────────────────────────────────────────────────────
 
-hyprpm                       # builds both plugins in ./setup plugins
+# hyprpm                     # optional plugins; not deployed in shell-only mode
 base-devel                   # the compiler hyprpm builds with
-cmake
-meson
-cpio
+# cmake                      # optional plugin build tooling
+# meson                      # optional plugin build tooling
+# cpio                       # optional plugin build tooling
 
 
 # ── LOGIN SCREEN ────────────────────────────────────────────────────────────
 
 sddm                         # ./setup system
-plymouth                     # the boot splash · ./setup splash
+# plymouth                   # CachyOS owns the boot splash
 accountsservice              # the account's full name, which both screens show
 
 

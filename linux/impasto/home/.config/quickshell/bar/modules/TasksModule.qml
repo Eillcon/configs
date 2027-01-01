@@ -15,8 +15,8 @@ import "../../theme"
 import "../../services"
 import "../../components"
 
-// The next three tasks by due date with their ticks, plus New and Open. A row
-// opens the board on that task; editing happens in the panel.
+// A compact summary of upcoming tasks. The tick can still mark a task
+// complete; task records remain stored independently of the removed board.
 Item {
     id: root
 
@@ -30,11 +30,6 @@ Item {
         id: holder
         anchors.fill: parent
         sourceComponent: detail
-    }
-
-    function openOn(key: string): void {
-        TasksService.open(key)
-        ModuleService.requestPanel("board")
     }
 
     Component {
@@ -78,34 +73,9 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Theme.cardRow
                     task: modelData
-                    onOpened: root.openOn(modelData.key)
                 }
             }
 
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.preferredHeight: Theme.cardRow
-                spacing: 8
-
-                Item { Layout.fillWidth: true }
-
-                PillButton {
-                    implicitHeight: Theme.cardRow
-                    text: Tr.t("New")
-                    icon: "󰐕"
-                    onClicked: {
-                        TasksService.create()
-                        ModuleService.requestPanel("board")
-                    }
-                }
-
-                PillButton {
-                    implicitHeight: Theme.cardRow
-                    text: Tr.t("Open")
-                    icon: "󰄲"
-                    onClicked: root.openOn("")
-                }
-            }
         }
     }
 }

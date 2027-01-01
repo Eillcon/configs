@@ -13,10 +13,9 @@ import Quickshell
 import "../theme"
 import "../services"
 
-// A task outside the board (module detail, control centre, calendar day).
-// The tick toggles done / back to the first lane and takes the press; the
-// rest of the row emits `opened`. Colours come in as an ink so desktop faces
-// can pass their own.
+// A task summary row (module detail, control centre, calendar day). The tick
+// toggles completion; the rest of the row is deliberately non-interactive now
+// that the Kanban editor has been removed.
 Item {
     id: root
 
@@ -28,8 +27,6 @@ Item {
 
     // Whether the day is written at the end of the line.
     property bool dated: true
-
-    signal opened()
 
     readonly property bool done: root.task ? root.task.state === "done" : false
     readonly property bool late: TasksService.isOverdue(root.task)
@@ -116,13 +113,5 @@ Item {
         }
     }
 
-    HoverHandler {
-        id: rowHover
-        cursorShape: Qt.PointingHandCursor
-    }
-
-    TapHandler {
-        gesturePolicy: TapHandler.ReleaseWithinBounds
-        onTapped: root.opened()
-    }
+    HoverHandler { id: rowHover }
 }

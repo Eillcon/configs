@@ -7,14 +7,16 @@ die() { echo "Installation error: $*" >&2; exit 1; }
 pull=false
 dry=false
 packages=true
+gaming=false
 for arg in "$@"; do
     case "$arg" in
         --pull) pull=true ;;
         --dry-run) dry=true ;;
         --apply) ;;
+        --gaming) gaming=true ;;
         --skip-packages) packages=false ;;
         --help|-h)
-            echo "Usage: install.sh [--pull] [--dry-run|--apply] [--skip-packages]"
+            echo "Usage: install.sh [--pull] [--dry-run|--apply] [--skip-packages] [--gaming]"
             exit 0 ;;
         *) die "Unknown argument: $arg" ;;
     esac
@@ -26,6 +28,7 @@ if $pull; then
     git -C "$directory/.." pull --ff-only
     args=()
     $packages || args+=(--skip-packages)
+    $gaming && args+=(--gaming)
     exec "$directory/install.sh" "${args[@]}"
 fi
 args=(install --shell-only)
@@ -33,6 +36,14 @@ $packages || args+=(--skip-packages)
 $dry && args+=(--dry-run)
 cd "$directory/impasto"
 ./setup "${args[@]}"
+if $gaming && $packages; then
+    mapfile -t games < <(sed 's/#.*//; /^[[:space:]]*$/d' "$directory/impasto/packages/gaming-pacman.txt")
+    if $dry; then
+        printf "Would install gaming package: %s\n" "${games[@]}"
+    else
+        sudo pacman -Syu --needed "${games[@]}"
+    fi
+fi
 if $dry; then
     echo "Would select Zsh and Brave if available."
     echo "Would enable SDDM if installed and no display manager is configured."

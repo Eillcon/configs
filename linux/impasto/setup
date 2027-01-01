@@ -322,6 +322,7 @@ shell_part() {
         .config/hypr/custom|.config/hypr/custom/*) return 1 ;;
         .config/quickshell/*|.config/hypr/*|.local/share/impasto/*|.local/bin/impasto) return 0 ;;
         .local/share/wallpapers/*) return 0 ;;
+        .zshrc|.config/zsh/*|.config/mise/*|.local/bin/cl-copy) return 0 ;;
         .local/share/fonts/GrapeNuts-*|.local/share/icons/hicolor/scalable/apps/impasto-files.svg) return 0 ;;
         .local/share/zsh/site-functions/_impasto) return 0 ;;
     esac

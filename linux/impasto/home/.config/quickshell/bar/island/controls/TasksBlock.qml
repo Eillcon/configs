@@ -23,6 +23,8 @@ Card {
     property int cols: 2
     property int rows: 2
 
+    signal panelRequested(string panel)
+
     readonly property bool square: root.cols === 1
     readonly property int pending: TasksService.pending
     readonly property int late: TasksService.overdue.length

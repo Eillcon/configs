@@ -872,8 +872,8 @@ class VirtualPetRemovalTests(unittest.TestCase):
 
     def test_retained_dock_notifications_media_and_note_routes(self):
         island = (SHELL / "bar/widgets/DynamicIsland.qml").read_text()
-        for name in ("BoardPanel", "MediaPanel"):
-            self.assertIn(name + " {", island)
+        self.assertNotIn("BoardPanel {", island)
+        self.assertIn("MediaPanel {", island)
         for name in ("services/TasksService.qml", "dock/Dock.qml",
                      "dock/DockSpectrum.qml", "services/MediaService.qml",
                      "services/NotificationService.qml", "services/CavaService.qml",

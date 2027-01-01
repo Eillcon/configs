@@ -68,8 +68,6 @@ Singleton {
           detail: Tr.t("Updates, what is installed, the AUR"),   panel: "packages" },
         { id: "servers",    icon: "󰒋", label: Tr.t("Servers"),
           detail: Tr.t("The ports your projects listen on"),     panel: "servers" },
-        { id: "screentime", icon: "󰔛", label: Tr.t("Screen time"),
-          detail: Tr.t("Where the day went, app by app"),        panel: "screentime" },
         { id: "camera",     icon: "󰄀", label: Tr.t("Camera"),
           detail: Tr.t("Effects and reactions for your calls"),  panel: "camera" }
     ]

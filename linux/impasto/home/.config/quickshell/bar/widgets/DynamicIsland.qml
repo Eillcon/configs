@@ -117,7 +117,6 @@ Rectangle {
         machines:   { width: 860,  height: 580 },
         // A row per server, from two to six before it scrolls.
         servers:    { width: ServersService.panelWidth, height: ServersService.panelHeight },
-        screentime: { width: 940,  height: 614 },
         camera:     { width: CameraService.panelWidth, height: CameraService.panelHeight },
         player:     { width: 980,  height: 330 },
         // A row per creature, plus one for the next egg.
@@ -208,7 +207,6 @@ Rectangle {
         auth: authPanel,
         machines: machinesPanel,
         servers: serversPanel,
-        screentime: screenTimePanel,
         camera: cameraPanel,
         player: mediaPanel,
         pet: petPanel,
@@ -703,11 +701,6 @@ Rectangle {
     Component {
         id: serversPanel
         ServersPanel { onClosed: root.close() }
-    }
-
-    Component {
-        id: screenTimePanel
-        ScreenTimePanel { onClosed: root.close() }
     }
 
     Component {

@@ -60,7 +60,6 @@ Singleton {
         { name: "packages",       label: "Packages",             description: "Shell · Open the packages" },
         { name: "machines",       label: "Virtual machines",     description: "Shell · Open the virtual machines" },
         { name: "servers",        label: "Development servers",  description: "Shell · Open the development servers" },
-        { name: "screentime",     label: "Screen time",          description: "Shell · Open the screen time" },
         { name: "camera",         label: "Camera effects",       description: "Shell · Open the camera effects" },
         { name: "clipboard",      label: "Clipboard history",    description: "Shell · Open the clipboard history" },
         { name: "emoji",          label: "Emoji",                description: "Shell · Pick an emoji" },
@@ -92,7 +91,7 @@ Singleton {
         const rows = []
         const seen = ({})
         const add = (description, bound) => {
-            if (description === "" || seen[description])
+            if (description === "" || description === "Shell · Open the screen time" || seen[description])
                 return
             seen[description] = true
             const own = kept[description]
@@ -170,7 +169,7 @@ Singleton {
         const kept = root.keys ?? ({})
         const lines = []
         for (const description in kept) {
-            if (typeof kept[description] === "string")
+            if (description !== "Shell · Open the screen time" && typeof kept[description] === "string")
                 lines.push(`${root.flat(description)}\t${root.flat(kept[description])}`)
         }
         return lines.length === 0 ? "" : root.keysHeader + lines.join("\n") + "\n"

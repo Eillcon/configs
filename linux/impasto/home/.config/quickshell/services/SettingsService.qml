@@ -536,8 +536,8 @@ Singleton {
 
         // Capsule height and distance from the top edge. Every other bar
         // metric derives from `barHeight`.
-        property int barHeight: 32
-        property int barMargin: 16
+        property int barHeight: 24
+        property int barMargin: 3
 
         // A notch flush with the top edge instead of a floating capsule.
         property bool islandAttached: false
@@ -732,7 +732,7 @@ Singleton {
         // after every reload; `animations.lua` deliberately has no preset.
         property string animationPreset: "macos"
 
-        property string fontFamily: "Inter, Cantarell, SF Pro Text, sans-serif"
+        property string fontFamily: "JetBrainsMono Nerd Font Propo, JetBrainsMono Nerd Font, sans-serif"
         property string fontMono: "JetBrainsMono Nerd Font Mono, monospace"
 
         property int notificationTimeout: 5000

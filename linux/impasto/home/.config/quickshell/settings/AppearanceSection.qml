@@ -9,6 +9,8 @@
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as Controls
+import Quickshell.Io
 
 import "../theme"
 import "../services"
@@ -47,6 +49,67 @@ SettingsSection {
         const kept = root.themeApplications.map(app => app.id)
             .filter(name => name === id ? on : root.themeTargetOn(name))
         SettingsService.set("themeTargets", kept.length === root.themeApplications.length ? null : kept)
+    }
+
+    property var draft: null
+    property string scope: "theme"
+    property string editError: ""
+    function beginEdit() {
+        const p = ThemeService.personalProfile
+        draft = p ? JSON.parse(JSON.stringify(p.edits)) : null
+        editError = ""
+    }
+    function scopeKey() {
+        return scope === "preset" ? "preset:" + ThemeService.personalProfile.preset : "theme:" + ThemeService.activeId
+    }
+    function changeColor(key, value) {
+        if (!draft || !/^#[0-9a-fA-F]{6}$/.test(value)) return
+        const next = JSON.parse(JSON.stringify(draft))
+        const id = scopeKey()
+        next[id] = next[id] || {}
+        next[id].colors = next[id].colors || {}
+        next[id].colors[key] = value
+        draft = next
+        preview()
+    }
+    function resetColor(key) {
+        const next = JSON.parse(JSON.stringify(draft))
+        const id = scopeKey()
+        if (next[id] && next[id].colors) delete next[id].colors[key]
+        draft = next
+        preview()
+    }
+    function preview() {
+        if (!draft || previewProcess.running) return
+        previewProcess.command = [ThemeService.script, "preview-personal-profile", ThemeService.activeId, JSON.stringify(draft)]
+        previewProcess.running = true
+    }
+    Process {
+        id: previewProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const p = ThemeService.parseJson(text, "preview")
+                if (root.draft && p && p.id === ThemeService.activeId)
+                    Theme.apply(p.colors, p.name)
+            }
+        }
+    }
+    Process {
+        id: saveProcess
+        onExited: code => {
+            if (code === 0) {
+                root.draft = null
+                ThemeService.loadPersonalProfile(ThemeService.activeId)
+            } else root.editError = "Could not save profile"
+        }
+    }
+    Connections {
+        target: ThemeService
+        function onActiveIdChanged() { root.draft = null }
+    }
+    Component.onDestruction: {
+        if (draft && ThemeService.personalProfile)
+            Theme.apply(ThemeService.personalProfile.colors, ThemeService.personalProfile.name)
     }
 
     // ── WALLPAPER ───────────────────────────────────────────────────────────
@@ -101,6 +164,67 @@ SettingsSection {
                     }
                 }
             }
+        }
+
+        SettingGroup {
+            title: "Edit personal theme"
+            visible: ThemeService.personalProfile !== null
+            Controls.Button {
+                text: "Edit colours"
+                visible: root.draft === null
+                onClicked: root.beginEdit()
+            }
+            Controls.ComboBox {
+                visible: root.draft !== null
+                model: ["theme", "preset"]
+                onActivated: root.scope = currentText
+            }
+            Repeater {
+                model: root.draft && ThemeService.personalProfile ? Object.keys(ThemeService.personalProfile.colors).sort() : []
+                SettingRow {
+                    required property string modelData
+                    label: modelData
+                    Controls.TextField {
+                        text: {
+                            const entry = root.draft && root.draft[root.scopeKey()]
+                            return entry && entry.colors && entry.colors[modelData] || ThemeService.personalProfile.colors[modelData]
+                        }
+                        onEditingFinished: root.changeColor(modelData, text)
+                    }
+                    Controls.Button {
+                        text: "Reset"
+                        onClicked: root.resetColor(modelData)
+                    }
+                }
+            }
+            RowLayout {
+                visible: root.draft !== null
+                Controls.Button {
+                    text: "Reset overrides"
+                    onClicked: {
+                        const next = JSON.parse(JSON.stringify(root.draft))
+                        delete next[root.scopeKey()]
+                        root.draft = next
+                        root.preview()
+                    }
+                }
+                Controls.Button {
+                    text: "Clear"
+                    onClicked: {
+                        root.draft = null
+                        ThemeService.loadPersonalProfile(ThemeService.activeId)
+                    }
+                }
+                Controls.Button {
+                    text: "Apply"
+                    enabled: !saveProcess.running
+                    onClicked: {
+                        saveProcess.command = [ThemeService.script, "save-personal-profile", ThemeService.activeId, JSON.stringify(root.draft)]
+                        saveProcess.running = true
+                    }
+                }
+            }
+            Text { text: root.editError; color: Theme.red; visible: text !== "" }
         }
 
         // Each tile loops its awww transition in miniature.

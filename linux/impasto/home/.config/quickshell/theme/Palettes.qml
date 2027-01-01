@@ -19,6 +19,84 @@ QtObject {
 
     readonly property var list: [
         {
+            "id": "f40",
+            "name": "F40",
+            "badge": "Personal",
+            "swatches": [
+                "#e36c4b",
+                "#171714",
+                "#e6e2d6",
+                "#a5c398"
+            ],
+            "colors": {
+                "background": "#171714",
+                "surface": "#25241f",
+                "surfaceHover": "#34332e",
+                "border": "#484640",
+                "text": "#e6e2d6",
+                "textMuted": "#a5ab9a",
+                "accent": "#e36c4b",
+                "accentHover": "#e37e60",
+                "accentText": "#171714",
+                "red": "#f08181",
+                "green": "#a5c398",
+                "yellow": "#e7bd76",
+                "blue": "#9cbfc6"
+            }
+        },
+        {
+            "id": "iss",
+            "name": "ISS",
+            "badge": "Personal",
+            "swatches": [
+                "#8eadcd",
+                "#121820",
+                "#e4eaf0",
+                "#9dc7b1"
+            ],
+            "colors": {
+                "background": "#121820",
+                "surface": "#202a35",
+                "surfaceHover": "#303944",
+                "border": "#434d57",
+                "text": "#e4eaf0",
+                "textMuted": "#9aa8b8",
+                "accent": "#8eadcd",
+                "accentHover": "#9bb6d2",
+                "accentText": "#121820",
+                "red": "#e58f91",
+                "green": "#9dc7b1",
+                "yellow": "#e1ba82",
+                "blue": "#9cbde0"
+            }
+        },
+        {
+            "id": "pantheon",
+            "name": "Pantheon",
+            "badge": "Personal",
+            "swatches": [
+                "#c4c4c4",
+                "#141414",
+                "#e8e8e8",
+                "#9dbb9b"
+            ],
+            "colors": {
+                "background": "#141414",
+                "surface": "#242424",
+                "surfaceHover": "#343434",
+                "border": "#474747",
+                "text": "#e8e8e8",
+                "textMuted": "#929292",
+                "accent": "#c4c4c4",
+                "accentHover": "#c9c9c9",
+                "accentText": "#141414",
+                "red": "#e18484",
+                "green": "#9dbb9b",
+                "yellow": "#d9bc80",
+                "blue": "#9bb7ce"
+            }
+        },
+        {
             id: "catppuccin_mocha",
             name: "Catppuccin Mocha",
             badge: "Dark Pastel",

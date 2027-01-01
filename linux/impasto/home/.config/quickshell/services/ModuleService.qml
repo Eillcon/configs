@@ -41,8 +41,6 @@ Singleton {
     readonly property var catalogue: [
         { id: "media",         name: "Media",         bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(1, Theme.cardRowGap + 34) },
         { id: "timer",         name: "Timer",         bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(2, 0) },
-        { id: "claude",        name: "Claude",        bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(3, 0) },
-        { id: "codex",         name: "Codex",         bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(2, 0) },
         { id: "battery",       name: "Battery",       bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(3, 0) },
         { id: "volume",        name: "Volume",        bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(2, 0) },
         { id: "brightness",    name: "Brightness",    bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(1, 0) },
@@ -124,17 +122,7 @@ Singleton {
     // A reading that polls keeps polling while a piece on the bar or a widget
     // on the desk shows it.
     function watch(id: string, on: bool): void {
-        if (id === "claude") {
-            if (on)
-                ClaudeService.subscribe()
-            else
-                ClaudeService.release()
-        } else if (id === "codex") {
-            if (on)
-                CodexService.subscribe()
-            else
-                CodexService.release()
-        } else if (id === "weather") {
+        if (id === "weather") {
             if (on)
                 WeatherService.subscribe()
             else
@@ -166,7 +154,7 @@ Singleton {
     // Modules with a ring face: those whose reading fills from empty to full.
     // A state or a count (the network, the bell, the date, the pending
     // updates) has nothing to fill, so it keeps its symbol in either shape.
-    readonly property var ringed: ["media", "timer", "claude", "codex", "battery", "volume",
+    readonly property var ringed: ["media", "timer", "battery", "volume",
         "brightness", "stats", "pet"]
 
     // A piece's own shape when it has one, the bar's when it does not. A
@@ -184,7 +172,7 @@ Singleton {
     // ── GLYPH AND FIGURE ────────────────────────────────────────────────────
     //
     // One table for every place a module's symbol and figure appear (bar,
-    // glance, settings), in either chip shape. Claude and the pet draw their
+    // glance, settings), in either chip shape. The pet draws its
     // own mark instead of a glyph (`ChipFace`).
     function glyphOf(id: string): string {
         switch (id) {
@@ -220,8 +208,6 @@ Singleton {
             return "󰍛"
         case "calendar":
             return "󰃭"
-        case "codex":
-            return "\uf489"
         }
         return ""
     }
@@ -247,12 +233,6 @@ Singleton {
                 ? (MediaService.title || MediaService.identity || Tr.t("Playing")) : Tr.t("Nothing playing")
         case "timer":
             return TimerService.running ? TimerService.display : "0:00"
-        case "claude":
-            if (ClaudeService.measured)
-                return `${Math.round(ClaudeService.sessionFraction * 100)}%`
-            return ClaudeService.blockTokens > 0 ? ClaudeService.compact(ClaudeService.blockTokens) : "0%"
-        case "codex":
-            return CodexService.measured ? `${Math.round(CodexService.gauge * 100)}%` : "—"
         case "stats":
             return `${StatsService.cpu.toFixed(0)}%`
         case "pet":
@@ -310,10 +290,6 @@ Singleton {
             break
         case "timer":
             return TimerService.running ? TimerService.tint : Theme.text
-        case "claude":
-            return ClaudeService.measured ? ClaudeService.tint : Theme.indicator
-        case "codex":
-            return CodexService.tint
         }
         return Theme.text
     }
@@ -498,15 +474,11 @@ Singleton {
             return { width: item.width, height: Theme.cardHeight(Math.min(3, NotesService.live.length) + 1, 0) }
         if (id === "tasks")
             return { width: item.width, height: Theme.cardHeight(Math.min(3, TasksService.queue.length) + 1, 0) }
-        if (id === "claude")
-            return { width: item.width, height: Theme.cardHeight(ClaudeService.rows, 0) }
         if (id === "battery")
             return { width: item.width, height: Theme.cardHeight(BatteryService.healthKnown ? 3 : 2,
                 SystemService.powerAvailable ? Theme.cardRowGap + Theme.segmentHeight : 0) }
         if (id === "volume")
             return { width: item.width, height: Theme.cardHeight(AudioService.cardRows, 0) }
-        if (id === "codex")
-            return { width: item.width, height: Theme.cardHeight(Math.max(1, CodexService.limits.length), 0) }
         if (id === "brightness")
             return { width: item.width,
                      height: Theme.cardHeight(Math.max(1, BrightnessService.dimmable.length), 0) }
@@ -580,13 +552,6 @@ Singleton {
             return true
         case "media":
             return MediaService.available
-        case "claude":
-            // Reading this constructs the lazy singleton, which runs its
-            // first query; it turns true a moment later.
-            return ClaudeService.available
-        case "codex":
-            // Only where Codex has written a log with its limits.
-            return CodexService.available
         case "battery":
             return BatteryService.available
         case "volume":

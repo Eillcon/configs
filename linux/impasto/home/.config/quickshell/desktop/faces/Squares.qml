@@ -40,8 +40,6 @@ Item {
         updates: updatesSquare,
         weather: weatherSquare,
         stats: statsSquare,
-        claude: claudeSquare,
-        codex: codexSquare,
         timer: timerSquare,
         pet: petSquare,
         games: gamesSquare,
@@ -237,50 +235,6 @@ Item {
                 text: "󰻠"
                 font.family: Theme.fontMono
                 font.pixelSize: 30
-                color: root.ink.text
-            }
-        }
-    }
-
-    Component {
-        id: claudeSquare
-
-        WidgetFace {
-
-            ink: root.ink
-            label: "Claude"
-            reading: !ClaudeService.available ? "—"
-                : ClaudeService.sessionMeasured
-                ? ClaudeService.percent(ClaudeService.sessionFraction)
-                : ClaudeService.compact(ClaudeService.blockTokens)
-            note: !ClaudeService.available ? Tr.t("no usage found")
-                : (ClaudeService.sessionMeasured ? Tr.t("of this block") : Tr.t("this block"))
-
-            ClaudeMark {
-                anchors.centerIn: parent
-                width: 32
-                height: 32
-                color: root.ink.text
-            }
-        }
-    }
-
-    Component {
-        id: codexSquare
-
-        WidgetFace {
-
-            ink: root.ink
-            label: "Codex"
-            reading: CodexService.figure
-            note: !CodexService.available ? Tr.t("no usage found")
-                : CodexService.fullest ? Tr.t("of the %1").arg(CodexService.fullestName)
-                : Tr.t("until Codex runs again")
-
-            CodexMark {
-                anchors.centerIn: parent
-                width: 32
-                height: 32
                 color: root.ink.text
             }
         }

@@ -104,8 +104,7 @@ Singleton {
     readonly property var faces: ({
         modern: {
             media: ["2x2", "4x2", "4x4"],           timer: ["2x2", "4x2"],
-            claude: ["2x2", "4x2", "4x4"],          battery: ["2x2", "4x2"],
-            codex: ["2x2", "4x2", "4x4"],
+            battery: ["2x2", "4x2"],
             volume: ["2x2", "4x2"],                 brightness: ["2x2", "4x2"],
             network: ["2x2", "4x2"],                bluetooth: ["2x2", "4x2"],
             devices: ["2x2", "4x2"],
@@ -118,8 +117,7 @@ Singleton {
         },
         analogue: {
             media: ["2x2", "4x2", "4x4"],           timer: ["2x2", "4x2"],
-            claude: ["2x2", "4x2"],                 battery: ["2x2", "4x2"],
-            codex: ["2x2", "4x2"],
+            battery: ["2x2", "4x2"],
             volume: ["2x2", "4x2"],                 brightness: ["2x2", "4x2"],
             network: ["2x2", "4x2"],                bluetooth: ["2x2", "4x2"],
             devices: ["2x2", "4x2"],
@@ -137,8 +135,7 @@ Singleton {
         },
         sticker: {
             media: ["2x2", "4x2", "4x4"],           timer: ["2x2", "4x2"],
-            claude: ["2x2", "4x2"],                 battery: ["2x2", "4x2"],
-            codex: ["2x2", "4x2"],
+            battery: ["2x2", "4x2"],
             volume: ["2x2", "4x2"],                 brightness: ["2x2", "4x2"],
             network: ["2x2", "4x2"],                bluetooth: ["2x2", "4x2"],
             devices: ["2x2", "4x2"],
@@ -404,7 +401,7 @@ Singleton {
         const length = list && typeof list.length === "number" ? list.length : 0
         for (let index = 0; index < length; index++) {
             const kept = list[index]
-            if (!kept || !kept.id || ["screentime", "markets", "github"].includes(kept.id))
+            if (!kept || !kept.id || ["screentime", "markets", "github", "claude", "codex"].includes(kept.id))
                 continue
             const row = Object.assign({}, kept)
             if (!row.key)
@@ -742,7 +739,7 @@ Singleton {
     // at the first free one. Returns "" if there is no room. `fields` are
     // extra row fields (e.g. which note), so pinning is a single write.
     function add(id: string, name: string, col = -1, row = -1, fields = null): string {
-        if (["markets", "github"].includes(id) || !ModuleService.entry(id))
+        if (["markets", "github", "claude", "codex"].includes(id) || !ModuleService.entry(id))
             return ""
         const familyId = root.familiesFor(id)[0] ?? "4x2"
         const spot = col >= 0

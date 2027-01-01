@@ -220,7 +220,7 @@ Singleton {
         return list.map(entry => typeof entry === "string"
             ? { id: entry, shape: "", figure: "", when: "" }
             : { id: entry.id, shape: entry.shape ?? "", figure: entry.figure ?? "",
-                when: entry.when ?? "" }).filter(entry => !["markets", "github"].includes(entry.id))
+                when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex"].includes(entry.id))
     }
 
     function barZone(side: string): var {

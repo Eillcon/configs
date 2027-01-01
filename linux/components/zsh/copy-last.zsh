@@ -2,7 +2,7 @@
 # Set CL_DISABLE=1 before starting a terminal to opt out.
 # A new terminal may inherit a recorded shell environment. Only reuse it on the same PTY.
 if [[ -n ${CL_OWNER_PID:-} && ${CL_OWNER_TTY:-} != "$(tty 2>/dev/null)" ]]; then
-    unset CL_SESSION CL_OWNER_PID CL_OWNER_TTY CL_ORIGINAL_UMASK
+    unset CL_SESSION CL_OWNER_PID CL_OWNER_TTY CL_ORIGINAL_UMASK CL_ACTIVE_INDEX
 fi
 if [[ -o interactive && -z ${ZSH_EXECUTION_STRING:-} && -t 0 && -t 1 &&
       ${CL_DISABLE:-0} != 1 && -z ${CL_SESSION:-} ]] &&
@@ -50,7 +50,18 @@ if [[ -n ${CL_SESSION:-} && -d $CL_SESSION &&
     typeset -gi _cl_index=0 _cl_active=0
     _cl_index=$(python3 -c 'import sys; print(open(sys.argv[1], "rb").read().count(b"\0"))' "$CL_SESSION/commands") || _cl_index=0
     typeset -g _cl_token="${CL_SESSION:t}"
+    # Same-process exec preserves the pending index in the environment.
+    # Close it at the new shell's first prompt if a reload did not close it.
+    if [[ ${CL_ACTIVE_INDEX:-} == "$_cl_index" && $_cl_index -gt 0 ]]; then
+        _cl_active=1
+    else
+        unset CL_ACTIVE_INDEX
+    fi
     _cl_preexec() {
+        # Clipboard requests are not useful transcript entries. In particular,
+        # a second cl must still copy the last real command, not the first cl.
+        local copy_pattern='^[[:space:]]*cl([[:space:]]|$)'
+        [[ $1 =~ $copy_pattern ]] && return 0
         # Clear only the copy-last transcript; keep ordinary Zsh history.
         local clear_pattern='^[[:space:]]*(c|clear)[[:space:]]*$'
         if [[ $1 =~ $clear_pattern ]]; then
@@ -59,6 +70,7 @@ if [[ -n ${CL_SESSION:-} && -d $CL_SESSION &&
             : > "$CL_SESSION/output"
             _cl_index=0
             _cl_active=0
+            unset CL_ACTIVE_INDEX
             return 0
         fi
         print -rn -- "$1"$'\0' >> "$CL_SESSION/commands" || return 0
@@ -67,12 +79,14 @@ if [[ -n ${CL_SESSION:-} && -d $CL_SESSION &&
         { print -Pn -- "$PROMPT"; printf '\0'; } >> "$CL_SESSION/prompts"
         (( ++_cl_index ))
         _cl_active=1
+        export CL_ACTIVE_INDEX="$_cl_index"
         printf '\033]9999;CL:%s:S:%d\a' "$_cl_token" "$_cl_index"
     }
     _cl_precmd() {
         if (( _cl_active )); then
             printf '\033]9999;CL:%s:E:%d\a' "$_cl_token" "$_cl_index"
             _cl_active=0
+            unset CL_ACTIVE_INDEX
         fi
         return 0
     }

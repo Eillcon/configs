@@ -182,6 +182,15 @@ Use this on the verified VM only. If existing differing targets are refused, ins
 
 The Zsh aliases retain the historical intent except pi now performs a full package upgrade with installation, avoiding partial upgrades; Yazi's cwd temporary file is cleaned with a Zsh always block. Mise is activated only when selected; no development runtimes selected, so none installed. The original Starship prompt was replaced with the custom split Powerline prompt; its historical attribution and GPL-3.0 text remain in apps/starship. See appearance/README.md for the new prompt settings and live behaviour. Foot config check can run without a Wayland session; actual window rendering and desktop application launch are later-stage tests. References: https://man.archlinux.org/man/extra/foot/foot.1.en and https://github.com/andreumassanet/impasto .
 
+### Copy-last transcript
+`cl` copies the last completed command and its output, `cl N` the last N,
+and `cl a` all completed blocks in the current recorded terminal. Copy requests
+do not become transcript entries; repeating `cl` copies the same last real
+command. Both `cpull` and `csync` close the active transcript block before
+replacing Zsh, and direct same-process shell re-exec resumes a pending block.
+Previously incomplete blocks cannot be reconstructed reliably. `c`/`clear`
+clears the transcript, not ordinary shell history.
+
 ## Stage 5: Hyprland native desktop
 
 The audited 0.57 Lua compositor modules, 82 native key definitions (ten workspaces with 0 = 10), layout cycle, input, monitor selection and visual baseline are deployed by Chezmoi. The authoritative shortcuts registry reserves shell actions without binding them prematurely. The compositor's launch commands derive from the central resolver (terminal argv prefix for Yazi), not a duplicate application list. F40 border/accent colours and shared style tokens seed the compositor; full theme selection, wallpaper, runtime styling including pixel/industrial profiles and Quickshell are not implemented here. No autostart or login manager changes.

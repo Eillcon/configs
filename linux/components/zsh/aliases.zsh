@@ -28,13 +28,15 @@ alias ..='cd ..'
 
 # Personal configuration workflow (run from any directory).
 cpull() {
-    (cd "$HOME/configs" && ./linux/install.sh --pull "$@") &&
-        exec zsh -i
+    (cd "$HOME/configs" && ./linux/install.sh --pull "$@") || return $?
+    if (( $+functions[_cl_precmd] )); then _cl_precmd; fi
+    exec zsh -i
 }
 
 csync() {
-    (cd "$HOME/configs" && ./linux/sync.sh --home --apply "$@") &&
-        exec zsh -i
+    (cd "$HOME/configs" && ./linux/sync.sh --home --apply "$@") || return $?
+    if (( $+functions[_cl_precmd] )); then _cl_precmd; fi
+    exec zsh -i
 }
 
 cdiff() (

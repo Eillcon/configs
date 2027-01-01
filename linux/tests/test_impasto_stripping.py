@@ -716,9 +716,8 @@ class DesktopWidgetRemovalTests(unittest.TestCase):
 
     def test_other_features_still_accessible_independently_and_note_data_preserved(self):
         island = (SHELL / "bar/widgets/DynamicIsland.qml").read_text()
-        for name in ("BoardPanel",):
-            self.assertIn(name + " {", island)
-            self.assertTrue((SHELL / "bar/island" / (name + ".qml")).is_file())
+        self.assertNotIn("BoardPanel {", island)
+        self.assertFalse((SHELL / "bar/island/BoardPanel.qml").exists())
         for name in ("TasksService",
                      "StatsService", "AgendaService", "TimerService", "LyricsService", "CavaService"):
             self.assertTrue((SHELL / "services" / (name + ".qml")).is_file(), name)
@@ -770,9 +769,9 @@ class ArcadeRemovalTests(unittest.TestCase):
         self.assertIn("hl.dsp.window.fullscreen", bindings)
         self.assertIn("SettingsService.gameMode", (SHELL / "services/CompositorService.qml").read_text())
         for name in ("dock/Dock.qml", "dock/DockSpectrum.qml", "services/LauncherService.qml",
-                     "services/CavaService.qml",
-                     "bar/island/BoardPanel.qml"):
+                     "services/CavaService.qml"):
             self.assertTrue((SHELL / name).is_file(), name)
+        self.assertFalse((SHELL / "bar/island/BoardPanel.qml").exists())
         repo = IMPASTO.parents[1]
         for app in ("gamemode", "steam"):
             self.assertTrue((repo / "apps" / app / "module.toml").is_file(), app)
@@ -949,10 +948,11 @@ assert.equal(ageOf(now - 8 * 86400000), "d MMM");
 assert.equal(urlOf("/home/a b/#x.png"), "file:///home/a%20b/%23x.png");
 """], check=True)
 
-    def test_kanban_calendar_clipboard_and_wallpaper_context_routes(self):
-        board = (SHELL / "bar/island/BoardPanel.qml").read_text()
-        self.assertIn("TasksService.firstLine(card.task.body)", board)
-        self.assertIn("TasksService.ageOf(", board)
+    def test_task_data_calendar_clipboard_and_wallpaper_routes_survive_without_board(self):
+        self.assertFalse((SHELL / "bar/island/BoardPanel.qml").exists())
+        island = (SHELL / "bar/widgets/DynamicIsland.qml").read_text()
+        self.assertNotIn("board:", island)
+        self.assertNotIn('requestPanel("board")', island)
         commands = (SHELL / "Commands.qml").read_text()
         self.assertIn('target: "task"', commands)
         self.assertIn("notes: task.body", commands)
@@ -963,8 +963,16 @@ assert.equal(urlOf("/home/a b/#x.png"), "file:///home/a%20b/%23x.png");
                       "DesktopService.settingsRequested()", "WlrLayer.Bottom", "WlrLayer.Top",
                       "DesktopService.closeMenu()", "PopMenu {"):
             self.assertIn(route, menu)
+        calendar = (SHELL / "bar/island/controls/CalendarCard.qml").read_text()
+        self.assertIn("AgendaService.subscribe()", calendar)
+        self.assertIn("AgendaService.on(", calendar)
+        self.assertIn("TasksService.on(", calendar)
+        self.assertNotIn('panelRequested("board")', calendar)
+        self.assertTrue((SHELL / "services/TimerService.qml").is_file())
+        self.assertTrue((SHELL / "services/TasksService.qml").is_file())
+        self.assertIn("tasks.json", (SHELL / "services/TasksService.qml").read_text())
         for name in ("services/ClipboardService.qml", "services/AgendaService.qml",
-                     "bar/island/controls/CalendarCard.qml", "bar/island/BoardPanel.qml",
+                     "bar/island/controls/CalendarCard.qml",
                      "services/TasksService.qml", "components/EditTray.qml",
                      "components/PopMenu.qml", "dock/DockSpectrum.qml"):
             self.assertTrue((SHELL / name).is_file(), name)

@@ -4052,6 +4052,9 @@ def main():
     elif action == "personal-profile" and argument:
         from personal_profiles import resolve
         print(json.dumps(resolve(argument)))
+    elif action == "preview-personal-profile" and argument:
+        from personal_profiles import resolve
+        print(json.dumps(resolve(argument, json.loads(sys.argv[3]))))
     elif action == "save-personal-profile" and argument:
         from personal_profiles import save
         print(json.dumps(save(argument, json.loads(sys.argv[3]))))

@@ -59,7 +59,7 @@ def current_config():
         return None
     root_owned(CONFIG)
     value = CONFIG.read_text()
-    require(value.startswith(MARKER) and re.fullmatch(r"\[Theme\]\nCurrent=(configs-lock-[0-9a-f]{20})\n",
+    require(value.startswith(MARKER) and re.fullmatch(r"\[Theme\]\nCurrent=(configs-lock-[0-9a-f]{20})\n(?:CursorTheme=[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,127}\nCursorSize=[0-9]{1,3}\n)?",
                                                       value[len(MARKER):]), "Refusing to replace unowned SDDM configuration")
     return value
 
@@ -76,7 +76,7 @@ def check_config_conflicts(legacy=Path("/etc/sddm.conf")):
                 parser.get("Theme", "ThemeDir").strip().rstrip("/") == str(THEMES),
                 f"Custom ThemeDir in {path}; review manually")
         if path.name > CONFIG.name or path == legacy:
-            require(not parser.has_option("Theme", "Current"),
+            require(not any(parser.has_option("Theme", key) for key in ("Current", "CursorTheme", "CursorSize")),
                     f"Theme selection in {path} overrides {CONFIG}; review manually")
 
 
@@ -89,12 +89,22 @@ def verify_directory(destination, files):
         require(path.read_bytes() == content, f"Existing theme differs: {path}")
 
 
+def config_content(files):
+    content = MARKER + f"[Theme]\nCurrent={theme_name(files)}\n"
+    if "Appearance.qml" in files:
+        line = files["Appearance.qml"].decode().splitlines()[2]
+        style = json.loads(json.loads(line.split("JSON.parse(", 1)[1].rsplit(")", 1)[0]))["style"]
+        require(font(style["cursorTheme"]) and type(style["cursorSize"]) is int and 1 <= style["cursorSize"] <= 128, "Invalid cursor settings")
+        content += f"CursorTheme={style['cursorTheme']}\nCursorSize={style['cursorSize']}\n"
+    return content
+
+
 def verify(files):
     root_chain(THEMES)
     root_chain(CONFIG_DIR)
     check_config_conflicts()
     name = theme_name(files)
-    require(current_config() == MARKER + f"[Theme]\nCurrent={name}\n",
+    require(current_config() == config_content(files),
             "Selected SDDM theme differs from committed appearance; run --apply")
     verify_directory(THEMES / name, files)
 
@@ -129,7 +139,7 @@ def font(v):
 
 
 COLORS = ("background", "surface", "surfaceHover", "border", "text", "textMuted", "accent", "accentText", "red")
-STYLE = {"fontFamily": font, "fontMono": font, "borderWidth": number(0, 20),
+STYLE = {"cursorTheme": font, "cursorSize": lambda v: type(v) is int and 1 <= v <= 128, "fontFamily": font, "fontMono": font, "borderWidth": number(0, 20),
          "padding": number(0, 100), "radius": number(0, 100), "terminalFontSize": number(1, 100)}
 PANEL = {"height": number(1, 200), "islandWidth": number(1, 10000),
          "notchRadius": number(0, 200), "spacing": number(0, 100)}
@@ -206,7 +216,7 @@ def publish(files):
             if stage.exists():
                 shutil.rmtree(stage)
     verify_directory(destination, files)
-    content = MARKER + f"[Theme]\nCurrent={name}\n"
+    content = config_content(files)
     if previous != content:
         fd, temp = tempfile.mkstemp(prefix=".configs-lock-", dir=CONFIG_DIR)
         try:

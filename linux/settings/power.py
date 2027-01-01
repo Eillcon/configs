@@ -14,8 +14,12 @@ def run(action, runner=subprocess.run):
     if action not in ACTIONS:
         raise ValueError("Unknown session action")
     command = ACTIONS[action]
-    if action == "logout" and os.environ.get("XDG_CURRENT_DESKTOP", "").lower().find("hyprland") >= 0 and os.environ.get("UWSM_ID"):
-        command = ["uwsm", "stop"]
+    if action == "logout":
+        active = runner(["systemctl", "--user", "is-active", "--quiet", "wayland-wm@hyprland.desktop.service"], capture_output=True, text=True, timeout=5)
+        if active.returncode == 0:
+            command = ["uwsm", "stop"]
+        elif active.returncode not in (3, 4):
+            raise RuntimeError("Unable to determine UWSM session state")
     result = runner(command, capture_output=True, text=True, timeout=20)
     if result.returncode:
         raise RuntimeError(result.stderr.strip() or result.stdout.strip() or f"Exit status {result.returncode}")

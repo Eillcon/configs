@@ -165,7 +165,13 @@ class DesktopEditorTests(unittest.TestCase):
             commands.append(argv)
             return SimpleNamespace(returncode=0)
         run("logout",fake)
-        self.assertEqual(commands,[["hyprctl","dispatch","hl.dsp.exit()"]])
+        self.assertEqual(commands,[["systemctl","--user","is-active","--quiet","wayland-wm@hyprland.desktop.service"],["uwsm","stop"]])
+        commands.clear()
+        def inactive(argv,**kwargs):
+            commands.append(argv)
+            return SimpleNamespace(returncode=3 if argv[0]=="systemctl" else 0)
+        run("logout",inactive)
+        self.assertEqual(commands[-1],["hyprctl","dispatch","hl.dsp.exit()"])
         with self.assertRaises(ValueError): run("other",fake)
     def test_theme_catalog_and_wallpaper(self):
         from appearance.manager import inventory,manage

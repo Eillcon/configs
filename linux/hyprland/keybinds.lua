@@ -199,7 +199,7 @@ bind("brightness_down", hl.dsp.exec_cmd("brightnessctl -n 1 set 5%-"), "Brightne
 bind("display_power", function()
     hl.timer(function() hl.dispatch(hl.dsp.dpms()) end, { timeout = 500, type = "oneshot" })
 end, "Toggle display power", { locked = true })
-bind("exit", hl.dsp.exec_cmd("if command -v hyprshutdown >/dev/null 2>&1; then hyprshutdown; else hyprctl dispatch 'hl.dsp.exit()'; fi"), "Exit Hyprland")
+bind("exit", hl.dsp.exec_cmd("if systemctl --user is-active --quiet wayland-wm@hyprland.desktop.service; then uwsm stop; else hyprshutdown; fi"), "Exit Hyprland")
 bind("playPause", hl.dsp.exec_cmd("playerctl play-pause"), "Play/pause", { locked = true })
 bind("playPause_alt", hl.dsp.exec_cmd("playerctl play-pause"), "Play/pause (pause key)", { locked = true })
 bind("nextTrack", hl.dsp.exec_cmd("playerctl next"), "Next track", { locked = true })

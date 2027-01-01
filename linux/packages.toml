@@ -27,6 +27,7 @@ native = [
     "accountsservice",
     "qt6-imageformats",
     "qt6ct",
+    "rtkit",
     "pipewire",
     "wireplumber",
     "pipewire-pulse",

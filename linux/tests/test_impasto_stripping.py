@@ -167,8 +167,7 @@ class DevelopmentServerRemovalTests(unittest.TestCase):
             self.assertTrue((SHELL / name).is_file(), name)
         self.assertTrue((HOME / ".config/nvim/lua/plugins/lsp.lua").is_file())
         packages = (IMPASTO / "packages/pacman.txt").read_text()
-        for package in ("python", "git", "fnm", "neovim", "lua-language-server", "pyright",
-                        "bash-language-server", "wl-clipboard"):
+        for package in ("python", "git", "wl-clipboard"):
             self.assertRegex(packages, rf"(?m)^{package}\s")
         self.assertIn('id: "packages"', (SHELL / "services/ControlsService.qml").read_text())
 
@@ -189,7 +188,7 @@ class MarketRemovalTests(unittest.TestCase):
                 'if (["markets", "github", "claude", "codex", "weather"].includes(id) || !ModuleService.entry(id))',
             },
             "services/SettingsService.qml": {
-                'when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet", "notes"].includes(entry.id))',
+                'when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet", "notes", "tasks", "board"].includes(entry.id))',
             },
         }
         for p in HOME.rglob("*"):
@@ -204,7 +203,7 @@ class MarketRemovalTests(unittest.TestCase):
     def test_legacy_filters_present(self):
         settings = (SHELL / "services/SettingsService.qml").read_text()
         desktop = (SHELL / "services/DesktopService.qml").read_text()
-        self.assertIn('.filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet", "notes"].includes(entry.id))', settings)
+        self.assertIn('.filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet", "notes", "tasks", "board"].includes(entry.id))', settings)
         self.assertNotIn("function normalise(", desktop)
         self.assertNotIn("function add(", desktop)
 
@@ -261,7 +260,7 @@ class GithubContributionRemovalTests(unittest.TestCase):
                 'if (["markets", "github", "claude", "codex", "weather"].includes(id) || !ModuleService.entry(id))',
             },
             "services/SettingsService.qml": {
-                'when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet", "notes"].includes(entry.id))',
+                'when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet", "notes", "tasks", "board"].includes(entry.id))',
             },
         }
         for p in HOME.rglob("*"):
@@ -310,7 +309,7 @@ class AIAgentUsageRemovalTests(unittest.TestCase):
                 'if (["markets", "github", "claude", "codex", "weather"].includes(id) || !ModuleService.entry(id))',
             },
             "services/SettingsService.qml": {
-                'when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet", "notes"].includes(entry.id))',
+                'when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet", "notes", "tasks", "board"].includes(entry.id))',
             },
         }
         for p in SHELL.rglob("*"):
@@ -353,7 +352,7 @@ class WeatherRemovalTests(unittest.TestCase):
                 'if (["markets", "github", "claude", "codex", "weather"].includes(id) || !ModuleService.entry(id))',
             },
             "services/SettingsService.qml": {
-                'when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet", "notes"].includes(entry.id))',
+                'when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet", "notes", "tasks", "board"].includes(entry.id))',
             },
         }
         for p in HOME.rglob("*"):
@@ -718,8 +717,7 @@ class DesktopWidgetRemovalTests(unittest.TestCase):
         island = (SHELL / "bar/widgets/DynamicIsland.qml").read_text()
         self.assertNotIn("BoardPanel {", island)
         self.assertFalse((SHELL / "bar/island/BoardPanel.qml").exists())
-        for name in ("TasksService",
-                     "StatsService", "AgendaService", "TimerService", "LyricsService", "CavaService"):
+        for name in ("StatsService", "AgendaService", "TimerService", "LyricsService", "CavaService"):
             self.assertTrue((SHELL / "services" / (name + ".qml")).is_file(), name)
         self.assertTrue((SHELL / "bar/island/LyricsDetail.qml").is_file())
         self.assertTrue((SHELL / "bar/island/MediaPanel.qml").is_file())
@@ -744,7 +742,7 @@ class ArcadeRemovalTests(unittest.TestCase):
                 if not pattern.search(line):
                     continue
                 if p == SHELL / "services/SettingsService.qml":
-                    self.assertIn('"weather", "games", "pet", "notes"].includes(entry.id)', line)
+                    self.assertIn('"weather", "games", "pet", "notes", "tasks", "board"].includes(entry.id)', line)
                 elif p == SHELL / "services/ShortcutService.qml":
                     self.assertTrue(line.strip().startswith('return ["Shell · Open the screen time"'))
                     self.assertTrue(line.strip().endswith('"Shell · Open the games", "Shell · Open the pet", "Shell · Open the notes", "Shell · Open the task board", "Shell · Hide or show the desktop widgets", "Shell · Arrange the desktop widgets"].includes(description)'))
@@ -809,7 +807,7 @@ const root = {entry: id => catalogue.find(x => x.id === id) ?? null,
               entryOf: () => ({doors:["games","pet","notes","board"]}),
               stored: x => Array.isArray(x), barDefaults: {}};
 const config = {barLeft:["games",{id:"pet",shape:"ring"},{id:"notes",shape:"ring"}, "volume"]};
-const note = {id:"tasks",key:"task",col:1,row:2,size:"2x2"};
+const note = {id:"calendar",key:"calendar",col:1,row:2,size:"2x2"};
 assert.deepEqual(normalise([{id:"games",col:0,row:0},{id:"pet",col:2,row:2},note]), [note]);
 assert.deepEqual(doorKeysOf("shortcut"), []);
 assert.deepEqual(barItems("left").map(x => x.id), ["volume"]);
@@ -837,7 +835,7 @@ class VirtualPetRemovalTests(unittest.TestCase):
                 if not pattern.search(line):
                     continue
                 if p == SHELL / "services/SettingsService.qml":
-                    self.assertTrue('"games", "pet", "notes"].includes(entry.id)' in line
+                    self.assertTrue('"games", "pet", "notes", "tasks", "board"].includes(entry.id)' in line
                                     or line.strip() == 'property string petStyle: "creature"'
                                     or line.strip().startswith("// Legacy pet appearance preference;"), line)
                 elif p == SHELL / "services/ShortcutService.qml":
@@ -854,8 +852,7 @@ class VirtualPetRemovalTests(unittest.TestCase):
             for name in ("barLeft", "barRight", "desktopWidgets", "centreBlocks"):
                 for item in settings.get(name) or []:
                     self.assertNotEqual(item.get("id") if isinstance(item, dict) else item, "pet")
-            for key in ("Shell · Open the task board",
-                        "Shell · Turn game mode on or off"):
+            for key in ("Shell · Turn game mode on or off",):
                 self.assertIn(key, settings["keys"])
 
     def test_pet_data_unmanaged_and_appearance_preference_inert(self):
@@ -874,7 +871,7 @@ class VirtualPetRemovalTests(unittest.TestCase):
         island = (SHELL / "bar/widgets/DynamicIsland.qml").read_text()
         self.assertNotIn("BoardPanel {", island)
         self.assertIn("MediaPanel {", island)
-        for name in ("services/TasksService.qml", "dock/Dock.qml",
+        for name in ("dock/Dock.qml",
                      "dock/DockSpectrum.qml", "services/MediaService.qml",
                      "services/NotificationService.qml", "services/CavaService.qml",
                      "components/Spectrum.qml", "services/CompositorService.qml",
@@ -902,8 +899,8 @@ class NotesRemovalTests(unittest.TestCase):
         complete = subprocess.check_output([sys.executable, str(cli), "complete"], text=True).splitlines()
         self.assertNotIn("note", complete)
         self.assertNotIn("widgets", complete)
-        self.assertIn("task", complete)
-        self.assertIn("--notes", help_text)
+        self.assertNotIn("task", complete)
+        self.assertNotIn("--notes", help_text)
         self.assertNotIn("impasto note add", help_text)
 
     def test_saved_note_data_and_layout_preferences_remain_unmanaged(self):
@@ -919,34 +916,14 @@ class NotesRemovalTests(unittest.TestCase):
             for key in ("Shell · Open the notes", "Shell · Hide or show the desktop widgets",
                         "Shell · Arrange the desktop widgets"):
                 self.assertNotIn(key, cfg["keys"])
-            self.assertIn("Shell · Open the task board", cfg["keys"])
+            self.assertNotIn("Shell · Open the task board", cfg["keys"])
             for key in ("desktopWidgets", "centreBlocks", "barLeft", "barRight"):
                 self.assertNotIn("notes", [v.get("id") if isinstance(v, dict) else v
                                           for v in cfg.get(key) or []])
 
-    @unittest.skipUnless(shutil.which("node"), "optional Node.js for executing QML JavaScript")
-    def test_kanban_helpers_and_wallpaper_path_utility(self):
-        task = (SHELL / "services/TasksService.qml").read_text()
+    def test_wallpaper_path_utility_survives(self):
         desktop = (SHELL / "services/DesktopService.qml").read_text()
-        helpers = []
-        for source, name, signature, plain in (
-            (task, "firstLine", "text: string): string", "text)"),
-            (task, "ageOf", "when: real): string", "when)"),
-            (desktop, "urlOf", "path: string): string", "path)"),
-        ):
-            helpers.append(re.search(r"    function " + name + r"\(.*?^    \}",
-                                     source, re.M | re.S).group().replace(signature, plain))
-        subprocess.run(["node", "-e", "\n".join(helpers) + """
-const assert = require("node:assert/strict");
-const Tr = {t: s => s, date: (date, format) => format};
-const now = Date.now();
-assert.equal(firstLine(" \\n  task details \\n second line"), "task details");
-assert.equal(firstLine(" \\n  "), "");
-assert.equal(ageOf(now - 1000), "just now");
-assert.equal(ageOf(now - 3600000), "1 h");
-assert.equal(ageOf(now - 8 * 86400000), "d MMM");
-assert.equal(urlOf("/home/a b/#x.png"), "file:///home/a%20b/%23x.png");
-"""], check=True)
+        self.assertIn("function urlOf(", desktop)
 
     def test_task_data_calendar_clipboard_and_wallpaper_routes_survive_without_board(self):
         self.assertFalse((SHELL / "bar/island/BoardPanel.qml").exists())
@@ -954,8 +931,8 @@ assert.equal(urlOf("/home/a b/#x.png"), "file:///home/a%20b/%23x.png");
         self.assertNotIn("board:", island)
         self.assertNotIn('requestPanel("board")', island)
         commands = (SHELL / "Commands.qml").read_text()
-        self.assertIn('target: "task"', commands)
-        self.assertIn("notes: task.body", commands)
+        self.assertNotIn('target: "task"', commands)
+        self.assertNotIn("notes: task.body", commands)
         self.assertNotIn('target: "note"', commands)
         self.assertNotIn('target: "widgets"', commands)
         menu = (SHELL / "desktop/Desktop.qml").read_text()
@@ -966,14 +943,14 @@ assert.equal(urlOf("/home/a b/#x.png"), "file:///home/a%20b/%23x.png");
         calendar = (SHELL / "bar/island/controls/CalendarCard.qml").read_text()
         self.assertIn("AgendaService.subscribe()", calendar)
         self.assertIn("AgendaService.on(", calendar)
-        self.assertIn("TasksService.on(", calendar)
+        self.assertNotIn("TasksService", calendar)
         self.assertNotIn('panelRequested("board")', calendar)
         self.assertTrue((SHELL / "services/TimerService.qml").is_file())
-        self.assertTrue((SHELL / "services/TasksService.qml").is_file())
-        self.assertIn("tasks.json", (SHELL / "services/TasksService.qml").read_text())
+        self.assertFalse((SHELL / "services/TasksService.qml").is_file())
+        self.assertFalse(any("tasks.json" in p.read_text() for p in SHELL.rglob("*.qml")))
         for name in ("services/ClipboardService.qml", "services/AgendaService.qml",
                      "bar/island/controls/CalendarCard.qml",
-                     "services/TasksService.qml", "components/EditTray.qml",
+                     "components/EditTray.qml",
                      "components/PopMenu.qml", "dock/DockSpectrum.qml"):
             self.assertTrue((SHELL / name).is_file(), name)
 

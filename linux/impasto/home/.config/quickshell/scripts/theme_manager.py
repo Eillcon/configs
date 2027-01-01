@@ -454,7 +454,8 @@ def get_current_wallpaper():
                 return match.group(1)
         except (OSError, subprocess.SubprocessError):
             pass
-    return ""
+    fallback = os.path.join(WALLPAPERS_DIR, "f40.webp")
+    return fallback if valid_wallpaper(fallback) else ""
 
 
 def collection_files():
@@ -636,27 +637,47 @@ def build_terminal_palette(colors):
     return "\n".join(lines) + "\n"
 
 
-def push_foot_palette(colors):
+def atomic_text(path, text):
+    import tempfile
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=os.path.dirname(path), delete=False) as handle:
+        handle.write(text)
+        temporary = handle.name
+    os.replace(temporary, path)
+
+
+def push_zed_palette(colors):
+    from string import Template
+    from pathlib import Path
+    template = Path(__file__).with_name("templates") / "zed.json.template"
+    target = os.path.join(XDG_CONFIG_HOME, "zed", "themes", "personal-desktop.json")
+    atomic_text(target, Template(template.read_text()).substitute(colors))
+
+
+def push_foot_palette(colors, profile=None):
     from generate import values, prompt_slots
     appearance = {"colors": colors, "style": {"promptGradient": "foreground",
                   "promptGradientStep": 25}, "components": {}}
-    from personal_profiles import resolve
-    active = load_state().get("activeTheme")
-    if active in ("f40", "iss", "pantheon"):
-        appearance["style"] = resolve(active)["style"]
+    if profile is not None:
+        appearance = profile
+    from generate import component
+    colors = component(appearance, "foot")["colors"]
     palette = values(appearance, "foot")
     directory = os.path.join(XDG_CONFIG_HOME, "foot")
     os.makedirs(directory, exist_ok=True)
     lines = ["[colors-dark]", "background=" + colors["background"].lstrip("#"),
-             "foreground=" + colors["text"].lstrip("#")]
+             "foreground=" + colors["text"].lstrip("#"),
+             "alpha=" + str(palette.get("backgroundOpacity", 1))]
     for prefix in ("regular", "bright"):
         for index in range(8):
             key = prefix + str(index)
             lines.append(key + "=" + palette[key])
     for index, color in prompt_slots(appearance).items():
         lines.append(str(index) + "=" + color.lstrip("#"))
-    with open(os.path.join(directory, "palette.ini"), "w", encoding="utf-8") as handle:
-        handle.write("\n".join(lines) + "\n")
+    atomic_text(os.path.join(directory, "palette.ini"), "\n".join(lines) + "\n")
+    if profile is not None:
+        style = component(appearance, "foot")["style"]
+        atomic_text(os.path.join(directory, "profile.ini"), "[main]\nfont=" + style["fontMono"] + ":size=" + str(style["terminalFontSize"]) + "\npad=" + str(style["padding"]) + "x" + str(style["padding"]) + "\n")
     subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "foot-live.py"),
                     json.dumps(appearance)], check=False, timeout=10)
 
@@ -3992,7 +4013,6 @@ LEFT_ALONE = 3
 # What a palette push writes, in order, by the `themeTargets` name that
 # switches it. Spotify's refresh stays last: spicetify may ask the network.
 PALETTE_WRITERS = (
-    ("terminal", push_terminal_palette),
     ("greeting", write_greetings),
     ("btop", write_btop_theme),
     ("cava", write_cava_theme),
@@ -4011,11 +4031,13 @@ PALETTE_WRITERS = (
 )
 
 
-def push_palette(colors):
+def push_palette(colors, profile=None):
     ensure_state_dir()
     with open(TERMINAL_PALETTE_FILE, "w", encoding="utf-8") as handle:
         handle.write(build_terminal_palette(colors))
-    push_foot_palette(colors)
+    push_foot_palette(colors, profile)
+    if target_enabled("zed"):
+        push_zed_palette(colors)
     for target, write in PALETTE_WRITERS:
         if target_enabled(target):
             write(colors)
@@ -4061,7 +4083,7 @@ def main():
     elif action == "set-theme" and argument:
         set_theme(argument)
     elif action == "push-terminal-palette" and argument:
-        push_palette(json.loads(argument))
+        push_palette(json.loads(argument), json.loads(sys.argv[3]) if len(sys.argv) > 3 else None)
     elif action == "push-terminal-font" and argument:
         if target_enabled("terminal"):
             push_terminal_font(argument)

@@ -69,11 +69,12 @@ Item {
             readonly property bool onToday: page.day === root.today.getDate()
 
             function keyOf(date: int): string {
-                return TasksService.dayKey(
-                    new Date(root.today.getFullYear(), root.today.getMonth(), date))
+                return Qt.formatDate(new Date(root.today.getFullYear(), root.today.getMonth(), date), "yyyy-MM-dd")
             }
 
-            readonly property var due: TasksService.on(page.keyOf(page.day))
+            readonly property var events: AgendaService.on(page.keyOf(page.day))
+            Component.onCompleted: { AgendaService.show(root.today); AgendaService.subscribe() }
+            Component.onDestruction: AgendaService.release()
 
             Column {
                 anchors.fill: parent
@@ -148,8 +149,7 @@ Item {
                                 cell.modelData > 0 && cell.modelData === page.day && !cell.today
                             readonly property string key:
                                 cell.modelData > 0 ? page.keyOf(cell.modelData) : ""
-                            readonly property int tasks: cell.key !== "" ? TasksService.countOn(cell.key) : 0
-                            readonly property int pending: cell.key !== "" ? TasksService.pendingOn(cell.key) : 0
+                            readonly property int events: cell.key !== "" ? AgendaService.on(cell.key).length : 0
 
                             width: month.cellWidth
                             height: month.cellHeight
@@ -169,7 +169,7 @@ Item {
 
                             Text {
                                 anchors.centerIn: parent
-                                anchors.verticalCenterOffset: cell.tasks > 0 ? -1 : 0
+                                anchors.verticalCenterOffset: cell.events > 0 ? -1 : 0
                                 visible: cell.modelData > 0
                                 text: `${cell.modelData}`
                                 font.family: Theme.fontFamily
@@ -184,12 +184,12 @@ Item {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 anchors.bottom: parent.bottom
                                 anchors.bottomMargin: 2
-                                visible: cell.tasks > 0
+                                visible: cell.events > 0
                                 width: 3
                                 height: 3
                                 radius: 1.5
                                 color: cell.today ? Theme.accentText
-                                    : (cell.pending > 0 ? Theme.accent : Theme.textMuted)
+                                    : Theme.accent
                             }
 
                             MouseArea {
@@ -208,87 +208,22 @@ Item {
                     color: Theme.hairline
                 }
 
-                // Tasks due on the selected day: a summary line and up to two
-                // rows. Clicking one opens it on the board.
                 Column {
                     width: parent.width
                     spacing: 3
-
                     Text {
                         width: parent.width
-                        text: {
-                            const name = page.onToday ? Tr.t("Today")
-                                : Tr.date(new Date(root.today.getFullYear(),
-                                    root.today.getMonth(), page.day), "dddd d")
-                            const n = page.due.length
-                            const left = page.due.filter(task => task.state !== "done").length
-                            if (n === 0)
-                                return Tr.t("%1 · nothing due").arg(name)
-                            return Tr.t("%1 · %2 of %3 to do").arg(name).arg(left).arg(n)
-                        }
-                        elide: Text.ElideRight
+                        text: page.events.length ? Tr.t("%1 events").arg(page.events.length) : Tr.t("No events")
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeLabel
-                        font.weight: Font.DemiBold
                         color: Theme.textMuted
                     }
-
                     Repeater {
-                        model: ScriptModel {
-                            values: page.due.slice(0, 2)
-                            objectProp: "key"
-                        }
-
-                        Rectangle {
-                            id: row
-
+                        model: page.events.slice(0, 2)
+                        EventLine {
                             required property var modelData
-
-                            readonly property bool done: row.modelData.state === "done"
-
                             width: parent.width
-                            height: 18
-                            radius: Theme.radiusSmall - 2
-                            color: rowMouse.containsMouse ? Theme.surfaceHoverIn(QsWindow.window) : "transparent"
-
-                            Row {
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                                anchors.leftMargin: 4
-                                anchors.rightMargin: 4
-                                spacing: 6
-
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: TasksService.stateEntry(row.modelData.state).icon
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: 11
-                                    color: row.done ? Theme.green : Theme.accent
-                                }
-
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: parent.width - 17
-                                    text: row.modelData.text
-                                    elide: Text.ElideRight
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeSmall
-                                    font.strikeout: row.done
-                                    color: row.done ? Theme.textMuted : Theme.text
-                                }
-                            }
-
-                            MouseArea {
-                                id: rowMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    TasksService.open(row.modelData.key)
-                                    ModuleService.requestPanel("board")
-                                }
-                            }
+                            event: modelData
                         }
                     }
                 }

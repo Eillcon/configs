@@ -72,10 +72,8 @@ Singleton {
     function install(verb: string): void {
         if (VersionService.repo === "" || root.installer.running)
             return
-        root.installer.command = ["kitty", "--class", "impasto-update",
-                                  "--title", `impasto ${verb}`,
-                                  "sh", "-c", PackagesService.holdScript, "sh",
-                                  `${VersionService.repo}/setup`, verb]
+        root.installer.command = RoleService.terminal(["sh", "-c", PackagesService.holdScript, "sh",
+                                  `${VersionService.repo}/setup`, verb])
         root.installer.running = true
     }
 

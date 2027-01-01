@@ -519,6 +519,12 @@ ShellRoot {
 
     // Closes the notification on the island, telling its application.
     GlobalShortcut {
+        name: "notifications"
+        description: "Open notification history"
+        onPressed: ModuleService.activate("notifications")
+    }
+
+    GlobalShortcut {
         name: "dismissNotification"
         description: "Dismiss the notification"
         onPressed: NotificationService.close()

@@ -1,7 +1,7 @@
 # Personal interactive shell; no plugin framework required.
 typeset -U path PATH
 export desktop_mise=1 desktop_yazi=1 desktop_starship=1
-export desktop_editor=zed desktop_terminal=foot
+[[ -r "$HOME/.config/zsh/roles.zsh" ]] && source "$HOME/.config/zsh/roles.zsh"
 path=("$HOME/.local/bin" $path)
 HISTFILE="$HOME/.zsh_history"
 HISTSIZE=10000

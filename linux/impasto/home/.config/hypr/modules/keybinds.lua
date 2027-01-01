@@ -137,25 +137,25 @@ bind(mainMod .. " + SHIFT + Q",   hl.dsp.window.kill(),  { description = "Window
 bind(mainMod .. " + F",           hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }), { description = "Windows · Full screen" })
 bind(mainMod .. " + SHIFT + F",   hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }),  { description = "Windows · Maximise, keeping the bar" })
 bind(mainMod .. " + SHIFT + Space", float_centred,        { description = "Windows · Float or tile the window" })
-bind(mainMod .. " + P",           hl.dsp.window.pseudo(), { description = "Windows · Toggle pseudo-tiling" })
+bind("SUPER + SHIFT + P",           hl.dsp.window.pseudo(), { description = "Windows · Toggle pseudo-tiling" })
 bind(mainMod .. " + J",           flip_split,             { description = "Windows · Flip the split direction" })
 bind(mainMod .. " + SHIFT + L",   hl.dsp.global("quickshell:layout"), { description = "Windows · Cycle the layout" })
 
 -- · move focus
-bind(mainMod .. " + left",  hl.dsp.focus({ direction = "l" }), { description = "Windows · Focus the window left" })
-bind(mainMod .. " + right", hl.dsp.focus({ direction = "r" }), { description = "Windows · Focus the window right" })
-bind(mainMod .. " + up",    hl.dsp.focus({ direction = "u" }), { description = "Windows · Focus the window up" })
-bind(mainMod .. " + down",  hl.dsp.focus({ direction = "d" }), { description = "Windows · Focus the window down" })
+bind("ALT + left",  hl.dsp.focus({ direction = "l" }), { description = "Windows · Focus the window left" })
+bind("ALT + right", hl.dsp.focus({ direction = "r" }), { description = "Windows · Focus the window right" })
+bind("ALT + up",    hl.dsp.focus({ direction = "u" }), { description = "Windows · Focus the window up" })
+bind("ALT + down",  hl.dsp.focus({ direction = "d" }), { description = "Windows · Focus the window down" })
 
 -- · cycle windows
 bind("ALT + Tab",         hl.dsp.window.cycle_next(),                 { repeating = true, description = "Windows · Next window" })
 bind("ALT + SHIFT + Tab", hl.dsp.window.cycle_next({ next = false }), { repeating = true, description = "Windows · Previous window" })
 
 -- · move the window itself
-bind(mainMod .. " + SHIFT + left",  hl.dsp.window.move({ direction = "l" }), { description = "Windows · Move the window left" })
-bind(mainMod .. " + SHIFT + right", hl.dsp.window.move({ direction = "r" }), { description = "Windows · Move the window right" })
-bind(mainMod .. " + SHIFT + up",    hl.dsp.window.move({ direction = "u" }), { description = "Windows · Move the window up" })
-bind(mainMod .. " + SHIFT + down",  hl.dsp.window.move({ direction = "d" }), { description = "Windows · Move the window down" })
+bind("ALT + SHIFT + left",  hl.dsp.window.move({ direction = "l" }), { description = "Windows · Move the window left" })
+bind("ALT + SHIFT + right", hl.dsp.window.move({ direction = "r" }), { description = "Windows · Move the window right" })
+bind("ALT + SHIFT + up",    hl.dsp.window.move({ direction = "u" }), { description = "Windows · Move the window up" })
+bind("ALT + SHIFT + down",  hl.dsp.window.move({ direction = "d" }), { description = "Windows · Move the window down" })
 
 -- · drag and resize with the mouse
 bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true, description = "Windows · Drag the window" })
@@ -263,6 +263,10 @@ end
 -- · scroll wheel to cycle through the ones on this screen
 bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "m+1" }), { description = "Workspaces · Next workspace" })
 bind(mainMod .. " + mouse_up",   hl.dsp.focus({ workspace = "m-1" }), { description = "Workspaces · Previous workspace" })
+bind("SUPER + left", hl.dsp.focus({ workspace = "m-1" }), { description = "Workspaces · Previous workspace by key" })
+bind("SUPER + right", hl.dsp.focus({ workspace = "m+1" }), { description = "Workspaces · Next workspace by key" })
+bind("SUPER + up", hl.dsp.focus({ workspace = "m-1" }), { description = "Workspaces · Previous workspace vertically" })
+bind("SUPER + down", hl.dsp.focus({ workspace = "m+1" }), { description = "Workspaces · Next workspace vertically" })
 
 -- · the scratchpad: a special workspace shown over the one you are on.
 -- · SUPER + Z shows or hides it; adding SHIFT sends the window into it, or
@@ -393,7 +397,7 @@ bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true,
 -- · the power button opens the session menu instead of powering off (logind
 -- · is told to ignore it, see system/etc/systemd/logind.conf.d/). Some
 -- · machines never report a short press, so the menu has keyboard binds too.
-bind(mainMod .. " + X",         hl.dsp.global("quickshell:session"), { description = "Session · Session menu" })
+bind("SUPER + P",         hl.dsp.global("quickshell:session"), { description = "Session · Session menu" })
 bind("CTRL + ALT + Delete",     hl.dsp.global("quickshell:session"), { description = "Session · Session menu, from CTRL + ALT + Delete" })
 bind("XF86PowerOff",            hl.dsp.global("quickshell:session"), { description = "Session · Session menu, from the power button" })
 bind(mainMod .. " + L",         hl.dsp.global("quickshell:lock"),    { description = "Session · Lock the screen" })
@@ -426,15 +430,14 @@ bind("SUPER_L", hl.dsp.global("quickshell:workspaceNumber"),
        ignore_mods = true, non_consuming = true })
 bind(mainMod .. " + A",         hl.dsp.global("quickshell:controls"),   { description = "Shell · Open the control centre" })
 bind(mainMod .. " + TAB",       hl.dsp.global("quickshell:overview"),   { description = "Shell · Open the workspace overview" })
-bind(mainMod .. " + comma",     hl.dsp.global("quickshell:settings"),   { description = "Shell · Open settings" })
+bind("SUPER + I",     hl.dsp.global("quickshell:settings"),   { description = "Shell · Open settings" })
 bind(mainMod .. " + T",         hl.dsp.global("quickshell:appearance"), { description = "Shell · Open appearance" })
 bind(mainMod .. " + SHIFT + T", hl.dsp.global("quickshell:palette"),    { description = "Shell · Open the palette" })
 bind(mainMod .. " + U",         hl.dsp.global("quickshell:stats"),      { description = "Shell · Open system statistics" })
-bind(mainMod .. " + K",         hl.dsp.global("quickshell:board"),      { description = "Shell · Open the task board" })
 
 -- · key sheet, read from `hyprctl binds`. H, since / is SHIFT + 7 on a
 -- · Spanish layout
-bind(mainMod .. " + H",         hl.dsp.global("quickshell:keys"),       { description = "Shell · Show every key" })
+bind("SUPER + slash",         hl.dsp.global("quickshell:keys"),       { description = "Shell · Show every key" })
 
 -- · the same sheet in a window of its own
 bind(mainMod .. " + SHIFT + H", hl.dsp.global("quickshell:cheatsheetWindow"), { description = "Shell · Open the cheatsheet in a window" })
@@ -444,9 +447,10 @@ bind(mainMod .. " + CTRL + B",  hl.dsp.global("quickshell:zen"),        { descri
 bind(mainMod .. " + SHIFT + G", hl.dsp.global("quickshell:game"),       { description = "Shell · Turn game mode on or off" })
 
 -- · packages panel (pacman + AUR); installs run in a terminal
-bind(mainMod .. " + I",         hl.dsp.global("quickshell:packages"),   { description = "Shell · Open the packages" })
+bind("SUPER + comma",         hl.dsp.global("quickshell:packages"),   { description = "Shell · Open the packages" })
 
 -- · clipboard history is a launcher mode
+bind("SUPER + N", hl.dsp.global("quickshell:notifications"), { description = "Shell · Open notification history" })
 bind(mainMod .. " + V",         hl.dsp.global("quickshell:clipboard"),  { description = "Shell · Open the clipboard history" })
 
 -- · emoji, a launcher mode too
@@ -457,9 +461,9 @@ bind(mainMod .. " + SHIFT + C", hl.dsp.global("quickshell:picker"),     { descri
 
 -- · capture surface. The direct captures below are unbound by default and
 -- · can be assigned in Settings → Keys.
-bind(mainMod .. " + SHIFT + S", hl.dsp.global("quickshell:capture"), { description = "Shell · Open the capture surface" })
+bind("SUPER + S", hl.dsp.global("quickshell:capture"), { description = "Shell · Open the capture surface" })
 bind("Print",                   hl.dsp.global("quickshell:capture"), { description = "Shell · Open the capture surface, from Print" })
-bind(mainMod .. " + SHIFT + R", hl.dsp.global("quickshell:record"),  { description = "Shell · Start or stop recording the screen" })
+bind("SUPER + SHIFT + S", hl.dsp.global("quickshell:record"),  { description = "Shell · Start or stop recording the screen" })
 bind("", hl.dsp.global("quickshell:captureRegion"), { description = "Shell · Capture a region" })
 bind("", hl.dsp.global("quickshell:captureWindow"), { description = "Shell · Capture a window" })
 bind("", hl.dsp.global("quickshell:captureScreen"), { description = "Shell · Capture the whole screen" })

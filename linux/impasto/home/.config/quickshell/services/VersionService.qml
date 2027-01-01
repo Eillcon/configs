@@ -140,10 +140,8 @@ Singleton {
     function update(): void {
         if (root.repo === "")
             return
-        Quickshell.execDetached(["kitty", "--class", "impasto-update",
-                                 "--title", "impasto update",
-                                 "sh", "-c", PackagesService.holdScript, "sh",
-                                 `${root.repo}/setup`, "update"])
+        Quickshell.execDetached(RoleService.terminal(["sh", "-c", PackagesService.holdScript, "sh",
+                                 `${root.repo}/../install.sh`, "--pull"]))
     }
 
     // ── YOUR CHANGES ────────────────────────────────────────────────────────

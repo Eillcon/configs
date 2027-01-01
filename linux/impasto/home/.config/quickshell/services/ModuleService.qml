@@ -45,7 +45,6 @@ Singleton {
         { id: "stats",         name: "System",        bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(2, Theme.cardRowGap + 36) },
         { id: "updates",       name: "Updates",       bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(4, 0) },
         { id: "calendar",      name: "Calendar",      bar: true,  width: 400, height: 500 },
-        { id: "tasks",         name: "Tasks",         bar: false, width: Theme.cardWidth, height: Theme.cardHeight(4, 0) },
         { id: "lyrics",        name: "Lyrics",        bar: false, width: 0,   height: 0 },
         { id: "clock",         name: "Clock",         bar: false,
           width: SettingsService.clockShowsDate ? 240 : 150, height: Theme.capsuleHeight }
@@ -433,8 +432,6 @@ Singleton {
             return { width: item.width, height: Theme.cardHeight(Math.min(3, UpdatesService.updates.length) + 1, 0) }
         if (id === "devices")
             return { width: item.width, height: Theme.cardHeight(Math.max(1, DeviceService.devices.length), 0) }
-        if (id === "tasks")
-            return { width: item.width, height: Theme.cardHeight(Math.min(3, TasksService.queue.length) + 1, 0) }
         if (id === "battery")
             return { width: item.width, height: Theme.cardHeight(BatteryService.healthKnown ? 3 : 2,
                 SystemService.powerAvailable ? Theme.cardRowGap + Theme.segmentHeight : 0) }
@@ -540,8 +537,6 @@ Singleton {
         case "updates":
             // False on a machine with neither checkupdates nor pacman.
             return UpdatesService.available
-        case "tasks":
-            return TasksService.ready
         case "lyrics":
             // With nothing playing it says so, as the player does.
             return true

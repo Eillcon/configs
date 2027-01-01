@@ -76,6 +76,22 @@ Singleton {
     readonly property var store: SettingsService.compositor
 
     onStoreChanged: root.pushSoon.restart()
+    readonly property var profile: Theme.profileStyle
+    onProfileChanged: {
+        root.pushSoon.restart()
+        root.cursorDebounce.restart()
+        root.applyShadow()
+        root.applyGlass()
+    }
+    function profileOptions(): var {
+        const p = root.profile
+        if (!p) return {}
+        return {"general:gaps_in": String(p.gapInner), "general:gaps_out": String(p.gapOuter),
+            "general:border_size": String(p.borderWidth), "decoration:rounding": String(p.windowRadius),
+            "decoration:active_opacity": String(p.windowOpacity), "decoration:inactive_opacity": String(p.inactiveWindowOpacity),
+            "decoration:blur:enabled": String(p.blurEnabled), "decoration:blur:size": String(p.blurSize),
+            "decoration:blur:passes": String(p.blurPasses)}
+    }
 
     // The keyboard's options are a machine setting, so a profile switch keeps
     // them; they are pushed after the profile's store and win over it.
@@ -94,13 +110,14 @@ Singleton {
     }
 
     function applyStore(): void {
-        const kept = Object.assign({}, root.store ?? ({}), root.keyboard ?? ({}))
+        const kept = Object.assign({}, root.profileOptions(), root.store ?? ({}), root.keyboard ?? ({}))
         if (SettingsService.gameMode)
             kept["decoration:blur:enabled"] = "false"
         if (Object.keys(kept).length === 0) {
             root.load()
             return
         }
+        if (root.applier.running) { root.pushSoon.restart(); return }
         root.applier.command = [root.script, "apply", JSON.stringify(kept)]
         root.applier.running = true
     }
@@ -205,7 +222,7 @@ Singleton {
     // disable the glass. While glass is on, the decoration stays enabled but
     // invisible (range 0, alpha 0).
     function shadowChunk(): string {
-        const drawn = SettingsService.windowShadow && !SettingsService.gameMode
+        const drawn = (root.profile?.shadowEnabled ?? SettingsService.windowShadow) && !SettingsService.gameMode
         const alpha = drawn ? Math.round(Theme.shadowOpacity * 255)
                                   .toString(16).padStart(2, "0") : "00"
         return `hl.config({ decoration = { shadow = { `
@@ -310,7 +327,7 @@ Singleton {
 
     function applyCursor(): void {
         root.cursorSetter.command = [root.script, "cursor",
-            root.cursorHex, String(SettingsService.cursorSize)]
+            root.cursorHex, String(root.profile?.cursorSize ?? SettingsService.cursorSize)]
         root.cursorSetter.running = true
     }
 
@@ -393,7 +410,7 @@ Singleton {
     // A function, not a binding: the game mode's handler pushes before a
     // binding on the same change would have caught up.
     function glassOn(): bool {
-        return SettingsService.windowGlass && !SettingsService.gameMode
+        return (root.profile?.refractionEnabled ?? SettingsService.windowGlass) && !SettingsService.gameMode
     }
 
     // Glass depends on the shadow decoration (see `shadowChunk`).

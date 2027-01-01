@@ -1,0 +1,43 @@
+{
+  "$$schema": "https://zed.dev/schema/themes/v0.2.0.json",
+  "name": "Personal Desktop",
+  "author": "Callum O'Neill",
+  "themes": [
+    {
+      "name": "Personal Desktop",
+      "appearance": "dark",
+      "style": {
+        "background": "$background",
+        "surface.background": "$surface",
+        "elevated_surface.background": "$surface",
+        "border": "$border",
+        "border.focused": "$accent",
+        "text": "$text",
+        "text.muted": "$textMuted",
+        "text.accent": "$accent",
+        "editor.background": "$background",
+        "editor.foreground": "$text",
+        "editor.gutter.background": "$background",
+        "editor.line_number": "$textMuted",
+        "editor.active_line_number": "$accent",
+        "element.hover": "$surfaceHover",
+        "element.selected": "$surfaceHover",
+        "panel.background": "$surface",
+        "status_bar.background": "$surface",
+        "title_bar.background": "$surface",
+        "tab_bar.background": "$surface",
+        "tab.active_background": "$background",
+        "tab.inactive_background": "$surface",
+        "syntax": {
+          "comment": { "color": "$textMuted" },
+          "keyword": { "color": "$accent" },
+          "string": { "color": "$green" },
+          "number": { "color": "$yellow" },
+          "function": { "color": "$blue" },
+          "type": { "color": "$blue" },
+          "constant": { "color": "$red" }
+        }
+      }
+    }
+  ]
+}

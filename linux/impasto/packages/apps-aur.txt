@@ -1,4 +1,1 @@
-# Independent applications and their tooling; installed by default.
-vesktop-bin
-
-brave-bin
+# Additional independent applications (optional additions; selected role packages are resolved centrally).

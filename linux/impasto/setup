@@ -322,7 +322,7 @@ shell_part() {
         .config/hypr/custom|.config/hypr/custom/*) return 1 ;;
         .config/quickshell/*|.config/hypr/*|.local/share/impasto/*|.local/bin/impasto) return 0 ;;
         .local/share/wallpapers/*) return 0 ;;
-        .zshrc|.config/zsh/*|.config/mise/*|.local/bin/cl-copy|.config/starship.toml|.config/starship/*|.config/foot/*) return 0 ;;
+        .zshrc|.config/zsh/*|.config/mise/*|.config/yazi/*|.local/bin/cl-copy|.config/starship.toml|.config/starship/*|.config/foot/*) return 0 ;;
         .local/share/fonts/GrapeNuts-*|.local/share/icons/hicolor/scalable/apps/impasto-files.svg) return 0 ;;
         .local/share/zsh/site-functions/_impasto) return 0 ;;
     esac
@@ -379,7 +379,7 @@ try:
 except FileNotFoundError:
     settings = {}
 if "themeTargets" not in settings:
-    settings["themeTargets"] = []
+    settings["themeTargets"] = ["terminal", "btop", "cava", "yazi", "gtk", "qt", "zed"]
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path + ".tmp", "w", encoding="utf-8") as handle:
         json.dump(settings, handle, indent=2)
@@ -446,7 +446,7 @@ keep_aside() {
     mkdir -p "$(dirname "$BACKUPS/$name")"
     # Two runs in one second share the directory: never over a kept file.
     while [[ -e $BACKUPS/$name ]]; do name=${2}.$n; n=$(( n + 1 )); done
-    if [[ -n $SUDO ]]; then $SUDO cat "$dst" > "$BACKUPS/$name"; else mv "$dst" "$BACKUPS/$name"; fi
+    if [[ -n $SUDO ]]; then $SUDO cat "$dst" > "$BACKUPS/$name"; else cp -a -- "$dst" "$BACKUPS/$name"; fi
 }
 
 # Removes symlinks into the working tree left by a stow-style install. A
@@ -501,6 +501,11 @@ tidy() {
 deploy() {
     local tree=$1 target=$2 manifest=$3 shown=$4
     local rel src dst want have was said=0 declined=0
+    local role_stage=""
+    if [[ $tree == home ]] && (( SHELL_ONLY )); then
+        role_stage=$(mktemp -d)
+        python3 "$REPO/../tools/cachyos_roles.py" render --directory "$role_stage" || { rm -rf "$role_stage"; return 1; }
+    fi
     manifest_lock
     read_manifest "$manifest"
     AFTER=()
@@ -525,6 +530,7 @@ deploy() {
     fi
     while IFS= read -r rel; do
         src=$REPO/$tree/$rel
+        if [[ -n $role_stage && -f $role_stage/$rel ]]; then src=$role_stage/$rel; fi
         dst=$target/$rel
         if [[ $tree == home ]]; then unstow "$rel"; fi
         want=$(digest "$src")
@@ -560,7 +566,8 @@ deploy() {
                 say "kept     $shown$rel — edited here; the repository's is beside it as .new"; said=1
             fi
         fi
-    done < <(files_in "$tree" | scoped "$tree" | sort)
+    done < <({ files_in "$tree" | scoped "$tree"; if [[ -n $role_stage ]]; then (cd "$role_stage" && find . -type f -printf '%P\n'); fi; } | sort -u)
+    [[ -z $role_stage ]] || rm -rf "$role_stage"
 
     if [[ -n $CHEZMOI_STAGE ]]; then
         # Import all scoped defaults, including unchanged and locally edited files.
@@ -642,6 +649,7 @@ deploy() {
 # settings.ini names a theme that does not exist. The stamp marks the
 # directory as the palette push's to replace.
 seed() {
+    if (( SHELL_ONLY )); then return 0; fi
     local state=${XDG_STATE_HOME:-$HOME/.local/state}/quickshell
     local icons=${XDG_DATA_HOME:-$HOME/.local/share}/icons/impasto
     if [[ ! -e $state/greeting.gif || ! -f $state/greeting ]]; then
@@ -977,7 +985,10 @@ verb_packages() {
     if (( NOCONFIRM )); then yes=(--noconfirm); fi
 
     section pacman
-    mapfile -t want < <({ names "$REPO/packages/pacman.txt"; names "$REPO/packages/apps-pacman.txt"; } | sort -u)
+    local role_native role_aur
+    role_native=$(python3 "$REPO/../tools/cachyos_roles.py" native) || return 1
+    role_aur=$(python3 "$REPO/../tools/cachyos_roles.py" aur) || return 1
+    mapfile -t want < <({ names "$REPO/packages/pacman.txt"; names "$REPO/packages/apps-pacman.txt"; printf "%s\n" "$role_native"; } | sort -u)
     mapfile -t missing < <(pacman -T "${want[@]}" || true)
     # With the system upgraded in the same transaction: against a stale
     # database a new name is not found, and a file moving between packages
@@ -990,11 +1001,11 @@ verb_packages() {
     fi
 
     section aur
-    mapfile -t want < <({ names "$REPO/packages/aur.txt"; names "$REPO/packages/apps-aur.txt"; } | sort -u)
+    mapfile -t want < <({ names "$REPO/packages/aur.txt"; names "$REPO/packages/apps-aur.txt"; printf "%s\n" "$role_aur"; } | sed '/^$/d' | sort -u)
     mapfile -t missing < <(pacman -T "${want[@]}" || true)
     if (( ! ${#missing[@]} )); then say "all ${#want[@]} installed"; return 0; fi
     say "missing: ${missing[*]}"
-    aur_helper || return 0
+    aur_helper || return 1
     act "$HELPER" -S --needed "${yes[@]}" "${missing[@]}"
 }
 

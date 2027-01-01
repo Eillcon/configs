@@ -32,7 +32,7 @@ class ResolverTests(unittest.TestCase):
         self.profile.write_text(f"[roles]\n{roles}\n[selection]\nadd = {add}\nexclude = {exclude}\n")
 
     def test_actual_historical_profile_packages(self):
-        for profile, count in (("desktop", 83), ("laptop", 83), ("vm", 82)):
+        for profile, count in (("desktop", 84), ("laptop", 84), ("vm", 83)):
             with self.subTest(profile=profile):
                 p = self.resolve(profile)
                 self.assertEqual(len(p["packages"]["native"]), count)
@@ -48,7 +48,7 @@ class ResolverTests(unittest.TestCase):
                 actual = self.resolve(profile)
                 # Historical baseline plus explicit desktop/session/boot dependencies.
                 packages = dict(plan["packages"])
-                packages["native"] = sorted(set(packages["native"]) | {"glib2", "gsettings-desktop-schemas", "hypridle", "hyprlock", "less",
+                packages["native"] = sorted(set(packages["native"]) | {"chezmoi", "rtkit", "glib2", "gsettings-desktop-schemas", "hypridle", "hyprlock", "less",
                                                                        "plymouth", "uwsm", "limine", "efibootmgr", "btrfs-progs", "binutils"}
                                              | ({"xorg-xrandr"} if profile == "vm" else set()))
                 if profile == "desktop":

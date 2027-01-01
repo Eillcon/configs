@@ -40,7 +40,6 @@ singleton MachineService     1.0 services/MachineService.qml
 singleton DesktopService     1.0 services/DesktopService.qml
 singleton DockService        1.0 services/DockService.qml
 singleton ControlsService    1.0 services/ControlsService.qml
-singleton TasksService       1.0 services/TasksService.qml
 singleton AgendaService      1.0 services/AgendaService.qml
 singleton PickerService      1.0 services/PickerService.qml
 singleton CaptureService     1.0 services/CaptureService.qml
@@ -207,3 +206,5 @@ TrayMenuPanel    1.0 bar/island/TrayMenuPanel.qml
 BluetoothDetail  1.0 bar/island/BluetoothDetail.qml
 Commands         1.0 Commands.qml
 ScreenCorners    1.0 ScreenCorners.qml
+
+singleton RoleService 1.0 services/RoleService.qml

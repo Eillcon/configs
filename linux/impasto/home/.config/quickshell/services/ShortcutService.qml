@@ -64,6 +64,7 @@ Singleton {
         { name: "captureText",    label: "Read a region",        description: "Shell · Read a region as text" },
         { name: "media", label: "Media panel", description: "Shell · Open the media panel" },
         { name: "connectivity", label: "Wi-Fi, Bluetooth and Sound", description: "Shell · Open Wi-Fi, Bluetooth and Sound" },
+        { name: "notifications", label: "Notification history", description: "Shell · Open notification history" },
         { name: "dismissNotification", label: "Dismiss a notification", description: "Shell · Dismiss the notification" },
         { name: "record",         label: "Record the screen",    description: "Shell · Start or stop recording the screen" }
     ]

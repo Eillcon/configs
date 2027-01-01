@@ -18,8 +18,8 @@ import "../../../components"
 // A month grid from plain date arithmetic; Qt's Calendar costs more to style
 // than 42 cells cost to lay out.
 //
-// Days with tasks due or calendar events (khal, `AgendaService`) get a dot.
-// Clicking one turns the card into that day's list, events and read-only task
+// Days with calendar events (khal, `AgendaService`) get a dot.
+// Clicking one turns the card into that day's list, events
 // summaries, with a way back in the corner.
 Card {
     id: root
@@ -79,8 +79,7 @@ Card {
         visible: root.picked !== ""
         spacing: 6
 
-        readonly property var date: TasksService.dateOf(root.picked)
-        readonly property var due: TasksService.on(root.picked)
+        readonly property var date: root.picked === "" ? null : new Date(Number(root.picked.slice(0, 4)), Number(root.picked.slice(5, 7)) - 1, Number(root.picked.slice(8, 10)))
         readonly property var events: AgendaService.on(root.picked)
 
         RowLayout {
@@ -107,14 +106,10 @@ Card {
 
             Text {
                 text: {
-                    const n = dayPage.due.length
-                    const left = dayPage.due.filter(task => task.state !== "done").length
                     const parts = []
                     if (dayPage.events.length > 0)
                         parts.push(dayPage.events.length === 1 ? Tr.t("1 event")
                             : Tr.t("%1 events").arg(dayPage.events.length))
-                    if (n > 0)
-                        parts.push(Tr.t("%1 of %2").arg(left).arg(n))
                     return parts.join(" · ")
                 }
                 font.family: Theme.fontMono
@@ -171,7 +166,7 @@ Card {
                     const to = Math.max(from + 15, event.endTime !== "" ? hours.minutesOf(event.endTime) : from + 60)
                     return Object.assign({ from: from, to: to }, event)
                 })
-            readonly property bool today: root.picked === TasksService.dayKey(root.today)
+            readonly property bool today: root.picked === Qt.formatDate(root.today, "yyyy-MM-dd")
             readonly property int now: root.today.getHours() * 60 + root.today.getMinutes()
             readonly property int earliest: hours.timed.reduce((m, e) => Math.min(m, e.from), 24 * 60)
             readonly property int first: 0
@@ -351,20 +346,6 @@ Card {
             }
         }
 
-        Repeater {
-            model: ScriptModel {
-                values: dayPage.due
-                objectProp: "key"
-            }
-
-            TaskRow {
-                required property var modelData
-
-                Layout.fillWidth: true
-                task: modelData
-                dated: false
-            }
-        }
 
         Item {
             visible: !hours.visible
@@ -493,13 +474,11 @@ Card {
                         && root.showingThisMonth
                         && cell.day === root.today.getDate()
 
-                    // Tasks due that day, for days in the month shown.
+                    // Calendar events that day, for days in the month shown.
                     readonly property string key: cell.inMonth
-                        ? TasksService.dayKey(new Date(root.year, root.month, cell.day)) : ""
-                    readonly property int tasks: cell.key !== "" ? TasksService.countOn(cell.key) : 0
-                    readonly property int pending: cell.key !== "" ? TasksService.pendingOn(cell.key) : 0
+                        ? Qt.formatDate(new Date(root.year, root.month, cell.day), "yyyy-MM-dd") : ""
                     readonly property int events: cell.key !== "" ? AgendaService.on(cell.key).length : 0
-                    readonly property bool marked: cell.tasks > 0 || cell.events > 0
+                    readonly property bool marked: cell.events > 0
 
                     Layout.fillWidth: true
                     Layout.fillHeight: true
@@ -541,10 +520,10 @@ Card {
                             height: 3
                             radius: 1.5
                             color: cell.isToday ? Theme.accentText
-                                : (cell.pending > 0 || cell.events > 0 ? Theme.accent : Theme.textMuted)
+                                : Theme.accent
                         }
 
-                        // Only days with tasks or events are clickable.
+                        // Only days with events are clickable.
                         HoverHandler {
                             enabled: cell.marked
                             cursorShape: Qt.PointingHandCursor

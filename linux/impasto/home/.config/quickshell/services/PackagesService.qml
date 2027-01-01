@@ -237,9 +237,7 @@ Singleton {
     function open(command: var): void {
         if (root.terminal.running)
             return
-        root.terminal.command = ["kitty", "--class", "impasto-packages",
-                                 "--title", command.join(" "),
-                                 "sh", "-c", root.holdScript, "sh"].concat(command)
+        root.terminal.command = RoleService.terminal(["sh", "-c", root.holdScript, "sh"].concat(command))
         root.terminal.running = true
     }
 

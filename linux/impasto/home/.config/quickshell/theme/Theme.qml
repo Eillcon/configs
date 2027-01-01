@@ -55,7 +55,7 @@ QtObject {
     // Any style's ground and rim, for a picture of one that is not chosen.
     function groundOf(style: string): color {
         return style === "liquid" ? root.liquidGround
-            : style === "glass" ? root.terminalGround : root.island
+            : style === "glass" ? root.terminalGround : Qt.rgba(root.background.r, root.background.g, root.background.b, SettingsService.gameMode ? 1 : (root.profileStyle?.backgroundOpacity ?? 1))
     }
 
     // A ground at a fraction of its own opacity: the Background slider's,
@@ -494,7 +494,7 @@ QtObject {
 
     // Game mode stills the shell whatever the pace says: nothing morphs and
     // nothing loops while it is on.
-    readonly property real motion: SettingsService.gameMode ? 0 : SettingsService.motionScale / 100
+    readonly property real motion: SettingsService.gameMode ? 0 : SettingsService.motionScale / 100 * (root.profileStyle ? root.profileStyle.animationMs / 150 : 1)
     readonly property bool lively: !SettingsService.gameMode
     // The shell's own shadows are blurred on the GPU, so game mode drops them
     // with the compositor's; the settings come back when it is off.

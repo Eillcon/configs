@@ -44,22 +44,6 @@ Scope {
         return said === "toggle" ? !now : null
     }
 
-    // Helpers live here, not in a handler: every function of a handler is a
-    // command, and a command takes only plain arguments.
-    function taskRow(task: var): var {
-        return { key: task.key, text: task.text, notes: task.body, state: task.state,
-                 due: task.due, overdue: TasksService.isOverdue(task) }
-    }
-
-    // A date as the board reads one: today, tomorrow, fri, 12 oct, +3,
-    // 2026-10-12. Empty clears it; null is not a date.
-    function day(when: string): var {
-        if (!when)
-            return ""
-        const parsed = TasksService.parseDue(when)
-        return parsed !== "" ? parsed : null
-    }
-
     // ── STATUS ──────────────────────────────────────────────────────────────
 
     IpcHandler {
@@ -73,8 +57,6 @@ Scope {
                 media: MediaService.available
                     ? { title: MediaService.title, artist: MediaService.artist, playing: MediaService.playing }
                     : null,
-                tasks: { todo: TasksService.countIn("todo"), doing: TasksService.countIn("doing"),
-                         done: TasksService.countIn("done") },
                 palette: ThemeService.activeId,
                 wallpaper: WallpaperService.chosen,
                 layout: CompositorService.windowLayout,
@@ -125,63 +107,6 @@ Scope {
         function get(): string {
             return root.ok({ running: TimerService.running, paused: TimerService.paused,
                              label: TimerService.label, left: TimerService.display })
-        }
-    }
-
-    // ── TASKS ───────────────────────────────────────────────────────────────
-
-    IpcHandler {
-        target: "task"
-
-        readonly property var states: ["todo", "doing", "done"]
-
-        function add(text: string, due: string, state: string, notes: string): string {
-            if (!text)
-                return root.fail("a task needs some text")
-            const when = root.day(due)
-            if (when === null)
-                return root.fail(`not a date: "${due}" (try today, tomorrow, fri, 12 oct or 2026-10-12)`)
-            if (state && states.indexOf(state) < 0)
-                return root.fail(`not a state: "${state}" (todo, doing or done)`)
-            const key = TasksService.add(text, when, state || "todo", notes || "")
-            return root.ok({ key: key, due: when })
-        }
-
-        function list(state: string): string {
-            if (state && states.indexOf(state) < 0)
-                return root.fail(`not a state: "${state}" (todo, doing or done)`)
-            const rows = state ? TasksService.inState(state) : TasksService.tasks
-            return root.ok({ tasks: rows.map(task => root.taskRow(task)) })
-        }
-
-        function move(key: string, state: string): string {
-            if (!TasksService.entry(key))
-                return root.fail(`no task ${key}`)
-            if (states.indexOf(state) < 0)
-                return root.fail(`not a state: "${state}" (todo, doing or done)`)
-            TasksService.setState(key, state)
-            return root.ok({ key: key, state: state })
-        }
-
-        function done(key: string): string {
-            return move(key, "done")
-        }
-
-        function due(key: string, when: string): string {
-            if (!TasksService.entry(key))
-                return root.fail(`no task ${key}`)
-            const parsed = root.day(when)
-            if (parsed === null)
-                return root.fail(`not a date: "${when}"`)
-            TasksService.setDue(key, parsed)
-            return root.ok({ key: key, due: parsed })
-        }
-
-        function remove(key: string): string {
-            if (!TasksService.entry(key))
-                return root.fail(`no task ${key}`)
-            TasksService.remove(key)
-            return root.ok({ key: key })
         }
     }
 

@@ -105,17 +105,34 @@ QtObject {
         root.profileProcess.running = true
     }
 
-    readonly property Process persistProcess: Process {}
+    property string pendingPersist: ""
+    readonly property Process persistProcess: Process {
+        onExited: if (root.pendingPersist !== "") {
+            const next = root.pendingPersist
+            root.pendingPersist = ""
+            root.persistTheme(next)
+        }
+    }
+    function persistTheme(id: string): void {
+        if (root.persistProcess.running) {
+            root.pendingPersist = id
+            return
+        }
+        root.persistProcess.command = [root.script, "set-theme", id]
+        root.persistProcess.running = true
+    }
 
     // The applications to write, as the shell holds them, ahead of the
     // settings file's next write.
     readonly property Process terminalProcess: Process {
         environment: ({ IMPASTO_THEME_TARGETS: root.themeTargets })
         onExited: {
-            const colors = root.pendingColors
-            root.pendingColors = null
-            if (colors)
-                root.pushTerminal(colors)
+            const command = root.pendingPaletteCommand
+            root.pendingPaletteCommand = null
+            if (command) {
+                root.terminalProcess.command = command
+                root.terminalProcess.running = true
+            }
         }
     }
 
@@ -250,17 +267,19 @@ QtObject {
     function pushTerminal(colors: var): void {
         if (!colors)
             return
+        let command = [root.script, "push-terminal-palette", JSON.stringify(colors)]
+        if (root.personalProfile && root.personalProfile.id === root.activeId)
+            command = command.concat([JSON.stringify(root.personalProfile)])
         if (root.terminalProcess.running) {
-            root.pendingColors = colors
+            root.pendingPaletteCommand = command
             return
         }
-        root.terminalProcess.command = [root.script, "push-terminal-palette",
-                                        JSON.stringify(colors)]
+        root.terminalProcess.command = command
         root.terminalProcess.running = true
     }
 
     // A push asked for while one runs, sent when it ends.
-    property var pendingColors: null
+    property var pendingPaletteCommand: null
 
     // The colours on screen, for a push that is not a change of palette.
     function currentColors(): var {
@@ -325,8 +344,7 @@ QtObject {
         }
 
         if (persist) {
-            root.persistProcess.command = [root.script, "set-theme", themeId]
-            root.persistProcess.running = true
+            root.persistTheme(themeId)
         }
     }
 }

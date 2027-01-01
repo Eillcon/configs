@@ -207,7 +207,7 @@ Singleton {
         return list.map(entry => typeof entry === "string"
             ? { id: entry, shape: "", figure: "", when: "" }
             : { id: entry.id, shape: entry.shape ?? "", figure: entry.figure ?? "",
-                when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet", "notes"].includes(entry.id))
+                when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet", "notes", "tasks", "board"].includes(entry.id))
     }
 
     function barZone(side: string): var {
@@ -536,7 +536,7 @@ Singleton {
 
         // Capsule height and distance from the top edge. Every other bar
         // metric derives from `barHeight`.
-        property int barHeight: 24
+        property int barHeight: 20
         property int barMargin: 3
 
         // A notch flush with the top edge instead of a floating capsule.

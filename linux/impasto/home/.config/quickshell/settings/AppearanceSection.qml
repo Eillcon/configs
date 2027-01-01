@@ -30,7 +30,7 @@ SettingsSection {
 
     // The names `theme_manager.py` takes in `themeTargets`.
     readonly property var themeApplications: [
-        { id: "terminal", label: "kitty" }, { id: "greeting", label: Tr.t("Terminal greeting") },
+        { id: "terminal", label: "Foot" }, { id: "zed", label: "Zed" }, { id: "greeting", label: Tr.t("Terminal greeting") },
         { id: "btop", label: "btop" }, { id: "cava", label: "cava" },
         { id: "yazi", label: "yazi" }, { id: "nvim", label: "Neovim" },
         { id: "imv", label: "imv" }, { id: "gtk", label: "GTK" },
@@ -88,14 +88,18 @@ SettingsSection {
     function resetStyle(key) {
         const next = JSON.parse(JSON.stringify(draft))
         const id = scopeKey()
-        if (next[id] && next[id].style) delete next[id].style[key]
+        next[id] = next[id] || {}
+        next[id].style = next[id].style || {}
+        next[id].style[key] = null
         draft = next
         preview()
     }
     function resetColor(key) {
         const next = JSON.parse(JSON.stringify(draft))
         const id = scopeKey()
-        if (next[id] && next[id].colors) delete next[id].colors[key]
+        next[id] = next[id] || {}
+        next[id].colors = next[id].colors || {}
+        next[id].colors[key] = null
         draft = next
         preview()
     }
@@ -107,7 +111,10 @@ SettingsSection {
     }
     Process {
         id: previewProcess
-        onExited: { if (root.previewQueued) { root.previewQueued = false; root.preview() } }
+        onExited: code => {
+            if (code !== 0) root.editError = "Invalid appearance value"
+            if (root.previewQueued) { root.previewQueued = false; root.preview() }
+        }
         stdout: StdioCollector {
             onStreamFinished: {
                 const p = ThemeService.parseJson(text, "preview")
@@ -170,7 +177,7 @@ SettingsSection {
 
         SettingGroup {
             title: Tr.t("Personal themes")
-            note: Tr.t("Select a palette without changing the wallpaper.")
+            note: Tr.t("Select a personal theme with its matching wallpaper.")
 
             Repeater {
                 model: ThemeService.availableThemes.filter(theme =>
@@ -187,7 +194,11 @@ SettingsSection {
                         active: ThemeService.activeId === personalThemeRow.modelData.id
                         implicitWidth: 92
                         implicitHeight: 30
-                        onClicked: ThemeService.setTheme(personalThemeRow.modelData.id)
+                        onClicked: {
+                            ThemeService.setTheme(personalThemeRow.modelData.id)
+                            const entry = WallpaperService.collection.find(item => item.path.endsWith("/" + personalThemeRow.modelData.id + ".webp"))
+                            if (entry) WallpaperService.apply(entry.path)
+                        }
                     }
                 }
             }
@@ -195,8 +206,9 @@ SettingsSection {
 
         SettingGroup {
             title: "Edit personal theme"
+            enabled: !saveProcess.running
             visible: ThemeService.personalProfile !== null
-            Controls.Button {
+            PillButton {
                 text: "Edit appearance"
                 visible: root.draft === null
                 onClicked: root.beginEdit()
@@ -214,31 +226,58 @@ SettingsSection {
                     Controls.TextField {
                         text: {
                             const entry = root.draft && root.draft[root.scopeKey()]
-                            return entry && entry.colors && entry.colors[modelData] || (root.previewProfile || ThemeService.personalProfile).colors[modelData]
+                            const p = root.previewProfile || ThemeService.personalProfile
+                            return root.scope === "preset" ? p.presetColors[modelData] : p.colors[modelData]
                         }
                         onEditingFinished: root.changeColor(modelData, text)
                     }
-                    Controls.Button {
+                    PillButton {
                         text: "Reset"
                         onClicked: root.resetColor(modelData)
                     }
                 }
             }
             Repeater {
-                model: root.draft ? ["radius", "padding", "promptGradientStep"] : []
+                model: root.draft ? ["radius", "padding", "windowRadius", "borderWidth", "gapInner", "gapOuter", "blurSize", "blurPasses", "animationMs", "cursorSize", "terminalFontSize", "promptGradientStep"] : []
                 SettingRow {
                     required property string modelData
                     label: modelData
                     Controls.SpinBox {
-                        from: 0
-                        to: modelData === "promptGradientStep" ? 33 : 100
-                        value: (root.previewProfile || ThemeService.personalProfile).style[modelData]
+                        from: ({blurSize:1, blurPasses:1, cursorSize:1, terminalFontSize:6})[modelData] || 0
+                        to: ({promptGradientStep:33, borderWidth:20, blurPasses:10, animationMs:5000, cursorSize:128, terminalFontSize:72})[modelData] || 100
+                        value: (root.scope === "preset" ? (root.previewProfile || ThemeService.personalProfile).presetStyle : (root.previewProfile || ThemeService.personalProfile).style)[modelData]
                         onValueModified: root.changeStyle(modelData, value)
                     }
-                    Controls.Button {
+                    PillButton {
                         text: "Reset"
                         onClicked: root.resetStyle(modelData)
                     }
+                }
+            }
+            Repeater {
+                model: root.draft ? ["backgroundOpacity", "windowOpacity", "inactiveWindowOpacity"] : []
+                SettingRow {
+                    required property string modelData
+                    label: modelData
+                    Controls.SpinBox {
+                        from: 1
+                        to: 100
+                        value: Math.round((root.scope === "preset" ? root.previewProfile.presetStyle : root.previewProfile.style)[modelData] * 100)
+                        onValueModified: root.changeStyle(modelData, value / 100)
+                    }
+                    PillButton { text: "Reset"; onClicked: root.resetStyle(modelData) }
+                }
+            }
+            Repeater {
+                model: root.draft ? ["blurEnabled", "shadowEnabled", "refractionEnabled"] : []
+                SettingRow {
+                    required property string modelData
+                    label: modelData
+                    Controls.CheckBox {
+                        checked: (root.scope === "preset" ? root.previewProfile.presetStyle : root.previewProfile.style)[modelData]
+                        onToggled: root.changeStyle(modelData, checked)
+                    }
+                    PillButton { text: "Reset"; onClicked: root.resetStyle(modelData) }
                 }
             }
             SettingRow {
@@ -249,32 +288,40 @@ SettingsSection {
                     currentIndex: ThemeService.personalProfile ? model.indexOf((root.previewProfile || ThemeService.personalProfile).style.promptGradient) : 0
                     onActivated: root.changeStyle("promptGradient", currentText)
                 }
-                Controls.Button {
+                PillButton {
                     text: "Reset"
                     onClicked: root.resetStyle("promptGradient")
                 }
             }
             RowLayout {
                 visible: root.draft !== null
-                Controls.Button {
+                PillButton {
                     text: root.scope === "theme" ? "Reset theme overrides" : "Reset preset overrides"
                     onClicked: {
                         const next = JSON.parse(JSON.stringify(root.draft))
-                        delete next[root.scopeKey()]
+                        const source = root.scope === "theme" ? ThemeService.personalProfile.sourceTheme : ThemeService.personalProfile.sourcePreset
+                        const id = root.scopeKey()
+                        next[id] = {colors: {}, style: {}}
+                        for (const group of ["colors", "style"]) {
+                            for (const key of Object.keys(source[group] || {})) next[id][group][key] = null
+                        }
                         root.draft = next
                         root.preview()
                     }
                 }
-                Controls.Button {
+                PillButton {
                     text: "Clear"
                     onClicked: {
                         root.draft = null
+                        root.previewQueued = false
+                        Theme.profileStyle = ThemeService.personalProfile.style
+                        Theme.apply(ThemeService.personalProfile.colors, ThemeService.personalProfile.name)
                         ThemeService.loadPersonalProfile(ThemeService.activeId)
                     }
                 }
-                Controls.Button {
+                PillButton {
                     text: "Apply"
-                    enabled: !saveProcess.running && !previewProcess.running
+                    enabled: !saveProcess.running && !previewProcess.running && !root.previewQueued
                     onClicked: {
                         saveProcess.command = [ThemeService.script, "save-personal-profile", ThemeService.activeId, JSON.stringify(root.draft)]
                         saveProcess.running = true

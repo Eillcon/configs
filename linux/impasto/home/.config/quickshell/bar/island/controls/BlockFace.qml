@@ -44,7 +44,6 @@ Item {
         notifications: notificationsBlock,
         impasto: impastoBlock,
         clock: clockBlock,
-        tasks: tasksBlock,
         session: sessionBlock,
         shortcuts: shortcutsBlock
     })
@@ -162,12 +161,4 @@ Item {
         }
     }
 
-    Component {
-        id: tasksBlock
-        TasksBlock {
-            cols: root.shape.cols
-            rows: root.shape.rows
-            onPanelRequested: panel => root.panelRequested(panel)
-        }
-    }
 }

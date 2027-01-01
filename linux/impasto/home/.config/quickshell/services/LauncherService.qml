@@ -293,11 +293,11 @@ QtObject {
         if (root.addressPattern.test(query))
             rows.push({ kind: "command", id: "open", icon: "󰖟",
                         name: Tr.t("Open %1").arg(query), subtitle: Tr.t("In the browser"),
-                        argv: ["xdg-open", /^https?:\/\//.test(query) ? query : `https://${query}`] })
+                        argv: RoleService.argv("browser").concat([/^https?:\/\//.test(query) ? query : `https://${query}`]) })
         rows.push({ kind: "command", id: "web", icon: "󰜏",
                     name: Tr.t("Search the web for “%1”").arg(query),
                     subtitle: searchHost || Tr.t("Web search"),
-                    argv: ["xdg-open", searchUrl + encodeURIComponent(query)] })
+                    argv: RoleService.argv("browser").concat([searchUrl + encodeURIComponent(query)]) })
         rows.push({ kind: "command", id: "run", icon: "󰆍",
                     name: Tr.t("Run %1").arg(query), subtitle: Tr.t("As a command, in the background"),
                     argv: ["sh", "-c", query] })
@@ -305,7 +305,7 @@ QtObject {
         // keeps the window and its output once it ends.
         rows.push({ kind: "command", id: "terminal", icon: "󰞷",
                     name: Tr.t("Run %1 in a terminal").arg(query), subtitle: Tr.t("Stays open at the end"),
-                    argv: ["kitty", "--hold", "sh", "-c", query] })
+                    argv: RoleService.terminal(["sh", "-c", PackagesService.holdScript, "sh", "sh", "-c", query]) })
         return rows
     }
 

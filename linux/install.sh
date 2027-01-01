@@ -35,6 +35,15 @@ if $pull; then
     [[ -z "$gaming_choice" ]] || args+=("$gaming_choice")
     exec "$directory/install.sh" "${args[@]}"
 fi
+if ! command -v python3 >/dev/null; then
+    if $dry; then
+        die "Python 3 is required to preview the application selections; install python first."
+    elif $packages; then
+        sudo pacman -Syu --needed python
+    else
+        die "Python 3 is required for configuration deployment."
+    fi
+fi
 args=(install --shell-only)
 $packages || args+=(--skip-packages)
 $dry && args+=(--dry-run)

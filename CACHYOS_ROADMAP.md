@@ -8,7 +8,7 @@ Take the existing stripped Impasto code in `linux/impasto/`, modify it to look l
 
 ## Current checkpoint
 
-The stripped shell has been installed and used in a CachyOS VM; the 15 removal changes are implemented, with final integrated runtime regression verification still pending. Foot, Zsh, application roles and optional gaming installation have been introduced. Existing terminal windows do not yet reliably follow theme changes. Chezmoi consolidation, full appearance integration, final package cleanup and matched performance measurements remain outstanding. Do not treat previous static checks as runtime acceptance.
+The integrated source now includes the personal profile inheritance and editor, original wallpapers, Foot/Starship palettes, application-role generation, Chezmoi deployment and all fifteen approved removals. The canonical installer leaves CachyOS OS provisioning alone. See the latest CACHYOS_PROGRESS.md checkpoint for implementation specifics. Runtime acceptance on CachyOS, existing terminal recolouring in a live session, real Chezmoi deployment and matched performance measurements remain outstanding; static checks do not establish visual parity or speed improvements.
 
 ## Approved feature scope (approved)
 

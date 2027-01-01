@@ -11,8 +11,8 @@
 --     local apps = require("modules.programs")
 
 return {
-    terminal     = "kitty",
-    file_manager = "nautilus --new-window",
+    terminal     = "foot",
+    file_manager = "foot yazi",
 
     -- The system default browser.
     browser      = [[gtk-launch "$(xdg-settings get default-web-browser)"]],

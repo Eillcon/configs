@@ -1,0 +1,13 @@
+{
+  "name": "Minimal",
+  "style": {
+    "promptGradientStep": 25
+  },
+  "components": {
+    "tooltip": {
+      "style": {
+        "radius": 12
+      }
+    }
+  }
+}

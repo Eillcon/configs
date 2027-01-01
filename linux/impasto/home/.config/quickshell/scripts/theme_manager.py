@@ -640,7 +640,7 @@ def push_foot_palette(colors):
     directory = os.path.join(XDG_CONFIG_HOME, "foot")
     os.makedirs(directory, exist_ok=True)
     background = terminal_background(colors)
-    lines = ["[colors]", "background=" + background.lstrip("#"),
+    lines = ["[colors-dark]", "background=" + background.lstrip("#"),
              "foreground=" + lift(colors["text"], MIN_CONTRAST, background).lstrip("#")]
     for line in build_terminal_palette(colors).splitlines():
         parts = line.split()
@@ -658,7 +658,6 @@ def push_terminal_palette(colors):
     ensure_state_dir()
     with open(TERMINAL_PALETTE_FILE, "w", encoding="utf-8") as handle:
         handle.write(build_terminal_palette(colors))
-    push_foot_palette(colors)
 
     kitten = shutil.which("kitten")
     if not kitten:
@@ -4014,6 +4013,10 @@ PALETTE_WRITERS = (
 
 
 def push_palette(colors):
+    ensure_state_dir()
+    with open(TERMINAL_PALETTE_FILE, "w", encoding="utf-8") as handle:
+        handle.write(build_terminal_palette(colors))
+    push_foot_palette(colors)
     for target, write in PALETTE_WRITERS:
         if target_enabled(target):
             write(colors)

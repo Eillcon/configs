@@ -11,3 +11,7 @@ lua-language-server          # each server starts only if its binary is there
 pyright                      # or basedpyright, from the AUR, which lsp.lua prefers
 ruff
 bash-language-server
+
+foot
+mise
+zed

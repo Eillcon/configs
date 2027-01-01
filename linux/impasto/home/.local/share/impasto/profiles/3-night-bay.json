@@ -13,7 +13,6 @@
       "timer"
     ],
     "barRight": [
-      "weather",
       "calendar",
       "split",
       "notifications",
@@ -33,13 +32,6 @@
         "col": 0,
         "row": 0,
         "key": "clock-0-0"
-      },
-      {
-        "id": "weather",
-        "family": "4x2",
-        "col": 8,
-        "row": 0,
-        "key": "weather-8-0"
       },
       {
         "id": "calendar",
@@ -154,13 +146,6 @@
         "row": 4,
         "size": "2x2",
         "key": "notes-4-4"
-      },
-      {
-        "id": "weather",
-        "col": 4,
-        "row": 6,
-        "size": "2x2",
-        "key": "weather-4-6"
       }
     ],
     "dockEdge": "bottom",

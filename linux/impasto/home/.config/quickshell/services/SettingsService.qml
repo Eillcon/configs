@@ -74,14 +74,12 @@ Singleton {
     readonly property alias themeTargets: config.themeTargets
     readonly property alias calendarLinks: config.calendarLinks
     readonly property alias islandSpectrum: config.islandSpectrum
-    readonly property alias weatherUnits: config.weatherUnits
     readonly property alias osk: config.osk
     readonly property alias dockRunning: config.dockRunning
     readonly property alias dockEverywhere: config.dockEverywhere
     readonly property alias dockAutohide: config.dockAutohide
     readonly property alias dockAutohideWindows: config.dockAutohideWindows
     readonly property alias dockLauncher: config.dockLauncher
-    readonly property alias weatherPlace: config.weatherPlace
     readonly property alias wallpaperFavourites: config.wallpaperFavourites
     readonly property alias petStyle: config.petStyle
     readonly property alias launcherResults: config.launcherResults
@@ -220,7 +218,7 @@ Singleton {
         return list.map(entry => typeof entry === "string"
             ? { id: entry, shape: "", figure: "", when: "" }
             : { id: entry.id, shape: entry.shape ?? "", figure: entry.figure ?? "",
-                when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex"].includes(entry.id))
+                when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex", "weather"].includes(entry.id))
     }
 
     function barZone(side: string): var {
@@ -376,7 +374,7 @@ Singleton {
     // Reset. The recorder and capture entries are last-used state.
     readonly property var machineKeys: [
         "displays", "lidPolicy", "workspaceMode", "workspaceNumbers",
-        "userName", "userAvatar", "language", "keyboard", "weatherPlace",
+        "userName", "userAvatar", "language", "keyboard",
         "emojiTone",
         "doNotDisturb", "nightLight", "nightTemperature", "barHidden", "desktopHidden",
         "gameMode", "powerTileProfile", "brightnessBelowFloor", "themeTargets", "calendarLinks",
@@ -936,9 +934,6 @@ Singleton {
         // audio analyser runs for them); off, a still note.
         property bool islandSpectrum: true
 
-        // "m" for °C or "u" for °F. A change is read at once.
-        property string weatherUnits: "m"
-
         // An on-screen keyboard along the bottom edge, shown by its key or
         // `qs ipc call osk toggle`. It types through ydotool.
         property bool osk: false
@@ -957,9 +952,6 @@ Singleton {
         // Launcher button at the start of the row.
         property bool dockLauncher: true
 
-        // Anything wttr.in accepts: a city, postcode or airport code. Empty
-        // lets wttr.in geolocate by IP, which can be tens of kilometres off.
-        property string weatherPlace: ""
         // The wallpapers kept on the picker's favourites page, by path.
         property var wallpaperFavourites: []
 

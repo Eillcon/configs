@@ -86,7 +86,7 @@ Rectangle {
     }
     // The dashboard's height follows its tab (`DashboardPanel.heightWanted`).
     property int dashboardHeight: 560
-    // The tab the dashboard opens on ("overview", "monitor", "system", "weather"), or "".
+    // The tab the dashboard opens on ("overview", "monitor", "system"), or "".
     property string dashboardStart: ""
 
     // ── PANEL SIZES ─────────────────────────────────────────────────────────
@@ -216,7 +216,7 @@ Rectangle {
 
     function open(panel: string): void {
         // A card in the island asking for its piece's detail.
-        if (panel === "media" || panel === "weather") {
+        if (panel === "media") {
             ModuleService.activate(panel)
             return
         }

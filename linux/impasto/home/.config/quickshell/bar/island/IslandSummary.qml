@@ -21,8 +21,8 @@ import "../../components"
 // it with its controls, and the time large at the far end with the day and
 // the date under it. The face is the running thing with the most to press
 // (`ModuleService.glanceFace`); everything else running is a chip on a strip
-// under it. With nothing running the weather is the face, and without the
-// weather five days of the week. The square is a slot, not a box: a cover fills
+// under it. With nothing running, five days of the week are shown.
+// The square is a slot, not a box: a cover fills
 // it, and every other mark is drawn to fill it on the black.
 //
 // The square, the controls and the chips are the only things on it to
@@ -79,9 +79,6 @@ Item {
             return Tr.t("Recording")
         case "privacy":
             return root.privacyName
-        case "weather":
-            return [`${WeatherService.temperature}°`, WeatherService.description]
-                .filter(part => part !== "").join(" · ")
         }
         return ""
     }
@@ -96,9 +93,6 @@ Item {
             return `${Tr.t(RecorderService.subject)} · ${RecorderService.display}`
         case "privacy":
             return PrivacyService.who
-        case "weather":
-            return [WeatherService.place, `${WeatherService.high}° / ${WeatherService.low}°`]
-                .filter(part => part !== "").join(" · ")
         }
         return ""
     }
@@ -168,19 +162,6 @@ Item {
             height: width
             radius: width / 2
             color: Theme.indicatorBad
-        }
-
-        Glyph {
-            visible: root.face === "weather"
-            text: WeatherService.glyph
-            font.pixelSize: Math.round(slot.width * 0.86)
-            color: weatherArt.shown ? "transparent" : Theme.text
-
-            WeatherArt {
-                id: weatherArt
-
-                name: WeatherService.icon
-            }
         }
 
         Row {
@@ -329,7 +310,7 @@ Item {
         anchors.verticalCenter: slot.verticalCenter
     }
 
-    // Nothing running and no weather: five days where the square and its
+    // Nothing running: five days where the square and its
     // words would be, today in the middle, its short name over its date and
     // lit, the others a letter over a date, dim.
     // Spread from the face's margin to the time, so the first day's ink

@@ -108,7 +108,7 @@ Singleton {
             volume: ["2x2", "4x2"],                 brightness: ["2x2", "4x2"],
             network: ["2x2", "4x2"],                bluetooth: ["2x2", "4x2"],
             devices: ["2x2", "4x2"],
-            weather: ["2x2", "4x2", "4x4", "8x2"],  stats: ["2x2", "4x2", "4x4"],
+            stats: ["2x2", "4x2", "4x4"],
             updates: ["2x2", "4x2"],                pet: ["2x2", "4x2"],
             games: ["2x2", "4x2"],                  calendar: ["2x2", "4x2", "4x4"],
             notes: ["2x2", "4x2", "4x4", "8x2"],    tasks: ["2x2", "4x2", "4x4"],
@@ -121,7 +121,7 @@ Singleton {
             volume: ["2x2", "4x2"],                 brightness: ["2x2", "4x2"],
             network: ["2x2", "4x2"],                bluetooth: ["2x2", "4x2"],
             devices: ["2x2", "4x2"],
-            weather: ["2x2", "4x2", "4x4", "8x2"],  stats: ["2x2", "4x2", "4x4"],
+            stats: ["2x2", "4x2", "4x4"],
             updates: ["2x2", "4x2"],                pet: ["2x2", "4x2"],
             games: ["2x2", "4x2"],                  calendar: ["2x2", "4x2", "4x4"],
             notes: ["2x2", "4x2", "4x4", "8x2"],    tasks: ["2x2", "4x2", "4x4"],
@@ -139,7 +139,7 @@ Singleton {
             volume: ["2x2", "4x2"],                 brightness: ["2x2", "4x2"],
             network: ["2x2", "4x2"],                bluetooth: ["2x2", "4x2"],
             devices: ["2x2", "4x2"],
-            weather: ["2x2", "4x2", "8x2"],         stats: ["2x2", "4x2"],
+            stats: ["2x2", "4x2"],
             updates: ["2x2", "4x2"],                pet: ["2x2", "4x2"],
             games: ["2x2", "4x2"],                  calendar: ["2x2", "4x2", "4x4"],
             notes: ["2x2", "4x2", "4x4", "8x2"],    tasks: ["2x2", "4x2", "4x4"],
@@ -401,7 +401,7 @@ Singleton {
         const length = list && typeof list.length === "number" ? list.length : 0
         for (let index = 0; index < length; index++) {
             const kept = list[index]
-            if (!kept || !kept.id || ["screentime", "markets", "github", "claude", "codex"].includes(kept.id))
+            if (!kept || !kept.id || ["screentime", "markets", "github", "claude", "codex", "weather"].includes(kept.id))
                 continue
             const row = Object.assign({}, kept)
             if (!row.key)
@@ -739,7 +739,7 @@ Singleton {
     // at the first free one. Returns "" if there is no room. `fields` are
     // extra row fields (e.g. which note), so pinning is a single write.
     function add(id: string, name: string, col = -1, row = -1, fields = null): string {
-        if (["markets", "github", "claude", "codex"].includes(id) || !ModuleService.entry(id))
+        if (["markets", "github", "claude", "codex", "weather"].includes(id) || !ModuleService.entry(id))
             return ""
         const familyId = root.familiesFor(id)[0] ?? "4x2"
         const spot = col >= 0

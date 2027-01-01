@@ -498,7 +498,6 @@ Singleton {
         { id: "brightness",    name: "Brightness",    icon: "󰃠", sizes: ["2x1", "3x1", "4x1"] },
         { id: "appearance",    name: "Appearance",    icon: "󰏘", sizes: ["2x2", "2x3", "2x4", "3x3", "4x2"] },
         { id: "media",         name: "Media",         icon: "󰝚", sizes: ["2x2", "2x3", "3x2", "4x2"] },
-        { id: "weather",       name: "Weather",       icon: "󰖐", sizes: ["2x1", "2x2", "2x3", "4x2"] },
         { id: "calendar",      name: "Calendar",      icon: "󰃭", sizes: ["2x3", "2x4", "3x4"] },
         { id: "notifications", name: "Notifications", icon: "󰂚", sizes: ["3x2", "3x3", "2x4", "3x4", "2x6", "2x8", "3x8"] },
         { id: "impasto",       name: "impasto",       icon: "󰏘", sizes: ["1x2", "2x2", "2x4"] },
@@ -512,7 +511,7 @@ Singleton {
     ]
 
     // Toggles, sliders, appearance and the session on the left; media,
-    // weather, calendar and the shortcuts in the middle; notifications on the
+    // calendar and the shortcuts in the middle; notifications on the
     // right.
     readonly property var defaultBlocks: [
         { id: "toggles",       col: 0, row: 0, size: "2x3" },
@@ -520,7 +519,6 @@ Singleton {
         { id: "brightness",    col: 0, row: 4, size: "2x1" },
         { id: "appearance",    col: 0, row: 5, size: "2x3" },
         { id: "media",         col: 2, row: 0, size: "2x2" },
-        { id: "weather",       col: 2, row: 2, size: "2x2" },
         { id: "calendar",      col: 2, row: 4, size: "2x4" },
         { id: "notifications", col: 4, row: 0, size: "2x8" }
     ]

@@ -23,7 +23,6 @@ singleton NotificationService 1.0 services/NotificationService.qml
 singleton FaceService        1.0 services/FaceService.qml
 singleton LockService        1.0 services/LockService.qml
 singleton OskService         1.0 services/OskService.qml
-singleton WeatherService     1.0 services/WeatherService.qml
 singleton SessionService     1.0 services/SessionService.qml
 singleton NetworkService     1.0 services/NetworkService.qml
 singleton FontService        1.0 services/FontService.qml
@@ -71,7 +70,6 @@ NotificationBadge 1.0 components/NotificationBadge.qml
 SegmentedControl 1.0 components/SegmentedControl.qml
 SettingRow       1.0 components/SettingRow.qml
 RingIndicator    1.0 components/RingIndicator.qml
-WeatherArt       1.0 components/WeatherArt.qml
 Sparkline        1.0 components/Sparkline.qml
 Spectrum         1.0 components/Spectrum.qml
 CoverArt         1.0 components/CoverArt.qml
@@ -155,7 +153,6 @@ NetSpeedModule   1.0 bar/modules/NetSpeedModule.qml
 KeyboardModule   1.0 bar/modules/KeyboardModule.qml
 BluetoothModule  1.0 bar/modules/BluetoothModule.qml
 DevicesModule    1.0 bar/modules/DevicesModule.qml
-WeatherModule    1.0 bar/modules/WeatherModule.qml
 StatsModule      1.0 bar/modules/StatsModule.qml
 UpdatesModule    1.0 bar/modules/UpdatesModule.qml
 PetModule        1.0 bar/modules/PetModule.qml
@@ -203,7 +200,6 @@ PackagesPanel    1.0 bar/island/PackagesPanel.qml
 GameBoard        1.0 bar/island/games/GameBoard.qml
 NotificationList 1.0 bar/island/controls/NotificationList.qml
 AppearanceCard   1.0 bar/island/controls/AppearanceCard.qml
-WeatherCard      1.0 bar/island/controls/WeatherCard.qml
 TopButtons       1.0 bar/island/controls/TopButtons.qml
 TopRowInspector  1.0 bar/island/controls/TopRowInspector.qml
 ButtonsBlock     1.0 bar/island/controls/ButtonsBlock.qml

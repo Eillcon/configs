@@ -27,7 +27,6 @@ Item {
 
     readonly property var components: ({
         clock: clockFace,
-        weather: weatherFace,
         battery: batteryFace,
         stats: statsFace,
         media: mediaFace,
@@ -50,7 +49,6 @@ Item {
     }
 
     Component { id: clockFace;      ClockFace      { family: root.family; ink: root.ink; seed: root.seed } }
-    Component { id: weatherFace;    WeatherFace    { family: root.family; ink: root.ink; seed: root.seed } }
     Component { id: batteryFace;    BatteryFace    { family: root.family; ink: root.ink; seed: root.seed } }
     Component { id: statsFace;      StatsFace      { family: root.family; ink: root.ink; seed: root.seed } }
     Component { id: mediaFace;      MediaFace      { family: root.family; ink: root.ink; seed: root.seed } }

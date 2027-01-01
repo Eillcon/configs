@@ -28,37 +28,6 @@ SettingsSection {
     Component.onCompleted: AgendaService.subscribe()
     Component.onDestruction: AgendaService.release()
 
-    SettingGroup {
-        title: Tr.t("Weather")
-        note: Tr.t("A city, a postcode or an airport code.")
-        hint: Tr.t("Left empty, wttr.in guesses from your connection's IP address, which can be far off. A city, postcode or airport code is more reliable, and the bar uses the same place.")
-
-        // wttr.in answers an unknown place with prose and the widget
-        // keeps its last reading, so the error is shown here.
-        SettingField {
-            label: Tr.t("Location")
-            reading: WeatherService.placeUnknown
-                ? Tr.t("No such place — the last reading is still showing") : ""
-            alarm: WeatherService.placeUnknown
-            placeholder: Tr.t("Wherever the request comes from")
-            value: SettingsService.weatherPlace
-            onEdited: value => SettingsService.set("weatherPlace", value.trim())
-        }
-
-        SettingRow {
-            label: Tr.t("Units")
-
-            SegmentedControl {
-                options: [
-                    { id: "m", label: "°C" },
-                    { id: "u", label: "°F" }
-                ]
-                current: SettingsService.weatherUnits
-                onSelected: id => SettingsService.set("weatherUnits", id)
-            }
-        }
-    }
-
     // The calendars the calendar card reads, by their iCalendar link.
     SettingGroup {
         title: Tr.t("Calendar")

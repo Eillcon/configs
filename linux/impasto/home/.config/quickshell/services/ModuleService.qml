@@ -50,7 +50,6 @@ Singleton {
         { id: "bluetooth",     name: "Bluetooth",     bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(3, 0) },
         { id: "devices",       name: "Devices",       bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(2, 0) },
         { id: "notifications", name: "Notifications", bar: true,  desk: false, width: Theme.cardWidth, height: Theme.cardHeight(7, 0) },
-        { id: "weather",       name: "Weather",       bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(0, 50) },
         { id: "stats",         name: "System",        bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(2, Theme.cardRowGap + 36) },
         { id: "updates",       name: "Updates",       bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(4, 0) },
         { id: "pet",           name: "Pet",           bar: true,  width: Theme.cardWidth, height: Theme.cardHeight(2, Theme.cardRowGap + 32) },
@@ -122,12 +121,7 @@ Singleton {
     // A reading that polls keeps polling while a piece on the bar or a widget
     // on the desk shows it.
     function watch(id: string, on: bool): void {
-        if (id === "weather") {
-            if (on)
-                WeatherService.subscribe()
-            else
-                WeatherService.release()
-        } else if (id === "updates") {
+        if (id === "updates") {
             if (on)
                 UpdatesService.subscribe()
             else
@@ -192,8 +186,6 @@ Singleton {
             return BrightnessService.icon
         case "battery":
             return BatteryService.icon
-        case "weather":
-            return WeatherService.glyph || "󰖐"
         case "updates":
             return "󰏖"
         case "notifications":
@@ -222,8 +214,6 @@ Singleton {
             return `${BrightnessService.slider}%`
         case "battery":
             return `${BatteryService.percent}%`
-        case "weather":
-            return WeatherService.available ? `${WeatherService.temperature}°` : "--°"
         case "updates":
             return `${UpdatesService.count}`
         case "notifications":
@@ -383,20 +373,12 @@ Singleton {
     // The glance the island opens under a resting pointer: one face — a
     // square, the text beside it, the time large at the far end — and a
     // strip of chips under it for whatever else is running. With nothing
-    // running the weather is the face, and without it the time alone.
-    //
-    // The weather only where it is already being asked for, on the bar or
-    // on the desktop: touching the service builds it, and building it makes
-    // a network request.
-    readonly property bool summaryWeather: (SettingsService.onBar("weather")
-            || DesktopService.placed("weather"))
-        && WeatherService.available
+    // running the time and five-day calendar are the face.
 
     // The widths fit a 24-hour time; a longer format (seconds, AM/PM) widens
     // the glance by what it adds, measured at the glance's type. The music
-    // is wider, for a line of lyrics beside the time; the rest leave their
-    // reading 170 px, which a weather line needs.
-    // Nothing running and no weather is five days beside the time, 420.
+    // is wider, for a line of lyrics beside the time. Nothing running
+    // is five days beside the time, 420.
     readonly property int summaryWidth: (root.glanceFace === "media" ? 620
             : root.glanceFace === "clock" ? 420 : 560)
         + root.glanceTime - root.glanceTimeBase
@@ -434,7 +416,7 @@ Singleton {
     // the take, and the privacy mark, which has nothing.
     readonly property var glanceRank: ["media", "timer", "recorder", "privacy"]
     readonly property string glanceFace: root.glanceRank.find(id => root.glanceRows.includes(id))
-        ?? (root.summaryWeather ? "weather" : "clock")
+        ?? "clock"
     readonly property var glanceStrip: root.glanceRows.filter(id => id !== root.glanceFace)
     readonly property int glanceMargin: 19
     readonly property int glanceFaceHeight: 150
@@ -572,9 +554,6 @@ Singleton {
             // The pieces are drawn one per device (`BarZone`); with none
             // connected there is nothing to show or open.
             return DeviceService.devices.length > 0
-        case "weather":
-            // Builds the service, which runs its first fetch.
-            return WeatherService.available
         case "stats":
         case "netspeed":
             // The sampler runs from boot (shell.qml touches it).

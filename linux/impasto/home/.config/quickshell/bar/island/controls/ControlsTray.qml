@@ -46,7 +46,7 @@ EditTray {
     readonly property var groupOf: ({
         toggles: "controls", volume: "controls", brightness: "controls", media: "controls",
         appearance: "controls", session: "controls", shortcuts: "controls",
-        clock: "glance", calendar: "glance", weather: "glance", notifications: "glance",
+        clock: "glance", calendar: "glance", notifications: "glance",
         notes: "personal", tasks: "personal", pet: "personal", games: "personal", impasto: "personal"
     })
 

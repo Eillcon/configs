@@ -40,7 +40,6 @@ Item {
         brightness: brightnessBlock,
         appearance: appearanceBlock,
         media: mediaBlock,
-        weather: weatherBlock,
         calendar: calendarBlock,
         notifications: notificationsBlock,
         impasto: impastoBlock,
@@ -138,15 +137,6 @@ Item {
     Component {
         id: mediaBlock
         MediaCard { onPanelRequested: panel => root.panelRequested(panel) }
-    }
-
-    Component {
-        id: weatherBlock
-        WeatherCard {
-            cols: root.shape.cols
-            rows: root.shape.rows
-            onPanelRequested: panel => root.panelRequested(panel)
-        }
     }
 
     Component {

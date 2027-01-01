@@ -33,7 +33,6 @@ Item {
 
     readonly property var components: ({
         calendar: calendarLarge,
-        weather: weatherLarge,
         stats: statsLarge,
         media: mediaLarge,
         notes: notesLarge,
@@ -48,111 +47,6 @@ Item {
     }
 
     // ── ON THE GRID ─────────────────────────────────────────────────────────
-
-    Component {
-        id: weatherLarge
-
-        WidgetFace {
-
-            ink: root.ink
-            id: weather
-
-            readonly property var hoursAhead: {
-                const hour = WeatherService.clock.date.getHours()
-                return (WeatherService.available ? (WeatherService.hourly ?? []) : [])
-                    .filter(block => block.tomorrow || block.hour > hour)
-                    .slice(0, 4)
-            }
-
-            label: WeatherService.place || Tr.t("Weather")
-            reading: WeatherService.available ? `${WeatherService.temperature}°` : "--°"
-            note: !WeatherService.available ? Tr.t("no forecast")
-                : WeatherService.description !== ""
-                ? `${WeatherService.description} · ${Tr.t("feels %1°").arg(WeatherService.feelsLike)} · ${WeatherService.high}° / ${WeatherService.low}°`
-                : `${Tr.t("feels %1°").arg(WeatherService.feelsLike)} · ${WeatherService.high}° / ${WeatherService.low}°`
-
-            Text {
-                anchors.centerIn: parent
-                text: WeatherService.available ? WeatherService.glyph : "󰅤"
-                font.family: Theme.fontMono
-                font.pixelSize: 34
-                color: weatherArt1.shown ? "transparent" : root.ink.text
-
-                WeatherArt {
-                    id: weatherArt1
-
-                    name: WeatherService.available ? WeatherService.icon : ""
-                }
-            }
-
-            body: [
-                Item {
-                    anchors.fill: parent
-
-                    // Divided arithmetically: a Layout sizes from its
-                    // children's implicit widths, not from the space it was
-                    // given.
-                    Row {
-                        anchors.fill: parent
-
-                        Repeater {
-                            model: ScriptModel {
-                                values: weather.hoursAhead
-                            }
-
-                            Item {
-                                id: block
-
-                                required property var modelData
-
-                                width: parent.width / Math.max(1, weather.hoursAhead.length)
-                                height: parent.height
-
-                                Column {
-                                    anchors.centerIn: parent
-                                    spacing: 6
-
-                                    Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: {
-                                            const hour = `${block.modelData.hour}`.padStart(2, "0")
-                                            return block.modelData.tomorrow
-                                                ? `${hour}:00⁺` : `${hour}:00`
-                                        }
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: Theme.fontSizeLabel
-                                        color: root.ink.muted
-                                    }
-
-                                    Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: block.modelData.glyph
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: 26
-                                        color: weatherArt2.shown ? "transparent" : root.ink.text
-
-                                        WeatherArt {
-                                            id: weatherArt2
-
-                                            name: block.modelData.icon ?? ""
-                                        }
-                                    }
-
-                                    Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: `${block.modelData.temperature}°`
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: Theme.fontSizeSmall
-                                        color: root.ink.text
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            ]
-        }
-    }
 
     Component {
         id: statsLarge

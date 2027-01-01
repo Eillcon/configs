@@ -37,7 +37,6 @@ Item {
         keyboard: keyboardModule,
         bluetooth: bluetoothModule,
         devices: devicesModule,
-        weather: weatherModule,
         stats: statsModule,
         updates: updatesModule,
         pet: petModule,
@@ -69,7 +68,6 @@ Item {
     Component { id: keyboardModule;   KeyboardModule {} }
     Component { id: bluetoothModule;  BluetoothModule {} }
     Component { id: devicesModule;    DevicesModule {} }
-    Component { id: weatherModule;    WeatherModule {} }
     Component { id: statsModule;      StatsModule { compact: root.compact } }
     Component { id: updatesModule;    UpdatesModule {} }
     Component { id: petModule;        PetModule { compact: root.compact } }

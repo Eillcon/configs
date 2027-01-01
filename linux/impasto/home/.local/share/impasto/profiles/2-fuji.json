@@ -55,13 +55,6 @@
         "key": "calendar-13-2"
       },
       {
-        "id": "weather",
-        "family": "2x2",
-        "col": 13,
-        "row": 4,
-        "key": "weather-13-4"
-      },
-      {
         "id": "media",
         "family": "2x2",
         "col": 15,

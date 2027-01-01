@@ -38,7 +38,6 @@ Item {
         network: networkSquare,
         bluetooth: bluetoothSquare,
         updates: updatesSquare,
-        weather: weatherSquare,
         stats: statsSquare,
         timer: timerSquare,
         pet: petSquare,
@@ -190,32 +189,6 @@ Item {
                 font.family: Theme.fontMono
                 font.pixelSize: 30
                 color: UpdatesService.count === 0 ? root.ink.muted : root.ink.text
-            }
-        }
-    }
-
-    Component {
-        id: weatherSquare
-
-        WidgetFace {
-
-            ink: root.ink
-            label: WeatherService.place || Tr.t("Weather")
-            reading: WeatherService.available ? `${WeatherService.temperature}°` : "--°"
-            note: WeatherService.available ? WeatherService.description : Tr.t("no forecast")
-
-            Text {
-                anchors.centerIn: parent
-                text: WeatherService.available ? WeatherService.glyph : "󰅤"
-                font.family: Theme.fontMono
-                font.pixelSize: 34
-                color: weatherArt.shown ? "transparent" : root.ink.text
-
-                WeatherArt {
-                    id: weatherArt
-
-                    name: WeatherService.available ? WeatherService.icon : ""
-                }
             }
         }
     }

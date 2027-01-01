@@ -15,7 +15,7 @@ import "../../services"
 // The layout every Modern face shares: the mark top left, the label top right,
 // the main reading along the bottom with a caption under it. Keeping this fixed
 // lets widgets line up as a set. Wide faces give part of their width to `extra`
-// (a sparkline, the forecast, the transport); large ones add `body` in the
+// (a sparkline or media transport); large ones add `body` in the
 // middle.
 Item {
     id: root

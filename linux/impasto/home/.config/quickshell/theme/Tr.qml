@@ -326,7 +326,6 @@ QtObject {
             "Volume": "Volumen",
             "Brightness": "Brillo",
             "Network": "Red",
-            "Weather": "Tiempo",
             "Updates": "Actualizaciones",
             "Pet": "Mascota",
             "Spectrum": "Espectro",
@@ -364,14 +363,7 @@ QtObject {
             "The time alone": "Solo la hora",
             "Show seconds": "Mostrar segundos",
 
-            "Left empty, wttr.in guesses from your connection's IP address, which can be far off. A city, postcode or airport code is more reliable, and the bar uses the same place.":
-                "Si lo dejas vacío, wttr.in lo deduce de la IP de tu conexión, y puede fallar bastante. Una ciudad, un código postal o un código de aeropuerto es más fiable, y la barra usa el mismo lugar.",
             "Location": "Ubicación",
-            "A city, a postcode or an airport code.":
-                "Una ciudad, un código postal o un código de aeropuerto.",
-            "Wherever the request comes from": "De donde venga la petición",
-            "No such place — the last reading is still showing":
-                "No existe ese lugar — se sigue mostrando la última lectura",
 
             "Username": "Usuario",
 
@@ -1118,8 +1110,8 @@ QtObject {
             // ── SYSTEM ──────────────────────────────────────────────────────
             "Changes are saved to the profile in use as you make them.":
                 "Los cambios se guardan en el perfil en uso a medida que los haces.",
-            "A profile holds the bar, widgets, dock, launcher, control centre, look, keys and wallpaper with its palette. Screens, your name and picture, language, weather location, Do not disturb and night light stay with the machine, and notes, tasks and clipboard are shared by every profile.":
-                "Un perfil guarda la barra, los widgets, el dock, el lanzador, el centro de control, el aspecto, las teclas y el fondo con su paleta. Las pantallas, tu nombre y foto, el idioma, la ubicación del tiempo, No molestar y la luz nocturna se quedan con la máquina, y las notas, las tareas y el portapapeles son comunes a todos los perfiles.",
+            "A profile holds the bar, widgets, dock, launcher, control centre, look, keys and wallpaper with its palette. Screens, your name and picture, language, Do not disturb and night light stay with the machine, and notes, tasks and clipboard are shared by every profile.":
+                "Un perfil guarda la barra, los widgets, el dock, el lanzador, el centro de control, el aspecto, las teclas y el fondo con su paleta. Las pantallas, tu nombre y foto, el idioma, No molestar y la luz nocturna se quedan con la máquina, y las notas, las tareas y el portapapeles son comunes a todos los perfiles.",
             "Profile": "Perfil",
             "New profile": "Perfil nuevo",
             "Import…": "Importar…",
@@ -1483,7 +1475,6 @@ QtObject {
             "%1 to do · %2": "%1 por hacer · %2",
             "M T W T F S S": "L M X J V S D",
             "Nothing new": "Nada nuevo",
-            "%1  ·  feels %2°": "%1  ·  sensación %2°",
             "No reading": "Sin datos",
 
             // ── THE MODULES ─────────────────────────────────────────────────
@@ -1537,7 +1528,6 @@ QtObject {
             "%1 kept": "%1 guardadas",
             "Do Not Disturb": "No molestar",
             "Next level": "Siguiente nivel",
-            "feels %1°": "sensación %1°",
             "Fully charged": "Carga completa",
             "Charging": "Cargando",
             "%1 to full": "llena en %1",
@@ -1625,8 +1615,6 @@ QtObject {
             "No backlight": "Sin retroiluminación",
             "no battery": "sin batería",
             "No battery": "Sin batería",
-            "no forecast": "sin previsión",
-            "No forecast": "Sin previsión",
             "No picture": "Sin imagen",
             "no player": "sin reproductor",
             "no player on the bus": "ningún reproductor en el bus",

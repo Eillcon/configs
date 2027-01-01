@@ -130,7 +130,7 @@ SettingsSection {
     }
     Connections {
         target: ThemeService
-        function onActiveIdChanged() { root.draft = null }
+        function onActiveIdChanged() { root.draft = null; root.previewProfile = null; root.previewQueued = false }
     }
     Component.onDestruction: {
         if (draft && ThemeService.personalProfile) {
@@ -214,7 +214,7 @@ SettingsSection {
                     Controls.TextField {
                         text: {
                             const entry = root.draft && root.draft[root.scopeKey()]
-                            return entry && entry.colors && entry.colors[modelData] || ThemeService.personalProfile.colors[modelData]
+                            return entry && entry.colors && entry.colors[modelData] || (root.previewProfile || ThemeService.personalProfile).colors[modelData]
                         }
                         onEditingFinished: root.changeColor(modelData, text)
                     }
@@ -257,7 +257,7 @@ SettingsSection {
             RowLayout {
                 visible: root.draft !== null
                 Controls.Button {
-                    text: "Reset overrides"
+                    text: root.scope === "theme" ? "Reset theme overrides" : "Reset preset overrides"
                     onClicked: {
                         const next = JSON.parse(JSON.stringify(root.draft))
                         delete next[root.scopeKey()]
@@ -274,7 +274,7 @@ SettingsSection {
                 }
                 Controls.Button {
                     text: "Apply"
-                    enabled: !saveProcess.running
+                    enabled: !saveProcess.running && !previewProcess.running
                     onClicked: {
                         saveProcess.command = [ThemeService.script, "save-personal-profile", ThemeService.activeId, JSON.stringify(root.draft)]
                         saveProcess.running = true

@@ -578,6 +578,13 @@ deploy() {
             fi
         fi
         if (( ${#CHEZMOI_TARGETS[@]} )); then
+            for dst in "${CHEZMOI_TARGETS[@]}"; do
+                if ! mkdir -p -- "$(dirname -- "$dst")"; then
+                    rm -rf "$CHEZMOI_STAGE"
+                    say "cannot create parent directory for $dst; manifest not updated"
+                    return 1
+                fi
+            done
             if ! chezmoi --source "$CHEZMOI_STAGE/source" --destination "$HOME" apply --force -- "${CHEZMOI_TARGETS[@]}"; then
                 rm -rf "$CHEZMOI_STAGE"
                 say "chezmoi deployment failed; manifest not updated"

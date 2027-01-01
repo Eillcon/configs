@@ -904,7 +904,7 @@ verb_packages() {
     if (( NOCONFIRM )); then yes=(--noconfirm); fi
 
     section pacman
-    mapfile -t want < <(names "$REPO/packages/pacman.txt")
+    mapfile -t want < <({ names "$REPO/packages/pacman.txt"; names "$REPO/packages/apps-pacman.txt"; } | sort -u)
     mapfile -t missing < <(pacman -T "${want[@]}" || true)
     # With the system upgraded in the same transaction: against a stale
     # database a new name is not found, and a file moving between packages
@@ -917,7 +917,7 @@ verb_packages() {
     fi
 
     section aur
-    mapfile -t want < <(names "$REPO/packages/aur.txt")
+    mapfile -t want < <({ names "$REPO/packages/aur.txt"; names "$REPO/packages/apps-aur.txt"; } | sort -u)
     mapfile -t missing < <(pacman -T "${want[@]}" || true)
     if (( ! ${#missing[@]} )); then say "all ${#want[@]} installed"; return 0; fi
     say "missing: ${missing[*]}"
@@ -1785,8 +1785,8 @@ parts() {
         shell=1 on=(1 0 0 0)
     fi
     local -a helpers=(yay paru)
-    pacman=$(names "$REPO/packages/pacman.txt" | wc -l)
-    aur=$(names "$REPO/packages/aur.txt" | wc -l)
+    pacman=$({ names "$REPO/packages/pacman.txt"; names "$REPO/packages/apps-pacman.txt"; } | sort -u | wc -l)
+    aur=$({ names "$REPO/packages/aur.txt"; names "$REPO/packages/apps-aur.txt"; } | sort -u | wc -l)
     # The one installed, as `aur_helper` would pick it.
     case $HELPER in
         paru) helper=1 ;;

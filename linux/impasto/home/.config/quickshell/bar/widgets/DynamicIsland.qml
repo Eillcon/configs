@@ -111,7 +111,6 @@ Rectangle {
         player:     { width: 980,  height: 330 },
         // A row per creature, plus one for the next egg.
         // Declared by their services, which the panels read back for layout.
-        board:      { width: TasksService.panelWidth, height: TasksService.panelHeight },
         // The key sheet's columns come from the compositor's bind list.
         keys:       { width: ShortcutService.sheetWidth, height: ShortcutService.sheetHeight },
         packages:   { width: PackagesService.panelWidth, height: PackagesService.panelHeight },
@@ -190,7 +189,6 @@ Rectangle {
         session: sessionPanel,
         auth: authPanel,
         player: mediaPanel,
-        board: boardPanel,
         keys: keysPanel,
         packages: packagesPanel,
         module: moduleDetail,
@@ -669,10 +667,6 @@ Rectangle {
         AuthPanel {}
     }
 
-    Component {
-        id: boardPanel
-        BoardPanel { onClosed: root.close() }
-    }
 
     Component {
         id: keysPanel

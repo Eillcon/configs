@@ -15,16 +15,13 @@ import "../../../theme"
 import "../../../services"
 import "../../../components"
 
-// Square (1×2): the count and the next task. Larger: a header with Open, then
-// the next tasks by due date, more with each extra row. A row opens the board
-// on that task.
+// A compact task summary. Task records remain available to the calendar and
+// command interface; this block does not launch a Kanban board.
 Card {
     id: root
 
     property int cols: 2
     property int rows: 2
-
-    signal panelRequested(string panel)
 
     readonly property bool square: root.cols === 1
     readonly property int pending: TasksService.pending
@@ -33,11 +30,6 @@ Card {
     // Two grid rows hold the header and two tasks; each further row holds two
     // more.
     readonly property int capacity: Math.max(0, root.rows * 2 - 2)
-
-    function openOn(key: string): void {
-        TasksService.open(key)
-        root.panelRequested("board")
-    }
 
     // ── SQUARE ──────────────────────────────────────────────────────────────
 
@@ -91,12 +83,6 @@ Card {
             }
         }
 
-        HoverHandler { cursorShape: Qt.PointingHandCursor }
-
-        TapHandler {
-            gesturePolicy: TapHandler.ReleaseWithinBounds
-            onTapped: root.openOn("")
-        }
     }
 
     // ── LIST ────────────────────────────────────────────────────────────────
@@ -151,11 +137,6 @@ Card {
                 }
             }
 
-            PillButton {
-                text: Tr.t("Open")
-                implicitHeight: 26
-                onClicked: root.openOn("")
-            }
         }
 
         Repeater {
@@ -169,7 +150,6 @@ Card {
 
                 Layout.fillWidth: true
                 task: modelData
-                onOpened: root.openOn(modelData.key)
             }
         }
 

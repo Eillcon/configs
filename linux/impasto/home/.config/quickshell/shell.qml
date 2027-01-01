@@ -477,12 +477,6 @@ ShellRoot {
     }
 
     GlobalShortcut {
-        name: "board"
-        description: "Open the task board"
-        onPressed: root.island?.toggle("board")
-    }
-
-    GlobalShortcut {
         name: "keys"
         description: "Show every key"
         onPressed: root.island?.toggle("keys")

@@ -8,7 +8,7 @@ command_timeout = 1800
 [custom.powerline]
 description = "Theme-aware split Powerline"
 when = true
-command = '''python3 "$HOME/.config/starship/powerline.py" '#80a8bf' '#101820' '#9ab9ca' '#101820' '#b4cad5' '#101820' '#cedbe0' '#101820''''
+command = 'python3 "$HOME/.config/starship/powerline.py" "#80a8bf" "#101820" "#9ab9ca" "#101820" "#b4cad5" "#101820" "#cedbe0" "#101820"'
 shell = ['sh']
 format = '$output'
 unsafe_no_escape = false

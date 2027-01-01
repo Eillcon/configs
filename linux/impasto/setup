@@ -505,7 +505,7 @@ deploy() {
     read_manifest "$manifest"
     AFTER=()
     local CHEZMOI_STAGE=""
-    local -a CHEZMOI_TARGETS=()
+    local -a CHEZMOI_TARGETS=() CHEZMOI_IMPORTS=()
     if [[ $tree == home ]] && (( ! DRY )); then
         command -v chezmoi >/dev/null || { say "chezmoi is required for home deployment"; return 1; }
         CHEZMOI_STAGE=$(mktemp -d)
@@ -529,6 +529,10 @@ deploy() {
         if [[ $tree == home ]]; then unstow "$rel"; fi
         want=$(digest "$src")
         AFTER[$rel]=$want
+        if [[ -n $CHEZMOI_STAGE ]]; then
+            install -D -m "$(stat -c %a "$src")" "$src" "$CHEZMOI_STAGE/home/$rel"
+            CHEZMOI_IMPORTS+=("$CHEZMOI_STAGE/home/$rel")
+        fi
         if [[ $tree == home ]] && gone "$rel"; then
             put "$src" "$dst"; say "new      $shown$rel"; said=1
         elif [[ -L $dst ]]; then
@@ -559,22 +563,27 @@ deploy() {
     done < <(files_in "$tree" | scoped "$tree" | sort)
 
     if [[ -n $CHEZMOI_STAGE ]]; then
+        # Import all scoped defaults, including unchanged and locally edited files.
+        # Only explicitly approved targets are applied to the live home.
+        local -a staged=("${CHEZMOI_IMPORTS[@]}")
+        for dst in "${CHEZMOI_TARGETS[@]}"; do
+            staged+=("$CHEZMOI_STAGE/home/${dst#"$HOME/"}")
+        done
+        if (( ${#staged[@]} )); then
+            if ! chezmoi --source "$CHEZMOI_STAGE/source" --destination "$CHEZMOI_STAGE/home" add --force -- "${staged[@]}"; then
+                rm -rf "$CHEZMOI_STAGE"
+                say "chezmoi source import failed; manifest not updated"
+                return 1
+            fi
+        fi
         if (( ${#CHEZMOI_TARGETS[@]} )); then
-            local -a staged=()
-            for dst in "${CHEZMOI_TARGETS[@]}"; do
-                staged+=("$CHEZMOI_STAGE/home/${dst#"$HOME/"}")
-            done
-            if ! chezmoi --source "$CHEZMOI_STAGE/source" --destination "$CHEZMOI_STAGE/home" add -- "${staged[@]}" ||
-               ! chezmoi --source "$CHEZMOI_STAGE/source" --destination "$HOME" apply --force -- "${CHEZMOI_TARGETS[@]}"; then
+            if ! chezmoi --source "$CHEZMOI_STAGE/source" --destination "$HOME" apply --force -- "${CHEZMOI_TARGETS[@]}"; then
                 rm -rf "$CHEZMOI_STAGE"
                 say "chezmoi deployment failed; manifest not updated"
                 return 1
             fi
         fi
-        # Publish the successfully applied source entries, retaining earlier entries.
-        if (( ${#CHEZMOI_TARGETS[@]} )); then
-            cp -a "$CHEZMOI_STAGE/source/." "$STATE/chezmoi-source/"
-        fi
+        cp -a "$CHEZMOI_STAGE/source/." "$STATE/chezmoi-source/"
         rm -rf "$CHEZMOI_STAGE"
     fi
 

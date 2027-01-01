@@ -575,7 +575,21 @@ deploy() {
         [[ -z ${AFTER[$rel]:-} ]] || continue
         dst=$target/$rel
         if [[ -f $dst && ! -L $dst ]] && [[ $(digest "$dst") == "${BEFORE[$rel]}" ]]; then
-            act $SUDO rm -f "$dst"
+            if [[ $tree == home ]] && (( ! DRY )); then
+                local removal_stage
+                removal_stage=$(mktemp -d)
+                if ! (
+                    trap 'rm -rf "$removal_stage"' EXIT
+                    mkdir -p "$removal_stage/source"
+                    printf '%s\n' "$rel" > "$removal_stage/source/.chezmoiremove"
+                    chezmoi --source "$removal_stage/source" --destination "$HOME" apply --force
+                ); then
+                    say "chezmoi failed to remove $dst"
+                    return 1
+                fi
+            else
+                act $SUDO rm -f "$dst"
+            fi
             tidy "$target" "$(dirname "$rel")"
             say "removed  $shown$rel"; said=1
         elif [[ -e $dst ]]; then

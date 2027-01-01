@@ -74,7 +74,6 @@ Singleton {
     readonly property alias themeTargets: config.themeTargets
     readonly property alias calendarLinks: config.calendarLinks
     readonly property alias islandSpectrum: config.islandSpectrum
-    readonly property alias osk: config.osk
     readonly property alias dockRunning: config.dockRunning
     readonly property alias dockEverywhere: config.dockEverywhere
     readonly property alias dockAutohide: config.dockAutohide
@@ -918,10 +917,6 @@ Singleton {
         // The resting island shows the playing music as moving bars (the
         // audio analyser runs for them); off, a still note.
         property bool islandSpectrum: true
-
-        // An on-screen keyboard along the bottom edge, shown by its key or
-        // `qs ipc call osk toggle`. It types through ydotool.
-        property bool osk: false
 
         // Also show running applications that aren't pinned.
         property bool dockRunning: true

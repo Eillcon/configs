@@ -71,7 +71,6 @@ Singleton {
         { name: "media", label: "Media panel", description: "Shell · Open the media panel" },
         { name: "connectivity", label: "Wi-Fi, Bluetooth and Sound", description: "Shell · Open Wi-Fi, Bluetooth and Sound" },
         { name: "dismissNotification", label: "Dismiss a notification", description: "Shell · Dismiss the notification" },
-        { name: "osk",            label: "On-screen keyboard",   description: "Shell · Show or hide the on-screen keyboard" },
         { name: "record",         label: "Record the screen",    description: "Shell · Start or stop recording the screen" }
     ]
 
@@ -84,7 +83,7 @@ Singleton {
     // profile names (Hyprland does not list unbound binds). Switches are left
     // out. The profile's value wins, so a row updates before the reload lands.
     function retired(description: string): bool {
-        return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers", "Shell · Open the camera effects"].includes(description)
+        return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers", "Shell · Open the camera effects", "Shell · Show or hide the on-screen keyboard"].includes(description)
     }
 
     readonly property var table: {

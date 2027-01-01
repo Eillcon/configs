@@ -36,7 +36,7 @@ class ScreenTimeRemovalTests(unittest.TestCase):
                 'if (!kept || !kept.id || ["screentime", "markets", "github", "claude", "codex", "weather"].includes(kept.id))',
             },
             "services/ShortcutService.qml": {
-                'return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers", "Shell · Open the camera effects"].includes(description)',
+                'return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers", "Shell · Open the camera effects", "Shell · Show or hide the on-screen keyboard"].includes(description)',
             },
         }
         for p in HOME.rglob("*"):
@@ -86,7 +86,7 @@ class VirtualMachineRemovalTests(unittest.TestCase):
         pattern = re.compile(r'VmService|MachinesPanel|machine(?:Mark|Figure|State|Do)|machinesPanel|quickemu|quickget|quickshell:machines|scripts/vms\.py|\bvirtual machines?\b|"(?:machine|machines|vm)"', re.I)
         exceptions = {
             "services/ShortcutService.qml": {
-                'return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers", "Shell · Open the camera effects"].includes(description)',
+                'return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers", "Shell · Open the camera effects", "Shell · Show or hide the on-screen keyboard"].includes(description)',
             },
             "settings/SettingsPanel.qml": {'{ id: "machine", label: Tr.t("This machine") }],'},
             "settings/SystemSection.qml": {'visible: root.tab === "machine"'},
@@ -138,7 +138,7 @@ class DevelopmentServerRemovalTests(unittest.TestCase):
         pattern = re.compile(r'ServersService|ServersPanel|serversPanel|servers\.py|'
                              r'quickshell:servers|"servers"|development servers', re.I)
         guard = ('return ["Shell · Open the screen time", "Shell · Open the virtual machines", '
-                 '"Shell · Open the development servers", "Shell · Open the camera effects"].includes(description)')
+                 '"Shell · Open the development servers", "Shell · Open the camera effects", "Shell · Show or hide the on-screen keyboard"].includes(description)')
         for p in HOME.rglob("*"):
             if not p.is_file() or (p.suffix not in {".qml", ".py", ".lua", ".json", ".js"}
                                    and p.name not in {"qmldir", "impasto", "_impasto"}):
@@ -427,7 +427,7 @@ class CameraEffectsRemovalTests(unittest.TestCase):
                              r"cameraReactions|quickshell:camera|mediapipe|v4l2loopback|"
                              r"virtual camera|camera effects|IMPASTO_CAMERA", re.I)
         guard = ('return ["Shell · Open the screen time", "Shell · Open the virtual machines", '
-                 '"Shell · Open the development servers", "Shell · Open the camera effects"].includes(description)')
+                 '"Shell · Open the development servers", "Shell · Open the camera effects", "Shell · Show or hide the on-screen keyboard"].includes(description)')
         for p in HOME.rglob("*"):
             if not p.is_file() or (p.suffix not in {".qml", ".py", ".lua", ".json", ".js"}
                                    and p.name not in {"qmldir", "impasto", "_impasto"}):
@@ -485,6 +485,81 @@ class CameraEffectsRemovalTests(unittest.TestCase):
                 (proc / "cmdline").write_bytes(cmd)
             with patch.object(namespace["glob"], "glob", return_value=[str(x / "fd") for x in root.iterdir()]):
                 self.assertEqual(namespace["holders"]({"/dev/video0"}), ["browser", "pipewire", "python"])
+
+
+
+class OnScreenKeyboardRemovalTests(unittest.TestCase):
+    def test_osk_files_and_exclusive_provisioning_removed(self):
+        for path in (SHELL / "osk/Osk.qml", SHELL / "osk/OskKey.qml",
+                     SHELL / "services/OskService.qml",
+                     IMPASTO / "system/etc/modules-load.d/impasto-uinput.conf",
+                     IMPASTO / "system/etc/udev/rules.d/70-impasto-uinput.rules"):
+            self.assertFalse(path.exists(), path)
+        for name in ("packages/pacman.txt", "packages/aur.txt", "setup"):
+            self.assertNotRegex((IMPASTO / name).read_text(), r"ydotool|uinput")
+
+    def test_no_osk_runtime_references_except_retired_shortcut(self):
+        pattern = re.compile(r"\bosk\b|OskService|OskKey|osk(?:FnKey|Gap|Padding|Button)|"
+                             r"ydotool|uinput|on.screen keyboard|keysym_names|keysym_char|"
+                             r'compile-keymap|action == "keymap"', re.I)
+        for p in HOME.rglob("*"):
+            if not p.is_file() or (p.suffix not in {".qml", ".py", ".lua", ".json", ".js"}
+                                   and p.name not in {"qmldir", "impasto", "_impasto"}):
+                continue
+            for line in p.read_text(encoding="utf-8").splitlines():
+                if pattern.search(line):
+                    self.assertEqual(p, SHELL / "services/ShortcutService.qml")
+                    self.assertTrue(line.strip().startswith('return ["Shell · Open the screen time"'))
+                    self.assertTrue(line.strip().endswith(
+                        '"Shell · Show or hide the on-screen keyboard"].includes(description)'))
+
+    def test_physical_keyboard_layouts_gestures_and_shortcuts_remain(self):
+        inputs = (HOME / ".config/hypr/modules/input.lua").read_text()
+        for fragment in ("kb_layout", "kb_options", "repeat_rate", "touchpad", "hl.gesture("):
+            self.assertIn(fragment, inputs)
+        section = (SHELL / "settings/InputSection.qml").read_text()
+        for fragment in ("LayoutPicker {", "input:kb_layout", "input:kb_options",
+                         "input:repeat_rate", 'root.tab === "pointer"'):
+            self.assertIn(fragment, section)
+        for name in ("services/KeyboardService.qml", "services/LockService.qml",
+                     "services/CompositorService.qml"):
+            self.assertTrue((SHELL / name).is_file())
+        bindings = (HOME / ".config/hypr/modules/keybinds.lua").read_text()
+        self.assertIn('description = "Applications · Open a terminal"', bindings)
+        self.assertIn("hl.bind(chosen, action, options)", bindings)
+
+    def test_layout_listing_still_works_with_xkb_rules(self):
+        namespace = {"__name__": "compositor_test"}
+        exec(compile((SHELL / "scripts/compositor.py").read_text(), "compositor.py", "exec"), namespace)
+        with tempfile.TemporaryDirectory() as tmp:
+            rules = Path(tmp) / "evdev.lst"
+            rules.write_text("! model\n  pc105  Generic\n! layout\n  us  English (US)\n"
+                             "  gb  English (UK)\n! variant\n  dvorak  us: Dvorak\n")
+            namespace["XKB_RULES"] = (str(rules),)
+            self.assertEqual(namespace["layouts"](), [
+                {"id": "us", "label": "English (US)"},
+                {"id": "gb", "label": "English (UK)"},
+            ])
+
+    @unittest.skipUnless(shutil.which("node"), "optional Node.js for exercising QML JavaScript")
+    def test_old_osk_shortcut_ignored_and_other_bindings_exported(self):
+        source = (SHELL / "services/ShortcutService.qml").read_text()
+        retired = re.search(r"    function retired\(description: string\): bool \{.*?^    \}",
+                            source, re.M | re.S).group()
+        keys_text = re.search(r"readonly property string keysText: (\{.*?^    \})",
+                              source, re.M | re.S).group(1)
+        script = retired.replace("description: string): bool", "description)") + """
+const assert = require("node:assert/strict");
+const old = "Shell · Show or hide the on-screen keyboard";
+const other = "Applications · Open a terminal";
+const root = {retired, keys: {[old]: "SUPER + K", [other]: "SUPER + RETURN"},
+              flat: s => String(s), keysHeader: ""};
+assert.equal(retired(old), true);
+assert.equal(retired(other), false);
+const exportKeys = () => """ + keys_text + """;
+assert.equal(exportKeys(), other + "\\tSUPER + RETURN\\n");
+"""
+        subprocess.run(["node", "-e", script], check=True)
 
 
 if __name__ == "__main__":

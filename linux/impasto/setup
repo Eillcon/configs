@@ -567,7 +567,8 @@ deploy() {
         # Only explicitly approved targets are applied to the live home.
         local -a staged=("${CHEZMOI_IMPORTS[@]}")
         for dst in "${CHEZMOI_TARGETS[@]}"; do
-            staged+=("$CHEZMOI_STAGE/home/${dst#"$HOME/"}")
+            [[ $dst == *.new ]] && staged+=("$CHEZMOI_STAGE/home/${dst#"$HOME/"}")
+            :
         done
         if (( ${#staged[@]} )); then
             if ! chezmoi --source "$CHEZMOI_STAGE/source" --destination "$CHEZMOI_STAGE/home" add --force -- "${staged[@]}"; then
@@ -583,7 +584,11 @@ deploy() {
                 return 1
             fi
         fi
-        cp -a "$CHEZMOI_STAGE/source/." "$STATE/chezmoi-source/"
+        if ! cp -a "$CHEZMOI_STAGE/source/." "$STATE/chezmoi-source/"; then
+            rm -rf "$CHEZMOI_STAGE"
+            say "chezmoi source persistence failed; manifest not updated"
+            return 1
+        fi
         rm -rf "$CHEZMOI_STAGE"
     fi
 
@@ -598,7 +603,7 @@ deploy() {
                     trap 'rm -rf "$removal_stage"' EXIT
                     mkdir -p "$removal_stage/source"
                     printf '%s\n' "$rel" > "$removal_stage/source/.chezmoiremove"
-                    chezmoi --source "$removal_stage/source" --destination "$HOME" apply --force
+                    chezmoi --source "$removal_stage/source" --destination "$HOME" apply --force &&
                     chezmoi --source "$STATE/chezmoi-source" --destination "$HOME" forget --force -- "$dst"
                 ); then
                     say "chezmoi failed to remove $dst"

@@ -1,6 +1,4 @@
 # Independent applications and their tooling; installed by default.
 vesktop-bin
-spotify
-spicetify-cli                # applies the palette to Spotify · ./setup spotify
 
 brave-bin

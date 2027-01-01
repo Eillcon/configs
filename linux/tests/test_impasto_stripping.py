@@ -916,7 +916,7 @@ class NotesRemovalTests(unittest.TestCase):
                 self.assertNotIn("notes.json", p.read_text(encoding="utf-8"), str(p))
         for p in (HOME / ".local/share/impasto/profiles").glob("*.json"):
             cfg = json.loads(p.read_text())["settings"]
-            for key in ("Shell · Open the notes", "Shell · Open the task board", "Shell · Hide or show the desktop widgets",
+            for key in ("Shell · Open the notes", "Shell · Hide or show the desktop widgets",
                         "Shell · Arrange the desktop widgets"):
                 self.assertNotIn(key, cfg["keys"])
             self.assertIn("Shell · Open the task board", cfg["keys"])

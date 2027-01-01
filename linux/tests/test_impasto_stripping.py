@@ -448,9 +448,8 @@ class CameraEffectsRemovalTests(unittest.TestCase):
         for name in ("pacman.txt", "aur.txt"):
             self.assertNotRegex((IMPASTO / "packages" / name).read_text(), r"mediapipe|v4l2loopback")
         packages = (IMPASTO / "packages/pacman.txt").read_text()
-        for package in ("v4l-utils", "qt6-multimedia", "qt6-multimedia-ffmpeg"):
+        for package in ("v4l-utils",):
             self.assertRegex(packages, rf"(?m)^{package}\s")
-        self.assertIn("import QtMultimedia", (SHELL / "bar/island/AppearancePanel.qml").read_text())
 
     def test_face_password_privacy_and_camera_capture_routes_preserved(self):
         lock = (SHELL / "services/LockService.qml").read_text()
@@ -560,6 +559,124 @@ const exportKeys = () => """ + keys_text + """;
 assert.equal(exportKeys(), other + "\\tSUPER + RETURN\\n");
 """
         subprocess.run(["node", "-e", script], check=True)
+
+
+
+class AnimatedWallpaperRemovalTests(unittest.TestCase):
+    def setUp(self):
+        script = SHELL / "scripts/theme_manager.py"
+        self.backend = {"__name__": "wallpaper_test"}
+        with patch.object(sys, "path", [str(script.parent)] + sys.path):
+            exec(compile(script.read_text(), str(script), "exec"), self.backend)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        self.wallpapers = root / "wallpapers"
+        self.wallpapers.mkdir()
+        self.state_dir = root / "state"
+        self.state_dir.mkdir()
+        self.state_file = self.state_dir / "state.json"
+        self.link = self.state_dir / "current-wallpaper"
+        self.colors = self.state_dir / "dynamic-colors.json"
+        self.backend.update(WALLPAPERS_DIR=str(self.wallpapers),
+                            STATE_DIR=str(self.state_dir), STATE_FILE=str(self.state_file),
+                            CURRENT_WALLPAPER_LINK=str(self.link), DYNAMIC_COLORS_FILE=str(self.colors))
+        self.picture = self.wallpapers / "still.JPEG"
+        self.picture.write_bytes(b"image fixture")
+        self.video = self.wallpapers / "video.mp4"
+        self.video.write_bytes(b"video fixture")
+
+    def test_static_collection_filters_videos_without_reading_or_deleting_them(self):
+        folder = self.wallpapers / "nature"
+        folder.mkdir()
+        other = folder / "snow.webp"
+        other.write_bytes(b"still fixture")
+        gif = folder / "animated.gif"
+        gif.write_bytes(b"gif fixture")
+        with patch.object(subprocess, "run", side_effect=AssertionError("no decoding on scan")):
+            items = self.backend["list_wallpapers"]()
+        self.assertEqual({item["path"] for item in items}, {str(self.picture), str(other)})
+        self.assertEqual(next(item["folder"] for item in items if item["path"] == str(other)), "nature")
+        self.assertEqual(self.video.read_bytes(), b"video fixture")
+        self.assertEqual(gif.read_bytes(), b"gif fixture")
+
+    def test_legacy_state_uses_cached_still_or_static_fallback_without_writes(self):
+        poster = self.state_dir / "still.png"
+        poster.write_bytes(b"cached still")
+        legacy = {"currentMotion": str(self.video), "currentWallpaper": str(poster),
+                  "activeTheme": "adaptive", "other": "preserve"}
+        self.state_file.write_text(json.dumps(legacy))
+        with patch.object(subprocess, "run", side_effect=AssertionError("no playback")):
+            self.assertEqual(self.backend["get_current_wallpaper"](), str(poster))
+            poster.unlink()
+            self.assertEqual(self.backend["get_current_wallpaper"](), str(self.picture))
+            state = self.backend["load_state"]()
+        self.assertNotIn("currentMotion", state)
+        self.assertEqual(state["other"], "preserve")
+        self.assertEqual(json.loads(self.state_file.read_text()), legacy)
+        self.assertTrue(self.video.is_file())
+
+    def test_video_rejected_and_static_transition_palette_and_link_preserved(self):
+        legacy = {"currentMotion": str(self.video), "activeTheme": "adaptive", "other": 42}
+        self.state_file.write_text(json.dumps(legacy))
+        with patch.object(subprocess, "run", side_effect=AssertionError("no playback")),                 patch.object(sys, "stderr", __import__("io").StringIO()):
+            self.assertFalse(self.backend["set_wallpaper"](str(self.video)))
+        self.assertEqual(json.loads(self.state_file.read_text()), legacy)
+        with patch.object(shutil, "which", return_value="/mock/awww"),                 patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 0, b"", b"")) as run,                 patch.dict(self.backend, {"sample_colors": lambda _: ["#93C64E"]}):
+            self.assertTrue(self.backend["set_wallpaper"](str(self.picture), "wave"))
+        run.assert_called_once_with(["awww", "img", str(self.picture), "--transition-type",
+                                     "wave", "--transition-duration", "1"],
+                                    capture_output=True, timeout=15)
+        self.assertEqual(self.link.resolve(), self.picture)
+        self.assertEqual(json.loads(self.colors.read_text())["accent"], "#93C64E")
+        self.assertEqual(json.loads(self.state_file.read_text()),
+                         {"activeTheme": "adaptive", "currentWallpaper": str(self.picture), "other": 42})
+
+    def test_restore_paints_only_blank_outputs_and_never_starts_playback(self):
+        self.state_file.write_text(json.dumps({"currentMotion": str(self.video),
+                                                "currentWallpaper": str(self.picture)}))
+        query = f": eDP-1: 1920x1080, image: {self.picture}\n: DP-1: 1920x1080, no image\n"
+        with patch.object(shutil, "which", return_value="/mock/awww"),                 patch.object(subprocess, "run", side_effect=[
+                    subprocess.CompletedProcess([], 0, query, ""),
+                    subprocess.CompletedProcess([], 0, b"", b"")]) as run:
+            self.assertEqual(self.backend["restore_wallpaper"](), 0)
+        self.assertEqual([call.args[0] for call in run.call_args_list], [
+            ["awww", "query"],
+            ["awww", "img", str(self.picture), "--transition-type", "none", "--outputs", "DP-1"],
+        ])
+        self.assertEqual(self.link.resolve(), self.picture)
+
+    def test_playback_references_removed_and_static_ui_media_and_theme_routes_remain(self):
+        pattern = re.compile(r"mpvpaper|list-animated|poster_of|start_motion|stop_motion|"
+                             r"motion_running|currentMotion|QtMultimedia|WallpaperService\.animated|"
+                             r"animatedProcess|MediaPlayer\.Infinite|VideoOutput", re.I)
+        for p in HOME.rglob("*"):
+            if not p.is_file() or p.suffix not in {".qml", ".py", ".lua", ".json", ".js"}:
+                continue
+            for line in p.read_text(encoding="utf-8").splitlines():
+                if pattern.search(line):
+                    self.assertEqual(p, SHELL / "scripts/theme_manager.py")
+                    self.assertEqual(line.strip(), 'retired = state.pop("currentMotion", "")')
+        packages = (IMPASTO / "packages/pacman.txt").read_text()
+        for name in ("awww", "mpv", "ffmpeg", "ffmpegthumbnailer"):
+            if name == "awww":
+                self.assertRegex(packages + (IMPASTO / "packages/aur.txt").read_text(), r"(?m)^awww\s")
+            else:
+                self.assertRegex(packages, rf"(?m)^{name}\s")
+        self.assertNotRegex(packages, r"(?m)^qt6-multimedia(?:-ffmpeg)?\s")
+        self.assertNotIn("mpvpaper", (IMPASTO / "packages/aur.txt").read_text())
+        panel = (SHELL / "bar/island/AppearancePanel.qml").read_text()
+        for fragment in ("ThemeService.setTheme(", "WallpaperService.apply(", "Image.PreserveAspectCrop",
+                         "WallpaperService.favourites", "WallpaperService.collection"):
+            self.assertIn(fragment, panel)
+        self.assertIn("ThemeService.reloadAdaptiveColors()", (SHELL / "shell.qml").read_text())
+        self.assertIn("WallpaperService.supports(path)", (SHELL / "services/ProfileService.qml").read_text())
+        commands = (SHELL / "Commands.qml").read_text()
+        self.assertIn("WallpaperService.wallpapers.map(entry => entry.path)", commands)
+        self.assertIn("WallpaperService.supports(path)", commands)
+        menu = (HOME / ".local/share/nautilus-python/extensions/impasto.py").read_text()
+        self.assertIn('get_mime_type().startswith("image/")', menu)
+        self.assertNotIn('"video/"', menu)
 
 
 if __name__ == "__main__":

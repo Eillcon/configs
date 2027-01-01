@@ -193,7 +193,7 @@ Singleton {
     // and WallpaperService would record it as current before
     // `theme_manager.py` refuses it.
     function showWallpaper(path: string): void {
-        if (!path || path === WallpaperService.chosen)
+        if (!WallpaperService.supports(path) || path === WallpaperService.chosen)
             return
         root.wallpaperCheck.wanted = path
         root.wallpaperCheck.command = ["test", "-f", path]

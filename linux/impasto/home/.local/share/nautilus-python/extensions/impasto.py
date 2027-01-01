@@ -60,7 +60,8 @@ class ImpastoMenu(GObject.GObject, Nautilus.MenuProvider):
             items += folder_items(paths[0])
         items.append(item("editor", "Open in the Editor", "accessories-text-editor",
                           lambda: run("codium", *paths)))
-        if len(files) == 1 and files[0].get_mime_type().startswith(("image/", "video/")):
+        if (len(files) == 1 and files[0].get_mime_type().startswith("image/")
+                and not paths[0].lower().endswith(".gif")):
             items.append(item("wallpaper", "Set as Wallpaper",
                               "preferences-desktop-wallpaper",
                               lambda: run("qs", "ipc", "call", "wallpaper", "set", paths[0])))

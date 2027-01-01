@@ -35,8 +35,6 @@ xdg-desktop-portal-gtk       # every Open dialog
 xdg-user-dirs                # the folders a capture lands in
 xdg-utils                    # xdg-open, which yazi hands the rest to
 qt6ct                        # the platform theme env.lua names
-qt6-multimedia               # the animated wallpaper preview
-qt6-multimedia-ffmpeg        # its video playback backend
 papirus-icon-theme           # what the impasto icon theme inherits
 inter-font                   # the shell's type, and the greeter's
 ttf-jetbrains-mono-nerd      # the terminal's type, and every glyph on the bar
@@ -96,7 +94,7 @@ cava                         # the same, and the bar's visualiser
 yazi                         # the file manager in the terminal
 imv                          # what yazi and the photo widget hand a picture to
 mpv                          # what yazi hands a video or a song to
-ffmpeg                       # an animated wallpaper's still, for its palette
+ffmpeg                       # independent media processing tools
 asciiquarium
 
 

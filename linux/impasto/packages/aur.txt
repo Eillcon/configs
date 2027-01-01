@@ -24,7 +24,6 @@ whitesur-icon-theme          # the shell's application icons
 
 # ── WALLPAPER ───────────────────────────────────────────────────────────────
 
-mpvpaper                     # plays an animated wallpaper
 
 
 # ── CAPTURE ─────────────────────────────────────────────────────────────────

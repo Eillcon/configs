@@ -8,7 +8,6 @@
 // ╰──────────────────────────────────────────────────────────────────────────╯
 
 import QtQuick
-import QtMultimedia
 import Quickshell
 import QtQuick.Layouts
 import Quickshell.Widgets
@@ -20,9 +19,8 @@ import "../../components"
 // The favourites, the wallpapers and the palettes, each as a strip
 // (`Carousel`): the tile in the middle large, its neighbours stepping away.
 // Left and Right slide, Enter applies. The wallpapers are the collection as
-// it is on disk, pictures and videos together: a folder is a tile too, Enter
-// opens it, and its first tile, or Backspace, goes back up. A video is marked
-// and plays in the middle. Ctrl+D marks a wallpaper as a favourite, and the
+// it is on disk: a folder is a tile too, Enter opens it, and its first tile,
+// or Backspace, goes back up. Ctrl+D marks a wallpaper as a favourite, and the
 // favourites are the page above. Typing searches the whole collection, or the
 // favourites, by name; Escape clears the search. Up and Down move between the three pages,
 // the second shortcut opens on the palettes, and the chevrons in the footer
@@ -125,7 +123,7 @@ FocusScope {
             WallpaperService.apply(entry.path)
     }
 
-    // Ctrl+D, on a picture or a video: into the favourites, or out of them.
+    // Ctrl+D, on a picture: into the favourites, or out of them.
     function favour(): void {
         const entry = root.onFavourites ? root.centredFavourite
             : root.onPalette ? null : root.centredWallpaper
@@ -536,15 +534,13 @@ FocusScope {
         }
     }
 
-    // One tile of the collection: a picture, a video's poster with a mark,
-    // playing while it is in the middle, a folder, or the way back up. Only
+    // One tile of the collection: a picture, a folder, or the way back up. Only
     // tiles near the middle load a picture: decoding every wallpaper on open
     // leaves the visible ones black for over a second. Qt caches decoded
     // images, so stepping back does not read them again.
     component WallTile: CarouselTile {
         id: tile
 
-        readonly property bool video: (tile.modelData.poster ?? "") !== "" && !tile.modelData.kind
         readonly property bool applied: tile.modelData.path === WallpaperService.chosen
             || root.holdsChosen(tile.modelData)
         readonly property bool favourite: WallpaperService.isFavourite(tile.modelData.path ?? "")
@@ -564,36 +560,22 @@ FocusScope {
                 visible: tile.modelData.kind !== "up"
                 source: Math.abs(tile.distance) <= root.loadReach && tile.modelData.kind !== "up"
                     ? `file://${tile.modelData.kind === "folder" ? tile.modelData.picture
-                        : tile.video ? tile.modelData.poster : tile.modelData.path}` : ""
+                        : tile.modelData.path}` : ""
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 sourceSize.width: 320
                 sourceSize.height: 200
             }
 
-            // The video itself, muted, only in the middle of the strip shown.
-            Loader {
-                anchors.fill: parent
-                active: tile.video && tile.centred && tile.strip.opacity === 1
-                sourceComponent: Video {
-                    source: `file://${tile.modelData.path}`
-                    autoPlay: true
-                    loops: MediaPlayer.Infinite
-                    muted: true
-                    fillMode: VideoOutput.PreserveAspectCrop
-                }
-            }
-
             FolderFace { entry: tile.modelData }
 
-            // A video's mark and a favourite's, bottom left.
+            // A favourite's mark, bottom left.
             Row {
                 anchors.left: parent.left
                 anchors.bottom: parent.bottom
                 anchors.margins: 6
                 spacing: 4
 
-                Badge { visible: tile.video; glyph: "󰐊" }
                 Badge { visible: tile.favourite; glyph: "󰓎" }
             }
 

@@ -478,17 +478,20 @@ Scope {
         function set(path: string): string {
             if (!path)
                 return "usage: qs ipc call wallpaper set <path>"
+            if (!WallpaperService.supports(path))
+                return root.fail("not a supported static wallpaper")
             WallpaperService.apply(path)
             return path
         }
 
         function list(): string {
             return root.ok({ current: WallpaperService.chosen,
-                             wallpapers: WallpaperService.wallpapers.concat(WallpaperService.animated) })
+                             wallpapers: WallpaperService.wallpapers })
         }
 
         function random(): string {
-            const all = WallpaperService.wallpapers.filter(path => path !== WallpaperService.chosen)
+            const all = WallpaperService.wallpapers.map(entry => entry.path)
+                .filter(path => path !== WallpaperService.chosen)
             if (all.length === 0)
                 return root.fail("no other wallpaper")
             const path = all[Math.floor(Math.random() * all.length)]

@@ -16,14 +16,8 @@ import Quickshell.Io
 
 import "../theme"
 
-// Lists the bundled wallpapers and the animated ones, and applies them. Emits
-// `applied` instead of calling ThemeService, so the dependency only runs one
-// way.
-//
-// An animated wallpaper is a video mpvpaper plays over a still of it (its
-// poster) that awww shows. `currentWallpaper` is always a picture — the
-// poster while a video plays — so everything that draws the wallpaper keeps
-// drawing one kind of file; `currentMotion` is the video, or empty.
+// Lists and applies static wallpapers. Emits `applied` instead of calling
+// ThemeService, so the dependency only runs one way.
 QtObject {
     id: root
 
@@ -32,26 +26,19 @@ QtObject {
     readonly property string script: Quickshell.shellPath("scripts/theme_manager.py")
 
     property var wallpapers: []
-    // `{ name, path, poster, folder }`: every video in the collection, as
-    // `wallpapers` is every picture, `folder` relative to it ("" at the top).
-    property var animated: []
     property string currentWallpaper: ""
-    property string currentMotion: ""
     property bool scanning: false
 
-    // What was picked: the video while one plays, else the picture. What a
-    // profile keeps, and what the picker marks as applied.
-    readonly property string chosen: root.currentMotion || root.currentWallpaper
+    readonly property string chosen: root.currentWallpaper
 
-    readonly property var motionExtensions: /\.(mp4|webm|mkv|mov|gif)$/i
-
-    function isMotion(path: string): bool {
-        return root.motionExtensions.test(path)
+    function supports(path: string): bool {
+        // Reject legacy motion paths before changing selection. The backend
+        // also rejects files with video MIME types.
+        return Boolean(path) && !/\.(mp4|webm|mkv|mov|gif|avi|m4v|mpeg|mpg|wmv|flv|ogv|3gp)$/i.test(path)
     }
 
-    // The pictures and the videos together, as they sit in the collection's
-    // folders: what the picker browses.
-    readonly property var collection: root.wallpapers.concat(root.animated)
+    // The pictures as they sit in the collection's folders.
+    readonly property var collection: root.wallpapers
         .map(entry => ({ entry: entry, key: `${entry.folder ?? ""}/${entry.path.split("/").pop()}` }))
         .sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0)
         .map(pair => pair.entry)
@@ -106,7 +93,7 @@ QtObject {
             const path = prefix + own.slice(prefix.length).split("/")[0]
             if (!byPath[path]) {
                 byPath[path] = { kind: "folder", name: path.slice(prefix.length), folder: path,
-                                 picture: entry.poster ?? entry.path, count: 0 }
+                                 picture: entry.path, count: 0 }
                 folders.push(byPath[path])
             }
             byPath[path].count += 1
@@ -134,19 +121,6 @@ QtObject {
         }
     }
 
-    // Posters are made on the first listing, so this one can take a second.
-    readonly property Process animatedProcess: Process {
-        command: [root.script, "list-animated"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const list = root.parseJson(text)
-                if (Array.isArray(list))
-                    root.animated = list
-            }
-        }
-    }
-
     readonly property Process currentProcess: Process {
         command: [root.script, "get-state"]
         running: true
@@ -156,7 +130,6 @@ QtObject {
                 if (state) {
                     if (state.currentWallpaper)
                         root.currentWallpaper = state.currentWallpaper
-                    root.currentMotion = state.currentMotion ?? ""
                 }
                 if (root.asked !== "") {
                     root.asked = ""
@@ -166,8 +139,7 @@ QtObject {
         }
     }
 
-    // A video's poster is only known once the script has made it, so the
-    // state is read back before anything repaints.
+    // Read back the applied state before repainting the adaptive palette.
     property string asked: ""
 
     readonly property Process applyProcess: Process {
@@ -246,7 +218,6 @@ QtObject {
     function scan(): void {
         root.scanning = true
         root.scanProcess.running = true
-        root.animatedProcess.running = true
     }
 
     // ── TRANSITIONS ─────────────────────────────────────────────────────────
@@ -273,14 +244,9 @@ QtObject {
     }
 
     function apply(path: string): void {
-        if (!path)
+        if (!root.supports(path))
             return
-        if (root.isMotion(path)) {
-            root.currentMotion = path
-        } else {
-            root.currentMotion = ""
-            root.currentWallpaper = path
-        }
+        root.currentWallpaper = path
         root.asked = path
         root.applyProcess.command = [root.script, "set-wallpaper", path,
                                      root.transitionType(SettingsService.wallpaperTransition)]

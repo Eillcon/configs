@@ -637,20 +637,24 @@ def build_terminal_palette(colors):
 
 
 def push_foot_palette(colors):
+    from generate import values, prompt_slots
+    appearance = {"colors": colors, "style": {"promptGradient": "foreground",
+                  "promptGradientStep": 25}, "components": {}}
+    palette = values(appearance, "foot")
     directory = os.path.join(XDG_CONFIG_HOME, "foot")
     os.makedirs(directory, exist_ok=True)
-    background = terminal_background(colors)
-    lines = ["[colors-dark]", "background=" + background.lstrip("#"),
-             "foreground=" + lift(colors["text"], MIN_CONTRAST, background).lstrip("#")]
-    for line in build_terminal_palette(colors).splitlines():
-        parts = line.split()
-        if len(parts) == 2 and parts[0].startswith("color") and parts[0][5:].isdigit():
-            index = int(parts[0][5:])
-            if 0 <= index < 16:
-                key = ("regular" if index < 8 else "bright") + str(index % 8)
-                lines.append(key + "=" + parts[1].lstrip("#"))
+    lines = ["[colors-dark]", "background=" + colors["background"].lstrip("#"),
+             "foreground=" + colors["text"].lstrip("#")]
+    for prefix in ("regular", "bright"):
+        for index in range(8):
+            key = prefix + str(index)
+            lines.append(key + "=" + palette[key])
+    for index, color in prompt_slots(appearance).items():
+        lines.append(str(index) + "=" + color.lstrip("#"))
     with open(os.path.join(directory, "palette.ini"), "w", encoding="utf-8") as handle:
         handle.write("\n".join(lines) + "\n")
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "foot-live.py"),
+                    json.dumps(appearance)], check=False, timeout=10)
 
 
 def push_terminal_palette(colors):

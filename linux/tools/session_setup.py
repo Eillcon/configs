@@ -13,7 +13,7 @@ def main():
     p.add_argument("--profile", choices=("vm", "desktop", "laptop"))
     args = p.parse_args()
     try:
-        run("pacman", "-Q", "sddm", "uwsm", "hyprlock", "hypridle", "plymouth")
+        run("pacman", "-Q", "sddm", "uwsm", "hyprlock", "hypridle")
         if not Path("/usr/share/wayland-sessions/hyprland-uwsm.desktop").is_file():
             raise RuntimeError("Hyprland UWSM session entry missing")
         link = Path("/etc/systemd/system/display-manager.service")
@@ -29,7 +29,6 @@ def main():
             if args.profile:
                 run(sys.executable, str(Path(__file__).with_name("sddm_display.py")), "--profile", args.profile, "--apply")
             run("sudo", "systemctl", "enable", "sddm.service")
-            run("sudo", "systemctl", "set-default", "graphical.target")
             run("systemctl", "is-enabled", "sddm.service")
         else:
             print("Plan: install lock-style SDDM theme and enable SDDM for next boot; select Hyprland (UWSM) at login.")

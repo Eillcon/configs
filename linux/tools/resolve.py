@@ -1,4 +1,4 @@
-"""Resolve historical Stage 7 candidate selections without modifying the system."""
+"""Resolve desktop selections on CachyOS without modifying the system."""
 import argparse
 import json
 from pathlib import Path
@@ -85,9 +85,8 @@ def resolve(root, profile):
     roles = dict(table(defaults["roles"], ROLES, "default roles"))
     selection = table(defaults["selection"], {"additional"}, "default selection")
     additional = set(names(selection["additional"], "additional"))
-    system = table(defaults["system"], {"kernels", "compositor"}, "system")
-    kernels = names(system["kernels"], "kernels")
-    require(system["compositor"] == "hyprland", "Only historical Hyprland candidate is mapped")
+    system = table(defaults["system"], {"compositor"}, "system")
+    require(system["compositor"] == "hyprland", "Only Hyprland is mapped")
     override = table(read(folder / "profile.toml"), {"roles", "selection"}, "profile")
     roles.update(table(override["roles"], ROLES, "profile roles", set()))
     changes = table(override["selection"], {"add", "exclude"}, "profile selection")
@@ -101,17 +100,16 @@ def resolve(root, profile):
     require(not set(roles.values()) & exclude, "Cannot exclude an active role; override its role first")
     selected = sorted((additional - exclude) | add | set(roles.values()))
     catalog = table(read(root / "linux/packages.toml"), {"arch"}, "package manifest")["arch"]
-    catalog = table(catalog, {"base", "modules", "profiles", "kernels"}, "arch")
+    catalog = table(catalog, {"base", "modules", "profiles"}, "arch")
     require(set(catalog["modules"]) == set(modules), "Module package mapping mismatch")
     profiles = {p.parent.name for p in (root / "hardware").glob("*/profile.toml")}
     require(set(catalog["profiles"]) == profiles, "Profile package mapping mismatch")
-    require(set(kernels) <= set(catalog["kernels"]), "Unknown kernel mapping")
     # Validate inactive mappings too, so changes cannot leave invalid latent configuration.
     mappings = {group: {name(k, group): package_set(v, group+"."+k)
                          for k, v in catalog[group].items()}
-                for group in ("modules", "profiles", "kernels")}
+                for group in ("modules", "profiles")}
     native, aur = package_set(catalog["base"], "base")
-    for group, keys in (("profiles", [profile]), ("modules", selected), ("kernels", kernels)):
+    for group, keys in (("profiles", [profile]), ("modules", selected)):
         for key in keys:
             n, a = mappings[group][key]
             native.update(n)
@@ -134,8 +132,7 @@ def resolve(root, profile):
             "packages": {"native": sorted(native), "aur": sorted(aur)},
             "monitors": monitor.relative_to(root).as_posix(),
             "system": system, "install_ready": False,
-            "blockers": ["Candidate selections not approved", "Installer and runtime verification pending",
-                         *([] if kernels else ["No kernel policy selected"])]}
+            "blockers": ["Desktop runtime verification pending"]}
 
 
 def main():

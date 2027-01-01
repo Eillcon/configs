@@ -16,6 +16,11 @@ import deploy
 import targets
 import resolve
 
+REAL_WHICH = shutil.which
+
+def with_chezmoi(name, *args, **kwargs):
+    return "chezmoi" if name == "chezmoi" else REAL_WHICH(name, *args, **kwargs)
+
 M = ".config/mise/config.toml"
 Y = ".config/yazi/yazi.toml"
 K = ".config/yazi/keymap.toml"
@@ -226,7 +231,8 @@ class UnitTests(unittest.TestCase):
             events.append("sddm")
         with patch.object(deploy.Path, "home", return_value=self.home), \
                 patch.object(deploy, "run_chezmoi", simulated_runner), \
-                patch.object(deploy.shutil, "which", return_value="chezmoi"), \
+                patch.object(deploy.shutil, "which", side_effect=with_chezmoi), \
+                patch.object(deploy, "sddm_selected", return_value=True), \
                 patch.object(deploy, "sync_login_theme", side_effect=sync) as hook:
             deploy.execute(self.home, "vm", "apply", root=self.root, runner=simulated_runner,
                            theme="iss", source_edit=edit(), provision_sddm=True)
@@ -244,9 +250,19 @@ class UnitTests(unittest.TestCase):
             hook.assert_not_called()
             with patch.object(deploy.Path, "home", return_value=self.home), \
                     patch.object(deploy, "run_chezmoi", failing), \
-                    patch.object(deploy.shutil, "which", return_value="chezmoi"):
+                    patch.object(deploy.shutil, "which", side_effect=with_chezmoi):
                 with self.assertRaisesRegex(ValueError, "injected failure"):
                     deploy.execute(self.home, "vm", "apply", root=self.root, runner=failing)
+            hook.assert_not_called()
+
+    def test_other_display_manager_is_left_alone(self):
+        with patch.object(deploy.Path, "home", return_value=self.home), \
+                patch.object(deploy, "run_chezmoi", simulated_runner), \
+                patch.object(deploy.shutil, "which", side_effect=with_chezmoi), \
+                patch.object(deploy, "sddm_selected", return_value=False), \
+                patch.object(deploy, "sync_login_theme") as hook:
+            deploy.execute(self.home, "vm", "apply", root=self.root, runner=simulated_runner,
+                           provision_sddm=True)
             hook.assert_not_called()
 
     def test_sddm_failure_preserves_committed_desktop_and_records_retry(self):

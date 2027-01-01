@@ -1,5 +1,4 @@
-# Historical Stage 1 candidate inventory; not a verified install plan.
-# Explicit package names plus stock Arch kernel mappings. Dynamic GPU/build policy is resolved at install time.
+# Desktop dependencies for an existing CachyOS system; use its configured repositories.
 
 [arch.base]
 native = [
@@ -10,11 +9,6 @@ native = [
     "uwsm",
     "hyprlock",
     "hypridle",
-    "plymouth",
-    "limine",
-    "efibootmgr",
-    "btrfs-progs",
-    "binutils",
     "awww",
     "xdg-desktop-portal",
     "xdg-desktop-portal-hyprland",
@@ -153,7 +147,7 @@ native = [
 aur = []
 
 [arch.profiles.desktop]
-# GPU packages are resolved from detected devices by the installer.
+# Drivers are managed by CachyOS.
 native = []
 aur = []
 
@@ -164,32 +158,5 @@ aur = []
 [arch.profiles.vm]
 native = [
     "xorg-xrandr",
-    "mesa",
-    "vulkan-swrast",
 ]
-aur = []
-
-[arch.kernels.linux]
-native = ["linux", "linux-headers"]
-aur = []
-
-[arch.kernels.linux-lts]
-native = ["linux-lts", "linux-lts-headers"]
-aur = []
-
-[arch.kernels.linux-cachyos]
-# Current generic CachyOS headers require pahole >= 1:1.32-2; Arch supplies 1:1.32-1.
-native = ["linux-cachyos", "linux-cachyos-headers", "cachyos-keyring", "pahole"]
-aur = []
-
-[arch.kernels.linux-cachyos-lts]
-native = ["linux-cachyos-lts", "linux-cachyos-lts-headers", "cachyos-keyring"]
-aur = []
-
-[arch.kernels.linux-cachyos-rt-bore]
-native = ["linux-cachyos-rt-bore", "linux-cachyos-rt-bore-headers", "cachyos-keyring"]
-aur = []
-
-[arch.kernels.linux-cachyos-rt-bore-lto]
-native = ["linux-cachyos-rt-bore-lto", "linux-cachyos-rt-bore-lto-headers", "cachyos-keyring"]
 aur = []

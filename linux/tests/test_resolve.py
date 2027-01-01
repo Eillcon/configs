@@ -20,9 +20,6 @@ class ResolverTests(unittest.TestCase):
         for directory in ("apps", "hardware", "linux"):
             shutil.copytree(ROOT / directory, self.root / directory)
         self.profile = self.root / "hardware/laptop/profile.toml"
-        selections = self.root / "linux/selections.toml"
-        selections.write_text(selections.read_text().replace(
-            'kernels = ["linux-cachyos", "linux-cachyos-lts"]', "kernels = []"))
         self.manifest = self.root / "linux/packages.toml"
 
     def resolve(self, profile="laptop"):
@@ -32,27 +29,28 @@ class ResolverTests(unittest.TestCase):
         self.profile.write_text(f"[roles]\n{roles}\n[selection]\nadd = {add}\nexclude = {exclude}\n")
 
     def test_actual_historical_profile_packages(self):
-        for profile, count in (("desktop", 83), ("laptop", 83), ("vm", 82)):
+        for profile, count in (("desktop", 79), ("laptop", 79), ("vm", 76)):
             with self.subTest(profile=profile):
                 p = self.resolve(profile)
                 self.assertEqual(len(p["packages"]["native"]), count)
                 self.assertEqual(p["packages"]["aur"], [
                     "bibata-cursor-theme-bin", "brave-bin", "whitesur-icon-theme"])
                 self.assertFalse(p["install_ready"])
-                self.assertEqual(p["system"]["kernels"], [])
+                self.assertNotIn("kernels", p["system"])
 
     def test_actual_historical_package_sets(self):
         expected = json.loads((ROOT / "linux/tests/historical-packages.json").read_text())
         for profile, plan in expected.items():
             with self.subTest(profile=profile):
                 actual = self.resolve(profile)
-                # Historical baseline plus explicit desktop/session/boot dependencies.
+                # Historical baseline plus explicit desktop/session dependencies.
                 packages = dict(plan["packages"])
                 packages["native"] = sorted(set(packages["native"]) | {"glib2", "gsettings-desktop-schemas", "hypridle", "hyprlock", "less",
-                                                                       "plymouth", "uwsm", "limine", "efibootmgr", "btrfs-progs", "binutils"}
+                                                                       "uwsm", "rtkit"}
                                              | ({"xorg-xrandr"} if profile == "vm" else set()))
+                packages["native"] = sorted(set(packages["native"]) - {"mesa", "vulkan-swrast"})
                 if profile == "desktop":
-                    # NVIDIA packages now depend on detected hardware, not the chassis profile.
+                    # NVIDIA driver selection belongs to CachyOS.
                     packages["native"] = sorted(set(packages["native"]) - {"nvidia-utils", "lib32-nvidia-utils"})
                 self.assertEqual(actual["packages"], packages)
                 for field in ("roles", "selected"):
@@ -154,10 +152,10 @@ class ResolverTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "duplicate entries"):
             self.resolve()
 
-    def test_kernel_mapping_required(self):
+    def test_kernel_policy_rejected(self):
         p = self.root / "linux/selections.toml"
-        p.write_text(p.read_text().replace("kernels = []", 'kernels = ["linux-unmapped"]'))
-        with self.assertRaisesRegex(ValueError, "Unknown kernel mapping"):
+        p.write_text(p.read_text() + '\nkernels = ["linux-unmapped"]\n')
+        with self.assertRaises(ValueError):
             self.resolve()
 
     def test_read_only_cli(self):

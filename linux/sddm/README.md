@@ -76,15 +76,9 @@ journalctl -b -t configs-sddm-display --no-pager
 ```
 
 The expected VM result is the saved mode selected on its detected connector.
-The Plymouth start/quit services complete within about one second according to
-the supplied journal. A graphical splash is not visible in the recording;
-renderer, initramfs and handoff remain unverified. Do not remove recovery
-kernel entries.
-
 ## Installation and recovery
 
-The existing installer provisions SDDM and its dependencies, then
-`session_setup.py` installs the trusted SDDM publisher before enabling SDDM.
+The desktop installer publishes the committed theme only when SDDM is already selected. The explicit `session_setup.py` remains available to enable SDDM after user selection; it does not change the default system target.
 Normal home deployment remains Chezmoi-managed; the privileged greeter is not
 deployed into the home. The separate hardware/display adapter is unchanged.
 

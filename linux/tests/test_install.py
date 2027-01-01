@@ -12,10 +12,6 @@ import session_setup
 
 
 class InstallPlanTests(unittest.TestCase):
-    def plan(self, profile, devices, vm=False, installed=None, kernels=None):
-        return install.make_plan(resolve.resolve(ROOT, profile), set(devices), vm,
-                                 installed or set(), kernels or {"6.12": "linux"})
-
     def test_graphical_login_provisions_trusted_publisher_before_enabling(self):
         with patch.object(session_setup.sys, "argv", ["session_setup.py", "--profile", "vm", "--apply"]), \
                 patch.object(session_setup.Path, "is_file", return_value=True), \
@@ -30,75 +26,39 @@ class InstallPlanTests(unittest.TestCase):
             self.assertLess(publisher, enable)
             self.assertFalse(any("restart" in command or "start" in command for command in commands))
 
-    def test_confirmed_kernel_selection(self):
-        p = self.plan("vm", {("0x1af4", "0x1050")}, True)
-        self.assertEqual(p["kernels"], ["linux-cachyos", "linux-cachyos-lts"])
-        for k in p["kernels"]:
-            self.assertIn(k, p["native"])
-            self.assertIn(k + "-headers", p["native"])
-        self.assertNotIn("linux-cachyos-rt-bore", p["native"])
-        self.assertIn("pahole", p["native"])
+    def test_desktop_plan_preserves_host_driver_and_boot_policy(self):
+        forbidden = {"linux", "linux-cachyos", "linux-cachyos-lts", "limine",
+                     "plymouth", "efibootmgr", "btrfs-progs", "nvidia-open-dkms",
+                     "mesa", "vulkan-swrast", "vulkan-intel", "vulkan-radeon"}
+        for profile in ("vm", "desktop", "laptop"):
+            with self.subTest(profile=profile), patch.object(install, "missing_packages", return_value=([], [])):
+                plan = install.make_plan(resolve.resolve(ROOT, profile))
+                self.assertFalse(forbidden & set(plan["native"]))
+                self.assertNotIn("kernels", plan)
+                self.assertIn("quickshell", plan["native"])
+                self.assertIn("sddm", plan["native"])
+                self.assertIn("chezmoi", plan["native"])
 
-    def test_virtual_profile(self):
-        p = self.plan("vm", {("0x80ee", "0xbeef")}, True)
-        self.assertIn("mesa", p["native"])
-        self.assertIn("vulkan-swrast", p["native"])
-        self.assertIn("xorg-xrandr", p["native"])
-        self.assertIn("base-devel", p["native"])
-        self.assertFalse(p["multilib"])
+    def test_existing_packages_not_reinstalled(self):
+        plan = {"native": ["quickshell"], "aur": ["brave-bin"],
+                "missing_native": [], "missing_aur": []}
+        with patch.object(install, "run") as run, patch.object(install, "verify_packages"), patch.object(install, "install_aur") as aur:
+            install.packages_apply(plan)
+            run.assert_not_called()
+            aur.assert_called_once_with([])
 
-    def test_vm_on_physical_rejected(self):
-        with self.assertRaisesRegex(ValueError, "virtual machine"):
-            self.plan("vm", {("0x10de", "0x2803")})
+    def test_only_missing_packages_installed_without_system_upgrade(self):
+        plan = {"native": ["quickshell", "chezmoi"], "aur": [],
+                "missing_native": ["quickshell"], "missing_aur": []}
+        with patch.object(install, "run") as run, patch.object(install, "verify_packages"), patch.object(install, "install_aur"):
+            install.packages_apply(plan)
+            run.assert_called_once_with("sudo", "pacman", "-S", "--needed", "--", "quickshell")
 
-    def test_vm_passthrough_rejected(self):
-        with self.assertRaisesRegex(ValueError, "passthrough"):
-            self.plan("vm", {("0x10de", "0x2803")}, True)
-
-    def test_physical_profile_in_vm_rejected(self):
-        with self.assertRaisesRegex(ValueError, "VM profile"):
-            self.plan("desktop", {("0x80ee", "0xbeef")}, True)
-
-    def test_nvidia_all_kernels_headers(self):
-        p = self.plan("desktop", {("0x10de", "0x2803")})
-        for pkg in ("nvidia-open-dkms", "linux-headers", "linux-cachyos-headers",
-                    "linux-cachyos-lts-headers", "lib32-nvidia-utils"):
-            self.assertIn(pkg, p["native"])
-        self.assertTrue(p["multilib"])
-
-    def test_nvidia_other_device_fails(self):
-        with self.assertRaisesRegex(ValueError, "not approved"):
-            self.plan("desktop", {("0x10de", "0x9999")})
-
-    def test_nvidia_prebuilt_driver_conflict(self):
-        for pkg in ("nvidia-open", "linux-cachyos-nvidia-open"):
-            with self.subTest(pkg=pkg), self.assertRaisesRegex(ValueError, "incompatible"):
-                self.plan("desktop", {("0x10de", "0x2803")}, installed={pkg})
-
-    def test_nvidia_unknown_existing_kernel(self):
-        with self.assertRaisesRegex(ValueError, "Unknown installed kernel"):
-            self.plan("desktop", {("0x10de", "0x2803")}, kernels={"6.12": "custom"})
-
-    def test_laptop_intel(self):
-        p = self.plan("laptop", {("0x8086", "0x1234")})
-        self.assertIn("vulkan-intel", p["native"])
-        self.assertNotIn("xorg-xrandr", p["native"])
-        self.assertIn("lib32-vulkan-intel", p["native"])
-        self.assertNotIn("nvidia-utils", p["native"])
-
-    def test_laptop_amd(self):
-        p = self.plan("laptop", {("0x1002", "0x1234")})
-        self.assertIn("vulkan-radeon", p["native"])
-        self.assertIn("lib32-vulkan-radeon", p["native"])
-
-    def test_amd_desktop_does_not_install_nvidia(self):
-        plan = self.plan("desktop", {("0x1002", "0x1234")})
-        self.assertIn("vulkan-radeon", plan["native"])
-        self.assertNotIn("nvidia-utils", plan["native"])
-
-    def test_unknown_gpu(self):
-        with self.assertRaisesRegex(ValueError, "Unknown graphics"):
-            self.plan("laptop", {("0xffff", "0x9999")})
+    def test_aur_build_tools_only_when_required(self):
+        resolved = {"packages": {"native": ["quickshell"], "aur": ["brave-bin"]}}
+        with patch.object(install, "missing_packages", side_effect=[([], ["brave-bin"]), (["base-devel"], ["brave-bin"])]):
+            plan = install.make_plan(resolved)
+            self.assertIn("base-devel", plan["missing_native"])
 
 
 if __name__ == "__main__":

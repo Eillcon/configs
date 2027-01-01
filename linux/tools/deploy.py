@@ -377,15 +377,20 @@ def execute(home, profile, action, replace=False, root=ROOT, runner=run_chezmoi,
                 plan = work()
             # Outside both rollback scopes, still serialised by the deployment
             # lock. Only real-home successful commits can publish system data.
-            if runner is run_chezmoi and home == Path.home() and "sddm" in plan["packages"]["native"]:
+            if runner is run_chezmoi and home == Path.home() and "sddm" in plan["packages"]["native"] and sddm_selected():
                 sync_login_theme(root, home, directory, provision=provision_sddm)
-                sync_boot_theme(root, home, directory, provision=provision_sddm)
             # A failed runtime refresh does not roll back committed files.
             if live and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and os.environ.get("WAYLAND_DISPLAY"):
                 refresh_live(home, root)
     else:
         require(not preview_journal(home).exists(), "Live appearance preview is active; apply or discard settings before verification")
         work()
+
+
+def sddm_selected():
+    """Do not provision or switch the display manager on CachyOS."""
+    link = Path("/etc/systemd/system/display-manager.service")
+    return link.is_symlink() and link.resolve().name == "sddm.service"
 
 
 def sync_login_theme(root, home, directory, *, provision=False):
@@ -409,21 +414,6 @@ def sync_login_theme(root, home, directory, *, provision=False):
                                check=False, timeout=5, stdout=subprocess.DEVNULL)
             except (OSError, subprocess.SubprocessError):
                 pass
-
-
-def sync_boot_theme(root, home, directory, *, provision=False):
-    from limine import sync_committed
-    log = directory / "limine-sync-error.txt"
-    try:
-        sync_committed(root, home, provision_updates=provision)
-        state_file(log).unlink(missing_ok=True)
-    except (ValueError, OSError, TypeError, KeyError, subprocess.SubprocessError) as exc:
-        message = f"Desktop committed; Limine not synchronised: {exc}"
-        print(message, file=sys.stderr)
-        try:
-            atomic_bytes(state_file(log), (message + "\n").encode())
-        except (ValueError, OSError) as log_error:
-            print(f"Could not record Limine sync failure: {log_error}", file=sys.stderr)
 
 
 def runtime_payload(home):

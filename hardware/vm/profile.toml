@@ -1,4 +1,4 @@
-# VM used to test the personal desktop on a clean Arch installation.
+# VM used to test the personal desktop on a clean CachyOS installation.
 [roles]
 
 [selection]

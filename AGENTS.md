@@ -4,11 +4,11 @@ This is Callum's general personal configuration repository. The repository is th
 
 ## Fixed requirements
 - Top-level sibling directories: `linux/`, `apps/`, `hardware/`.
-- `linux/` owns kernel, desktop/compositor, shell, system services, package manifest, component selections and installation orchestration.
+- `linux/` owns desktop/compositor, shell, desktop services, package manifest, component selections and desktop installation orchestration. CachyOS owns kernels, drivers, repositories, boot configuration, filesystem and OS optimisation; do not provision them.
 - `apps/` owns independent application configurations; retain inactive alternatives without installing or deploying them.
 - `hardware/` owns reusable device-specific configurations.
-- A single Linux installer must reproduce the selected environment on a new laptop or desktop, installing chosen kernels, packages and applications, gathering selected application configs from `apps/`, deploying via Chezmoi and managing development tools via Mise.
-- Central package manifest with distribution-specific mappings; central component/application selections. Initially support Arch-based distributions only.
+- A single desktop installer must reproduce the selected environment on an existing CachyOS laptop, desktop or VM, installing only missing desktop packages and applications, gathering selected application configs from `apps/`, deploying via Chezmoi and managing development tools via Mise. Never remove installed packages, alter boot configuration, or run a full system update.
+- Central package manifest with distribution-specific mappings; central component/application selections. Target CachyOS.
 - Avoid duplicate configuration sources. Preserve unrelated software and user data. Repeated installation must update or repair safely.
 - No desktop component selections are assumed from the old project. Existing implementation is reference material at Eillcon/old_configs.
 
@@ -17,7 +17,7 @@ This is Callum's general personal configuration repository. The repository is th
 - Each theme must support its own terminal/shell colour palette (including ANSI colours and Starship prompt accents) and independently selected Fastfetch artwork/logo. Both inherit from presets, support per-theme overrides and fallback, follow the active theme automatically, and are editable through the future appearance GUI. Keep assets portable in the repository and deploy through the existing validated theme/Chezmoi pipeline; preserve shell functionality and support a text-logo fallback for unsupported image rendering.
 
 ## Working method
-Record decisions and progress in the repository. Verify requirements against actual behaviour before declaring completion. Test installation on a clean supported system. Do not claim unperformed tests. Do not repeatedly ask for already established requirements. Prefer concrete actions and report blockers.
+Record decisions and progress in the repository. Verify requirements against actual behaviour before declaring completion. Test installation on a clean CachyOS system. Do not claim unperformed tests. Do not repeatedly ask for already established requirements. Prefer concrete actions and report blockers.
 
 - Appearance presets are reusable named profiles; themes inherit a preset and override individual tokens. Preserve a single validated resolver and transactional deployment. Future GUI edits source profiles, not generated files; reset removes the override. No automatic Git push from GUI.
 
@@ -55,3 +55,7 @@ User-opened notification history, launchers, connectivity menus and other transi
 ## Approved settings roadmap
 
 [ROADMAP.md](ROADMAP.md) is the authoritative forward implementation sequence and complete approved settings scope as of 2026-12-29. Preserve all earlier approved requirements, decisions and outstanding gates; do not remove features simply because they are not repeated in the settings selection. PROGRESS.md records the actual state and evidence. Stage 11A/B checkpoints remain historical; follow the expanded Stage 11C–J slices and dependency gates. Current checkpoint: combined Stage 11 implementation at Callum's request; verify the VM acceptance gate and fix regressions before additional functionality. See PROGRESS.md for the implemented subset and ROADMAP.md for remaining approved scope. Never enable unsafe display changes before independent rollback/confirmation works. Maintain settings recovery controls despite extreme theme values. No fake controls or unnecessary dependencies; all sections share canonical validated configuration sources and deployment.
+
+## Current branch direction
+
+On `impasto`, the prior custom OS-provisioning milestones are historical only. Keep the original personal desktop layout, with the approved Impasto menus to be integrated from the reference directory; do not run its setup or activate its dock.

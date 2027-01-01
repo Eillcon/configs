@@ -87,27 +87,15 @@ songrec                      # the Song tile, naming what is playing
 
 fzf                          # .zshrc reaches for it, and fzf-lua needs it
 zoxide                       # .zshrc reaches for it if it is there
-fnm                          # the same
-fastfetch                    # the greeting, on `fa`
-btop                         # themed by the palette push
 cava                         # the same, and the bar's visualiser
 yazi                         # the file manager in the terminal
 imv                          # what yazi and the photo widget hand a picture to
 mpv                          # what yazi hands a video or a song to
 ffmpeg                       # independent media processing tools
-asciiquarium
 
 
 # ── EDITOR ──────────────────────────────────────────────────────────────────
 
-neovim
-tree-sitter-cli              # compiles the parsers · base-devel has the compiler
-ripgrep                      # the grep picker
-fd                           # the file picker
-lua-language-server          # each server starts only if its binary is there
-pyright                      # or basedpyright, from the AUR, which lsp.lua prefers
-ruff
-bash-language-server
 qt6-declarative              # qmlls6 · quickshell brings it anyway
 
 

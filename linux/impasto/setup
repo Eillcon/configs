@@ -1088,7 +1088,7 @@ verb_report() {
         names=()
         while IFS=$'\t' read -r section package comment; do
             names+=("$package")
-        done < <(missing_entries "$REPO/packages/$list.txt")
+        done < <(missing_entries "$REPO/packages/$list.txt"; missing_entries "$REPO/packages/apps-$list.txt")
         if (( ${#names[@]} )); then
             say "missing  ${#names[@]} $list package(s): ${names[*]} — ./setup packages"
         fi

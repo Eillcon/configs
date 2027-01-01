@@ -33,7 +33,7 @@ class ScreenTimeRemovalTests(unittest.TestCase):
                 'if (!kept || !kept.id || kept.id === "screentime")',
             },
             "services/ShortcutService.qml": {
-                'return ["Shell · Open the screen time", "Shell · Open the virtual machines"].includes(description)',
+                'return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers"].includes(description)',
             },
         }
         for p in HOME.rglob("*"):
@@ -83,7 +83,7 @@ class VirtualMachineRemovalTests(unittest.TestCase):
         pattern = re.compile(r'VmService|MachinesPanel|machine(?:Mark|Figure|State|Do)|machinesPanel|quickemu|quickget|quickshell:machines|scripts/vms\.py|\bvirtual machines?\b|"(?:machine|machines|vm)"', re.I)
         exceptions = {
             "services/ShortcutService.qml": {
-                'return ["Shell · Open the screen time", "Shell · Open the virtual machines"].includes(description)',
+                'return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers"].includes(description)',
             },
             "settings/SettingsPanel.qml": {'{ id: "machine", label: Tr.t("This machine") }],'},
             "settings/SystemSection.qml": {'visible: root.tab === "machine"'},
@@ -106,7 +106,7 @@ class VirtualMachineRemovalTests(unittest.TestCase):
         self.assertIn("root.retired(description)", shortcut)
 
     def test_host_information_and_other_services_preserved(self):
-        for name in ("MachineService", "StatsService", "ServersService", "CameraService", "TimerService", "PackagesService"):
+        for name in ("MachineService", "StatsService", "ControlsService", "CameraService", "TimerService", "PackagesService"):
             self.assertTrue((SHELL / "services" / (name + ".qml")).exists(), name)
         self.assertTrue((SHELL / "scripts/machine.py").exists())
         self.assertIn("MachineService.kernel", (SHELL / "bar/island/controls/ImpastoBlock.qml").read_text())
@@ -122,6 +122,52 @@ class VirtualMachineRemovalTests(unittest.TestCase):
         self.assertNotIn("vm", completions)
         self.assertIn("timer", completions)
         self.assertIn("media", completions)
+
+
+
+class DevelopmentServerRemovalTests(unittest.TestCase):
+    def test_dedicated_files_removed(self):
+        for name in ("services/ServersService.qml", "bar/island/ServersPanel.qml",
+                     "scripts/servers.py"):
+            self.assertFalse((SHELL / name).exists(), name)
+
+    def test_no_active_server_manager_references(self):
+        pattern = re.compile(r'ServersService|ServersPanel|serversPanel|servers\.py|'
+                             r'quickshell:servers|"servers"|development servers', re.I)
+        guard = ('return ["Shell · Open the screen time", "Shell · Open the virtual machines", '
+                 '"Shell · Open the development servers"].includes(description)')
+        for p in HOME.rglob("*"):
+            if not p.is_file() or (p.suffix not in {".qml", ".py", ".lua", ".json", ".js"}
+                                   and p.name not in {"qmldir", "impasto", "_impasto"}):
+                continue
+            for line in p.read_text(encoding="utf-8").splitlines():
+                if pattern.search(line):
+                    self.assertEqual(p, SHELL / "services/ShortcutService.qml")
+                    self.assertEqual(line.strip(), guard)
+
+    def test_retired_layout_ids_and_shortcut_are_filtered(self):
+        controls = (SHELL / "services/ControlsService.qml").read_text()
+        self.assertNotIn('id: "servers"', controls)
+        self.assertEqual(controls.count('list.filter(id => root.door(id) !== null)'), 2)
+        self.assertIn('.filter(id => root.topEntry(id) !== null)', controls)
+        shortcut = (SHELL / "services/ShortcutService.qml").read_text()
+        self.assertIn('"Shell · Open the development servers"', shortcut)
+        self.assertIn('root.retired(description)', shortcut)
+        commands = (SHELL / "Commands.qml").read_text()
+        self.assertIn('if (names.indexOf(name) < 0)', commands)
+        self.assertIn('"camera", "player", "wifi"', commands)
+
+    def test_shared_development_tools_and_other_panels_preserved(self):
+        for name in ("services/LauncherService.qml", "services/MarketsService.qml",
+                     "services/PackagesService.qml", "services/CameraService.qml",
+                     "services/ControlsService.qml"):
+            self.assertTrue((SHELL / name).is_file(), name)
+        self.assertTrue((HOME / ".config/nvim/lua/plugins/lsp.lua").is_file())
+        packages = (IMPASTO / "packages/pacman.txt").read_text()
+        for package in ("python", "git", "fnm", "neovim", "lua-language-server", "pyright",
+                        "bash-language-server", "wl-clipboard"):
+            self.assertRegex(packages, rf"(?m)^{package}\s")
+        self.assertIn('id: "packages"', (SHELL / "services/ControlsService.qml").read_text())
 
 
 if __name__ == "__main__":

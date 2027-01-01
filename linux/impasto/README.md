@@ -116,11 +116,10 @@ the painting at their edges too.
   <img src=".github/assets/panels.jpg" alt="Six panels of the island: notes in handwriting on pastel paper, Tetris, the task board with three lanes, a day of screen time by app, the virtual machine catalogue, and the local servers listening with their ports" width="100%">
 </p>
 
-The image above is an original upstream screenshot; screen-time tracking and virtual machine management have been removed from this fork.
+The image above is an original upstream screenshot; screen-time tracking, virtual machine management and development server management have been removed from this fork.
 
 **Every tool is a panel of the island**, not a window: notes, tasks, eleven
-games, the servers you have running, your
-packages and effects for the webcam in any call. A pet lives on the bar, and
+games, your packages and effects for the webcam in any call. A pet lives on the bar, and
 <kbd>SUPER</kbd> <kbd>H</kbd> lists the key for each.
 
 ## Lock and login

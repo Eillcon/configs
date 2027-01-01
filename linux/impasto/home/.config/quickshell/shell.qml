@@ -608,12 +608,6 @@ ShellRoot {
     }
 
     GlobalShortcut {
-        name: "servers"
-        description: "Open the development servers"
-        onPressed: root.island?.toggle("servers")
-    }
-
-    GlobalShortcut {
         name: "camera"
         description: "Open the camera effects"
         onPressed: root.island?.toggle("camera")

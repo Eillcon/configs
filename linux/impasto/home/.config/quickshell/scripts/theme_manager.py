@@ -636,11 +636,29 @@ def build_terminal_palette(colors):
     return "\n".join(lines) + "\n"
 
 
+def push_foot_palette(colors):
+    directory = os.path.join(XDG_CONFIG_HOME, "foot")
+    os.makedirs(directory, exist_ok=True)
+    background = terminal_background(colors)
+    lines = ["[colors]", "background=" + background.lstrip("#"),
+             "foreground=" + lift(colors["text"], MIN_CONTRAST, background).lstrip("#")]
+    for line in build_terminal_palette(colors).splitlines():
+        parts = line.split()
+        if len(parts) == 2 and parts[0].startswith("color") and parts[0][5:].isdigit():
+            index = int(parts[0][5:])
+            if 0 <= index < 16:
+                key = ("regular" if index < 8 else "bright") + str(index % 8)
+                lines.append(key + "=" + parts[1].lstrip("#"))
+    with open(os.path.join(directory, "palette.ini"), "w", encoding="utf-8") as handle:
+        handle.write("\n".join(lines) + "\n")
+
+
 def push_terminal_palette(colors):
     """Write the fragment, then repaint whatever is already open."""
     ensure_state_dir()
     with open(TERMINAL_PALETTE_FILE, "w", encoding="utf-8") as handle:
         handle.write(build_terminal_palette(colors))
+    push_foot_palette(colors)
 
     kitten = shutil.which("kitten")
     if not kitten:

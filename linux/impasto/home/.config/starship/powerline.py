@@ -126,6 +126,29 @@ def native_data():
         return [], []
 
 
+def active_palette(fallback):
+    state = Path(os.environ.get("XDG_STATE_HOME", str(Path.home() / ".local/state")))
+    try:
+        slots = dict(line.split() for line in (state / "quickshell/kitty-palette.conf").read_text().splitlines()
+                     if len(line.split()) == 2 and not line.startswith("#"))
+        accent, foreground = slots["color6"], slots["color7"]
+        if not all(HEX.fullmatch(c) for c in (accent, foreground)):
+            return fallback
+        def rgb(c):
+            return [int(c[i:i+2], 16) for i in (1, 3, 5)]
+        def lum(c):
+            channels = [v / 255 for v in rgb(c)]
+            return sum(w * (v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4)
+                       for w, v in zip((.2126, .7152, .0722), channels))
+        result = []
+        for i in range(4):
+            bg = "#" + "".join(f"{round(a + (b-a)*i*.25):02x}" for a,b in zip(rgb(accent),rgb(foreground)))
+            result.append((bg, "#000000" if lum(bg) > .179 else "#ffffff"))
+        return result
+    except (OSError, KeyError, ValueError):
+        return fallback
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("colors", nargs=8, type=str, help="Four background/foreground RGB or ANSI index pairs")
@@ -136,7 +159,7 @@ def main():
         colors = list(map(int, args.colors))
     else:
         parser.error("Expected validated RGB hex colors or ANSI indices")
-    palette = list(zip(colors[::2], colors[1::2]))
+    palette = active_palette(list(zip(colors[::2], colors[1::2])))
     left, right = native_data()
     print(compose(left, right, palette, terminal_columns()), end="")
 

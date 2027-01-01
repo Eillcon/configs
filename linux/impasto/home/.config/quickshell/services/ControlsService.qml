@@ -46,8 +46,6 @@ Singleton {
           detail: Tr.t("Processor, memory, disks, the network"), panel: "stats" },
         { id: "settings",   icon: "󰒓", label: Tr.t("Settings"),
           detail: Tr.t("The whole desk, in a window"),           panel: "" },
-        { id: "board",      icon: "󰄲", label: Tr.t("Task board"),
-          detail: Tr.t("To do, doing, done"),                    panel: "board" },
         { id: "overview",   icon: "󰕰", label: Tr.t("Workspace overview"),
           detail: Tr.t("Every workspace side by side"),          panel: "overview" },
         { id: "launcher",   icon: "󰍉", label: Tr.t("Launcher"),
@@ -62,7 +60,7 @@ Singleton {
           detail: Tr.t("Updates, what is installed, the AUR"),   panel: "packages" }
     ]
 
-    readonly property var defaultButtons: ["stats", "settings", "board"]
+    readonly property var defaultButtons: ["stats", "settings"]
 
     // The grid when nothing is chosen, which the default layout fills.
     readonly property int defaultColumns: 6

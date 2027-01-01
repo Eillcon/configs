@@ -1,0 +1,45 @@
+# ╭──────────────────────────────────────────────────────────────────────────╮
+# │                                                                          │
+# │   A U R                                                                  │
+# │   aur packages · installed with yay or paru                              │
+# │                                                                          │
+# │   github.com/andreumassanet/impasto                                      │
+# │                                                                          │
+# ╰──────────────────────────────────────────────────────────────────────────╯
+
+# · `./setup packages` installs whatever is missing with yay or paru, and
+# · offers to build yay when neither is installed. Everything here is
+# · optional.
+
+
+# ── CURSOR ──────────────────────────────────────────────────────────────────
+
+bibata-cursor-theme-bin      # the XCursor env.lua names, for clients with no hyprcursor
+
+
+# ── ICONS ───────────────────────────────────────────────────────────────────
+
+whitesur-icon-theme          # the shell's application icons
+
+
+# ── WALLPAPER ───────────────────────────────────────────────────────────────
+
+
+
+# ── CAPTURE ─────────────────────────────────────────────────────────────────
+
+wl-screenrec                 # the recorder's GPU encoder, tried before wf-recorder
+
+
+# ── TERMINAL PROGRAMS ───────────────────────────────────────────────────────
+
+
+
+# ── THEMED APPLICATIONS ─────────────────────────────────────────────────────
+
+
+
+# ── FACE UNLOCK ─────────────────────────────────────────────────────────────
+
+# · howdy-next is not listed: ./setup face installs it, and only where there
+# · is an infrared camera, since it brings opencv with it.

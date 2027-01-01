@@ -1,0 +1,4 @@
+# Optional gaming stack
+steam
+lutris
+gamemode

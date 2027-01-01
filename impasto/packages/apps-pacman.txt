@@ -1,0 +1,9 @@
+# Independent applications and their tooling; installed by default.
+fastfetch                    # the greeting, on `fa`
+btop                         # themed by the palette push
+ripgrep                      # the grep picker
+fd                           # the file picker
+
+foot
+mise
+zed

@@ -1,0 +1,18 @@
+# Personal split Powerline prompt; appearance tokens are resolved at deployment.
+# The custom module composes native Starship module values in visible order.
+add_newline = false
+format = "${custom.powerline}$line_break$character"
+right_format = ""
+command_timeout = 1800
+
+[custom.powerline]
+description = "Theme-aware split Powerline"
+when = true
+command = 'python3 "$HOME/.config/starship/powerline.py" 240 241 242 243 244 245 246 247'
+shell = ['sh']
+format = '$output'
+unsafe_no_escape = false
+
+[character]
+success_symbol = '[❯](bold 240)'
+error_symbol = '[❯](bold 248)'

@@ -1,0 +1,144 @@
+# Internal, unstyled native Starship data used by powerline.py.
+# One keyed record per line; missing conditional modules produce empty lines.
+add_newline = false
+command_timeout = 500
+format = '''
+$time
+$username$hostname
+$directory
+$python
+$nodejs
+$rust
+$c
+$cpp
+$golang
+$lua
+$java
+$dotnet
+$ruby
+$php
+$swift
+$kotlin
+$zig
+$haskell
+$elixir
+$julia
+$dart
+$scala
+$ocaml
+${custom.repository}
+$git_branch
+$git_commit
+$git_status
+$git_state'''
+
+[time]
+disabled = false
+time_format = '%H:%M'
+format = 'time=$time'
+
+[username]
+show_always = true
+format = 'identity=$user'
+
+[hostname]
+ssh_only = false
+format = '@$hostname'
+
+[directory]
+format = 'directory=$path'
+truncation_length = 4
+truncation_symbol = '…/'
+truncate_to_repo = false
+
+[custom.repository]
+description = 'Name of Git working tree'
+when = true
+require_repo = true
+command = 'p=$(git rev-parse --show-toplevel 2>/dev/null) && basename -- "$p"'
+shell = ['sh']
+format = 'repository=$output'
+
+[git_branch]
+only_attached = true
+format = 'branch= $branch'
+
+[git_commit]
+only_detached = true
+format = 'branch= $hash'
+
+[git_status]
+format = '(status=$all_status$ahead_behind)'
+ahead = '↑${count} '
+behind = '↓${count} '
+diverged = '↑${ahead_count} ↓${behind_count} '
+modified = '!${count} '
+staged = '+${count} '
+untracked = '?${count} '
+deleted = '−${count} '
+renamed = '»${count} '
+conflicted = '=${count} '
+stashed = '\$${count} '
+
+[git_state]
+format = 'operation=$state( $progress_current/$progress_total)'
+
+[python]
+format = 'language=py $version( $virtualenv)'
+
+[nodejs]
+format = 'language=node $version'
+
+[rust]
+format = 'language=rs $version'
+
+[c]
+format = 'language=C $version'
+
+[cpp]
+format = 'language=C++ $version'
+
+[golang]
+format = 'language=go $version'
+
+[lua]
+format = 'language=lua $version'
+
+[java]
+format = 'language=java $version'
+
+[dotnet]
+format = 'language=.NET $version'
+
+[ruby]
+format = 'language=ruby $version'
+
+[php]
+format = 'language=php $version'
+
+[swift]
+format = 'language=swift $version'
+
+[kotlin]
+format = 'language=kotlin $version'
+
+[zig]
+format = 'language=zig $version'
+
+[haskell]
+format = 'language=hs $version'
+
+[elixir]
+format = 'language=elixir $version'
+
+[julia]
+format = 'language=julia $version'
+
+[dart]
+format = 'language=dart $version'
+
+[scala]
+format = 'language=scala $version'
+
+[ocaml]
+format = 'language=ocaml $version'

@@ -1,0 +1,4 @@
+# Independent applications and their tooling; installed by default.
+vesktop-bin
+
+brave-bin

@@ -60,6 +60,8 @@ arrives there with its buttons, and stays in the control centre's list.
   <img src=".github/assets/island-details.jpg" alt="Module details in the island: the player, the battery, Claude Code's usage, the processor and memory, the volume, the Wi-Fi list, the weather, the pet, the month with task dots, the tasks, a countdown and the GitHub wall" width="100%">
 </p>
 
+Original upstream screenshot; the virtual pet and previously approved widgets are no longer available in this fork.
+
 The image above is an original upstream screenshot; the GitHub contribution widget, Claude/Codex usage widgets and weather have been removed from this fork.
 
 ## The bar
@@ -120,7 +122,7 @@ the painting at their edges too.
 The image above is an original upstream screenshot; screen-time tracking, virtual machine management, development server management and built-in arcade games have been removed from this fork.
 
 **Every tool is a panel of the island**, not a window: notes, tasks
-and your packages. A pet lives on the bar, and
+and your packages.
 <kbd>SUPER</kbd> <kbd>H</kbd> lists the key for each.
 
 ## Lock and login

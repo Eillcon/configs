@@ -243,7 +243,7 @@ Scope {
         target: "panel"
 
         readonly property var names: ["launcher", "controls", "overview", "appearance", "palette",
-            "stats", "session", "pet", "notes", "board", "keys", "packages",
+            "stats", "session", "notes", "board", "keys", "packages",
             "player", "wifi", "bluetooth", "sound", "microphone", "brightness", "nightlight", "power", "record"]
 
         function open(name: string): string {

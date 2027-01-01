@@ -33,7 +33,6 @@ singleton CompositorService  1.0 services/CompositorService.qml
 singleton BluetoothService   1.0 services/BluetoothService.qml
 singleton DeviceService      1.0 services/DeviceService.qml
 singleton UpdatesService     1.0 services/UpdatesService.qml
-singleton PetService         1.0 services/PetService.qml
 singleton ModuleService      1.0 services/ModuleService.qml
 singleton ShortcutService    1.0 services/ShortcutService.qml
 singleton AccountService     1.0 services/AccountService.qml
@@ -73,9 +72,6 @@ CoverArt         1.0 components/CoverArt.qml
 NotchFillet      1.0 components/NotchFillet.qml
 NotchOutline     1.0 components/NotchOutline.qml
 PaletteBoard     1.0 components/PaletteBoard.qml
-PetFace          1.0 components/PetFace.qml
-PetFamily        1.0 components/PetFamily.qml
-PetShelf         1.0 components/PetShelf.qml
 UsageBar         1.0 components/UsageBar.qml
 Figure           1.0 components/Figure.qml
 ModuleCard       1.0 components/ModuleCard.qml
@@ -152,7 +148,6 @@ BluetoothModule  1.0 bar/modules/BluetoothModule.qml
 DevicesModule    1.0 bar/modules/DevicesModule.qml
 StatsModule      1.0 bar/modules/StatsModule.qml
 UpdatesModule    1.0 bar/modules/UpdatesModule.qml
-PetModule        1.0 bar/modules/PetModule.qml
 NotesModule      1.0 bar/modules/NotesModule.qml
 NotificationsModule 1.0 bar/modules/NotificationsModule.qml
 ChipFace         1.0 bar/modules/ChipFace.qml
@@ -185,7 +180,6 @@ CalendarCard     1.0 bar/island/controls/CalendarCard.qml
 LockScreen       1.0 lock/LockScreen.qml
 LockSurface      1.0 lock/LockSurface.qml
 SessionPanel     1.0 bar/island/SessionPanel.qml
-PetPanel         1.0 bar/island/PetPanel.qml
 NotesPanel       1.0 bar/island/NotesPanel.qml
 BoardPanel       1.0 bar/island/BoardPanel.qml
 KeysPanel        1.0 bar/island/KeysPanel.qml
@@ -202,7 +196,6 @@ Block            1.0 bar/island/controls/Block.qml
 BlockFace        1.0 bar/island/controls/BlockFace.qml
 TogglesBlock     1.0 bar/island/controls/TogglesBlock.qml
 ImpastoBlock     1.0 bar/island/controls/ImpastoBlock.qml
-PetBlock         1.0 bar/island/controls/PetBlock.qml
 ClockBlock       1.0 bar/island/controls/ClockBlock.qml
 ControlsTray     1.0 bar/island/controls/ControlsTray.qml
 ConnectivityTabs 1.0 bar/island/ConnectivityTabs.qml

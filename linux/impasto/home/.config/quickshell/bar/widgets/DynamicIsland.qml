@@ -116,7 +116,6 @@ Rectangle {
         auth:       { width: 460,  height: 236 },
         player:     { width: 980,  height: 330 },
         // A row per creature, plus one for the next egg.
-        pet:        { width: 560,  height: 205 + 62 * PetService.family.length },
         // Declared by their services, which the panels read back for layout.
         notes:      { width: NotesService.panelWidth, height: NotesService.panelHeight },
         board:      { width: TasksService.panelWidth, height: TasksService.panelHeight },
@@ -198,7 +197,6 @@ Rectangle {
         session: sessionPanel,
         auth: authPanel,
         player: mediaPanel,
-        pet: petPanel,
         notes: notesPanel,
         board: boardPanel,
         keys: keysPanel,
@@ -679,11 +677,6 @@ Rectangle {
     Component {
         id: authPanel
         AuthPanel {}
-    }
-
-    Component {
-        id: petPanel
-        PetPanel { onClosed: root.close() }
     }
 
     Component {

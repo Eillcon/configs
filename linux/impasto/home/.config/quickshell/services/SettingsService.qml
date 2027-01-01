@@ -80,7 +80,6 @@ Singleton {
     readonly property alias dockAutohideWindows: config.dockAutohideWindows
     readonly property alias dockLauncher: config.dockLauncher
     readonly property alias wallpaperFavourites: config.wallpaperFavourites
-    readonly property alias petStyle: config.petStyle
     readonly property alias launcherResults: config.launcherResults
     readonly property alias launcherOrder: config.launcherOrder
     readonly property alias launcherSearchUrl: config.launcherSearchUrl
@@ -213,7 +212,7 @@ Singleton {
         return list.map(entry => typeof entry === "string"
             ? { id: entry, shape: "", figure: "", when: "" }
             : { id: entry.id, shape: entry.shape ?? "", figure: entry.figure ?? "",
-                when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex", "weather", "games"].includes(entry.id))
+                when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet"].includes(entry.id))
     }
 
     function barZone(side: string): var {
@@ -931,8 +930,7 @@ Singleton {
         // The wallpapers kept on the picker's favourites page, by path.
         property var wallpaperFavourites: []
 
-        // One of `PetService.styles`: how the pet is drawn, everywhere it is
-        // drawn.
+        // Legacy pet appearance preference; retained as inert data on settings writes.
         property string petStyle: "creature"
 
         // Idle timeouts in minutes, 0 = never; all off by default.

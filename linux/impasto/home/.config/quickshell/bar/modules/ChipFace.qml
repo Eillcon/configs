@@ -77,25 +77,13 @@ Item {
         x: root.pad
         anchors.verticalCenter: parent.verticalCenter
         visible: !root.ring
-        width: root.moduleId === "pet" ? root.size + 2 : (symbol.visible ? symbol.implicitWidth : root.size)
+        width: symbol.visible ? symbol.implicitWidth : root.size
         height: root.size + 2
-
-        // The pet draws its own mark at glyph size.
-        Loader {
-            anchors.centerIn: parent
-            active: !root.ring && root.moduleId === "pet"
-            sourceComponent: PetFace {
-                width: root.size + 2
-                height: root.size + 2
-                size: root.size + 2
-            }
-        }
 
         Text {
             id: symbol
 
             anchors.centerIn: parent
-            visible: root.moduleId !== "pet"
             text: root.device ? root.device.glyph : ModuleService.glyphOf(root.moduleId)
             font.family: Theme.fontMono
             font.pixelSize: root.size

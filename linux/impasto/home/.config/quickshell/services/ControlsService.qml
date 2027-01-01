@@ -46,8 +46,6 @@ Singleton {
           detail: Tr.t("Processor, memory, disks, the network"), panel: "stats" },
         { id: "settings",   icon: "󰒓", label: Tr.t("Settings"),
           detail: Tr.t("The whole desk, in a window"),           panel: "" },
-        { id: "pet",        icon: "󰏩", label: Tr.t("Pet"),
-          detail: Tr.t("The creature living on the bar"),        panel: "pet" },
         { id: "notes",      icon: "󰎞", label: Tr.t("Notes"),
           detail: Tr.t("The deck of sticky notes"),              panel: "notes" },
         { id: "board",      icon: "󰄲", label: Tr.t("Task board"),
@@ -66,7 +64,7 @@ Singleton {
           detail: Tr.t("Updates, what is installed, the AUR"),   panel: "packages" }
     ]
 
-    readonly property var defaultButtons: ["stats", "settings", "pet", "notes", "board"]
+    readonly property var defaultButtons: ["stats", "settings", "notes", "board"]
 
     // The grid when nothing is chosen, which the default layout fills.
     readonly property int defaultColumns: 6
@@ -497,7 +495,6 @@ Singleton {
         { id: "calendar",      name: "Calendar",      icon: "󰃭", sizes: ["2x3", "2x4", "3x4"] },
         { id: "notifications", name: "Notifications", icon: "󰂚", sizes: ["3x2", "3x3", "2x4", "3x4", "2x6", "2x8", "3x8"] },
         { id: "impasto",       name: "impasto",       icon: "󰏘", sizes: ["1x2", "2x2", "2x4"] },
-        { id: "pet",           name: "Pet",           icon: "󰏩", sizes: ["2x2", "2x3"] },
         { id: "clock",         name: "Clock",         icon: "󰥔", sizes: ["1x2", "2x2", "2x4"] },
         { id: "notes",         name: "Notes",         icon: "󰎞", sizes: ["1x2", "2x2", "2x4"] },
         { id: "tasks",         name: "Tasks",         icon: "󰄲", sizes: ["1x2", "2x2", "2x3", "2x4"] },

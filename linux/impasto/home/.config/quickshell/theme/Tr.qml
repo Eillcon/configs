@@ -327,7 +327,6 @@ QtObject {
             "Brightness": "Brillo",
             "Network": "Red",
             "Updates": "Actualizaciones",
-            "Pet": "Mascota",
             "Spectrum": "Espectro",
             "Under the windows": "Debajo de las ventanas",
             "Fill": "Relleno",
@@ -377,29 +376,10 @@ QtObject {
             "Gone while a window is open": "Fuera mientras haya una ventana abierta",
             "Over the windows": "Sobre las ventanas",
 
-            "How the creature is drawn, wherever it is drawn.":
-                "Cómo se dibuja la criatura, en todas partes donde se dibuja.",
-            "The species decides the colour and what the creature is; the style decides how it is drawn. The same drawing is used on the bar, in the pet's panel and on the desktop.":
-                "La especie decide el color y qué criatura es; el estilo decide cómo se dibuja. El mismo dibujo se usa en la barra, en el panel de la mascota y en el escritorio.",
-            "Creature": "Criatura",
-            "A different animal for each species.":
-                "Un animal distinto para cada especie.",
-            "Plush": "Peluche",
-            "One round body, shaded.": "Un solo cuerpo redondo, sombreado.",
             "Paper": "Papel",
-            "Flat, cut from two tones.": "Plano, recortado en dos tonos.",
             "Pixel": "Píxel",
-            "A sprite, sixteen cells across.":
-                "Un sprite de dieciséis celdas de ancho.",
 
-            "Unhatched — care for it and see": "Sin eclosionar — cuídalo y verás",
-            "Bring out": "Sacar",
             "Out": "Fuera",
-            "The next egg": "El próximo huevo",
-            "Levels across the family": "Niveles de la familia",
-            "All five found": "Los cinco encontrados",
-            "Nothing left to find — there is a star waiting at level fifteen for each of them.":
-                "No queda nada por encontrar — a cada una le espera una estrella en el nivel quince.",
 
             // ── DESKTOP ─────────────────────────────────────────────────────
             "The desktop": "El escritorio",
@@ -605,8 +585,8 @@ QtObject {
             "Game mode on": "Modo juego activado",
             "Game mode off": "Modo juego desactivado",
             "Everything still, for a game or a slow machine.": "Todo quieto, para jugar o en un equipo lento.",
-            "Stops the shell's animations, the spectrum and the pet, makes the island, the dock and the widgets solid without shadows, and turns off Hyprland's animations, blur, shadow and glass. The settings below are kept and come back when it is turned off.":
-                "Para las animaciones del shell, el espectro y la mascota, vuelve sólidos y sin sombra la isla, el dock y los widgets, y apaga las animaciones, el desenfoque, la sombra y el cristal de Hyprland. Los ajustes de abajo se conservan y vuelven al desactivarlo.",
+            "Stops the shell's animations and the spectrum, makes the island, the dock and the widgets solid without shadows, and turns off Hyprland's animations, blur, shadow and glass. The settings below are kept and come back when it is turned off.":
+                "Para las animaciones del shell y el espectro, vuelve sólidos y sin sombra la isla, el dock y los widgets, y apaga las animaciones, el desenfoque, la sombra y el cristal de Hyprland. Los ajustes de abajo se conservan y vuelven al desactivarlo.",
             "Capture": "Capturar",
             "Annotate": "Anotar",
             "Read text": "Leer texto",
@@ -1363,12 +1343,7 @@ QtObject {
             "the first %1 in the AUR that start with it": "los %1 primeros del AUR que empiezan así",
             "%1 in the AUR": "%1 en el AUR",
             "Update everything": "Actualizar todo",
-            "Egg": "Huevo",
-            "Lv %1": "Nv. %1",
-            "Feed": "Comida",
-            "Fed": "Lleno",
             "Play": "Jugar",
-            "Played": "Jugado",
             "Confirm": "Confirmar",
             "Processor": "Procesador",
             "load %1": "carga %1",
@@ -1397,7 +1372,6 @@ QtObject {
             // ── THE CONTROL CENTRE ──────────────────────────────────────────
             "Processor, memory, disks, the network": "Procesador, memoria, discos y red",
             "The whole desk, in a window": "Todo el escritorio, en una ventana",
-            "The creature living on the bar": "La criatura que vive en la barra",
             "The deck of sticky notes": "El taco de notas adhesivas",
             "To do, doing, done": "Por hacer, en curso, hecho",
             "Every workspace side by side": "Todos los espacios, uno al lado del otro",
@@ -1478,7 +1452,6 @@ QtObject {
             "No output": "Sin salida",
             "%1 kept": "%1 guardadas",
             "Do Not Disturb": "No molestar",
-            "Next level": "Siguiente nivel",
             "Fully charged": "Carga completa",
             "Charging": "Cargando",
             "%1 to full": "llena en %1",
@@ -1509,11 +1482,6 @@ QtObject {
             "Wi-Fi radio off": "Wi-Fi apagado",
             "Online": "En línea",
             "Nothing reaches the internet": "Sin acceso a internet",
-            "An egg — feed it and it will hatch": "Un huevo: aliméntalo y eclosionará",
-            "Beaming": "Radiante",
-            "Peckish — a snack is owed": "Con hambre: le toca merendar",
-            "Lonely — nobody has played today": "Solo: hoy nadie ha jugado con él",
-            "Fast asleep": "Bien dormido",
             "Content": "Contento",
             "last %1 min": "últimos %1 min",
             "Network speed": "Velocidad de red",
@@ -1622,9 +1590,6 @@ QtObject {
             // ── EVERYWHERE ──────────────────────────────────────────────────
             "Tomorrow": "Mañana",
             "No day": "Sin día",
-            "%1 to the next egg": "%1 para el próximo huevo",
-            "1 level to the next egg": "1 nivel para el próximo huevo",
-            "%1 levels to the next egg": "%1 niveles para el próximo huevo",
             "just now": "ahora mismo",
             "%1 min ago": "hace %1 min",
             "%1 h ago": "hace %1 h",
@@ -1633,7 +1598,6 @@ QtObject {
             "Untitled": "Sin título",
             "Adaptive (Wallpaper)": "Adaptativa (fondo)",
             "From Wallpaper": "Del fondo",
-            "A new egg on the shelf": "Un huevo nuevo en el estante",
             "New best · %1 %2": "Nuevo récord · %1 %2",
             "Exported %1": "Exportado %1",
             "Could not write that file": "No se pudo escribir ese archivo",

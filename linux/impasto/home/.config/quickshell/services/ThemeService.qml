@@ -73,6 +73,37 @@ QtObject {
         }
     }
 
+    property var personalProfile: null
+    property string profilePending: ""
+    readonly property Process profileProcess: Process {
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const profile = root.parseJson(text, "personal profile")
+                if (profile && profile.id === root.activeId) {
+                    root.personalProfile = profile
+                    Theme.apply(profile.colors, profile.name)
+                    root.pushTerminal(profile.colors)
+                }
+            }
+        }
+        onExited: {
+            if (root.profilePending !== "") {
+                const next = root.profilePending
+                root.profilePending = ""
+                root.loadPersonalProfile(next)
+            }
+        }
+    }
+
+    function loadPersonalProfile(id: string): void {
+        if (root.profileProcess.running) {
+            root.profilePending = id
+            return
+        }
+        root.profileProcess.command = [root.script, "personal-profile", id]
+        root.profileProcess.running = true
+    }
+
     readonly property Process persistProcess: Process {}
 
     // The applications to write, as the shell holds them, ahead of the
@@ -234,6 +265,8 @@ QtObject {
     function currentColors(): var {
         if (root.activeId === "adaptive")
             return root.dynamicColors
+        if (root.personalProfile && root.personalProfile.id === root.activeId)
+            return root.personalProfile.colors
         return Palettes.byId(root.activeId)?.colors ?? null
     }
 
@@ -265,6 +298,7 @@ QtObject {
     }
 
     function setTheme(themeId: string, persist = true): void {
+        root.personalProfile = null
         root.activeId = themeId
         Theme.activeId = themeId
 
@@ -279,7 +313,10 @@ QtObject {
             const palette = Palettes.byId(themeId)
             if (palette) {
                 Theme.apply(palette.colors, palette.name)
-                root.pushTerminal(palette.colors)
+                if (["f40", "iss", "pantheon"].indexOf(themeId) >= 0)
+                    root.loadPersonalProfile(themeId)
+                else
+                    root.pushTerminal(palette.colors)
             } else {
                 console.warn("Unknown palette:", themeId)
             }

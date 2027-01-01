@@ -308,7 +308,8 @@ QtObject {
     // The pager strip (dots and chevrons) along the bottom of a paged block.
     readonly property int centrePagerLane: 18
 
-    readonly property int panelPadding: 10
+    property var profileStyle: null
+    readonly property int panelPadding: profileStyle ? profileStyle.padding : 10
 
     // A page the control centre opens into (sound): its heading, a
     // section's title, a row (a level or a choice), the gap between rows and
@@ -395,13 +396,13 @@ QtObject {
     readonly property real dockReach: 2.5
 
     // Matches Hyprland's `rounding`: widgets sit among windows.
-    readonly property int desktopRadius: 5
+    readonly property int desktopRadius: profileStyle ? profileStyle.radius : 5
     // The screen's own corners, when they are rounded: the same curve.
     readonly property int screenRadius: root.desktopRadius
 
-    readonly property int radiusSmall: 5
-    readonly property int radiusMedium: 5
-    readonly property int radiusLarge: 5
+    readonly property int radiusSmall: profileStyle ? profileStyle.radius : 5
+    readonly property int radiusMedium: profileStyle ? profileStyle.radius : 5
+    readonly property int radiusLarge: profileStyle ? profileStyle.radius : 5
     readonly property int radiusPill: 999
 
     // Corner radius for pictures, as a fraction of the box. They range from
@@ -466,8 +467,8 @@ QtObject {
         return names[names.length - 1].trim()
     }
 
-    readonly property string fontFamily: root.fontOf(SettingsService.fontFamily)
-    readonly property string fontMono: root.fontOf(SettingsService.fontMono)
+    readonly property string fontFamily: root.fontOf(profileStyle ? profileStyle.fontFamily : SettingsService.fontFamily)
+    readonly property string fontMono: root.fontOf(profileStyle ? profileStyle.fontMono : SettingsService.fontMono)
 
     // Type drawn very large: Inter's display cut, tighter and finer at that
     // size, when the family is Inter; any other family as it is.

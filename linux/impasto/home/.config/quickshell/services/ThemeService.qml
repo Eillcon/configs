@@ -81,6 +81,7 @@ QtObject {
                 const profile = root.parseJson(text, "personal profile")
                 if (profile && profile.id === root.activeId) {
                     root.personalProfile = profile
+                    Theme.profileStyle = profile.style
                     Theme.apply(profile.colors, profile.name)
                     root.pushTerminal(profile.colors)
                 }
@@ -299,6 +300,7 @@ QtObject {
 
     function setTheme(themeId: string, persist = true): void {
         root.personalProfile = null
+        Theme.profileStyle = null
         root.activeId = themeId
         Theme.activeId = themeId
 

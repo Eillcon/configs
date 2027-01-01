@@ -34,6 +34,7 @@ $dry && args+=(--dry-run)
 cd "$directory/impasto"
 ./setup "${args[@]}"
 if $dry; then
+    echo "Would select Zsh and Brave if available."
     echo "Would enable SDDM if installed and no display manager is configured."
     exit 0
 fi
@@ -42,5 +43,13 @@ if [[ $(systemctl show -p LoadState --value display-manager.service) == not-foun
     sudo systemctl enable sddm.service
 else
     echo "Existing display manager preserved."
+fi
+if [[ -x /usr/bin/zsh ]] && grep -Fxq /usr/bin/zsh /etc/shells; then
+    if [[ $(getent passwd "$(id -un)" | cut -d: -f7) != /usr/bin/zsh ]]; then
+        chsh -s /usr/bin/zsh
+    fi
+fi
+if command -v xdg-settings >/dev/null && [[ -f /usr/share/applications/brave-browser.desktop ]]; then
+    xdg-settings set default-web-browser brave-browser.desktop || echo "Set Brave as default from desktop settings."
 fi
 echo "Desktop deployment complete. Reboot or log out to start the Hyprland session."

@@ -29,7 +29,6 @@ Item {
         clock: clockFace,
         weather: weatherFace,
         github: githubFace,
-        markets: marketsFace,
         battery: batteryFace,
         stats: statsFace,
         claude: claudeFace,
@@ -56,7 +55,6 @@ Item {
     Component { id: clockFace;      ClockFace      { family: root.family; ink: root.ink } }
     Component { id: weatherFace;    WeatherFace    { family: root.family; ink: root.ink } }
     Component { id: githubFace;     GithubFace     { family: root.family; ink: root.ink } }
-    Component { id: marketsFace;    MarketsFace    { family: root.family; ink: root.ink } }
     Component { id: batteryFace;    BatteryFace    { family: root.family; ink: root.ink } }
     Component { id: statsFace;      StatsFace      { family: root.family; ink: root.ink } }
     Component { id: claudeFace;     ClaudeFace     { family: root.family; ink: root.ink } }

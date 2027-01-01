@@ -84,7 +84,6 @@ Singleton {
     readonly property alias weatherPlace: config.weatherPlace
     readonly property alias wallpaperFavourites: config.wallpaperFavourites
     readonly property alias githubUser: config.githubUser
-    readonly property alias markets: config.markets
     readonly property alias petStyle: config.petStyle
     readonly property alias launcherResults: config.launcherResults
     readonly property alias launcherOrder: config.launcherOrder
@@ -222,7 +221,7 @@ Singleton {
         return list.map(entry => typeof entry === "string"
             ? { id: entry, shape: "", figure: "", when: "" }
             : { id: entry.id, shape: entry.shape ?? "", figure: entry.figure ?? "",
-                when: entry.when ?? "" })
+                when: entry.when ?? "" }).filter(entry => entry.id !== "markets")
     }
 
     function barZone(side: string): var {
@@ -378,7 +377,7 @@ Singleton {
     // Reset. The recorder and capture entries are last-used state.
     readonly property var machineKeys: [
         "displays", "lidPolicy", "workspaceMode", "workspaceNumbers",
-        "userName", "userAvatar", "language", "keyboard", "weatherPlace", "githubUser", "markets",
+        "userName", "userAvatar", "language", "keyboard", "weatherPlace", "githubUser",
         "emojiTone",
         "doNotDisturb", "nightLight", "nightTemperature", "barHidden", "desktopHidden",
         "gameMode", "powerTileProfile", "brightnessBelowFloor", "themeTargets", "calendarLinks",
@@ -967,10 +966,6 @@ Singleton {
 
         // GitHub user for the contributions widget; empty draws nothing.
         property string githubUser: ""
-
-        // The markets widget's pairs, BASE/QUOTE or a coin alone (in US
-        // dollars), separated by commas.
-        property string markets: "BTC, ETH, EUR/USD"
 
         // One of `PetService.styles`: how the pet is drawn, everywhere it is
         // drawn.

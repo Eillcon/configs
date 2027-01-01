@@ -5,6 +5,7 @@ These tests read sources only; they do not deploy or execute the shell.
 import ast
 import json
 import re
+import shutil
 import subprocess
 import sys
 import unittest
@@ -30,7 +31,7 @@ class ScreenTimeRemovalTests(unittest.TestCase):
         pattern = re.compile(r"screentime|screen[ -]time|UsageBars|UsageRing|SessionRibbon|DayDial", re.I)
         guards = {
             "services/DesktopService.qml": {
-                'if (!kept || !kept.id || kept.id === "screentime")',
+                'if (!kept || !kept.id || ["screentime", "markets"].includes(kept.id))',
             },
             "services/ShortcutService.qml": {
                 'return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers"].includes(description)',
@@ -45,7 +46,7 @@ class ScreenTimeRemovalTests(unittest.TestCase):
                     self.assertIn(line.strip(), allowed, str(p))
 
     def test_legacy_guards_present(self):
-        self.assertIn('kept.id === "screentime"', (SHELL / "services/DesktopService.qml").read_text())
+        self.assertIn('["screentime", "markets"].includes(kept.id)', (SHELL / "services/DesktopService.qml").read_text())
         text = (SHELL / "services/ShortcutService.qml").read_text()
         self.assertIn('"Shell · Open the screen time"', text)
         self.assertIn('if (description === "" || root.retired(description) || seen[description])', text)
@@ -158,7 +159,7 @@ class DevelopmentServerRemovalTests(unittest.TestCase):
         self.assertIn('"camera", "player", "wifi"', commands)
 
     def test_shared_development_tools_and_other_panels_preserved(self):
-        for name in ("services/LauncherService.qml", "services/MarketsService.qml",
+        for name in ("services/LauncherService.qml", "services/GithubService.qml",
                      "services/PackagesService.qml", "services/CameraService.qml",
                      "services/ControlsService.qml"):
             self.assertTrue((SHELL / name).is_file(), name)
@@ -168,6 +169,79 @@ class DevelopmentServerRemovalTests(unittest.TestCase):
                         "bash-language-server", "wl-clipboard"):
             self.assertRegex(packages, rf"(?m)^{package}\s")
         self.assertIn('id: "packages"', (SHELL / "services/ControlsService.qml").read_text())
+
+
+
+class MarketRemovalTests(unittest.TestCase):
+    def test_dedicated_sources_removed(self):
+        for name in ("services/MarketsService.qml", "scripts/markets.py",
+                     "bar/modules/MarketsModule.qml", "desktop/faces/analogue/MarketsFace.qml",
+                     "desktop/faces/sticker/MarketsFace.qml"):
+            self.assertFalse((SHELL / name).exists(), name)
+
+    def test_no_active_market_references_except_legacy_filters(self):
+        pattern = re.compile(r"markets|coingecko|frankfurter|BTC/EUR|EUR/USD", re.I)
+        guards = {
+            "services/DesktopService.qml": {
+                'if (!kept || !kept.id || ["screentime", "markets"].includes(kept.id))',
+                'if (id === "markets" || !ModuleService.entry(id))',
+            },
+            "services/SettingsService.qml": {
+                'when: entry.when ?? "" }).filter(entry => entry.id !== "markets")',
+            },
+        }
+        for p in HOME.rglob("*"):
+            if not p.is_file() or (p.suffix not in {".qml", ".py", ".lua", ".json", ".js"}
+                                   and p.name not in {"qmldir", "impasto", "_impasto"}):
+                continue
+            allowed = guards.get(str(p.relative_to(SHELL)) if p.is_relative_to(SHELL) else "", set())
+            for line in p.read_text(encoding="utf-8").splitlines():
+                if pattern.search(line):
+                    self.assertIn(line.strip(), allowed, str(p))
+
+    def test_legacy_filters_present(self):
+        settings = (SHELL / "services/SettingsService.qml").read_text()
+        desktop = (SHELL / "services/DesktopService.qml").read_text()
+        self.assertIn('.filter(entry => entry.id !== "markets")', settings)
+        self.assertIn('["screentime", "markets"].includes(kept.id)', desktop)
+        self.assertIn('if (id === "markets" || !ModuleService.entry(id))', desktop)
+
+    @unittest.skipUnless(shutil.which("node"), "optional Node.js for exercising QML JavaScript")
+    def test_legacy_layouts_filter_only_removed_entries(self):
+        settings = (SHELL / "services/SettingsService.qml").read_text()
+        desktop = (SHELL / "services/DesktopService.qml").read_text()
+        bar = re.search(r"    function barItems\(side: string\): var \{.*?^    \}", settings, re.M | re.S).group()
+        normalise = re.search(r"    function normalise\(list: var\): var \{.*?^    \}", desktop, re.M | re.S).group()
+        script = (
+            bar.replace("side: string): var", "side)") + "\n"
+            + normalise.replace("list: var): var", "list)") + """
+const assert = require("node:assert/strict");
+const config = {
+  barLeft: ["markets", "workspaces", {id:"markets", shape:"ring"}, {id:"volume", shape:"ring", figure:"on"}],
+  barRight: ["notifications", "markets", "battery"]
+};
+const root = { barDefaults: {} };
+assert.deepEqual(barItems("left").map(x => x.id), ["workspaces", "volume"]);
+assert.equal(barItems("left")[1].shape, "ring");
+assert.equal(barItems("left")[1].figure, "on");
+assert.deepEqual(barItems("right").map(x => x.id), ["notifications", "battery"]);
+const retained = {id:"stats", key:"stats-2", col:2, row:1, family:"4x2"};
+assert.deepEqual(normalise([{id:"markets"}, retained, {id:"screentime"}, {id:"github"}]),
+                 [retained, {id:"github", key:"github"}]);
+assert.equal(config.barLeft.length, 4);
+"""
+        )
+        subprocess.run(["node", "-e", script], check=True)
+
+    def test_shared_charts_and_unapproved_modules_remain(self):
+        for name in ("components/Sparkline.qml", "components/StatCard.qml",
+                     "bar/modules/StatsModule.qml", "bar/modules/NetSpeedModule.qml",
+                     "services/GithubService.qml", "services/WeatherService.qml",
+                     "services/ClaudeService.qml", "services/CodexService.qml"):
+            self.assertTrue((SHELL / name).is_file(), name)
+        self.assertIn("Sparkline {", (SHELL / "bar/modules/StatsModule.qml").read_text())
+        self.assertIn("Sparkline {", (SHELL / "bar/modules/NetSpeedModule.qml").read_text())
+        self.assertIn("Sparkline {", (SHELL / "bar/island/StatsPanel.qml").read_text())
 
 
 if __name__ == "__main__":

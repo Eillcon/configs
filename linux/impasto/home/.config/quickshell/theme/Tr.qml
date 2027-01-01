@@ -327,7 +327,6 @@ QtObject {
             "Brightness": "Brillo",
             "Network": "Red",
             "Weather": "Tiempo",
-            "Markets": "Mercados",
             "Updates": "Actualizaciones",
             "Pet": "Mascota",
             "Spectrum": "Espectro",
@@ -383,10 +382,6 @@ QtObject {
             "No such profile — the last grid is still showing":
                 "No existe ese perfil — se sigue mostrando la última cuadrícula",
 
-            "The coins and currencies to follow, separated by commas.":
-                "Las monedas y divisas que sigues, separadas por comas.",
-            "A coin alone is priced in US dollars and BTC/EUR in euros; two currencies, such as EUR/USD, follow the European Central Bank's daily rate. Prices come from CoinGecko and Frankfurter, which see what you follow but need no account. The bar shows the first one.":
-                "Una moneda sola se cotiza en dólares y BTC/EUR en euros; dos divisas, como EUR/USD, siguen el tipo diario del Banco Central Europeo. Los precios vienen de CoinGecko y Frankfurter, que ven lo que sigues pero no piden cuenta. La barra muestra el primero.",
             "Follow": "Seguir",
             "Not found:": "No encontrado:",
 
@@ -1556,8 +1551,6 @@ QtObject {
             "%1 kept": "%1 guardadas",
             "Do Not Disturb": "No molestar",
             "Next level": "Siguiente nivel",
-            "Nothing on the list": "Lista vacía",
-            "No prices": "Sin precios",
             "feels %1°": "sensación %1°",
             "Fully charged": "Carga completa",
             "Charging": "Cargando",
@@ -1657,15 +1650,12 @@ QtObject {
             "No picture": "Sin imagen",
             "no player": "sin reproductor",
             "no player on the bus": "ningún reproductor en el bus",
-            "no prices": "sin precios",
             "no reading yet": "aún sin lectura",
             "no usage found": "sin uso registrado",
             "No usage found": "Sin uso registrado",
             "not hatched yet": "aún sin eclosionar",
             "nothing connected": "nada conectado",
             "nothing due": "nada pendiente",
-            "Nothing listed": "Lista vacía",
-            "nothing on the list": "lista vacía",
             "nothing played yet": "aún no has jugado",
             "nothing running": "nada en marcha",
             "Nothing running": "Nada en marcha",

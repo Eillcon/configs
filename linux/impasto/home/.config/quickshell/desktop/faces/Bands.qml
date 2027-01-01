@@ -32,7 +32,6 @@ Item {
         clock: clockBand,
         weather: weatherBand,
         github: githubBand,
-        markets: marketsBand,
         notes: notesBand,
         photo: photoBand,
         spectrum: spectrumBand
@@ -202,101 +201,6 @@ Item {
         id: spectrumBand
 
         SpectrumFace { ink: root.ink; row: root.row; family: "8x2" }
-    }
-
-    // The first pair large, and up to three more beside it, each with its
-    // line.
-    Component {
-        id: marketsBand
-
-        WidgetFace {
-            id: marketsFace
-
-            ink: root.ink
-            label: MarketsService.lead ? `${MarketsService.lead.base}/${MarketsService.lead.quote}` : Tr.t("Markets")
-            note: !MarketsService.lead
-                ? (MarketsService.pairs.length === 0 ? Tr.t("nothing on the list") : Tr.t("no prices")
-)
-                : `${MarketsService.change(MarketsService.lead)} · ${MarketsService.lead.period}`
-            noteTint: MarketsService.lead ? MarketsService.tint(MarketsService.lead) : root.ink.muted
-
-            Text {
-                anchors.centerIn: parent
-                text: MarketsService.glyph(MarketsService.lead)
-                font.family: Theme.fontMono
-                font.pixelSize: 34
-                color: root.ink.text
-            }
-            reading: MarketsService.price(MarketsService.lead)
-            readingSize: Theme.fontSizeDisplay * 0.65
-            extraShare: MarketsService.others.length > 0 ? 0.6 : 0.5
-
-            readonly property var columns: MarketsService.others.length > 0
-                ? MarketsService.others.slice(0, 3) : []
-
-            extra: [
-                Sparkline {
-                    visible: marketsFace.columns.length === 0
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width
-                    height: 64
-                    values: MarketsService.shape(MarketsService.lead)
-                    stroke: MarketsService.tint(MarketsService.lead)
-                    thickness: 2
-                },
-
-                Row {
-                    anchors.fill: parent
-                    spacing: 18
-                    visible: marketsFace.columns.length > 0
-
-                    Repeater {
-                        model: ScriptModel {
-                            values: marketsFace.columns
-                        }
-
-                        Column {
-                            id: column
-
-                            required property var modelData
-
-                            width: (parent.width - 18 * (marketsFace.columns.length - 1))
-                                / marketsFace.columns.length
-                            anchors.bottom: parent.bottom
-                            spacing: 3
-
-                            Sparkline {
-                                width: parent.width
-                                height: 34
-                                values: MarketsService.shape(column.modelData)
-                                stroke: MarketsService.tint(column.modelData)
-                                showDot: false
-                            }
-
-                            Text {
-                                width: parent.width
-                                text: MarketsService.price(column.modelData)
-                                elide: Text.ElideRight
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeRegular
-                                font.weight: Font.DemiBold
-                                font.features: { "tnum": 1 }
-                                color: root.ink.text
-                            }
-
-                            Text {
-                                width: parent.width
-                                text: `${column.modelData.base} ${MarketsService.change(column.modelData)}`
-                                elide: Text.ElideRight
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeLabel
-                                color: MarketsService.tint(column.modelData)
-                            }
-                        }
-                    }
-                }
-            ]
-        }
     }
 
     // Today large, its hours, and the sessions in a line under them.

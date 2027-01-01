@@ -54,10 +54,13 @@ SettingsSection {
     property var draft: null
     property string scope: "theme"
     property string editError: ""
+    property var previewProfile: null
+    property bool previewQueued: false
     function beginEdit() {
         const p = ThemeService.personalProfile
         draft = p ? JSON.parse(JSON.stringify(p.edits)) : null
         editError = ""
+        previewProfile = p
     }
     function scopeKey() {
         return scope === "preset" ? "preset:" + ThemeService.personalProfile.preset : "theme:" + ThemeService.activeId
@@ -72,6 +75,23 @@ SettingsSection {
         draft = next
         preview()
     }
+    function changeStyle(key, value) {
+        if (!draft) return
+        const next = JSON.parse(JSON.stringify(draft))
+        const id = scopeKey()
+        next[id] = next[id] || {}
+        next[id].style = next[id].style || {}
+        next[id].style[key] = value
+        draft = next
+        preview()
+    }
+    function resetStyle(key) {
+        const next = JSON.parse(JSON.stringify(draft))
+        const id = scopeKey()
+        if (next[id] && next[id].style) delete next[id].style[key]
+        draft = next
+        preview()
+    }
     function resetColor(key) {
         const next = JSON.parse(JSON.stringify(draft))
         const id = scopeKey()
@@ -80,17 +100,22 @@ SettingsSection {
         preview()
     }
     function preview() {
-        if (!draft || previewProcess.running) return
+        if (!draft) return
+        if (previewProcess.running) { previewQueued = true; return }
         previewProcess.command = [ThemeService.script, "preview-personal-profile", ThemeService.activeId, JSON.stringify(draft)]
         previewProcess.running = true
     }
     Process {
         id: previewProcess
+        onExited: { if (root.previewQueued) { root.previewQueued = false; root.preview() } }
         stdout: StdioCollector {
             onStreamFinished: {
                 const p = ThemeService.parseJson(text, "preview")
-                if (root.draft && p && p.id === ThemeService.activeId)
+                if (root.draft && p && p.id === ThemeService.activeId) {
+                    root.previewProfile = p
+                    Theme.profileStyle = p.style
                     Theme.apply(p.colors, p.name)
+                }
             }
         }
     }
@@ -108,8 +133,10 @@ SettingsSection {
         function onActiveIdChanged() { root.draft = null }
     }
     Component.onDestruction: {
-        if (draft && ThemeService.personalProfile)
+        if (draft && ThemeService.personalProfile) {
+            Theme.profileStyle = ThemeService.personalProfile.style
             Theme.apply(ThemeService.personalProfile.colors, ThemeService.personalProfile.name)
+        }
     }
 
     // ── WALLPAPER ───────────────────────────────────────────────────────────
@@ -170,7 +197,7 @@ SettingsSection {
             title: "Edit personal theme"
             visible: ThemeService.personalProfile !== null
             Controls.Button {
-                text: "Edit colours"
+                text: "Edit appearance"
                 visible: root.draft === null
                 onClicked: root.beginEdit()
             }
@@ -195,6 +222,36 @@ SettingsSection {
                         text: "Reset"
                         onClicked: root.resetColor(modelData)
                     }
+                }
+            }
+            Repeater {
+                model: root.draft ? ["radius", "padding", "promptGradientStep"] : []
+                SettingRow {
+                    required property string modelData
+                    label: modelData
+                    Controls.SpinBox {
+                        from: 0
+                        to: modelData === "promptGradientStep" ? 33 : 100
+                        value: (root.previewProfile || ThemeService.personalProfile).style[modelData]
+                        onValueModified: root.changeStyle(modelData, value)
+                    }
+                    Controls.Button {
+                        text: "Reset"
+                        onClicked: root.resetStyle(modelData)
+                    }
+                }
+            }
+            SettingRow {
+                visible: root.draft !== null
+                label: "Prompt gradient"
+                Controls.ComboBox {
+                    model: ["foreground", "background", "light", "dark"]
+                    currentIndex: ThemeService.personalProfile ? model.indexOf((root.previewProfile || ThemeService.personalProfile).style.promptGradient) : 0
+                    onActivated: root.changeStyle("promptGradient", currentText)
+                }
+                Controls.Button {
+                    text: "Reset"
+                    onClicked: root.resetStyle("promptGradient")
                 }
             }
             RowLayout {

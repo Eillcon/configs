@@ -7,16 +7,20 @@ die() { echo "Installation error: $*" >&2; exit 1; }
 pull=false
 dry=false
 packages=true
+stack_state="${XDG_STATE_HOME:-$HOME/.local/state}/configs/gaming"
 gaming=false
+[[ ! -f "$stack_state" ]] || gaming=true
+gaming_choice=""
 for arg in "$@"; do
     case "$arg" in
         --pull) pull=true ;;
         --dry-run) dry=true ;;
         --apply) ;;
-        --gaming) gaming=true ;;
+        --gaming) gaming=true; gaming_choice=--gaming ;;
+        --no-gaming) gaming=false; gaming_choice=--no-gaming ;;
         --skip-packages) packages=false ;;
         --help|-h)
-            echo "Usage: install.sh [--pull] [--dry-run|--apply] [--skip-packages] [--gaming]"
+            echo "Usage: install.sh [--pull] [--dry-run|--apply] [--skip-packages] [--gaming|--no-gaming]"
             exit 0 ;;
         *) die "Unknown argument: $arg" ;;
     esac
@@ -28,7 +32,7 @@ if $pull; then
     git -C "$directory/.." pull --ff-only
     args=()
     $packages || args+=(--skip-packages)
-    $gaming && args+=(--gaming)
+    [[ -z "$gaming_choice" ]] || args+=("$gaming_choice")
     exec "$directory/install.sh" "${args[@]}"
 fi
 args=(install --shell-only)
@@ -62,5 +66,13 @@ if [[ -x /usr/bin/zsh ]] && grep -Fxq /usr/bin/zsh /etc/shells; then
 fi
 if command -v xdg-settings >/dev/null && [[ -f /usr/share/applications/brave-browser.desktop ]]; then
     xdg-settings set default-web-browser brave-browser.desktop || echo "Set Brave as default from desktop settings."
+fi
+if [[ -n "$gaming_choice" ]]; then
+    if $gaming; then
+        mkdir -p "$(dirname "$stack_state")"
+        touch "$stack_state"
+    else
+        rm -f "$stack_state"
+    fi
 fi
 echo "Desktop deployment complete. Reboot or log out to start the Hyprland session."

@@ -360,7 +360,7 @@ FocusScope {
                                         && page.cursorIndex === card.index
                                     readonly property bool landing:
                                         lane.receiving && page.dropIndex === card.index
-                                    readonly property string more: NotesService.firstLine(card.task.body)
+                                    readonly property string more: TasksService.firstLine(card.task.body)
 
                                     width: list.width
                                     height: body.implicitHeight + 18
@@ -644,7 +644,7 @@ FocusScope {
                             if (!root.task)
                                 return ""
                             const finished = root.task.state === "done" && root.task.finished > 0
-                            const age = NotesService.ageOf(finished ? root.task.finished : root.task.created)
+                            const age = TasksService.ageOf(finished ? root.task.finished : root.task.created)
                             return `${finished ? "done" : "added"} ${age === "just now" ? age : age + " ago"}`
                         }
                         font.family: Theme.fontMono

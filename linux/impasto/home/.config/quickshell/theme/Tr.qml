@@ -368,13 +368,6 @@ QtObject {
             "Follow": "Seguir",
             "Not found:": "No encontrado:",
 
-            "A note on the wallpaper is written the same way as one in the panel.":
-                "Una nota en el fondo se escribe igual que una del panel.",
-            "Handwriting": "A mano",
-            "The signature's script": "La letra de la firma",
-            "The interface face": "La tipografía de la interfaz",
-            "Gone while a window is open": "Fuera mientras haya una ventana abierta",
-            "Over the windows": "Sobre las ventanas",
 
             "Paper": "Papel",
             "Pixel": "Píxel",
@@ -389,8 +382,6 @@ QtObject {
                 "Colocar trae los widgets por delante de las ventanas, con una tarjeta de todos los módulos que se mueve por el espacio entre ellos. Arrastra uno a la cuadrícula, tira de la esquina de un widget para cambiarle la forma, haz clic en él para darle un aspecto propio y suéltalo sobre la tarjeta para quitarlo. Esc o el botón derecho lo terminan, y el botón derecho sobre cualquier widget abre el mismo modo desde la imagen. Esta ventana se cierra mientras tanto.",
             "Arrange the desktop": "Colocar el escritorio",
             "Arrange widgets": "Colocar widgets",
-            "on the wallpaper": "en el fondo",
-            "Nothing on the wallpaper yet": "Nada en el fondo todavía",
             "Hide the widgets": "Ocultar los widgets",
             "Window layout": "Disposición de ventanas",
             "Look": "Aspecto",
@@ -405,13 +396,6 @@ QtObject {
             "Large": "Grande",
             "Band": "Banda",
 
-            "Notes on the edge": "Notas en el borde",
-            "Where": "Dónde",
-            "Grid": "Cuadrícula",
-            "Along the edge": "A lo largo del borde",
-            "Which notes": "Qué notas",
-            "New notes land here": "Las notas nuevas van aquí",
-            "Which note": "Qué nota",
             "Drop here to take it off": "Suéltalo aquí para quitarlo",
             "Drop here to leave it out": "Suéltalo aquí para no ponerlo",
             "The newest": "La más reciente",
@@ -585,8 +569,8 @@ QtObject {
             "Game mode on": "Modo juego activado",
             "Game mode off": "Modo juego desactivado",
             "Everything still, for a game or a slow machine.": "Todo quieto, para jugar o en un equipo lento.",
-            "Stops the shell's animations and the spectrum, makes the island, the dock and the widgets solid without shadows, and turns off Hyprland's animations, blur, shadow and glass. The settings below are kept and come back when it is turned off.":
-                "Para las animaciones del shell y el espectro, vuelve sólidos y sin sombra la isla, el dock y los widgets, y apaga las animaciones, el desenfoque, la sombra y el cristal de Hyprland. Los ajustes de abajo se conservan y vuelven al desactivarlo.",
+            "Stops the shell's animations and the spectrum, makes the island and the dock solid without shadows, and turns off Hyprland's animations, blur, shadow and glass. The settings below are kept and come back when it is turned off.":
+                "Para las animaciones del shell y el espectro, vuelve sólidos y sin sombra la isla y el dock, y apaga las animaciones, el desenfoque, la sombra y el cristal de Hyprland. Los ajustes de abajo se conservan y vuelven al desactivarlo.",
             "Capture": "Capturar",
             "Annotate": "Anotar",
             "Read text": "Leer texto",
@@ -1062,8 +1046,8 @@ QtObject {
             // ── SYSTEM ──────────────────────────────────────────────────────
             "Changes are saved to the profile in use as you make them.":
                 "Los cambios se guardan en el perfil en uso a medida que los haces.",
-            "A profile holds the bar, widgets, dock, launcher, control centre, look, keys and wallpaper with its palette. Screens, your name and picture, language, Do not disturb and night light stay with the machine, and notes, tasks and clipboard are shared by every profile.":
-                "Un perfil guarda la barra, los widgets, el dock, el lanzador, el centro de control, el aspecto, las teclas y el fondo con su paleta. Las pantallas, tu nombre y foto, el idioma, No molestar y la luz nocturna se quedan con la máquina, y las notas, las tareas y el portapapeles son comunes a todos los perfiles.",
+            "A profile holds the bar, dock, launcher, control centre, look, keys and wallpaper with its palette. Screens, your name and picture, language, Do not disturb and night light stay with the machine, and tasks and clipboard are shared by every profile.":
+                "Un perfil guarda la barra, el dock, el lanzador, el centro de control, el aspecto, las teclas y el fondo con su paleta. Las pantallas, tu nombre y foto, el idioma, No molestar y la luz nocturna se quedan con la máquina, y las tareas y el portapapeles son comunes a todos los perfiles.",
             "Profile": "Perfil",
             "New profile": "Perfil nuevo",
             "Import…": "Importar…",
@@ -1226,7 +1210,6 @@ QtObject {
             "A round cover": "Una portada redonda",
             "A rounded rectangle": "Un rectángulo redondeado",
             "Rectangle": "Rectángulo",
-            "Notes on the edges": "Notas en los bordes",
             "Position": "Posición",
             "Profiles, updates, language and this machine.":
                 "Perfiles, actualizaciones, idioma y este equipo.",
@@ -1249,14 +1232,12 @@ QtObject {
             "What else the dock shows, and when it hides.":
                 "Qué más muestra el dock, y cuándo se oculta.",
             "What kitty's window is made of.": "De qué está hecha la ventana de kitty.",
-            "What makes way when a window opens on the workspace.":
-                "Lo que se aparta cuando se abre una ventana en el espacio de trabajo.",
             "What shows through a window, and what lifts it off the wallpaper.":
                 "Lo que se ve a través de una ventana, y lo que la despega del fondo de pantalla.",
             "What the bar and the island are made of.":
                 "De qué están hechas la barra y la isla.",
-            "What the modules know, on the bar, the desktop and the panels.":
-                "Lo que saben los módulos, en la barra, el escritorio y los paneles.",
+            "What the modules know, on the bar and in the panels.":
+                "Lo que saben los módulos, en la barra y los paneles.",
             "Where the island meets the top edge, and what opens it.":
                 "Dónde se encuentra la isla con el borde superior, y qué la abre.",
             "While arranging, click a widget to override these for it alone. Modern shows a figure with a caption, Analogue draws an object such as a dial or a gauge, and Sticker cuts it out as coloured stickers on the wallpaper; the ground and the background set what the first two are made of and how opaque.":
@@ -1301,15 +1282,7 @@ QtObject {
             "secured": "protegida",
             "saved": "guardada",
             "Connect": "Conectar",
-            "Nothing written down yet": "Aún no hay nada escrito",
-            "%1 note": "%1 nota",
-            "%1 notes": "%1 notas",
-            "%1 archived": "%1 archivadas",
-            "Hide archived": "Ocultar archivadas",
-            "Show archived": "Ver archivadas",
             "Title": "Título",
-            "Write…  a line that starts [ ] is a box":
-                "Escribe…  una línea que empieza por [ ] es una casilla",
             "Archive": "Archivar",
             "Find a package…": "Busca un paquete…",
             "Filter the updates…": "Filtra las actualizaciones…",
@@ -1372,7 +1345,6 @@ QtObject {
             // ── THE CONTROL CENTRE ──────────────────────────────────────────
             "Processor, memory, disks, the network": "Procesador, memoria, discos y red",
             "The whole desk, in a window": "Todo el escritorio, en una ventana",
-            "The deck of sticky notes": "El taco de notas adhesivas",
             "To do, doing, done": "Por hacer, en curso, hecho",
             "Every workspace side by side": "Todos los espacios, uno al lado del otro",
             "Where you already are": "Donde ya estás",
@@ -1398,7 +1370,6 @@ QtObject {
             "1 entry kept": "1 entrada",
             "%1 entries kept": "%1 entradas",
             "%1?": "¿%1?",
-            "No notes yet": "Aún no hay notas",
             "nothing yet": "nada aún",
             "all done": "todo hecho",
             "Nothing on the board": "Nada en el tablero",
@@ -1595,7 +1566,6 @@ QtObject {
             "%1 h ago": "hace %1 h",
             "%1 d ago": "hace %1 d",
             "%1 h %2 min ago": "hace %1 h %2 min",
-            "Untitled": "Sin título",
             "Adaptive (Wallpaper)": "Adaptativa (fondo)",
             "From Wallpaper": "Del fondo",
             "New best · %1 %2": "Nuevo récord · %1 %2",

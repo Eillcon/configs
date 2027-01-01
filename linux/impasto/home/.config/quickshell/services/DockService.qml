@@ -185,19 +185,6 @@ Singleton {
 
     // ── RUNNING ─────────────────────────────────────────────────────────────
     //
-    // Keeps `HyprlandService.clients` live while the dock or any note deck
-    // needs it (both test for fullscreen windows). Decks are read from the
-    // settings, not `DesktopService`, which depends on this service's zone.
-    readonly property bool decksExist: {
-        const list = SettingsService.desktopWidgets
-        const length = list && typeof list.length === "number" ? list.length : 0
-        for (let index = 0; index < length; index++) {
-            if (list[index] && list[index].id === "notes" && list[index].edge)
-                return true
-        }
-        return false
-    }
-
     // The workspace strip draws the focused workspace's applications when
     // `workspaceApps` is on, so it needs the list as well.
     readonly property bool stripApps: SettingsService.workspaceApps
@@ -205,7 +192,7 @@ Singleton {
     readonly property Binding watching: Binding {
         target: HyprlandService
         property: "watchClients"
-        value: root.enabled || root.decksExist || root.stripApps
+        value: root.enabled || root.stripApps
     }
 
     onEnabledChanged: {

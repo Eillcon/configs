@@ -82,12 +82,10 @@ QtObject {
     readonly property color islandSurfaceHover: "#1f1f1f"
     readonly property color islandBorder: "#262626"
 
-    // The desk's widgets have a ground of their own
-    // (`SettingsService.desktopGround`; empty, from an old file, follows).
+    // Retain the previous palette contrast for saved profiles; no desktop
+    // widget renderer uses this legacy preference.
     readonly property string deskStyle: SettingsService.gameMode ? "classic"
         : SettingsService.desktopGround || root.surfaceStyle
-    readonly property bool deskSolid: !root.seeThrough(root.deskStyle)
-    readonly property bool deskGlass: root.seeThrough(root.deskStyle)
 
     // The dock's, the same way (`SettingsService.dockGround`).
     readonly property string dockStyle: SettingsService.gameMode ? "classic"
@@ -230,14 +228,6 @@ QtObject {
     // Not `onScrim`: QML parses "on" + capital as a signal handler.
     readonly property color scrimText: "#ffffff"
     readonly property color hairline: "#20ffffff"
-
-    // Sticky-note paper: a palette tint washed towards white, with ink that
-    // stays dark in every palette.
-    readonly property color paperWash: "#c4ffffff"
-    readonly property color paperInk: "#1c1c1e"
-    readonly property color paperInkMuted: "#8a1c1c1e"
-    readonly property color paperLine: "#261c1c1e"
-    readonly property int paperRadius: 10
 
     // Sticker widgets: a die-cut edge of vinyl white, fixed like the island's
     // black, around a palette hue washed towards it; what is printed on one
@@ -494,10 +484,6 @@ QtObject {
     // Script face for the shell's own name, shipped with it.
     readonly property string fontSignature:
         root.fontOf(`Grape Nuts, Georgia, ${root.fontFamily}`)
-
-    // Note bodies: handwriting unless switched off.
-    readonly property string fontHand: SettingsService.notesHandwriting
-        ? root.fontSignature : root.fontFamily
 
     readonly property int fontSizeLabel: 10
     readonly property int fontSizeSmall: 11

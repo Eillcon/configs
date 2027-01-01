@@ -17,12 +17,34 @@ import "../theme"
 
 // Tasks: a line, a state (to do, doing, done) and an optional due day. The
 // board lays them out by state and the calendar marks them by day; both read
-// the same list. Unlike notes (`NotesService`), tasks have a state and a date.
+// the same list. Tasks have a state and a date.
 //
 // Stored in `tasks.json` in the state directory, written after a short
 // debounce.
 Singleton {
     id: root
+
+    function firstLine(text: string): string {
+        for (const line of (text ?? "").split("\n")) {
+            const trimmed = line.trim()
+            if (trimmed !== "")
+                return trimmed
+        }
+        return ""
+    }
+
+    function ageOf(when: real): string {
+        const seconds = Math.max(0, (Date.now() - when) / 1000)
+        if (seconds < 60)
+            return Tr.t("just now")
+        if (seconds < 3600)
+            return `${Math.floor(seconds / 60)} min`
+        if (seconds < 86400)
+            return `${Math.floor(seconds / 3600)} h`
+        if (seconds < 7 * 86400)
+            return `${Math.floor(seconds / 86400)} d`
+        return Tr.date(new Date(when), "d MMM")
+    }
 
     readonly property bool ready: true
 

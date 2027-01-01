@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>A Hyprland shell whose colours come from a painting.</b><br>
-  One black island that changes shape, a desk of widgets under the windows,<br>
+  One black island that changes shape, a dock for your applications,<br>
   and every program around it repainted by whatever wallpaper is up.
 </p>
 
@@ -82,8 +82,7 @@ wallpaper, the workspace strip is dots, bars, rings or numbers written out, and
 a tray holds the icons applications put there.
 
 **On more than one screen, every screen gets the whole bar**, and the island is
-live on the one you are typing on. Each screen keeps widgets and notes of its
-own and the dock is on all of them, a workspace number brings that workspace to
+live on the one you are typing on. The dock is on all of them, a workspace number brings that workspace to
 the screen you are on, and the brightness keys dim that screen — an external
 monitor over DDC/CI.
 
@@ -94,7 +93,7 @@ monitor over DDC/CI.
 </p>
 
 **The palette comes out of the painting.** Pick a wallpaper and its colours
-reach everything at once: the island and the widgets, the terminal, neovim,
+reach everything at once: the island, the terminal, neovim,
 VSCodium, the GTK and Qt windows, Nautilus down to its folders, Vesktop, Zen
 and Spotify. Thirty-three paintings come with it, and a video can be the wallpaper
 too.
@@ -109,8 +108,8 @@ wallpaper to arrange it.
   <img src=".github/assets/liquid-glass.jpg" alt="The control centre three times over a painting of a rocket launch: solid black, tinted glass over the blur, and clear liquid glass lit from one side" width="100%">
 </p>
 
-**Every layer picks its material**: the island and the bar, the dock, the
-widgets and the terminal, each classic, glass or liquid. The windows can bend
+**Every layer picks its material**: the island and the bar, the dock and the
+terminal, each classic, glass or liquid. The windows can bend
 the painting at their edges too.
 
 ## Everything else, in the island
@@ -119,10 +118,9 @@ the painting at their edges too.
   <img src=".github/assets/panels.jpg" alt="Six panels of the island: notes in handwriting on pastel paper, Tetris, the task board with three lanes, a day of screen time by app, the virtual machine catalogue, and the local servers listening with their ports" width="100%">
 </p>
 
-The image above is an original upstream screenshot; screen-time tracking, virtual machine management, development server management and built-in arcade games have been removed from this fork.
+The image above is an original upstream screenshot; screen-time tracking, virtual machine management, development server management, built-in arcade games and sticky notes have been removed from this fork.
 
-**Every tool is a panel of the island**, not a window: notes, tasks
-and your packages.
+**Every tool is a panel of the island**, not a window: tasks and your packages.
 <kbd>SUPER</kbd> <kbd>H</kbd> lists the key for each.
 
 ## Lock and login

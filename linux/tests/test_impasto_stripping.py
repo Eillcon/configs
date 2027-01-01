@@ -36,7 +36,7 @@ class ScreenTimeRemovalTests(unittest.TestCase):
                 'if (!kept || !kept.id || ["screentime", "markets", "github", "claude", "codex", "weather"].includes(kept.id))',
             },
             "services/ShortcutService.qml": {
-                'return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers", "Shell · Open the camera effects", "Shell · Show or hide the on-screen keyboard", "Shell · Open the games", "Shell · Open the pet"].includes(description)',
+                'return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers", "Shell · Open the camera effects", "Shell · Show or hide the on-screen keyboard", "Shell · Open the games", "Shell · Open the pet", "Shell · Open the notes", "Shell · Hide or show the desktop widgets", "Shell · Arrange the desktop widgets"].includes(description)',
             },
         }
         for p in HOME.rglob("*"):
@@ -48,7 +48,7 @@ class ScreenTimeRemovalTests(unittest.TestCase):
                     self.assertIn(line.strip(), allowed, str(p))
 
     def test_legacy_guards_present(self):
-        self.assertIn('if (!kept || kept.id !== "notes")', (SHELL / "services/DesktopService.qml").read_text())
+        self.assertNotIn("function normalise(", (SHELL / "services/DesktopService.qml").read_text())
         text = (SHELL / "services/ShortcutService.qml").read_text()
         self.assertIn('"Shell · Open the screen time"', text)
         self.assertIn('if (description === "" || root.retired(description) || seen[description])', text)
@@ -86,7 +86,7 @@ class VirtualMachineRemovalTests(unittest.TestCase):
         pattern = re.compile(r'VmService|MachinesPanel|machine(?:Mark|Figure|State|Do)|machinesPanel|quickemu|quickget|quickshell:machines|scripts/vms\.py|\bvirtual machines?\b|"(?:machine|machines|vm)"', re.I)
         exceptions = {
             "services/ShortcutService.qml": {
-                'return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers", "Shell · Open the camera effects", "Shell · Show or hide the on-screen keyboard", "Shell · Open the games", "Shell · Open the pet"].includes(description)',
+                'return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers", "Shell · Open the camera effects", "Shell · Show or hide the on-screen keyboard", "Shell · Open the games", "Shell · Open the pet", "Shell · Open the notes", "Shell · Hide or show the desktop widgets", "Shell · Arrange the desktop widgets"].includes(description)',
             },
             "settings/SettingsPanel.qml": {'{ id: "machine", label: Tr.t("This machine") }],'},
             "settings/SystemSection.qml": {'visible: root.tab === "machine"'},
@@ -138,7 +138,7 @@ class DevelopmentServerRemovalTests(unittest.TestCase):
         pattern = re.compile(r'ServersService|ServersPanel|serversPanel|servers\.py|'
                              r'quickshell:servers|"servers"|development servers', re.I)
         guard = ('return ["Shell · Open the screen time", "Shell · Open the virtual machines", '
-                 '"Shell · Open the development servers", "Shell · Open the camera effects", "Shell · Show or hide the on-screen keyboard", "Shell · Open the games", "Shell · Open the pet"].includes(description)')
+                 '"Shell · Open the development servers", "Shell · Open the camera effects", "Shell · Show or hide the on-screen keyboard", "Shell · Open the games", "Shell · Open the pet", "Shell · Open the notes", "Shell · Hide or show the desktop widgets", "Shell · Arrange the desktop widgets"].includes(description)')
         for p in HOME.rglob("*"):
             if not p.is_file() or (p.suffix not in {".qml", ".py", ".lua", ".json", ".js"}
                                    and p.name not in {"qmldir", "impasto", "_impasto"}):
@@ -189,7 +189,7 @@ class MarketRemovalTests(unittest.TestCase):
                 'if (["markets", "github", "claude", "codex", "weather"].includes(id) || !ModuleService.entry(id))',
             },
             "services/SettingsService.qml": {
-                'when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet"].includes(entry.id))',
+                'when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet", "notes"].includes(entry.id))',
             },
         }
         for p in HOME.rglob("*"):
@@ -204,19 +204,18 @@ class MarketRemovalTests(unittest.TestCase):
     def test_legacy_filters_present(self):
         settings = (SHELL / "services/SettingsService.qml").read_text()
         desktop = (SHELL / "services/DesktopService.qml").read_text()
-        self.assertIn('.filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet"].includes(entry.id))', settings)
-        self.assertIn('if (!kept || kept.id !== "notes")', desktop)
-        self.assertIn('if (id !== "notes")', desktop)
+        self.assertIn('.filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet", "notes"].includes(entry.id))', settings)
+        self.assertNotIn("function normalise(", desktop)
+        self.assertNotIn("function add(", desktop)
 
     @unittest.skipUnless(shutil.which("node"), "optional Node.js for exercising QML JavaScript")
     def test_legacy_layouts_filter_only_removed_entries(self):
         settings = (SHELL / "services/SettingsService.qml").read_text()
         desktop = (SHELL / "services/DesktopService.qml").read_text()
         bar = re.search(r"    function barItems\(side: string\): var \{.*?^    \}", settings, re.M | re.S).group()
-        normalise = re.search(r"    function normalise\(list: var\): var \{.*?^    \}", desktop, re.M | re.S).group()
         script = (
             bar.replace("side: string): var", "side)") + "\n"
-            + normalise.replace("list: var): var", "list)") + """
+            + """
 const assert = require("node:assert/strict");
 const config = {
   barLeft: ["markets", "workspaces", {id:"markets", shape:"ring"}, {id:"github"}, {id:"claude", shape:"ring"}, "codex", "weather", {id:"volume", shape:"ring", figure:"on"}],
@@ -227,9 +226,6 @@ assert.deepEqual(barItems("left").map(x => x.id), ["workspaces", "volume"]);
 assert.equal(barItems("left")[1].shape, "ring");
 assert.equal(barItems("left")[1].figure, "on");
 assert.deepEqual(barItems("right").map(x => x.id), ["notifications", "battery"]);
-const retained = {id:"notes", key:"notes-2", col:2, row:1, family:"4x2", note:"note-a"};
-assert.deepEqual(normalise([{id:"markets"}, retained, {id:"screentime"}, {id:"github"}, {id:"claude"}, {id:"codex"}, {id:"weather"}, {id:"calendar"}]),
-                 [retained]);
 assert.equal(config.barLeft.length, 8);
 """
         )
@@ -265,7 +261,7 @@ class GithubContributionRemovalTests(unittest.TestCase):
                 'if (["markets", "github", "claude", "codex", "weather"].includes(id) || !ModuleService.entry(id))',
             },
             "services/SettingsService.qml": {
-                'when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet"].includes(entry.id))',
+                'when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet", "notes"].includes(entry.id))',
             },
         }
         for p in HOME.rglob("*"):
@@ -314,7 +310,7 @@ class AIAgentUsageRemovalTests(unittest.TestCase):
                 'if (["markets", "github", "claude", "codex", "weather"].includes(id) || !ModuleService.entry(id))',
             },
             "services/SettingsService.qml": {
-                'when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet"].includes(entry.id))',
+                'when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet", "notes"].includes(entry.id))',
             },
         }
         for p in SHELL.rglob("*"):
@@ -357,7 +353,7 @@ class WeatherRemovalTests(unittest.TestCase):
                 'if (["markets", "github", "claude", "codex", "weather"].includes(id) || !ModuleService.entry(id))',
             },
             "services/SettingsService.qml": {
-                'when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet"].includes(entry.id))',
+                'when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet", "notes"].includes(entry.id))',
             },
         }
         for p in HOME.rglob("*"):
@@ -427,7 +423,7 @@ class CameraEffectsRemovalTests(unittest.TestCase):
                              r"cameraReactions|quickshell:camera|mediapipe|v4l2loopback|"
                              r"virtual camera|camera effects|IMPASTO_CAMERA", re.I)
         guard = ('return ["Shell · Open the screen time", "Shell · Open the virtual machines", '
-                 '"Shell · Open the development servers", "Shell · Open the camera effects", "Shell · Show or hide the on-screen keyboard", "Shell · Open the games", "Shell · Open the pet"].includes(description)')
+                 '"Shell · Open the development servers", "Shell · Open the camera effects", "Shell · Show or hide the on-screen keyboard", "Shell · Open the games", "Shell · Open the pet", "Shell · Open the notes", "Shell · Hide or show the desktop widgets", "Shell · Arrange the desktop widgets"].includes(description)')
         for p in HOME.rglob("*"):
             if not p.is_file() or (p.suffix not in {".qml", ".py", ".lua", ".json", ".js"}
                                    and p.name not in {"qmldir", "impasto", "_impasto"}):
@@ -510,7 +506,7 @@ class OnScreenKeyboardRemovalTests(unittest.TestCase):
                     self.assertEqual(p, SHELL / "services/ShortcutService.qml")
                     self.assertTrue(line.strip().startswith('return ["Shell · Open the screen time"'))
                     self.assertTrue(line.strip().endswith(
-                        '"Shell · Show or hide the on-screen keyboard", "Shell · Open the games", "Shell · Open the pet"].includes(description)'))
+                        '"Shell · Show or hide the on-screen keyboard", "Shell · Open the games", "Shell · Open the pet", "Shell · Open the notes", "Shell · Hide or show the desktop widgets", "Shell · Arrange the desktop widgets"].includes(description)'))
 
     def test_physical_keyboard_layouts_gestures_and_shortcuts_remain(self):
         inputs = (HOME / ".config/hypr/modules/input.lua").read_text()
@@ -681,53 +677,30 @@ class AnimatedWallpaperRemovalTests(unittest.TestCase):
 
 
 class DesktopWidgetRemovalTests(unittest.TestCase):
-    def test_only_sticky_note_face_and_no_wallpaper_spectrum_renderer(self):
-        self.assertEqual({p.name for p in (SHELL / "desktop/faces").rglob("*.qml")},
-                         {"NoteFace.qml"})
+    def test_no_desktop_widget_or_wallpaper_spectrum_renderer(self):
+        self.assertFalse(any((SHELL / "desktop/faces").rglob("*.qml")))
         for name in ("EdgeSpectrum.qml", "SpectrumBars.qml", "spectrum.frag",
-                     "spectrum.frag.qsb", "ThemeSwatch.qml", "Picker.qml"):
+                     "spectrum.frag.qsb", "ThemeSwatch.qml", "Picker.qml",
+                     "Face.qml", "Inspector.qml", "Tray.qml", "Widget.qml"):
             self.assertFalse((SHELL / "desktop" / name).exists(), name)
-        face = (SHELL / "desktop/Face.qml").read_text()
-        self.assertIn('active: root.moduleId === "notes"', face)
-        self.assertIn("NoteFace {", face)
         desktop = (SHELL / "services/DesktopService.qml").read_text()
-        self.assertIn('.filter(entry => entry.id === "notes")', desktop)
-        self.assertIn('if (id !== "notes")', desktop)
-        self.assertNotRegex(desktop, r"function (?:addSpectrum|setSpectrum|spectrumToEdge|spectrumToGrid)")
+        self.assertNotRegex(desktop, r"function (?:normalise|addSpectrum|setSpectrum|spectrumToEdge|spectrumToGrid)")
         self.assertIn("function urlOf(", desktop)
 
-    @unittest.skipUnless(shutil.which("node"), "optional Node.js for exercising QML JavaScript")
-    def test_saved_desktop_rows_inert_and_preserved_when_notes_change(self):
-        service = (SHELL / "services/DesktopService.qml").read_text()
-        normalise = re.search(r"    function normalise\(list: var\): var \{.*?^    }",
-                              service, re.M | re.S).group().replace("list: var): var", "list)")
-        merge = re.search(r"    function withRetiredRows\(saved: var, active: var\): var \{.*?^    }",
-                          service, re.M | re.S).group().replace("saved: var, active: var): var", "saved, active)")
-        script = normalise + "\n" + merge + """
-const assert = require("node:assert/strict");
-const saved = [{id:"stats",key:"stats-1",col:1,theme:"analogue"},
- {id:"spectrum",key:"spectrum-1",edge:"bottom",reach:90},
- {id:"notes",key:"notes-1",note:"note-a",col:2},
- {id:"notes",key:"deck-1",edge:"left",notes:["note-b"]},
- {id:"pet",key:"pet-1"}, {id:"games"}, {id:"tasks"}, {id:"lyrics"}];
-const active = normalise(saved);
-assert.deepEqual(active, [saved[2], saved[3]]);
-active[0].col = 3;
-assert.equal(saved[2].col, 2);
-const merged = withRetiredRows(saved, active);
-assert.deepEqual(merged.filter(row => row.id !== "notes"), saved.filter(row => row.id !== "notes"));
-assert.equal(merged.find(row => row.key === "notes-1").col, 3);
-assert.deepEqual(normalise(merged), active);
-assert.deepEqual(normalise(saved.filter(row => row.id !== "notes")), []);
-"""
-        subprocess.run(["node", "-e", script], check=True)
+    def test_saved_desktop_rows_inert_and_preserved(self):
+        settings = (SHELL / "services/SettingsService.qml").read_text()
+        self.assertIn("property var desktopWidgets: []", settings)
+        self.assertNotIn("alias desktopWidgets", settings)
+        for p in SHELL.rglob("*.qml"):
+            if p != SHELL / "services/SettingsService.qml":
+                self.assertNotIn("SettingsService.desktopWidgets", p.read_text(), str(p))
 
     def test_dock_spectrum_uses_shared_cava_only_when_visible_and_playing(self):
         dock = (SHELL / "dock/Dock.qml").read_text()
         service = (SHELL / "services/DockService.qml").read_text()
         spectrum = (SHELL / "dock/DockSpectrum.qml").read_text()
         self.assertIn("MediaService.playing && !SettingsService.gameMode", service)
-        self.assertIn("active: DockService.spectrumShown && root.visible && root.out && !DesktopService.editing", dock)
+        self.assertIn("active: DockService.spectrumShown && root.visible && root.out", dock)
         self.assertIn("sourceComponent: DockSpectrum { vertical: root.vertical }", dock)
         self.assertIn("shelf.width - Theme.dockPadding - width", dock)
         self.assertIn("shelf.height - Theme.dockPadding - height", dock)
@@ -743,13 +716,12 @@ assert.deepEqual(normalise(saved.filter(row => row.id !== "notes")), []);
 
     def test_other_features_still_accessible_independently_and_note_data_preserved(self):
         island = (SHELL / "bar/widgets/DynamicIsland.qml").read_text()
-        for name in ("NotesPanel", "BoardPanel"):
+        for name in ("BoardPanel",):
             self.assertIn(name + " {", island)
             self.assertTrue((SHELL / "bar/island" / (name + ".qml")).is_file())
-        for name in ("NotesService", "TasksService", "DeckService",
+        for name in ("TasksService",
                      "StatsService", "AgendaService", "TimerService", "LyricsService", "CavaService"):
             self.assertTrue((SHELL / "services" / (name + ".qml")).is_file(), name)
-        self.assertTrue((SHELL / "deck/Deck.qml").is_file())
         self.assertTrue((SHELL / "bar/island/LyricsDetail.qml").is_file())
         self.assertTrue((SHELL / "bar/island/MediaPanel.qml").is_file())
         self.assertIn("DesktopService.urlOf", (SHELL / "services/LockService.qml").read_text())
@@ -773,10 +745,10 @@ class ArcadeRemovalTests(unittest.TestCase):
                 if not pattern.search(line):
                     continue
                 if p == SHELL / "services/SettingsService.qml":
-                    self.assertIn('"weather", "games", "pet"].includes(entry.id)', line)
+                    self.assertIn('"weather", "games", "pet", "notes"].includes(entry.id)', line)
                 elif p == SHELL / "services/ShortcutService.qml":
                     self.assertTrue(line.strip().startswith('return ["Shell · Open the screen time"'))
-                    self.assertTrue(line.strip().endswith('"Shell · Open the games", "Shell · Open the pet"].includes(description)'))
+                    self.assertTrue(line.strip().endswith('"Shell · Open the games", "Shell · Open the pet", "Shell · Open the notes", "Shell · Hide or show the desktop widgets", "Shell · Arrange the desktop widgets"].includes(description)'))
                 else:
                     self.fail(f"Unexpected arcade reference: {p}: {line}")
 
@@ -799,7 +771,7 @@ class ArcadeRemovalTests(unittest.TestCase):
         self.assertIn("SettingsService.gameMode", (SHELL / "services/CompositorService.qml").read_text())
         for name in ("dock/Dock.qml", "dock/DockSpectrum.qml", "services/LauncherService.qml",
                      "services/CavaService.qml",
-                     "bar/island/NotesPanel.qml", "bar/island/BoardPanel.qml"):
+                     "bar/island/BoardPanel.qml"):
             self.assertTrue((SHELL / name).is_file(), name)
         repo = IMPASTO.parents[1]
         for app in ("gamemode", "steam"):
@@ -838,12 +810,13 @@ const root = {entry: id => catalogue.find(x => x.id === id) ?? null,
               entryOf: () => ({doors:["games","pet","notes","board"]}),
               stored: x => Array.isArray(x), barDefaults: {}};
 const config = {barLeft:["games",{id:"pet",shape:"ring"},{id:"notes",shape:"ring"}, "volume"]};
-const note = {id:"notes",key:"note",col:1,row:2,size:"2x2"};
+const note = {id:"tasks",key:"task",col:1,row:2,size:"2x2"};
 assert.deepEqual(normalise([{id:"games",col:0,row:0},{id:"pet",col:2,row:2},note]), [note]);
-assert.deepEqual(doorKeysOf("shortcut"), ["notes","board"]);
-assert.deepEqual(barItems("left").map(x => x.id), ["notes","volume"]);
+assert.deepEqual(doorKeysOf("shortcut"), ["board"]);
+assert.deepEqual(barItems("left").map(x => x.id), ["volume"]);
 assert.equal(retired("Shell · Open the games"), true);
 assert.equal(retired("Shell · Open the pet"), true);
+assert.equal(retired("Shell · Open the notes"), true);
 assert.equal(retired("Shell · Turn game mode on or off"), false);
 """
         subprocess.run(["node", "-e", script], check=True)
@@ -865,11 +838,11 @@ class VirtualPetRemovalTests(unittest.TestCase):
                 if not pattern.search(line):
                     continue
                 if p == SHELL / "services/SettingsService.qml":
-                    self.assertTrue('"games", "pet"].includes(entry.id)' in line
+                    self.assertTrue('"games", "pet", "notes"].includes(entry.id)' in line
                                     or line.strip() == 'property string petStyle: "creature"'
                                     or line.strip().startswith("// Legacy pet appearance preference;"), line)
                 elif p == SHELL / "services/ShortcutService.qml":
-                    self.assertTrue(line.strip().endswith('"Shell · Open the pet"].includes(description)'))
+                    self.assertTrue(line.strip().endswith('"Shell · Open the pet", "Shell · Open the notes", "Shell · Hide or show the desktop widgets", "Shell · Arrange the desktop widgets"].includes(description)'))
                 elif p == SHELL / "services/ProfileService.qml":
                     self.assertEqual(line.strip(), "// user data (notes, tasks, clipboard, pet).")
                 else:
@@ -882,7 +855,7 @@ class VirtualPetRemovalTests(unittest.TestCase):
             for name in ("barLeft", "barRight", "desktopWidgets", "centreBlocks"):
                 for item in settings.get(name) or []:
                     self.assertNotEqual(item.get("id") if isinstance(item, dict) else item, "pet")
-            for key in ("Shell · Open the notes", "Shell · Open the task board",
+            for key in ("Shell · Open the task board",
                         "Shell · Turn game mode on or off"):
                 self.assertIn(key, settings["keys"])
 
@@ -896,14 +869,13 @@ class VirtualPetRemovalTests(unittest.TestCase):
                 self.assertNotIn("pet.json", p.read_text(encoding="utf-8"), str(p))
         profile = (SHELL / "services/ProfileService.qml").read_text()
         self.assertIn("// user data (notes, tasks, clipboard, pet).", profile)
-        self.assertIn("function withRetiredRows(", (SHELL / "services/DesktopService.qml").read_text())
+        self.assertNotIn("function withRetiredRows(", (SHELL / "services/DesktopService.qml").read_text())
 
     def test_retained_dock_notifications_media_and_note_routes(self):
         island = (SHELL / "bar/widgets/DynamicIsland.qml").read_text()
-        for name in ("NotesPanel", "BoardPanel", "MediaPanel"):
+        for name in ("BoardPanel", "MediaPanel"):
             self.assertIn(name + " {", island)
-        for name in ("services/NotesService.qml", "services/TasksService.qml",
-                     "services/DeckService.qml", "deck/Deck.qml", "dock/Dock.qml",
+        for name in ("services/TasksService.qml", "dock/Dock.qml",
                      "dock/DockSpectrum.qml", "services/MediaService.qml",
                      "services/NotificationService.qml", "services/CavaService.qml",
                      "components/Spectrum.qml", "services/CompositorService.qml",
@@ -913,6 +885,89 @@ class VirtualPetRemovalTests(unittest.TestCase):
         self.assertIn("ModuleService.glyphOf(root.moduleId)", chip)
         self.assertIn("Behavior on color", chip)
         self.assertIn("sourceComponent: Module {", chip)
+
+
+class NotesRemovalTests(unittest.TestCase):
+    def test_note_only_sources_and_public_routes_removed(self):
+        for name in ("services/NotesService.qml", "services/DeckService.qml",
+                     "bar/island/NotesPanel.qml", "bar/modules/NotesModule.qml",
+                     "components/Sticky.qml", "deck/Deck.qml", "settings/WidgetsSection.qml",
+                     "desktop/Face.qml", "desktop/Inspector.qml", "desktop/Tray.qml",
+                     "desktop/Widget.qml", "desktop/faces/NoteFace.qml"):
+            self.assertFalse((SHELL / name).exists(), name)
+        pattern = re.compile(r"\b(?:NotesService|DeckService|NotesPanel|NotesModule|NoteFace|notesBlock|notesPanel|notesModule|widgetsPage|decksExist)\b|DesktopService\.editing")
+        for p in SHELL.rglob("*.qml"):
+            self.assertNotRegex(p.read_text(), pattern, str(p))
+        cli = HOME / ".local/bin/impasto"
+        help_text = subprocess.check_output([sys.executable, str(cli), "help"], text=True)
+        complete = subprocess.check_output([sys.executable, str(cli), "complete"], text=True).splitlines()
+        self.assertNotIn("note", complete)
+        self.assertNotIn("widgets", complete)
+        self.assertIn("task", complete)
+        self.assertIn("--notes", help_text)
+        self.assertNotIn("impasto note add", help_text)
+
+    def test_saved_note_data_and_layout_preferences_remain_unmanaged(self):
+        settings = (SHELL / "services/SettingsService.qml").read_text()
+        for value in ("property var desktopWidgets: []", "property bool notesHandwriting: true",
+                      "property bool deckOnEmpty: false", "property bool desktopHidden: false"):
+            self.assertIn(value, settings)
+        for p in IMPASTO.rglob("*"):
+            if p.is_file() and (p.suffix in {".qml", ".py", ".sh", ".lua", ".json"} or p.name == "setup"):
+                self.assertNotIn("notes.json", p.read_text(encoding="utf-8"), str(p))
+        for p in (HOME / ".local/share/impasto/profiles").glob("*.json"):
+            cfg = json.loads(p.read_text())["settings"]
+            for key in ("Shell · Open the notes", "Shell · Hide or show the desktop widgets",
+                        "Shell · Arrange the desktop widgets"):
+                self.assertNotIn(key, cfg["keys"])
+            self.assertIn("Shell · Open the task board", cfg["keys"])
+            for key in ("desktopWidgets", "centreBlocks", "barLeft", "barRight"):
+                self.assertNotIn("notes", [v.get("id") if isinstance(v, dict) else v
+                                          for v in cfg.get(key) or []])
+
+    @unittest.skipUnless(shutil.which("node"), "optional Node.js for executing QML JavaScript")
+    def test_kanban_helpers_and_wallpaper_path_utility(self):
+        task = (SHELL / "services/TasksService.qml").read_text()
+        desktop = (SHELL / "services/DesktopService.qml").read_text()
+        helpers = []
+        for source, name, signature, plain in (
+            (task, "firstLine", "text: string): string", "text)"),
+            (task, "ageOf", "when: real): string", "when)"),
+            (desktop, "urlOf", "path: string): string", "path)"),
+        ):
+            helpers.append(re.search(r"    function " + name + r"\(.*?^    \}",
+                                     source, re.M | re.S).group().replace(signature, plain))
+        subprocess.run(["node", "-e", "\n".join(helpers) + """
+const assert = require("node:assert/strict");
+const Tr = {t: s => s, date: (date, format) => format};
+const now = Date.now();
+assert.equal(firstLine(" \\n  task details \\n second line"), "task details");
+assert.equal(firstLine(" \\n  "), "");
+assert.equal(ageOf(now - 1000), "just now");
+assert.equal(ageOf(now - 3600000), "1 h");
+assert.equal(ageOf(now - 8 * 86400000), "d MMM");
+assert.equal(urlOf("/home/a b/#x.png"), "file:///home/a%20b/%23x.png");
+"""], check=True)
+
+    def test_kanban_calendar_clipboard_and_wallpaper_context_routes(self):
+        board = (SHELL / "bar/island/BoardPanel.qml").read_text()
+        self.assertIn("TasksService.firstLine(card.task.body)", board)
+        self.assertIn("TasksService.ageOf(", board)
+        commands = (SHELL / "Commands.qml").read_text()
+        self.assertIn('target: "task"', commands)
+        self.assertIn("notes: task.body", commands)
+        self.assertNotIn('target: "note"', commands)
+        self.assertNotIn('target: "widgets"', commands)
+        menu = (SHELL / "desktop/Desktop.qml").read_text()
+        for route in ('ModuleService.requestPanel("appearance")', 'ModuleService.requestPanel("palette")',
+                      "DesktopService.settingsRequested()", "WlrLayer.Bottom", "WlrLayer.Top",
+                      "DesktopService.closeMenu()", "PopMenu {"):
+            self.assertIn(route, menu)
+        for name in ("services/ClipboardService.qml", "services/AgendaService.qml",
+                     "bar/island/controls/CalendarCard.qml", "bar/island/BoardPanel.qml",
+                     "services/TasksService.qml", "components/EditTray.qml",
+                     "components/PopMenu.qml", "dock/DockSpectrum.qml"):
+            self.assertTrue((SHELL / name).is_file(), name)
 
 
 if __name__ == "__main__":

@@ -39,7 +39,6 @@ Item {
         devices: devicesModule,
         stats: statsModule,
         updates: updatesModule,
-        notes: notesModule,
         tasks: tasksModule,
         notifications: notificationsModule
     })
@@ -68,7 +67,6 @@ Item {
     Component { id: devicesModule;    DevicesModule {} }
     Component { id: statsModule;      StatsModule { compact: root.compact } }
     Component { id: updatesModule;    UpdatesModule {} }
-    Component { id: notesModule;      NotesModule {} }
     Component { id: tasksModule;      TasksModule {} }
     Component { id: notificationsModule; NotificationsModule {} }
 }

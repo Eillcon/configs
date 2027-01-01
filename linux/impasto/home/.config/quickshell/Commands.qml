@@ -46,12 +46,6 @@ Scope {
 
     // Helpers live here, not in a handler: every function of a handler is a
     // command, and a command takes only plain arguments.
-    function noteRow(note: var): var {
-        return { key: note.key, title: NotesService.titleOf(note), text: note.text,
-                 tint: note.tint, archived: note.archived,
-                 edited: new Date(note.edited).toISOString() }
-    }
-
     function taskRow(task: var): var {
         return { key: task.key, text: task.text, notes: task.body, state: task.state,
                  due: task.due, overdue: TasksService.isOverdue(task) }
@@ -79,7 +73,6 @@ Scope {
                 media: MediaService.available
                     ? { title: MediaService.title, artist: MediaService.artist, playing: MediaService.playing }
                     : null,
-                notes: NotesService.count,
                 tasks: { todo: TasksService.countIn("todo"), doing: TasksService.countIn("doing"),
                          done: TasksService.countIn("done") },
                 palette: ThemeService.activeId,
@@ -132,51 +125,6 @@ Scope {
         function get(): string {
             return root.ok({ running: TimerService.running, paused: TimerService.paused,
                              label: TimerService.label, left: TimerService.display })
-        }
-    }
-
-    // ── NOTES ───────────────────────────────────────────────────────────────
-
-    IpcHandler {
-        target: "note"
-
-        function add(text: string, title: string, tint: string): string {
-            if (!text && !title)
-                return root.fail("a note needs some text")
-            const tints = ["yellow", "pink", "blue", "green", "orange", "purple"]
-            const key = NotesService.add(title || "", text || "", tints.indexOf(tint) >= 0 ? tint : "yellow")
-            return root.ok({ key: key })
-        }
-
-        function list(): string {
-            return root.ok({ notes: NotesService.live.map(note => root.noteRow(note)) })
-        }
-
-        function get(key: string): string {
-            const note = NotesService.entry(key)
-            return note ? root.ok({ note: root.noteRow(note) }) : root.fail(`no note ${key}`)
-        }
-
-        function append(key: string, text: string): string {
-            const note = NotesService.entry(key)
-            if (!note)
-                return root.fail(`no note ${key}`)
-            NotesService.update(key, { text: note.text ? `${note.text}\n${text}` : text })
-            return root.ok({ key: key })
-        }
-
-        function archive(key: string): string {
-            if (!NotesService.entry(key))
-                return root.fail(`no note ${key}`)
-            NotesService.archive(key, true)
-            return root.ok({ key: key })
-        }
-
-        function remove(key: string): string {
-            if (!NotesService.entry(key))
-                return root.fail(`no note ${key}`)
-            NotesService.remove(key)
-            return root.ok({ key: key })
         }
     }
 
@@ -243,7 +191,7 @@ Scope {
         target: "panel"
 
         readonly property var names: ["launcher", "controls", "overview", "appearance", "palette",
-            "stats", "session", "notes", "board", "keys", "packages",
+            "stats", "session", "board", "keys", "packages",
             "player", "wifi", "bluetooth", "sound", "microphone", "brightness", "nightlight", "power", "record"]
 
         function open(name: string): string {
@@ -393,14 +341,6 @@ Scope {
 
         function toggle(): void {
             SettingsService.set("barHidden", !SettingsService.barHidden)
-        }
-    }
-
-    IpcHandler {
-        target: "widgets"
-
-        function toggle(): void {
-            SettingsService.set("desktopHidden", !SettingsService.desktopHidden)
         }
     }
 

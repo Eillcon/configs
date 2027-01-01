@@ -8,7 +8,7 @@
 # │                                                                          │
 # ╰──────────────────────────────────────────────────────────────────────────╯
 
-"""Drive the impasto shell: timers, notes, tasks, panels and more.
+"""Drive the impasto shell: timers, tasks, panels and more.
 
 Every command answers with one line of JSON, `{"ok": true, ...}` or
 `{"error": "..."}`, indented when a person is reading it in a terminal, and
@@ -30,7 +30,7 @@ import time
 # passed in the order listed, empty when not given.
 COMMANDS = {
     "status": {
-        "": ("status", "get", [], [], "everything at once: timer, music, notes, tasks, looks"),
+        "": ("status", "get", [], [], "everything at once: timer, music, tasks, looks"),
     },
     "timer": {
         "start": ("timer", "start", ["duration", "label?..."], [], "start a countdown: 25m, 1h30m, 90s, 10:00"),
@@ -38,14 +38,6 @@ COMMANDS = {
         "resume": ("timer", "resume", [], [], "carry on"),
         "cancel": ("timer", "cancel", [], [], "stop it"),
         "": ("timer", "get", [], [], "what is left"),
-    },
-    "note": {
-        "add": ("note", "add", ["text..."], ["--title", "--tint"], "a new note; --tint yellow|pink|blue|green|orange|purple"),
-        "list": ("note", "list", [], [], "every note that is not archived, newest first"),
-        "get": ("note", "get", ["key"], [], "one note"),
-        "append": ("note", "append", ["key", "text..."], [], "add a line to a note"),
-        "archive": ("note", "archive", ["key"], [], "put it away"),
-        "remove": ("note", "remove", ["key"], [], "delete it"),
     },
     "task": {
         "add": ("task", "add", ["text..."], ["--due", "--state", "--notes"],
@@ -87,9 +79,6 @@ COMMANDS = {
     },
     "bar": {
         "": ("bar", "toggle", [], [], "hide or show the bar"),
-    },
-    "widgets": {
-        "": ("widgets", "toggle", [], [], "hide or show the desktop widgets"),
     },
     "volume": {
         "set": ("volume", "set", ["percent"], [], "0 to 100"),
@@ -135,7 +124,6 @@ SWITCH = ["on", "off", "toggle"]
 EXAMPLES = """\
 examples:
   impasto timer start 25m Pomodoro
-  impasto note add "Buy bread" --tint green
   impasto task add "Review the pull request" --due tomorrow
   impasto task list --state todo
   impasto task done task-muvd69it   (keys come from task list)
@@ -159,7 +147,7 @@ def usage(noun=None):
     if noun not in COMMANDS:
         lines += [f"  {name:<46} {text}" for name, text in LOCAL.items()]
         lines += ["", "Every answer is one line of JSON, {\"ok\": true, ...} or {\"error\": \"...\"};",
-                  "an error exits 1. Keys of notes and tasks come from their list.", "", EXAMPLES]
+                  "an error exits 1. Keys of tasks come from their list.", "", EXAMPLES]
     return "\n".join(lines)
 
 
@@ -340,7 +328,7 @@ def events(before, after):
     elif old and not new:
         found.append({"event": "media.stopped"})
 
-    for key in ("notes", "tasks", "palette", "wallpaper", "layout", "game", "focus",
+    for key in ("tasks", "palette", "wallpaper", "layout", "game", "focus",
                 "nightLight", "volume", "muted", "brightness"):
         if before.get(key) != after.get(key):
             found.append({"event": f"{key}.changed", "value": after.get(key)})
@@ -386,7 +374,7 @@ def complete(words):
     """Candidates for the next word, for the shell's completion."""
     def keys(target):
         payload = call(target, "list", [""] if target == "task" else [])
-        rows = payload.get("notes") or payload.get("tasks") or []
+        rows = payload.get("tasks") or []
         return [row.get("key") or row.get("name") for row in rows]
 
     choices = []
@@ -410,16 +398,12 @@ def complete(words):
                 choices += call("panel", "list").get("panels", [])
         else:
             verb = rest[0]
-            if noun == "note" and verb in ("get", "append", "archive", "remove") and len(rest) == 1:
-                choices = keys("note")
-            elif noun == "task" and verb in ("done", "move", "due", "remove") and len(rest) == 1:
+            if noun == "task" and verb in ("done", "move", "due", "remove") and len(rest) == 1:
                 choices = keys("task")
             elif noun == "task" and verb == "move" and len(rest) == 2:
                 choices = STATES
             elif noun == "task" and rest[-1] == "--state":
                 choices = STATES
-            elif noun == "note" and rest[-1] == "--tint":
-                choices = ["yellow", "pink", "blue", "green", "orange", "purple"]
             elif noun == "theme" and verb == "set" and len(rest) == 1:
                 choices = [row["id"] for row in call("theme", "list").get("palettes", [])]
             elif noun == "volume" and verb == "mute":

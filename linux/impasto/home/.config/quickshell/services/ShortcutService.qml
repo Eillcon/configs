@@ -47,12 +47,10 @@ Singleton {
         { name: "stats",          label: "System statistics",    description: "Shell · Open system statistics" },
         { name: "session",        label: "Session menu",         description: "Session · Session menu" },
         { name: "lock",           label: "Lock the screen",      description: "Session · Lock the screen" },
-        { name: "notes",          label: "Notes",                description: "Shell · Open the notes" },
         { name: "board",          label: "Task board",           description: "Shell · Open the task board" },
         { name: "keys",           label: "Keys",                 description: "Shell · Show every key" },
         { name: "cheatsheetWindow", label: "Keys in a window",   description: "Shell · Open the cheatsheet in a window" },
         { name: "zen",            label: "Zen",                  description: "Shell · Hide or show the bar" },
-        { name: "widgets",        label: "Hide the widgets",     description: "Shell · Hide or show the desktop widgets" },
         { name: "game",           label: "Game mode",            description: "Shell · Turn game mode on or off" },
         { name: "layout",         label: "Window layout",        description: "Windows · Cycle the layout" },
         { name: "packages",       label: "Packages",             description: "Shell · Open the packages" },
@@ -65,7 +63,6 @@ Singleton {
         { name: "captureScreen",  label: "Capture the screen",   description: "Shell · Capture the whole screen" },
         { name: "captureEdit",    label: "Capture and annotate", description: "Shell · Capture a region and annotate it" },
         { name: "captureText",    label: "Read a region",        description: "Shell · Read a region as text" },
-        { name: "widgetsEdit", label: "Arrange sticky notes", description: "Shell · Arrange the desktop widgets" },
         { name: "media", label: "Media panel", description: "Shell · Open the media panel" },
         { name: "connectivity", label: "Wi-Fi, Bluetooth and Sound", description: "Shell · Open Wi-Fi, Bluetooth and Sound" },
         { name: "dismissNotification", label: "Dismiss a notification", description: "Shell · Dismiss the notification" },
@@ -81,7 +78,7 @@ Singleton {
     // profile names (Hyprland does not list unbound binds). Switches are left
     // out. The profile's value wins, so a row updates before the reload lands.
     function retired(description: string): bool {
-        return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers", "Shell · Open the camera effects", "Shell · Show or hide the on-screen keyboard", "Shell · Open the games", "Shell · Open the pet"].includes(description)
+        return ["Shell · Open the screen time", "Shell · Open the virtual machines", "Shell · Open the development servers", "Shell · Open the camera effects", "Shell · Show or hide the on-screen keyboard", "Shell · Open the games", "Shell · Open the pet", "Shell · Open the notes", "Shell · Hide or show the desktop widgets", "Shell · Arrange the desktop widgets"].includes(description)
     }
 
     readonly property var table: {

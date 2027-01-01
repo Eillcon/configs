@@ -62,7 +62,7 @@ Item {
         { id: "controls", category: "shell", icon: "󰕰", label: Tr.t("Control Centre"),
           blurb: Tr.t("What the island opens onto when you click it."),
           tabs: [],
-          keywords: "controls control centre center panel doors buttons row notes board tasks kanban stats blocks grid toggles tiles arrange edit tray wifi bluetooth airplane microphone focus song music recognise shazam keep awake caffeine clock time",
+          keywords: "controls control centre center panel doors buttons row board tasks kanban stats blocks grid toggles tiles arrange edit tray wifi bluetooth airplane microphone focus song music recognise shazam keep awake caffeine clock time",
           page: controlsPage },
 
         { id: "launcher", category: "shell", icon: "󰍉", label: Tr.t("Launcher"),
@@ -70,7 +70,7 @@ Item {
           tabs: [{ id: "results", label: Tr.t("Results") },
                  { id: "sigils", label: Tr.t("Sigils") },
                  { id: "clipboard", label: Tr.t("Clipboard") }],
-          keywords: "launcher search apps results fallback fallbacks web address url browser terminal command calculate run window timer note task board prefix sigil order recent frequency clipboard history copy paste images wipe lock",
+          keywords: "launcher search apps results fallback fallbacks web address url browser terminal command calculate run window timer task board prefix sigil order recent frequency clipboard history copy paste images wipe lock",
           page: launcherPage },
 
         { id: "dock", category: "shell", icon: "󱂩", label: Tr.t("Dock"),
@@ -79,16 +79,10 @@ Item {
           keywords: "dock apps applications launcher pinned kept favourite favorite running edge bottom left right align icon size magnify ground glass classic liquid background opacity shadow autohide taskbar menu windows close every screen monitors",
           page: dockPage },
 
-        { id: "widgets", category: "shell", icon: "󰕮", label: Tr.t("Sticky notes"),
-          blurb: Tr.t("Arrange notes on the wallpaper and screen edges."),
-          tabs: [],
-          keywords: "sticky notes deck wallpaper place drag arrange shadow edges",
-          page: widgetsPage },
-
         { id: "modules", category: "shell", icon: "󰆧", label: Tr.t("Modules"),
-          blurb: Tr.t("What the modules know, on the bar, the desktop and the panels."),
+          blurb: Tr.t("What the modules know, on the bar and in the panels."),
           tabs: [],
-          keywords: "modules lyrics lrclib song music media card cover shape round circle captures screenshots recordings photos file names suffix calendar events google outlook icloud ics ical link agenda khal notes note handwriting",
+          keywords: "modules lyrics lrclib song music media card cover shape round circle captures screenshots recordings photos file names suffix calendar events google outlook icloud ics ical link agenda khal",
           page: modulesPage },
 
         { id: "appearance", category: "desk", icon: "󰏘", label: Tr.t("Appearance"),
@@ -131,7 +125,7 @@ Item {
           blurb: Tr.t("Every keybinding, the shell's and Hyprland's."),
           tabs: [{ id: "shell", label: Tr.t("The shell's own") },
                  { id: "compositor", label: Tr.t("The compositor's") }],
-          keywords: "keys shortcut shortcuts binding hotkey super rebind zen hide widgets",
+          keywords: "keys shortcut shortcuts binding hotkey super rebind zen hide",
           page: keysPage },
 
         { id: "session", category: "session", icon: "󰌾", label: Tr.t("Session"),
@@ -162,7 +156,6 @@ Item {
         "bar/workspaces": "shell/bar/#size-and-workspaces",
         "island": "shell/island/#settings",
         "island/notifications": "shell/island/#notifications",
-        "widgets": "shell/desktop/#arranging",
         "modules": "shell/desktop/",
         "controls": "shell/control-centre/#arranging",
         "dock": "shell/dock/#settings",
@@ -580,9 +573,6 @@ Item {
 
     Component { id: barPage;        BarSection {} }
     Component { id: islandPage;     IslandSection {} }
-    // Widgets are arranged on the desktop itself, behind this window.
-    Component { id: widgetsPage;    WidgetsSection {
-        onArranging: root.closed() } }
     Component { id: modulesPage;    ModulesSection {} }
     // Open the control centre before closing, while this panel still exists
     // to emit the request.

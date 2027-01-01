@@ -86,10 +86,9 @@ PanelWindow {
     // the capsule grows to hold them. All of it is worked out from where the
     // pointer is over the capsule at rest, never over the grown one, so an icon
     // moving never moves what it is measured against. Off while dragging,
-    // while a menu is open and while the desk is being arranged.
+    // or while a menu is open.
     readonly property bool magnifying: SettingsService.dockMagnify && hover.hovered
         && DockService.dragging === "" && root.menuItem === null
-        && !DesktopService.editing
 
     // Where the pointer is along the capsule at rest. Kept when it leaves, so
     // the icons settle back from where they were.
@@ -254,11 +253,11 @@ PanelWindow {
         x: root.menuItem ? 0 : shelf.x - (root.edge === "left" ? root.bridge : 0)
             - (root.edge === "right" ? root.reach : 0)
         y: root.menuItem ? 0 : shelf.y - (root.edge === "bottom" ? root.reach : 0)
-        width: DesktopService.editing ? 0 : (root.menuItem ? root.width
-            : shelf.width + (root.vertical ? root.bridge + root.reach : 0))
-        height: DesktopService.editing ? 0 : (root.menuItem ? root.height
-            : shelf.height + (root.vertical ? 0 : root.bridge + root.reach))
-        regions: DockService.autohide && !root.menuItem && !DesktopService.editing ? [sliver] : []
+        width: root.menuItem ? root.width
+            : shelf.width + (root.vertical ? root.bridge + root.reach : 0)
+        height: root.menuItem ? root.height
+            : shelf.height + (root.vertical ? 0 : root.bridge + root.reach)
+        regions: DockService.autohide && !root.menuItem ? [sliver] : []
     }
 
     Region {
@@ -470,7 +469,7 @@ PanelWindow {
 
         Loader {
             id: spectrum
-            active: DockService.spectrumShown && root.visible && root.out && !DesktopService.editing
+            active: DockService.spectrumShown && root.visible && root.out
             width: root.vertical ? Theme.dockIcon : DockService.spectrumLength
             height: root.vertical ? DockService.spectrumLength : Theme.dockIcon
             x: root.vertical ? Theme.dockPadding : shelf.width - Theme.dockPadding - width

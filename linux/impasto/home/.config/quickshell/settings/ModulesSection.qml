@@ -161,19 +161,4 @@ SettingsSection {
         }
     }
 
-    SettingGroup {
-        title: Tr.t("Notes")
-        note: Tr.t("A note on the wallpaper is written the same way as one in the panel.")
-
-        SettingRow {
-            label: Tr.t("Handwriting")
-            reading: SettingsService.notesHandwriting
-                ? Tr.t("The signature's script") : Tr.t("The interface face")
-
-            ToggleSwitch {
-                checked: SettingsService.notesHandwriting
-                onToggled: checked => SettingsService.set("notesHandwriting", checked)
-            }
-        }
-    }
 }

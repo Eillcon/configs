@@ -47,10 +47,6 @@ Singleton {
     readonly property alias chipShape: config.chipShape
     readonly property alias chipFigure: config.chipFigure
     readonly property alias chipHover: config.chipHover
-    readonly property alias desktopWidgets: config.desktopWidgets
-    readonly property alias desktopTheme: config.desktopTheme
-    readonly property alias desktopOpacity: config.desktopOpacity
-    readonly property alias desktopHidden: config.desktopHidden
     readonly property alias centreButtons: config.centreButtons
     readonly property alias centreTop: config.centreTop
     readonly property alias centreBlocks: config.centreBlocks
@@ -64,6 +60,8 @@ Singleton {
     readonly property alias dockIconSize: config.dockIconSize
     readonly property alias dockMagnify: config.dockMagnify
     readonly property alias dockOpacity: config.dockOpacity
+    // Retained legacy ground preference for the shared palette contrast calculation.
+    readonly property alias desktopGround: config.desktopGround
     readonly property alias dockGround: config.dockGround
     readonly property alias terminalGround: config.terminalGround
     readonly property alias superTapLauncher: config.superTapLauncher
@@ -103,8 +101,6 @@ Singleton {
     readonly property string captureSuffix: root.captureNames === "time" ? "" : "_impasto"
     readonly property alias captureShape: config.captureShape
     readonly property alias captureKind: config.captureKind
-    readonly property alias notesHandwriting: config.notesHandwriting
-    readonly property alias deckOnEmpty: config.deckOnEmpty
     readonly property alias workspaceCount: config.workspaceCount
     readonly property alias workspaceMax: config.workspaceMax
     readonly property alias workspaceMode: config.workspaceMode
@@ -121,7 +117,6 @@ Singleton {
     readonly property alias widgetShadow: config.widgetShadow
     readonly property alias windowGlass: config.windowGlass
     readonly property alias surfaceStyle: config.surfaceStyle
-    readonly property alias desktopGround: config.desktopGround
     readonly property alias barSides: config.barSides
     readonly property alias wallpaperTransition: config.wallpaperTransition
     readonly property alias greeting: config.greeting
@@ -212,7 +207,7 @@ Singleton {
         return list.map(entry => typeof entry === "string"
             ? { id: entry, shape: "", figure: "", when: "" }
             : { id: entry.id, shape: entry.shape ?? "", figure: entry.figure ?? "",
-                when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet"].includes(entry.id))
+                when: entry.when ?? "" }).filter(entry => !["markets", "github", "claude", "codex", "weather", "games", "pet", "notes"].includes(entry.id))
     }
 
     function barZone(side: string): var {
@@ -696,10 +691,10 @@ Singleton {
         property string captureShape: "region"
         property string captureKind: "photo"
 
-        // Note bodies in the handwriting font instead of the UI font.
+        // Legacy note appearance preference; retained as inert data.
         property bool notesHandwriting: true
 
-        // Show edge note decks only on empty workspaces.
+        // Legacy edge deck preference; retained as inert data.
         property bool deckOnEmpty: false
 
         // Dots always shown, and the total number of workspaces. Workspaces
@@ -784,7 +779,7 @@ Singleton {
 
         // ── DESKTOP ─────────────────────────────────────────────────────
         //
-        // Desktop widgets in placement order; a module may appear more than
+        // Legacy desktop widget layouts retained as inert profile data; a module may appear more than
         // once:
         //
         //   key      this widget — "clock-1"; a row without one is keyed

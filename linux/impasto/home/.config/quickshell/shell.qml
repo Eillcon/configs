@@ -170,8 +170,7 @@ ShellRoot {
         }
     }
 
-    // Sticky-note placement and the existing wallpaper context menu.
-    // General desktop widget faces are no longer available.
+    // Wallpaper context menu, without desktop widget renderers.
     Variants {
         model: Quickshell.screens
 
@@ -207,18 +206,6 @@ ShellRoot {
 
             screen: modelData
             live: modelData.name === root.liveScreenName
-        }
-    }
-
-    // Notes docked on the screen edges, on every screen, for the desktop's
-    // reason. A deck is a row like a widget and carries its screen too.
-    Variants {
-        model: DesktopService.widgets.length > 0 || DesktopService.editing ? Quickshell.screens : []
-
-        Deck {
-            required property var modelData
-
-            screen: modelData
         }
     }
 
@@ -490,12 +477,6 @@ ShellRoot {
     }
 
     GlobalShortcut {
-        name: "notes"
-        description: "Open the notes"
-        onPressed: root.island?.toggle("notes")
-    }
-
-    GlobalShortcut {
         name: "board"
         description: "Open the task board"
         onPressed: root.island?.toggle("board")
@@ -528,20 +509,7 @@ ShellRoot {
         onPressed: SettingsService.set("barHidden", !SettingsService.barHidden)
     }
 
-    GlobalShortcut {
-        name: "widgets"
-        description: "Hide or show sticky notes"
-        onPressed: SettingsService.set("desktopHidden", !SettingsService.desktopHidden)
-    }
-
-    // Unbound until a key is set in Settings › Keys: each opens what was
-    // otherwise only reached with the pointer.
-    GlobalShortcut {
-        name: "widgetsEdit"
-        description: "Arrange sticky notes"
-        onPressed: DesktopService.edit(!DesktopService.editing)
-    }
-
+    // Unbound until a key is set in Settings › Keys.
     GlobalShortcut {
         name: "media"
         description: "Open the media panel"

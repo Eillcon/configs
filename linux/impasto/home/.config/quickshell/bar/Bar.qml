@@ -243,10 +243,8 @@ PanelWindow {
         ? Math.max(root.bandX + root.bandWidth, root.islandRight) : root.islandRight
     readonly property bool wholeScreen: root.holding && ControlsService.editing
 
-    // No input at all while desktop widgets are being arranged: dragging one
-    // over the bar would move the pointer to this surface, and the desktop
-    // would drop the widget. None either where nothing is painted.
-    readonly property bool inert: DesktopService.editing || !root.painted || root.away
+    // No input where nothing is painted or the bar is hidden.
+    readonly property bool inert: !root.painted || root.away
 
     // Zen (`barHidden`): the bar waits above the screen and the island comes
     // down only for what it has to show — a panel, a notification, a
@@ -288,7 +286,7 @@ PanelWindow {
     // so a pointer resting on the edge between two capsules does not make the
     // bar come and go.
     readonly property bool edgeArmed: root.autohide && !SettingsService.barHidden
-        && !root.panelOpen && root.painted && !DesktopService.editing
+        && !root.panelOpen && root.painted
 
     Item {
         anchors.fill: parent

@@ -428,6 +428,24 @@ write_manifest() {
 # must never read half a file.
 put() {
     local src=$1 dst=$2
+    if [[ -z $SUDO && $dst == "$HOME/"* ]]; then
+        (( DRY )) && return 0
+        command -v chezmoi >/dev/null || { say "chezmoi is required for home deployment"; return 1; }
+        local stage rel
+        rel=${dst#"$HOME/"}
+        stage=$(mktemp -d)
+        if ! (
+            trap 'rm -rf "$stage"' EXIT
+            mkdir -p "$stage/home" "$stage/source"
+            install -D -m "$(stat -c %a "$src")" "$src" "$stage/home/$rel"
+            chezmoi --source "$stage/source" --destination "$stage/home" add -- "$stage/home/$rel" &&
+            chezmoi --source "$stage/source" --destination "$HOME" apply --force -- "$dst"
+        ); then
+            say "chezmoi failed to deploy $dst"
+            return 1
+        fi
+        return 0
+    fi
     act $SUDO install -D -m "$(stat -c %a "$src")" "$src" "$dst.impasto-new"
     act $SUDO mv -f "$dst.impasto-new" "$dst"
 }

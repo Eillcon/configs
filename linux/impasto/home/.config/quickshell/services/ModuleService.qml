@@ -374,9 +374,6 @@ Singleton {
             list.push("timer")
         if (MediaService.playing && SettingsService.beside("media"))
             list.push("media")
-        // Last of those that come and go: a machine can run for hours.
-        if (VmService.running.length > 0 && SettingsService.beside("machine"))
-            list.push("machine")
         return list
     }
 
@@ -436,7 +433,7 @@ Singleton {
     // The widths fit a 24-hour time; a longer format (seconds, AM/PM) widens
     // the glance by what it adds, measured at the glance's type. The music
     // is wider, for a line of lyrics beside the time; the rest leave their
-    // reading 170 px, which a weather line or a machine's state needs.
+    // reading 170 px, which a weather line needs.
     // Nothing running and no weather is five days beside the time, 420.
     readonly property int summaryWidth: (root.glanceFace === "media" ? 620
             : root.glanceFace === "clock" ? 420 : 560)
@@ -469,13 +466,11 @@ Singleton {
             list.push("timer")
         if (MediaService.available)
             list.push("media")
-        if (VmService.running.length > 0)
-            list.push("machine")
         return list
     }
     // The face is what has the most to press: the music, then the countdown,
-    // the machine, the take, and the privacy mark, which has nothing.
-    readonly property var glanceRank: ["media", "timer", "machine", "recorder", "privacy"]
+    // the take, and the privacy mark, which has nothing.
+    readonly property var glanceRank: ["media", "timer", "recorder", "privacy"]
     readonly property string glanceFace: root.glanceRank.find(id => root.glanceRows.includes(id))
         ?? (root.summaryWeather ? "weather" : "clock")
     readonly property var glanceStrip: root.glanceRows.filter(id => id !== root.glanceFace)

@@ -10,3 +10,12 @@ Active plan: [CACHYOS_ROADMAP.md](CACHYOS_ROADMAP.md). Individual feature approv
 - Validation: six static regression checks passed; all imported Python and JSON parsed; qmldir targets exist; `bash -n linux/impasto/setup` and `git diff --check` passed.
 - Runtime limitation: real Qt/Quickshell and Lua compiler unavailable in the executor; no VM run or RAM improvement measured. Chezmoi/installer migration remains C3, not implemented here. No installer run.
 - VM source check: `python -m unittest discover -s linux/tests -p test_impasto_stripping.py -v`. Upstream source check may be run with `bash linux/impasto/setup check` once its check-only prerequisites are present; not an installation. Runtime checks once the shell is deployed: no screen-time menu or binding, its IPC name is rejected, no `screentime.py` process, and stats/calendar/timer/other retained features work. Existing history stays in place.
+
+## Removal 2/15 — virtual machine manager (2027-01-01)
+
+- User decision: approve; no additional comments.
+- Removed the dedicated VM service, Quickemu backend and machine panel; removed eager startup, VM activity in collapsed and expanded island, associated controls/settings, shortcut/profile entries, IPC, CLI actions/watch events and autocomplete.
+- Old VM activity choices and shortcut descriptions are ignored/normalised while retaining valid choices. Host MachineService, system information, media, timer, recording and all unapproved removal targets remain in source.
+- Removed only Impasto's exclusive quickemu and qemu-desktop package requests; no existing VM images/configs, independent virtualisation applications, packages or services were touched. No installers run.
+- Validation: 11/11 targeted tests passed (6 previous + 5 new); including CLI help/completion executed without a running shell, source parsing, references and package checks. Bash installer syntax and Git whitespace checks passed. Qt/Quickshell and Lua runtime testing, deployment and memory measurement remain pending.
+- VM source check: `python -m unittest discover -s linux/tests -p test_impasto_stripping.py -v`. Once deployed, verify no VM panel or VM CLI commands remain; no vms.py process; the host information page still opens, and existing VMs can be managed in their independent application. Do not remove data or uninstall software in this checkpoint.

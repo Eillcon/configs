@@ -8,7 +8,7 @@
 # │                                                                          │
 # ╰──────────────────────────────────────────────────────────────────────────╯
 
-"""Drive the impasto shell: timers, notes, tasks, panels, machines and more.
+"""Drive the impasto shell: timers, notes, tasks, panels and more.
 
 Every command answers with one line of JSON, `{"ok": true, ...}` or
 `{"error": "..."}`, indented when a person is reading it in a terminal, and
@@ -30,7 +30,7 @@ import time
 # passed in the order listed, empty when not given.
 COMMANDS = {
     "status": {
-        "": ("status", "get", [], [], "everything at once: timer, music, notes, tasks, machines, looks"),
+        "": ("status", "get", [], [], "everything at once: timer, music, notes, tasks, looks"),
     },
     "timer": {
         "start": ("timer", "start", ["duration", "label?..."], [], "start a countdown: 25m, 1h30m, 90s, 10:00"),
@@ -64,15 +64,6 @@ COMMANDS = {
     },
     "panels": {
         "": ("panel", "list", [], [], "the panels impasto open can open"),
-    },
-    "vm": {
-        "list": ("machine", "list", [], [], "the virtual machines, and which run"),
-        "start": ("machine", "start", ["name"], [], "boot one, without a window"),
-        "open": ("machine", "open", ["name"], [], "its window"),
-        "pause": ("machine", "pause", ["name"], [], "freeze it"),
-        "resume": ("machine", "resume", ["name"], [], "carry on"),
-        "stop": ("machine", "stop", ["name"], [], "shut it down, as its power button does"),
-        "kill": ("machine", "kill", ["name"], [], "end it at once"),
     },
     "media": {
         "play": ("media", "play", [], [], "play what the player has"),
@@ -134,7 +125,7 @@ LOCAL = {
     "capture screen": "a shot of the focused screen to a file; prints its path",
     "capture text": "the text on the focused screen, read with tesseract",
     "capture region|window": "the capture surface, to pick one by hand",
-    "watch [--interval s]": "a line of JSON for each change: a timer ending, a track, a machine…",
+    "watch [--interval s]": "a line of JSON for each change: a timer ending, a track…",
     "version": "impasto's version, as ./setup last installed it",
 }
 
@@ -148,8 +139,6 @@ examples:
   impasto task add "Review the pull request" --due tomorrow
   impasto task list --state todo
   impasto task done task-muvd69it   (keys come from task list)
-  impasto open machines
-  impasto vm start fedora-43-Workstation
   impasto layout scrolling
   impasto say "Build finished"
   impasto capture screen
@@ -351,10 +340,6 @@ def events(before, after):
     elif old and not new:
         found.append({"event": "media.stopped"})
 
-    old, new = set(before.get("machines") or []), set(after.get("machines") or [])
-    found += [{"event": "machine.started", "name": name} for name in sorted(new - old)]
-    found += [{"event": "machine.stopped", "name": name} for name in sorted(old - new)]
-
     for key in ("notes", "tasks", "palette", "wallpaper", "layout", "game", "focus",
                 "nightLight", "volume", "muted", "brightness"):
         if before.get(key) != after.get(key):
@@ -401,7 +386,7 @@ def complete(words):
     """Candidates for the next word, for the shell's completion."""
     def keys(target):
         payload = call(target, "list", [""] if target == "task" else [])
-        rows = payload.get("notes") or payload.get("tasks") or payload.get("machines") or []
+        rows = payload.get("notes") or payload.get("tasks") or []
         return [row.get("key") or row.get("name") for row in rows]
 
     choices = []
@@ -435,8 +420,6 @@ def complete(words):
                 choices = STATES
             elif noun == "note" and rest[-1] == "--tint":
                 choices = ["yellow", "pink", "blue", "green", "orange", "purple"]
-            elif noun == "vm" and len(rest) == 1 and verb != "list":
-                choices = keys("machine")
             elif noun == "theme" and verb == "set" and len(rest) == 1:
                 choices = [row["id"] for row in call("theme", "list").get("palettes", [])]
             elif noun == "volume" and verb == "mute":

@@ -5,6 +5,8 @@ These tests read sources only; they do not deploy or execute the shell.
 import ast
 import json
 import re
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -31,8 +33,7 @@ class ScreenTimeRemovalTests(unittest.TestCase):
                 'if (!kept || !kept.id || kept.id === "screentime")',
             },
             "services/ShortcutService.qml": {
-                'if (description === "" || description === "Shell · Open the screen time" || seen[description])',
-                'if (description !== "Shell · Open the screen time" && typeof kept[description] === "string")',
+                'return ["Shell · Open the screen time", "Shell · Open the virtual machines"].includes(description)',
             },
         }
         for p in HOME.rglob("*"):
@@ -46,8 +47,9 @@ class ScreenTimeRemovalTests(unittest.TestCase):
     def test_legacy_guards_present(self):
         self.assertIn('kept.id === "screentime"', (SHELL / "services/DesktopService.qml").read_text())
         text = (SHELL / "services/ShortcutService.qml").read_text()
-        self.assertIn('description === "Shell · Open the screen time"', text)
-        self.assertIn('description !== "Shell · Open the screen time"', text)
+        self.assertIn('"Shell · Open the screen time"', text)
+        self.assertIn('if (description === "" || root.retired(description) || seen[description])', text)
+        self.assertIn('if (!root.retired(description) && typeof kept[description] === "string")', text)
 
     def test_qmldir_targets_exist(self):
         for line in (SHELL / "qmldir").read_text().splitlines():
@@ -56,7 +58,7 @@ class ScreenTimeRemovalTests(unittest.TestCase):
                 self.assertTrue((SHELL / fields[-1]).is_file(), line)
 
     def test_retained_and_unapproved_services_present(self):
-        for name in ("StatsService", "AgendaService", "TimerService", "VmService",
+        for name in ("StatsService", "AgendaService", "TimerService", "MachineService",
                      "CameraService", "MediaService", "LyricsService", "CavaService",
                      "FaceService", "LauncherService", "NotificationService", "ClipboardService"):
             self.assertTrue((SHELL / "services" / (name + ".qml")).is_file(), name)
@@ -67,6 +69,59 @@ class ScreenTimeRemovalTests(unittest.TestCase):
             ast.parse(p.read_text(encoding="utf-8"), filename=str(p))
         for p in HOME.rglob("*.json"):
             json.loads(p.read_text(encoding="utf-8"))
+
+
+class VirtualMachineRemovalTests(unittest.TestCase):
+    def test_vm_files_and_exclusive_packages_removed(self):
+        for name in ("services/VmService.qml", "bar/island/MachinesPanel.qml", "scripts/vms.py"):
+            self.assertFalse((SHELL / name).exists(), name)
+        for name in ("pacman.txt", "aur.txt"):
+            packages = (IMPASTO / "packages" / name).read_text()
+            self.assertNotRegex(packages, r"(?m)^(?:qemu-desktop|quickemu)\b")
+
+    def test_no_vm_runtime_references(self):
+        pattern = re.compile(r'VmService|MachinesPanel|machine(?:Mark|Figure|State|Do)|machinesPanel|quickemu|quickget|quickshell:machines|scripts/vms\.py|\bvirtual machines?\b|"(?:machine|machines|vm)"', re.I)
+        exceptions = {
+            "services/ShortcutService.qml": {
+                'return ["Shell · Open the screen time", "Shell · Open the virtual machines"].includes(description)',
+            },
+            "settings/SettingsPanel.qml": {'{ id: "machine", label: Tr.t("This machine") }],'},
+            "settings/SystemSection.qml": {'visible: root.tab === "machine"'},
+        }
+        for p in HOME.rglob("*"):
+            if not p.is_file() or (p.suffix not in {".qml", ".py", ".lua", ".json", ".js"} and p.name not in {"qmldir", "impasto", "_impasto"}):
+                continue
+            allowed = exceptions.get(str(p.relative_to(SHELL)) if p.is_relative_to(SHELL) else "", set())
+            for line in p.read_text(encoding="utf-8").splitlines():
+                if pattern.search(line) and not line.strip().startswith(("//", "#")):
+                    self.assertIn(line.strip(), allowed, str(p))
+
+    def test_retired_activity_and_shortcut(self):
+        settings = (SHELL / "services/SettingsService.qml").read_text()
+        self.assertIn('besideDefaults: ["privacy", "timer", "media"]', settings)
+        self.assertIn('besideChoices: ["privacy", "timer", "media", "workspace"]', settings)
+        self.assertIn("Array.from(kept).filter(id => root.besideChoices.includes(id))", settings)
+        shortcut = (SHELL / "services/ShortcutService.qml").read_text()
+        self.assertIn('"Shell · Open the virtual machines"', shortcut)
+        self.assertIn("root.retired(description)", shortcut)
+
+    def test_host_information_and_other_services_preserved(self):
+        for name in ("MachineService", "StatsService", "ServersService", "CameraService", "TimerService", "PackagesService"):
+            self.assertTrue((SHELL / "services" / (name + ".qml")).exists(), name)
+        self.assertTrue((SHELL / "scripts/machine.py").exists())
+        self.assertIn("MachineService.kernel", (SHELL / "bar/island/controls/ImpastoBlock.qml").read_text())
+        self.assertIn('target: "media"', (SHELL / "Commands.qml").read_text())
+        self.assertIn('target: "panel"', (SHELL / "Commands.qml").read_text())
+
+    def test_cli_help_and_completion_without_shell(self):
+        cli = HOME / ".local/bin/impasto"
+        ast.parse(cli.read_text(encoding="utf-8"), filename=str(cli))
+        help_text = subprocess.check_output([sys.executable, str(cli), "help"], text=True)
+        completions = subprocess.check_output([sys.executable, str(cli), "complete"], text=True).splitlines()
+        self.assertNotIn("impasto vm", help_text)
+        self.assertNotIn("vm", completions)
+        self.assertIn("timer", completions)
+        self.assertIn("media", completions)
 
 
 if __name__ == "__main__":

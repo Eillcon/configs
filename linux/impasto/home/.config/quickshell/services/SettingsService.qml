@@ -273,9 +273,9 @@ Singleton {
     // out still works on the bar; it just doesn't take a side of the island.
     // `privacy` is the microphone, camera or screen in use, which has no
     // module. A recording is always there, and is not on this list.
-    readonly property var besideDefaults: ["privacy", "timer", "media", "machine"]
+    readonly property var besideDefaults: ["privacy", "timer", "media"]
     // Every one the settings offer; the workspace is off until chosen.
-    readonly property var besideChoices: ["privacy", "timer", "media", "machine", "workspace"]
+    readonly property var besideChoices: ["privacy", "timer", "media", "workspace"]
 
     // A kept list predates any choice added since: one that is on by default
     // joins it once, and stays off if it is taken off after that. A list kept
@@ -286,22 +286,27 @@ Singleton {
             return
         const seen = config.islandActivitiesSeen
             ? Array.from(config.islandActivitiesSeen) : ["privacy", "timer", "media", "workspace"]
-        const fresh = root.besideDefaults.filter(id => seen.indexOf(id) < 0 && Array.from(kept).indexOf(id) < 0)
-        if (fresh.length === 0 && seen.length === root.besideChoices.length)
+        const current = Array.from(kept).filter(id => root.besideChoices.includes(id))
+        const fresh = root.besideDefaults.filter(id => seen.indexOf(id) < 0 && current.indexOf(id) < 0)
+        if (fresh.length === 0 && current.length === kept.length && seen.length === root.besideChoices.length
+                && seen.every(id => root.besideChoices.includes(id)))
             return
-        config.islandActivities = Array.from(kept).concat(fresh)
+        config.islandActivities = current.concat(fresh)
         config.islandActivitiesSeen = root.besideChoices.slice()
     }
 
     function beside(id: string): bool {
         const kept = config.islandActivities
-        return (kept ? Array.from(kept) : root.besideDefaults).indexOf(id) >= 0
+        return root.besideChoices.includes(id)
+            && (kept ? Array.from(kept) : root.besideDefaults).indexOf(id) >= 0
     }
 
     function setBeside(id: string, on: bool): void {
+        if (!root.besideChoices.includes(id))
+            return
         const kept = config.islandActivities
         const next = (kept ? Array.from(kept) : root.besideDefaults.slice())
-            .filter(other => other !== id)
+            .filter(other => other !== id && root.besideChoices.includes(other))
         if (on)
             next.push(id)
         root.set("islandActivities", next)

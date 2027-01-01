@@ -58,7 +58,6 @@ Singleton {
         { name: "game",           label: "Game mode",            description: "Shell · Turn game mode on or off" },
         { name: "layout",         label: "Window layout",        description: "Windows · Cycle the layout" },
         { name: "packages",       label: "Packages",             description: "Shell · Open the packages" },
-        { name: "machines",       label: "Virtual machines",     description: "Shell · Open the virtual machines" },
         { name: "servers",        label: "Development servers",  description: "Shell · Open the development servers" },
         { name: "camera",         label: "Camera effects",       description: "Shell · Open the camera effects" },
         { name: "clipboard",      label: "Clipboard history",    description: "Shell · Open the clipboard history" },
@@ -86,12 +85,16 @@ Singleton {
     // order, then unbound shell shortcuts, then any other unbound keys the
     // profile names (Hyprland does not list unbound binds). Switches are left
     // out. The profile's value wins, so a row updates before the reload lands.
+    function retired(description: string): bool {
+        return ["Shell · Open the screen time", "Shell · Open the virtual machines"].includes(description)
+    }
+
     readonly property var table: {
         const kept = root.keys ?? ({})
         const rows = []
         const seen = ({})
         const add = (description, bound) => {
-            if (description === "" || description === "Shell · Open the screen time" || seen[description])
+            if (description === "" || root.retired(description) || seen[description])
                 return
             seen[description] = true
             const own = kept[description]
@@ -169,7 +172,7 @@ Singleton {
         const kept = root.keys ?? ({})
         const lines = []
         for (const description in kept) {
-            if (description !== "Shell · Open the screen time" && typeof kept[description] === "string")
+            if (!root.retired(description) && typeof kept[description] === "string")
                 lines.push(`${root.flat(description)}\t${root.flat(kept[description])}`)
         }
         return lines.length === 0 ? "" : root.keysHeader + lines.join("\n") + "\n"

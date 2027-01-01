@@ -57,7 +57,6 @@ singleton RecorderService    1.0 services/RecorderService.qml
 singleton ClipboardService   1.0 services/ClipboardService.qml
 singleton EmojiService       1.0 services/EmojiService.qml
 singleton PolkitService      1.0 services/PolkitService.qml
-singleton VmService          1.0 services/VmService.qml
 singleton ServersService     1.0 services/ServersService.qml
 singleton CameraService      1.0 services/CameraService.qml
 singleton TrayService        1.0 services/TrayService.qml

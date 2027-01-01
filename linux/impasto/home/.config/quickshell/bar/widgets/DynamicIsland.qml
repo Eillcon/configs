@@ -114,7 +114,6 @@ Rectangle {
         session:    { width: 720,  height: 180 },
         // A program asking for root (`PolkitService`).
         auth:       { width: 460,  height: 236 },
-        machines:   { width: 860,  height: 580 },
         // A row per server, from two to six before it scrolls.
         servers:    { width: ServersService.panelWidth, height: ServersService.panelHeight },
         camera:     { width: CameraService.panelWidth, height: CameraService.panelHeight },
@@ -205,7 +204,6 @@ Rectangle {
         overview: overviewPanel,
         session: sessionPanel,
         auth: authPanel,
-        machines: machinesPanel,
         servers: serversPanel,
         camera: cameraPanel,
         player: mediaPanel,
@@ -691,11 +689,6 @@ Rectangle {
     Component {
         id: authPanel
         AuthPanel {}
-    }
-
-    Component {
-        id: machinesPanel
-        MachinesPanel { onClosed: root.close() }
     }
 
     Component {

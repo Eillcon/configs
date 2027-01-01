@@ -56,7 +56,7 @@ Item {
           blurb: Tr.t("The island at rest, what runs beside the time, and notifications."),
           tabs: [{ id: "island", label: Tr.t("The island") },
                  { id: "notifications", label: Tr.t("Notifications") }],
-          keywords: "island notch floating glance hover clock time date seconds format beside running activities privacy microphone camera recording virtual machines workspace notification notifications toast do not disturb silence timeout history clear",
+          keywords: "island notch floating glance hover clock time date seconds format beside running activities privacy microphone camera recording workspace notification notifications toast do not disturb silence timeout history clear",
           page: islandPage },
 
         { id: "controls", category: "shell", icon: "󰕰", label: Tr.t("Control Centre"),

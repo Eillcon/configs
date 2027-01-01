@@ -9,7 +9,7 @@
 # ╰──────────────────────────────────────────────────────────────────────────╯
 
 # The candidates come from `impasto complete`, which reads the command's own
-# table and, for keys, palettes and machines, the running shell; so this
+# table and, for keys and palettes, the running shell; so this
 # never falls behind the command.
 local -a candidates
 candidates=(${(f)"$(impasto complete ${words[2,CURRENT-1]} 2>/dev/null)"})

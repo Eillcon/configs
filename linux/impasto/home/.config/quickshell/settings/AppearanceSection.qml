@@ -60,8 +60,8 @@ SettingsSection {
         // this row only opens it.
         SettingGroup {
             title: Tr.t("Theme")
-            note: Tr.t("The palette follows the wallpaper, and both are chosen in the island.")
-            hint: Tr.t("This opens the island's appearance panel, where wallpapers and palettes are chosen together.")
+            note: Tr.t("Choose a fixed palette independently of the wallpaper, or use Adaptive to derive colours from it.")
+            hint: Tr.t("Changing a fixed palette keeps the last selected wallpaper.")
 
             SettingRow {
                 label: Tr.t("Theme and wallpaper")
@@ -74,6 +74,31 @@ SettingsSection {
                     implicitWidth: 92
                     implicitHeight: 30
                     onClicked: root.panelRequested("appearance")
+                }
+            }
+        }
+
+        SettingGroup {
+            title: Tr.t("Personal themes")
+            note: Tr.t("Select a palette without changing the wallpaper.")
+
+            Repeater {
+                model: ThemeService.availableThemes.filter(theme =>
+                    ["f40", "iss", "pantheon", "adaptive"].indexOf(theme.id) >= 0)
+
+                SettingRow {
+                    id: personalThemeRow
+                    required property var modelData
+                    label: personalThemeRow.modelData.name
+
+                    PillButton {
+                        text: ThemeService.activeId === personalThemeRow.modelData.id
+                            ? Tr.t("Selected") : Tr.t("Select")
+                        active: ThemeService.activeId === personalThemeRow.modelData.id
+                        implicitWidth: 92
+                        implicitHeight: 30
+                        onClicked: ThemeService.setTheme(personalThemeRow.modelData.id)
+                    }
                 }
             }
         }

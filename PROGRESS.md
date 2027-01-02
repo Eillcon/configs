@@ -661,3 +661,8 @@ Appearance settings. Targeted test:
 
 - Set the GTK/GSettings and Qt6ct dark defaults independently of the personal theme engine, with the managed helper deployed by Chezmoi and called at graphical startup and successful live home sync. Merge only relevant INI keys, leaving icon/font/cursor and unrelated preferences in place; existing explicit native app theme choices may still override system preference. No package, privilege, OS or boot changes.
 - Host suite: 186 tests, 179 passed, 7 environment-dependent skips; no failures. New tests cover defaults, preservation of unrelated settings, idempotence and symlink refusal. Actual GTK/Qt rendering and portal propagation on the CachyOS VM still require user verification: run cpull, check `gsettings get org.gnome.desktop.interface color-scheme`, reopen native applications.
+
+## CachyOS-native — Zed launcher command (2027-01-02)
+
+- VM reported `zed: command not found`. The Arch/CachyOS package remains named `zed`, while its installed editor CLI is `/usr/bin/zeditor` (Arch package file list verified). Corrected the central app module so generated shell environment, Hyprland and Quickshell editor consumers resolve the packaged executable. No package, theme or OS changes.
+- Host suite: 186 tests, 179 passed, 7 environment-dependent skips, 0 failures. Updated resolver, compositor and Zsh regression expectations. Actual VM launch still unverified; after cpull run `zeditor --foreground`.

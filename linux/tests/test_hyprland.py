@@ -25,7 +25,7 @@ class HyprlandTests(unittest.TestCase):
                 targets, _ = collect(ROOT, plan)
                 self.assertEqual(targets[".config/hypr/monitors.lua"][1], (ROOT / plan["monitors"]).read_bytes())
                 self.assertIn(b'["file_manager"] = "foot yazi"', targets[".config/hypr/programs.lua"][1])
-                self.assertIn(b'["editor_command"] = "zed"', targets[".config/hypr/programs.lua"][1])
+                self.assertIn(b'["editor_command"] = "zeditor"', targets[".config/hypr/programs.lua"][1])
                 self.assertNotIn(b'"autostart"', targets[".config/hypr/hyprland.lua"][1])
                 self.assertEqual(targets[".config/personal-desktop/shortcuts.json"][1], (ROOT / "linux/shortcuts.json").read_bytes())
 

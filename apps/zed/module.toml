@@ -1,4 +1,4 @@
 [application]
-command = "zed"
+command = "zeditor"
 terminal = false
 roles = ["editor"]

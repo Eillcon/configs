@@ -48,7 +48,7 @@ class ResolverTests(unittest.TestCase):
         argv = self.resolve()["launch_argv"]
         self.assertEqual(argv["terminal"], ["foot"])
         self.assertEqual(argv["file_manager"], ["foot", "yazi"])
-        self.assertEqual(argv["editor"], ["zed"])
+        self.assertEqual(argv["editor"], ["zeditor"])
         self.assertEqual(argv["shell"], ["zsh"])
 
     def test_invalid_role(self):

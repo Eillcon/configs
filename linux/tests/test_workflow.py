@@ -48,7 +48,7 @@ class WorkflowTests(unittest.TestCase):
 
     def test_selected_role_environment(self):
         content = plan_targets()[".zshrc"][1].decode()
-        self.assertIn("desktop_editor=zed\n", content)
+        self.assertIn("desktop_editor=zeditor\n", content)
         self.assertIn("desktop_terminal=foot\n", content)
         self.assertIn("desktop_yazi=1\n", content)
         self.assertIn("desktop_mise=1\n", content)
@@ -91,7 +91,7 @@ class WorkflowTests(unittest.TestCase):
             subprocess.run(["zsh", "-n", str(home / ".zshrc")], check=True, env=env, timeout=15)
             subprocess.run(["zsh", "-n", str(home / ".config/zsh/aliases.zsh")], check=True, env=env, timeout=15)
             result = subprocess.run(["zsh", "-ic",
-                '[[ $EDITOR == zed && $TERMINAL == foot && $CONFIGS_LOCAL_OVERRIDE == yes ]] && y && [[ $PWD == "$HOME/destination" ]]'],
+                '[[ $EDITOR == zeditor && $TERMINAL == foot && $CONFIGS_LOCAL_OVERRIDE == yes ]] && y && [[ $PWD == "$HOME/destination" ]]'],
                 check=False, env=env, cwd=home, capture_output=True, text=True, timeout=30)
             self.assertEqual(result.returncode, 0, result.stderr)
 
@@ -116,7 +116,7 @@ class InstalledWorkflow(unittest.TestCase):
             check("starship", "prompt")
             check("mise", "--version")
             check("yazi", "--version")
-            check("zsh", "-ic", '[[ $EDITOR == zed && $TERMINAL == foot ]] && (( $+functions[y] && $+functions[z] )) && whence mise >/dev/null')
+            check("zsh", "-ic", '[[ $EDITOR == zeditor && $TERMINAL == foot ]] && (( $+functions[y] && $+functions[z] )) && whence mise >/dev/null')
 
 
 if __name__ == "__main__":

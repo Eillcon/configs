@@ -8,7 +8,11 @@ alias pu='pacman -Rns'       # Uninstall package
 alias pp='pacman -Q'         # List installed packages
 alias pf='pacman -Ss'        # Find package
 alias pd='pacman -Si'        # Package details
-alias us='sudo pacman -Syu' # System update
+# Update the OS through CachyOS, then check/offer a targeted Quickshell repair.
+us() {
+    sudo pacman -Syu "$@" || return $?
+    python3 "$HOME/configs/linux/tools/quickshell_compat.py" --repair
+}
 
 # Terminal
 alias c='clear'              # Clear terminal

@@ -211,6 +211,7 @@ def main():
         require(not (args.verify or args.dry_run) or not args.replace_existing, "--replace-existing requires apply")
         import deploy
         import system_reconcile
+        import quickshell_compat
         virtual = is_vm()
         profile = args.profile or detect_profile(virtual)
         resolved = resolve(ROOT, profile)
@@ -229,6 +230,11 @@ def main():
                 return 1
         elif not stage("Desktop packages", lambda: verify_packages(plan["native"], plan["aur"])):
             return 1
+        if "quickshell" in plan["native"]:
+            def check_quickshell():
+                quickshell_compat.reconcile(repair=not args.verify)
+            if not stage("Quickshell Qt compatibility", check_quickshell):
+                return 1
         if not stage("Chezmoi deployment", lambda: deploy_home(home, profile, verify=args.verify, replace=args.replace_existing)):
             return 1
         if stage("Graphical login", lambda: graphical(profile, verify=args.verify)) and not args.verify:

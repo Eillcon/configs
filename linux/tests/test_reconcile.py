@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / "linux/tools"))
 import deploy
 import install
 import system_reconcile
+import quickshell_compat
 
 
 class ReconcileTests(unittest.TestCase):
@@ -28,7 +29,7 @@ class ReconcileTests(unittest.TestCase):
     def test_default_entrypoint_reconciles_desktop_only(self):
         with tempfile.TemporaryDirectory() as temp, contextlib.ExitStack() as stack:
             home = Path(temp)
-            plan = {"native": [], "aur": [], "missing_native": [], "missing_aur": [], "unavailable_native": []}
+            plan = {"native": ["quickshell"], "aur": [], "missing_native": [], "missing_aur": [], "unavailable_native": []}
             for obj, name, val in (
                 (install.sys, "argv", ["install.py"]),
                 (install.os, "geteuid", lambda: 1000),
@@ -41,13 +42,14 @@ class ReconcileTests(unittest.TestCase):
                 (install, "make_plan", plan), (install, "confirm", True),
                 (install, "graphical_preflight", None), (install, "graphical", None),
                 (deploy, "safe_live_home", home), (install, "packages_apply", None),
-                (install, "deploy_home", None), (system_reconcile, "login_shell", None),
+                (install, "deploy_home", None), (quickshell_compat, "reconcile", False), (system_reconcile, "login_shell", None),
                 (system_reconcile, "mise", None), (system_reconcile, "services", []),
                 (install.shutil, "which", "/usr/bin/sudo")):
                 mocks[name] = stack.enter_context(patch.object(obj, name, return_value=val))
             with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(install.main(), 0)
             mocks["packages_apply"].assert_called_once()
+            mocks["reconcile"].assert_called_once_with(repair=True)
             self.assertEqual(mocks["deploy_home"].call_count, 2)
             mocks["graphical"].assert_called_once_with("vm", verify=False)
             mocks["services"].assert_called_once()

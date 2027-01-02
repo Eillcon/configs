@@ -38,6 +38,24 @@ changing the calculator or replacing the LaTeX parser, and added a test
 reproducing the reported VM repository availability. Host suite: 168
 tests, 161 passed, 7 skipped. Real VM installation still needs to resume.
 
+### Qt / Quickshell compatibility repair — 2027-01-02
+
+The user's running CachyOS desktop reported a Quickshell built against Qt
+6.12.0 while the system had Qt 6.12.1. Use the actual upstream
+`--private-check-compat` probe (verified in the v0.3.2 source) before
+installer deployment, and after the normal OS update via `us`.
+A compatible binary is untouched. Known mismatch offers configured signed
+repository packages first; the candidate executable is tested before install.
+The conditional local fallback builds the official Arch stable packaging tag
+after review and confirmation, checks the resulting binary before local
+installation, and rechecks after installation. No OS pinning, automatic
+system upgrade in cpull, root build, or repository changes. Revision
+replacement does not kill an existing responding shell if Qt probing fails.
+Host suite: 177 tests, 170 passed, 7 skipped. Native pacman transactions,
+package builds and actual Qt mismatch recovery still require VM verification.
+Direct pacman updates outside `us` do not run the repair. A successful repair
+does not force logout or interrupt a running shell solely to reload a binary.
+
 ## Checkpoint: Stage 1 — resolver and manifest foundation
 
 Status: static/host tests passed, not install-ready. No Stage 8.

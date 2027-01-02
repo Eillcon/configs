@@ -141,6 +141,7 @@ class ShellTests(unittest.TestCase):
             mock.write_text("""#!/bin/sh
 case "$1" in
 ipc) test -f "$HOME/ready" && cat "$HOME/ready" ;;
+--private-check-compat) exit 0 ;;
 -n) printf '{"revision":"%s"}\\n' "$TEST_REVISION" > "$HOME/ready"
     echo launch >> "$HOME/log" ;;
 kill) rm -f "$HOME/ready"; echo stop >> "$HOME/log" ;;

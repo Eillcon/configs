@@ -47,6 +47,12 @@ if raw=$(status); then
     if [[ "$rev" == "$expected" ]]; then exit 0; fi
     # A changed revision deliberately starts a clean shell from committed files.
     # Atomic file replacement was observed not to trigger a hot reload in the VM.
+    # Keep a responding shell alive if the current package cannot safely
+    # launch against Qt. The installer/us can offer a package repair.
+    if ! timeout 5 qs --private-check-compat; then
+        echo "Quickshell compatibility check failed; keeping the running shell. Run cpull to repair." >&2
+        exit 1
+    fi
     echo "Personal shell revision changed; restarting personal shell."
     timeout 8 qs kill -p "$dir"
     wait_stopped

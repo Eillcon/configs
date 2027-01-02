@@ -38,7 +38,7 @@ to the new branch instead of cloning into an existing directory.
 The installer uses the distribution's configured repository priorities,
 prefers repository packages over new AUR builds, and detects missing packages
 before any write. Only missing dependencies are installed, using the existing
-synced package database. It does not run a full OS update or refresh databases.
+synced package database, except an explicitly approved Quickshell ABI repair. It does not run a full OS update or refresh databases.
 Always complete a full CachyOS update before installing missing dependencies;
 `--system-updated` confirms this prerequisite, not a request for an update.
 Pending updates from the local database block the transaction. If native
@@ -98,7 +98,40 @@ package/runtime acceptance are distinct from automated tests.
 - `./linux/install.sh --dry-run`: read-only package and profile plan.
 - `./linux/install.sh --verify`: installation and committed-file verification.
 - `./linux/sync.sh --home --recover`: recover an interrupted home transaction.
-- CachyOS updates: use your normal OS update workflow independently.
+- `us`: run the normal CachyOS full system upgrade, then check the Quickshell
+  Qt ABI and offer a repair only if incompatible.
+
+### Quickshell and Qt updates
+
+The installer (including `cpull`) now runs Quickshell's upstream
+`--private-check-compat` before deploying or restarting the desktop. Use
+`us` for regular OS updates, or run the independent check/repair directly:
+
+```sh
+python3 ~/configs/linux/tools/quickshell_compat.py
+python3 ~/configs/linux/tools/quickshell_compat.py --repair
+```
+
+A compatible binary is left untouched. On a known ABI mismatch, the repair
+offers to download stable packages from the existing configured repositories
+in priority order and test the actual packaged executable against installed
+Qt before approving installation. If no candidate works, it offers the
+official Arch Extra packaging tag for the same or newer upstream stable
+release. Review the printed source directory in another terminal before
+approving the normal-user makepkg build. The rebuilt package is tested before
+installation and the installed binary is checked again. Package releases
+may differ between Arch and CachyOS, but the upstream version is not downgraded.
+No root pacman hooks, Qt pin/downgrade, signature bypass or repository edits
+are used. Missing build dependencies may be installed with confirmation;
+a regular update can replace a local build. Use normal pacman prompts and
+never approve unrelated package removals. A failed/declined repair leaves the
+responding shell running; log out/in after a successful repair when convenient.
+A config-only restart also checks compatibility before killing a responding
+shell. Direct `sudo pacman -Syu` remains supported, but does not invoke this
+helper automatically; use `us` for the combined workflow. Future upstream
+API changes or unavailable matching dependencies can still need manual repair.
+The helper uses Quickshell's version-dependent private CLI; an unknown result
+fails safely instead of guessing or rebuilding automatically.
 
 Themes, settings, app roles and shortcuts use the same canonical source and
 transactional Chezmoi pipeline as main. See [appearance](appearance/README.md),

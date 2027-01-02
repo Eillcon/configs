@@ -75,6 +75,7 @@ class StartupTests(unittest.TestCase):
 case "$1" in
     ipc) [ -f "$HOME/ready" ] || exit 1
          printf '{"revision":"%s"}\\n' "$(cat "$HOME/ready")" ;;
+    --private-check-compat) [ "${QS_MISMATCH:-}" != 1 ] ;;
     kill) echo kill >> "$HOME/calls"; rm -f "$HOME/ready" ;;
     -n) echo start >> "$HOME/calls"; echo "$NEW_REV" > "$HOME/ready" ;;
     *) exit 1 ;;
@@ -85,6 +86,11 @@ esac
                        "WAYLAND_DISPLAY": "wayland-test", "CONFIGS_SHELL_TEST": "0",
                        "NEW_REV": fresh, "PATH": str(bin_dir) + os.pathsep + os.environ["PATH"]}
                 script = ROOT / "linux/quickshell/session.sh"
+                if replacing:
+                    failed = subprocess.run(["bash", str(script), "start"], env={**env, "QS_MISMATCH": "1"}, timeout=15)
+                    self.assertNotEqual(failed.returncode, 0)
+                    self.assertFalse((home / "calls").exists())
+                    self.assertEqual((home / "ready").read_text(), old)
                 subprocess.run(["bash", str(script), "start"], check=True, env=env, timeout=15)
                 calls = (home / "calls").read_text().splitlines()
                 self.assertEqual(calls, ["kill", "retire", "start"] if replacing else ["start"])

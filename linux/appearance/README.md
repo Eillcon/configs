@@ -149,3 +149,13 @@ Zsh's second-line RPROMPT. If the terminal is too narrow for both sides, Git
 moves to its own line rather than hiding indicators. The usual layout has two
 lines. No additional packages: Python, Git, Starship and the Nerd Font are
 already listed by the selected desktop's installer.
+
+## Native application dark defaults
+
+Application appearance defaults are independent of the personal theme profiles.
+A successful live home deployment and Hyprland session startup apply the
+per-user GNOME/portal dark preference, GTK dark preferences and Qt6ct's Fusion
+dark palette. Only the relevant INI keys are updated; existing icon, cursor,
+font and other settings are retained. No elevated privileges or new packages
+are required. Applications using their own explicit theme may not follow the
+system preference; reopen existing applications to pick up Qt/GTK defaults.

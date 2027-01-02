@@ -20,7 +20,7 @@ M = ".config/mise/config.toml"
 Y = ".config/yazi/yazi.toml"
 K = ".config/yazi/keymap.toml"
 STAGE5 = {".config/hypr/" + n for n in ("env.lua", "look.lua", "animations.lua", "layouts.lua", "workspaces.lua", "windowrules.lua", "layerrules.lua", "input.lua", "keybinds.lua", "hyprland.lua", "hypridle.conf", "hyprlock.conf", "xdph.conf", "monitors.lua", "appearance.lua", "programs.lua", "shortcuts.lua", "desktop.lua")} | {".config/personal-desktop/shortcuts.json"}
-STAGE6 = {".config/hypr/wallpaper.lua", ".config/personal-desktop/appearance/active.json",
+STAGE6 = {".config/personal-desktop/appearance/app-dark-mode.py", ".config/hypr/wallpaper.lua", ".config/personal-desktop/appearance/active.json",
           ".config/personal-desktop/appearance/wallpaper.sh", ".config/yazi/theme.toml",
           ".config/zed/themes/personal-desktop.json"} | {f".local/share/wallpapers/{n}.webp" for n in ("f40","iss","pantheon")}
 STAGE7 = {".config/hypr/shell.lua", ".config/quickshell/personal/core/Settings.qml",

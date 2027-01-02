@@ -381,6 +381,12 @@ def execute(home, profile, action, replace=False, root=ROOT, runner=run_chezmoi,
                 sync_login_theme(root, home, directory, provision=provision_sddm)
             # A failed runtime refresh does not roll back committed files.
             if live and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and os.environ.get("WAYLAND_DISPLAY"):
+                if runner is run_chezmoi and home == Path.home():
+                    try:
+                        subprocess.run([sys.executable, str(home / ".config/personal-desktop/appearance/app-dark-mode.py")],
+                                       check=True, timeout=45)
+                    except (OSError, subprocess.SubprocessError) as exc:
+                        raise ValueError(f"Files committed; application dark defaults failed: {exc}") from exc
                 refresh_live(home, root)
     else:
         require(not preview_journal(home).exists(), "Live appearance preview is active; apply or discard settings before verification")

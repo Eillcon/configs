@@ -1,4 +1,5 @@
 [files]
+"app-dark-mode.py" = ".config/personal-desktop/appearance/app-dark-mode.py"
 "wallpaper.sh" = ".config/personal-desktop/appearance/wallpaper.sh"
 
 [generated]

@@ -37,6 +37,17 @@ class InstallPlanTests(unittest.TestCase):
             self.assertEqual(plan["missing_aur"], [])
             self.assertEqual("steam" in plan["native"], profile != "vm")
 
+    def test_cachyos_latex_dependency_uses_repository_package_name(self):
+        resolved = resolve.resolve(ROOT, "vm")
+        unavailable = {"python-lark", "bibata-cursor-theme-bin", "whitesur-icon-theme"}
+        with patch.object(install, "repository_has", side_effect=lambda name: name not in unavailable), \
+                patch.object(install, "dependency_installed", return_value=False):
+            plan = install.make_plan(resolved, True, set())
+        self.assertIn("python-lark-parser", plan["missing_native"])
+        self.assertNotIn("python-lark", plan["native"])
+        self.assertEqual(plan["unavailable_native"], [])
+        self.assertEqual(plan["missing_aur"], ["bibata-cursor-theme-bin", "whitesur-icon-theme"])
+
     def test_invalid_virtual_profile(self):
         for profile, virtual in (("vm", False), ("desktop", True)):
             with self.assertRaisesRegex(ValueError, "virtualization"):

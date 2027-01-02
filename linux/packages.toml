@@ -56,7 +56,7 @@ native = [
     "unicode-cldr-annotations",
     "python",
     "python-sympy",
-    "python-lark",
+    "python-lark-parser",
     "python-matplotlib",
     "git",
     "less",

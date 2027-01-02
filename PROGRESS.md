@@ -29,6 +29,15 @@ records remain historical evidence, not instructions for this branch.
   Package availability and foreign login/session configuration must be checked
   on the actual target. No additional desktop feature scope was introduced.
 
+### CachyOS VM package-name correction — 2027-01-02
+
+First real VM installer preflight reported `python-lark` as unavailable.
+The official Extra package providing the same Python module is
+`python-lark-parser`. Corrected the manifest and package-set fixture without
+changing the calculator or replacing the LaTeX parser, and added a test
+reproducing the reported VM repository availability. Host suite: 168
+tests, 161 passed, 7 skipped. Real VM installation still needs to resume.
+
 ## Checkpoint: Stage 1 — resolver and manifest foundation
 
 Status: static/host tests passed, not install-ready. No Stage 8.

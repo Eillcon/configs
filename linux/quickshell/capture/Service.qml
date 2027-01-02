@@ -79,7 +79,7 @@ Item {
         }
     }
     onRecordRequested: (shape, geometry) => {
-        const dir = Quickshell.env("HOME") + "/Videos/Screenrecordings"
+        const dir = Quickshell.env("HOME") + "/Videos/Screencasts"
         root.recordingPath = dir + "/Recording-" + Qt.formatDateTime(new Date(), "yyyyMMdd-hhmmss-zzz") + ".mp4"
         const args = ["wf-recorder", "-f", root.recordingPath]
         if (geometry) args.push("-g", geometry)

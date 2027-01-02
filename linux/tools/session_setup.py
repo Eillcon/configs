@@ -3,6 +3,7 @@ import argparse
 import subprocess
 import sys
 from pathlib import Path
+from system_reconcile import status
 
 def run(*args):
     subprocess.run(args, check=True)
@@ -28,8 +29,12 @@ def main():
                 run(sys.executable, theme, "--install-sync")
             if args.profile:
                 run(sys.executable, str(Path(__file__).with_name("sddm_display.py")), "--profile", args.profile, "--apply")
-            run("sudo", "systemctl", "enable", "sddm.service")
-            run("sudo", "systemctl", "set-default", "graphical.target")
+            # Avoid asking for sudo on every routine deployment. Only
+            # repair systemd settings which actually differ.
+            if status("systemctl", "is-enabled", "sddm.service") != "enabled":
+                run("sudo", "systemctl", "enable", "sddm.service")
+            if status("systemctl", "get-default") != "graphical.target":
+                run("sudo", "systemctl", "set-default", "graphical.target")
             run("systemctl", "is-enabled", "sddm.service")
         else:
             print("Plan: install lock-style SDDM theme and enable SDDM for next boot; select Hyprland (UWSM) at login.")

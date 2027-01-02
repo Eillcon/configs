@@ -16,6 +16,7 @@ class InstallPlanTests(unittest.TestCase):
         with patch.object(session_setup.sys, "argv", ["session_setup.py", "--profile", "vm", "--apply"]), \
                 patch.object(session_setup.Path, "is_file", return_value=True), \
                 patch.object(session_setup.Path, "is_symlink", return_value=False), \
+                patch.object(session_setup, "status", side_effect=["disabled", "multi-user.target"]), \
                 patch.object(session_setup, "run") as run:
             self.assertEqual(session_setup.main(), 0)
             commands = [call.args for call in run.call_args_list]
@@ -25,6 +26,29 @@ class InstallPlanTests(unittest.TestCase):
             self.assertTrue(commands[publisher][1].endswith("sddm_theme.py"))
             self.assertLess(publisher, enable)
             self.assertFalse(any("restart" in command or "start" in command for command in commands))
+
+    def test_existing_graphical_login_does_not_request_sudo(self):
+        with patch.object(session_setup.sys, "argv", ["session_setup.py", "--profile", "vm", "--apply"]), \
+                patch.object(session_setup.Path, "is_file", return_value=True), \
+                patch.object(session_setup.Path, "is_symlink", return_value=False), \
+                patch.object(session_setup, "status", side_effect=["enabled", "graphical.target"]), \
+                patch.object(session_setup, "run") as run:
+            self.assertEqual(session_setup.main(), 0)
+            self.assertFalse(any(call.args[0] == "sudo" for call in run.call_args_list))
+            self.assertTrue(any(command.args[-1] == "--apply" and command.args[1].endswith("sddm_theme.py") for command in run.call_args_list))
+
+    def test_approve_missing_packages_only_when_needed(self):
+        with patch.object(install, "confirm", return_value=False) as confirm:
+            install.approve_missing_packages({"missing_native": [], "missing_aur": []})
+            confirm.assert_not_called()
+            with self.assertRaisesRegex(ValueError, "Installation declined"):
+                install.approve_missing_packages({"missing_native": ["foot"], "missing_aur": []})
+            confirm.assert_called_once_with("Install the missing desktop packages listed above?", accepted=False)
+
+    def test_aur_review_remains_interactive(self):
+        with patch.object(install, "confirm", return_value=True), patch.object(install.sys.stdin, "isatty", return_value=False):
+            with self.assertRaisesRegex(ValueError, "AUR review requires interactive terminal"):
+                install.approve_missing_packages({"missing_native": [], "missing_aur": ["brave-bin"]}, accepted=True)
 
     def test_desktop_plan_leaves_drivers_and_boot_to_distribution(self):
         for profile in ("vm", "desktop", "laptop"):

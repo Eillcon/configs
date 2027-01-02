@@ -143,6 +143,15 @@ def confirm(message, *, accepted=False):
     return input(message + " [y/N] ").strip().lower() in ("y", "yes")
 
 
+def approve_missing_packages(plan, *, accepted=False):
+    # Invoking cpull/install already authorizes normal managed-file sync.
+    # Ask only when there is a new package transaction to review.
+    if plan["missing_native"] or plan["missing_aur"]:
+        require(confirm("Install the missing desktop packages listed above?", accepted=accepted),
+                "Installation declined")
+    require(not plan["missing_aur"] or sys.stdin.isatty(), "AUR review requires interactive terminal")
+
+
 def deploy_home(home, profile, *, verify=False, replace=False):
     import deploy
     if verify:
@@ -185,7 +194,7 @@ def main():
     modes.add_argument("--dry-run", action="store_true")
     modes.add_argument("--apply", action="store_true", help="Default mode")
     modes.add_argument("--verify", action="store_true")
-    parser.add_argument("--accept-candidate", action="store_true", help="Authorize selected packages and configuration")
+    parser.add_argument("--accept-candidate", action="store_true", help="Authorize installation of missing selected packages")
     parser.add_argument("--system-updated", action="store_true", help="Confirm the OS is fully updated before installing missing packages")
     parser.add_argument("--replace-existing", action="store_true", help="Authorize replacing differing managed files with private backups")
     args = parser.parse_args()
@@ -224,8 +233,7 @@ def main():
         graphical_preflight()
         if not args.verify:
             require(shutil.which("sudo"), "Configure sudo for this account first")
-            require(confirm("Apply the selected desktop configuration and missing packages?", accepted=args.accept_candidate), "Installation declined")
-            require(not plan["missing_aur"] or sys.stdin.isatty(), "AUR review requires interactive terminal")
+            approve_missing_packages(plan, accepted=args.accept_candidate)
             if not stage("Desktop packages", lambda: packages_apply(plan, system_updated=args.system_updated)):
                 return 1
         elif not stage("Desktop packages", lambda: verify_packages(plan["native"], plan["aur"])):

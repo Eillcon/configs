@@ -48,6 +48,7 @@ class ReconcileTests(unittest.TestCase):
                 mocks[name] = stack.enter_context(patch.object(obj, name, return_value=val))
             with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(install.main(), 0)
+            mocks["confirm"].assert_not_called()
             mocks["packages_apply"].assert_called_once()
             mocks["reconcile"].assert_called_once_with(repair=True)
             self.assertEqual(mocks["deploy_home"].call_count, 2)

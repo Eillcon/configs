@@ -50,7 +50,7 @@ Normal distro package hooks/dependency handling remain under pacman control.
 A legacy configs-owned boot hook blocks new package transactions; migrate on a
 clean CachyOS system rather than altering an existing Arch boot installation.
 
-`--accept-candidate` skips the selected-desktop confirmation; it does not
+`--accept-candidate` skips the missing-package confirmation; it does not
 authorize package removals, AUR builds, or replacing home files.
 `--replace-existing` explicitly approves the replacement of differing managed
 home files with private backups. No automatic reboot, live SDDM restart,
@@ -91,8 +91,10 @@ package/runtime acceptance are distinct from automated tests.
 ## Routine maintenance
 
 - `cpull`: fast-forward the checked-out branch and reconcile missing desktop
-  packages, configuration and desktop services. Local conflicting edits stop
-  the pull; it never resets/stashes.
+  packages, configuration and desktop services. Routine updates with no
+  missing packages or conflicts apply without confirmation; already-current
+  SDDM service/default target settings are not rewritten with sudo. Local
+  conflicting edits stop the pull; it never resets/stashes.
 - `csync`: configuration-only apply (including committed SDDM appearance).
 - `cdiff`: configuration preview; `cpush`: review and commit/push local changes.
 - `./linux/install.sh --dry-run`: read-only package and profile plan.

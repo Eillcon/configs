@@ -56,6 +56,16 @@ package builds and actual Qt mismatch recovery still require VM verification.
 Direct pacman updates outside `us` do not run the repair. A successful repair
 does not force logout or interrupt a running shell solely to reload a binary.
 
+### Routine cpull confirmation fix
+
+Only request package-plan approval when missing native/AUR packages require
+a transaction; no generic confirmation for ordinary managed file updates.
+Retain conflict replacement, AUR review and Qt repair approvals. Session
+setup checks SDDM enablement and the default graphical target before
+performing privileged systemctl changes, avoiding unnecessary sudo prompts.
+Targeted installer/reconciliation tests: 18 passed, no skips or failures.
+VM confirmation remains outstanding.
+
 ## Checkpoint: Stage 1 — resolver and manifest foundation
 
 Status: static/host tests passed, not install-ready. No Stage 8.

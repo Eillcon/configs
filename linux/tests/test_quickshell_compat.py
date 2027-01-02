@@ -71,6 +71,52 @@ class CompatibilityTests(unittest.TestCase):
         self.assertEqual(run.call_args_list[-1].args, ("sudo", "pacman", "-S", "--", "extra/quickshell"))
         verify.assert_called_once()
 
+    def test_signature_requires_pinned_fingerprint_and_success(self):
+        for code, fingerprint in ((0, "A" * 40), (1, q.RELEASE_FINGERPRINT)):
+            with self.assertRaisesRegex(ValueError, "not authenticated"):
+                q.verify_release_signature(subprocess.CompletedProcess([], code, "", "[GNUPG:] VALIDSIG " + fingerprint + " 2026-10-08"))
+        q.verify_release_signature(subprocess.CompletedProcess([], 0, "", "[GNUPG:] VALIDSIG " + q.RELEASE_FINGERPRINT + " 2026-10-08"))
+
+    def test_failed_source_replaced_only_by_authenticated_release(self):
+        failure = subprocess.CalledProcessError(1, ["makepkg", "--verifysource"])
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary)
+            with patch.object(q, "run", side_effect=[failure, None]) as run, patch.object(q, "signed_source") as signed:
+                q.prepare_source(source, source, "0.3.2", {})
+            signed.assert_called_once_with(source, source, "0.3.2")
+            self.assertEqual([c.args for c in run.call_args_list], [("makepkg", "--verifysource")] * 2)
+
+    def test_unfamiliar_recipe_not_rewritten(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary)
+            recipe = source / "PKGBUILD"
+            recipe.write_text("source=('unknown')\nsha256sums=('SKIP')\n")
+            with patch.object(q, "run") as run, self.assertRaisesRegex(ValueError, "Unknown Arch source recipe"):
+                q.signed_source(source, source, "0.3.2")
+            run.assert_not_called()
+            self.assertIn("SKIP", recipe.read_text())
+
+    def test_signed_archive_hash_retained_in_recipe(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source"
+            source.mkdir()
+            recipe = source / "PKGBUILD"
+            recipe.write_text(q.SOURCE_LINE + "\nsha256sums=('" + "0" * 64 + "')\nunchanged=1\n")
+            (source / ".SRCINFO").write_text("source = quickshell-0.3.2.tar.gz::https://git.outfoxxed.me/quickshell/quickshell/archive/v0.3.2.tar.gz\n")
+            def run(*args, **kwargs):
+                if "archive" in args:
+                    path = next(a.split("=", 1)[1] for a in args if a.startswith("--output="))
+                    Path(path).write_bytes(b"verified-tag archive")
+            with patch.object(q, "run", side_effect=run), patch.object(q.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "", "[GNUPG:] VALIDSIG " + q.RELEASE_FINGERPRINT + " 2026-10-08")), patch.object(q, "confirm", return_value=True):
+                archive = q.signed_source(source, root, "0.3.2")
+            text = recipe.read_text()
+            self.assertIn("source=('quickshell-0.3.2-signed.tar.gz')", text)
+            self.assertIn(hashlib.sha256(archive.read_bytes()).hexdigest(), text)
+            self.assertIn("unchanged=1", text)
+            self.assertNotIn("SKIP", text)
+
     def test_build_only_stable_recipe_and_reject_bad_package(self):
         def command(*args, **kwargs):
             if args[0] == "git":

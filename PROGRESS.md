@@ -66,6 +66,21 @@ performing privileged systemctl changes, avoiding unnecessary sudo prompts.
 Targeted installer/reconciliation tests: 18 passed, no skips or failures.
 VM confirmation remains outstanding.
 
+### Quickshell source archive integrity recovery
+
+VM evidence: both configured repository candidates were correctly rejected
+for the Qt 6.12.0/6.12.1 mismatch, build dependencies installed, then the
+Arch 0.3.2-1 source archive failed the upstream SHA-256 check. Reproduced
+the published archive mismatch on the host. The fallback first attempts
+normal makepkg source verification; on failure the known single-source
+recipe can use an archive created from an upstream release tag verified
+against the pinned maintainer GPG fingerprint. No checksum skipping,
+untrusted archive reuse or global keyring modification. Recheck makepkg
+source validity before compile, preserve build and package validation.
+13 targeted compatibility tests passed; genuine upstream signed v0.3.2
+tag fetch, signature verification, archive layout and recipe hash passed.
+Native compilation and installation still require VM testing.
+
 ## Checkpoint: Stage 1 — resolver and manifest foundation
 
 Status: static/host tests passed, not install-ready. No Stage 8.

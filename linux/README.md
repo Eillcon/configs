@@ -121,7 +121,13 @@ Qt before approving installation. If no candidate works, it offers the
 official Arch Extra packaging tag for the same or newer upstream stable
 release. Review the printed source directory in another terminal before
 approving the normal-user makepkg build. The rebuilt package is tested before
-installation and the installed binary is checked again. Package releases
+installation and the installed binary is checked again. If the official
+source tarball fails verification (e.g. the forge regenerated its archive),
+the failed download is not used. For the supported single-source recipe,
+the fallback imports the published maintainer key into an isolated keyring,
+requires the pinned fingerprint's valid upstream release-tag signature,
+creates an archive of that authenticated tag, and verifies its SHA-256 with
+makepkg before building. Other recipes or key rotations fail closed. Package releases
 may differ between Arch and CachyOS, but the upstream version is not downgraded.
 No root pacman hooks, Qt pin/downgrade, signature bypass or repository edits
 are used. Missing build dependencies may be installed with confirmation;

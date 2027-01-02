@@ -1,5 +1,6 @@
 """Repair Quickshell's Qt ABI mismatch without updating or pinning the OS."""
 import argparse
+import hashlib
 from dataclasses import dataclass
 import os
 from pathlib import Path
@@ -13,6 +14,13 @@ from resolve import require
 
 BINARY = Path("/usr/bin/quickshell")
 PACKAGING = "https://gitlab.archlinux.org/archlinux/packaging/packages/quickshell.git"
+UPSTREAM = "https://git.outfoxxed.me/quickshell/quickshell.git"
+RELEASE_KEY_URL = "https://github.com/outfoxxed.gpg"
+# Published maintainer key which signed the upstream v0.3.2 release. Pin it,
+# not a freshly downloaded arbitrary key. Key rotations require review.
+RELEASE_FINGERPRINT = "0181FF894F347FCCEB0657104C88A185FB89301E"
+SOURCE_LINE = 'source=("$_archive.tar.gz::$url/archive/v$pkgver.tar.gz")'
+CHECKSUM_LINE = re.compile(r"(?m)^sha256sums=\('[a-f0-9]{64}'\)$")
 VERSION = re.compile(r"^[0-9][a-zA-Z0-9.+_:-]*-[0-9][a-zA-Z0-9.]*$")
 
 
@@ -160,6 +168,72 @@ def try_repository(target, version):
         return True
 
 
+def verify_release_signature(result):
+    # Git reports signature status via GPG's machine-readable output. Require
+    # an actual valid signature from the pinned key, not just a GOODSIG name.
+    signatures = re.findall(r"(?m)^\[GNUPG:\] VALIDSIG ([A-F0-9]{40})\b",
+                            result.stdout + "\n" + result.stderr)
+    require(result.returncode == 0 and signatures == [RELEASE_FINGERPRINT],
+            "Upstream release tag is not authenticated by the pinned maintainer key")
+
+
+def signed_source(source, root, pkgver):
+    """Create an authenticated archive if the forge changed its tarball."""
+    require(re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", pkgver), "Unsupported upstream stable release tag")
+    recipe = source / "PKGBUILD"
+    original = recipe.read_text()
+    # Do not rewrite unfamiliar recipes, checksums for patches, or multi-source
+    # packages. Only the known single upstream tarball form is supported.
+    require(original.splitlines().count(SOURCE_LINE) == 1 and len(CHECKSUM_LINE.findall(original)) == 1,
+            "Unknown Arch source recipe; refusing to modify checksums")
+    metadata = (source / ".SRCINFO").read_text()
+    sources = re.findall(r"(?m)^\s*source\s*=\s*(\S+)\s*$", metadata)
+    require(sources == [f"quickshell-{pkgver}.tar.gz::https://git.outfoxxed.me/quickshell/quickshell/archive/v{pkgver}.tar.gz"],
+            "Unexpected upstream source list; refusing fallback")
+    tag = "v" + pkgver
+    upstream = root / "upstream"
+    gnupg = root / "gnupg"
+    gnupg.mkdir(mode=0o700)
+    key = root / "maintainer.gpg"
+    run("curl", "--fail", "--silent", "--show-error", "--location", "--proto", "=https",
+        "--proto-redir", "=https", "--max-time", "60", "--output", str(key), RELEASE_KEY_URL)
+    env = {**os.environ, "GNUPGHOME": str(gnupg), "LC_ALL": "C"}
+    run("gpg", "--batch", "--dearmor", "--output", str(gnupg / "pubring.gpg"), str(key), env=env)
+    run("git", "clone", "--depth", "1", "--branch", tag, "--", UPSTREAM, str(upstream))
+    verification = subprocess.run(
+        ["git", "-C", str(upstream), "-c", "gpg.format=openpgp", "-c", "gpg.program=gpg",
+         "verify-tag", "--raw", "refs/tags/" + tag],
+        capture_output=True, text=True, timeout=30, env=env)
+    verify_release_signature(verification)
+    filename = f"quickshell-{pkgver}-signed.tar.gz"
+    archive = source / filename
+    # Archive the verified tag itself, never a mutable checkout or the failed
+    # HTTP download. Match Arch's expected quickshell/ directory layout.
+    run("git", "-C", str(upstream), "archive", "--format=tar.gz", "--prefix=quickshell/",
+        "--output=" + str(archive), "refs/tags/" + tag)
+    checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
+    updated = original.replace(SOURCE_LINE, f"source=('{filename}')")
+    updated = CHECKSUM_LINE.sub(f"sha256sums=('{checksum}')", updated)
+    recipe.write_text(updated)
+    print(f"Verified signed release {tag} with {RELEASE_FINGERPRINT}.")
+    print(f"Authenticated archive SHA-256: {checksum}")
+    print(f"Only source and checksum changed in {recipe}; original archive was not trusted.")
+    require(confirm("Use this authenticated release archive and reviewed local recipe?"),
+            "Signed source fallback declined")
+    return archive
+
+
+def prepare_source(source, root, pkgver, env):
+    # Check integrity before building. Use an isolated source cache so neither
+    # the bad download nor the fallback modifies the user's shared source cache.
+    try:
+        run("makepkg", "--verifysource", cwd=source, env=env)
+    except subprocess.CalledProcessError:
+        print("Official source verification failed. The downloaded archive will not be used.", file=sys.stderr)
+        signed_source(source, root, pkgver)
+        run("makepkg", "--verifysource", cwd=source, env=env)
+
+
 def rebuild(version):
     with tempfile.TemporaryDirectory(prefix="configs-qs-build-") as temporary:
         root = Path(temporary)
@@ -182,8 +256,11 @@ def rebuild(version):
         # Do not install until the resulting native executable passes its probe.
         dest = root / "packages"
         dest.mkdir()
-        run("makepkg", "--syncdeps", "--cleanbuild", cwd=source,
-            env={**os.environ, "PKGDEST": str(dest)})
+        source_cache = root / "source-cache"
+        source_cache.mkdir()
+        env = {**os.environ, "PKGDEST": str(dest), "SRCDEST": str(source_cache)}
+        prepare_source(source, root, fields["pkgver"], env)
+        run("makepkg", "--syncdeps", "--cleanbuild", cwd=source, env=env)
         archive = package_archive(dest, version)
         result = archive_probe(archive, root / "probe")
         require(result.state == "compatible", "Rebuilt package failed Qt probe: " + result.detail)
